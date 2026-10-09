@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestDb, dbErrorMessage, type TestDb } from "../../../tests/support/db";
 import { emptyDoc } from "../../../tests/support/docs";
 import { createAsset, createDesign, createFolder, createTemplate, createUser } from "../../../tests/support/factories";
-import { assets, designs, folders, shareLinks } from "./schema";
+import { assets, bugReports, designs, folders, shareLinks } from "./schema";
 import { outsideUserScope, runAsUser, scopeStatements } from "./user-scope";
 
 let t: TestDb;
@@ -83,6 +83,29 @@ describe("row-level security for a signed-in user", () => {
     expect(await t.db.select().from(designs)).toHaveLength(2);
     const fromInside = await runAsUser(alice, () => outsideUserScope(() => t.db.select().from(designs)));
     expect(fromInside).toHaveLength(2);
+  });
+});
+
+describe("row-level security for bug reports", () => {
+  it("shows a user only their own reports and lets only an admin resolve them", async () => {
+    const admin = (await createUser(t.db, { role: "admin" })).id;
+    const report = { summary: "s", expected: "", steps: "", page: "/", userAgent: "" };
+    const [bobs] = await t.db.insert(bugReports).values({ ...report, reporterId: bob }).returning();
+    await t.db.insert(bugReports).values({ ...report, reporterId: null }); // a guest's
+
+    await runAsUser(alice, async () => {
+      expect(await t.db.select().from(bugReports)).toEqual([]);
+      expect(await t.db.update(bugReports).set({ status: "dismissed" }).where(eq(bugReports.id, bobs!.id)).returning()).toEqual([]);
+      expect(await dbErrorMessage(t.db.insert(bugReports).values({ ...report, reporterId: bob }))).toMatch(/row-level security/);
+      expect(await t.db.insert(bugReports).values({ ...report, reporterId: alice }).returning()).toHaveLength(1);
+    });
+    await runAsUser(bob, async () => {
+      expect((await t.db.select().from(bugReports)).map((r) => r.reporterId)).toEqual([bob]);
+    });
+    await runAsUser(admin, async () => {
+      expect(await t.db.select().from(bugReports)).toHaveLength(3);
+      expect(await t.db.update(bugReports).set({ status: "fixed", resolvedBy: admin }).where(eq(bugReports.id, bobs!.id)).returning()).toHaveLength(1);
+    });
   });
 });
 
