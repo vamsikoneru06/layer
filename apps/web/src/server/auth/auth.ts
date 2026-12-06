@@ -10,6 +10,7 @@ import type { AppConfig } from "../config";
 import { authSchema } from "../db/schema";
 import type { Db } from "../db/types";
 import { readText } from "../http/body";
+import type { Logger } from "../logging";
 import { clientIp, rateLimitSubject } from "../http/client-ip";
 import { HttpError, problem } from "../http/problem";
 import { betterAuthRateLimitStorage, consume } from "../rate-limit/limiter";
@@ -28,7 +29,7 @@ export interface AuthDeps {
 const DAY_SECONDS = 60 * 60 * 24;
 const AUTH_BODY_LIMIT = 8 * 1024;
 
-/** Where each route takes the caller's post-sign-in redirects from. Better Auth doesn't check them on magic links. */
+/** Where each route takes the caller's post-sign-in redirects from. Better Auth checks them against trusted origins too, and this app checks them below. */
 const REDIRECT_SOURCES: Record<string, "body" | "query"> = {
   "/sign-in/magic-link": "body",
   "/magic-link/verify": "query",
@@ -37,8 +38,9 @@ const REDIRECT_SOURCES: Record<string, "body" | "query"> = {
 const REDIRECT_FIELDS = ["callbackURL", "newUserCallbackURL", "errorCallbackURL"] as const;
 
 /**
- * True when `value` (if given) resolves to this app's origin. Better Auth URL-decodes the value again
+ * True when `value` (if given) resolves to this app's origin. Some Better Auth versions URL-decode the value again
  * before redirecting, so every decoding of it must stay on-site too ("%2F%2Fevil.example" -> "//evil.example").
+ * The check keeps decoding for that reason even where the installed version doesn't.
  */
 export function isSameOriginRedirect(value: unknown, appOrigin: string): boolean {
   if (value === undefined) return true;
@@ -164,12 +166,20 @@ export function createAuth({ db, config, mailer, now }: AuthDeps) {
 
 export type Auth = ReturnType<typeof createAuth>;
 
+/**
+ * Password reset is off (no passwords). `disabledPaths` matches exact paths only, so the parameterised callback
+ * "/reset-password/:token" never matches a real request; this catches the whole prefix instead.
+ */
+const isPasswordResetPath = (req: Request): boolean => /^\/reset-password(\/|$)/.test(new URL(req.url).pathname.replace(/^\/api\/auth/, ""));
+const notFoundResponse = () => problem(404, "Not Found", "The requested resource does not exist.", randomUUID());
+
 /** Better Auth's handler behind the same strict Origin check, a small body cap and VASH's two-factor rules. */
-export function createAuthRoute(auth: Auth, { db, config, now }: Pick<AuthDeps, "db" | "config" | "now">) {
+export function createAuthRoute(auth: Auth, deps: AuthDeps & { logger: Logger }) {
+  const { config } = deps;
   const http = toNextJsHandler(auth);
-  const guard = twoFactorGuard({ auth, db, config, now });
+  const guard = twoFactorGuard({ auth, ...deps });
   return {
-    GET: (req: Request) => http.GET(req),
+    GET: async (req: Request): Promise<Response> => (isPasswordResetPath(req) ? notFoundResponse() : http.GET(req)),
     async POST(req: Request): Promise<Response> {
       if (req.headers.get("origin") !== config.appOrigin) {
         return problem(403, "Forbidden", "Cross-origin requests are not allowed.", randomUUID());
@@ -181,6 +191,7 @@ export function createAuthRoute(auth: Auth, { db, config, now }: Pick<AuthDeps, 
         if (err instanceof HttpError) return problem(err.status, err.title, err.detail, randomUUID());
         throw err;
       }
+      if (isPasswordResetPath(req)) return notFoundResponse();
       const path = new URL(req.url).pathname.replace(/^\/api\/auth/, "");
       const refused = await guard.before(req, path);
       if (refused) return refused;
