@@ -19,7 +19,10 @@ async function decode(blob: Blob): Promise<ImageBitmap> {
  * each photo is fetched and decoded once, and `onChange` runs whenever photos arrive so the caller
  * can redraw. Unknown or unreachable assets become "missing"; `ready` retries those once.
  */
-export function createImageLoader(onChange: () => void) {
+/** Where photo urls come from: the signed-in asset lookup by default, or a list the page already has (a shared design). */
+export type PhotoLookup = (ids: string[]) => Promise<{ assets: { id: string; url: string }[] }>;
+
+export function createImageLoader(onChange: () => void, lookup: PhotoLookup = resolveAssets) {
   const states = new Map<string, ImageState>();
   const waiters: { ids: string[]; done: () => void }[] = [];
   let queued = new Set<string>();
@@ -39,7 +42,7 @@ export function createImageLoader(onChange: () => void) {
     queued = new Set();
     const found = new Set<string>();
     try {
-      const { assets } = await resolveAssets(ids);
+      const { assets } = await lookup(ids);
       await Promise.all(
         assets.map(async (a) => {
           found.add(a.id);

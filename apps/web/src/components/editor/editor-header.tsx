@@ -30,6 +30,8 @@ export function EditorHeader({
   actions,
   mac,
   saveToAccount,
+  designId,
+  pageId,
 }: {
   editor: Editor | null;
   doc: Doc;
@@ -48,6 +50,10 @@ export function EditorHeader({
   mac: boolean;
   /** The "Save to account" button, for a design kept in this browser. */
   saveToAccount: ReactNode;
+  /** The saved design's id, so the PDF can include every page. Omitted for a design kept in this browser. */
+  designId?: string;
+  /** The page the editor is on. */
+  pageId: string;
 }) {
   return (
     <header className="flex h-14 flex-none items-center gap-3 border-b-[.5px] border-line px-3">
@@ -65,7 +71,7 @@ export function EditorHeader({
         <Redo2 aria-hidden />
       </IconButton>
       {saveToAccount}
-      <ExportPopover editor={editor} doc={doc} open={exportOpen} onOpenChange={onExportOpenChange} />
+      <ExportPopover editor={editor} doc={doc} designId={designId} pageId={pageId} open={exportOpen} onOpenChange={onExportOpenChange} />
     </header>
   );
 }

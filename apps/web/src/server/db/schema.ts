@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, customType, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, unique, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
+import { boolean, check, customType, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
 import type { Doc } from "@vash/schema";
 
 /** Millisecond precision so keyset cursors round-trip through JavaScript Dates exactly. */
@@ -229,6 +229,43 @@ export const designVersions = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("design_versions_design_idx").on(t.designId, t.createdAt.desc())],
+);
+
+/**
+ * Pages 2..n of a design. Page 1 is the design's own `doc`, so it has no row here. Deleted with the design or the owner.
+ */
+export const designPages = pgTable(
+  "design_pages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    designId: uuid("design_id").notNull().references(() => designs.id, { onDelete: "cascade" }),
+    ownerId: text("owner_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    /** 2 or more: the design's own page is position 1. Gaps are fine after a delete. */
+    position: integer("position").notNull(),
+    doc: jsonb("doc").$type<Doc>().notNull(),
+    version: integer("version").notNull().default(1),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("design_pages_design_position_idx").on(t.designId, t.position), index("design_pages_owner_idx").on(t.ownerId)],
+);
+
+/**
+ * Comments left on a shared design by anyone with its link (no account; the name is typed in). Reported comments are
+ * hidden from visitors at once and kept for the owner to review. Deleted with the design or the owner.
+ */
+export const designComments = pgTable(
+  "design_comments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    designId: uuid("design_id").notNull().references(() => designs.id, { onDelete: "cascade" }),
+    ownerId: text("owner_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    authorName: text("author_name").notNull(),
+    body: text("body").notNull(),
+    reportedAt: ts("reported_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("design_comments_design_idx").on(t.designId, t.createdAt.desc())],
 );
 
 export const reports = pgTable(

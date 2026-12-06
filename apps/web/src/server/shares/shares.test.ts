@@ -10,6 +10,7 @@ import { captureLogger } from "../../../tests/support/logger";
 import { memoryStorage } from "../../../tests/support/storage";
 import { testConfig } from "../../../tests/support/config";
 import { designs, shareLinks } from "../db/schema";
+import { createPage, MAIN_PAGE } from "../designs/pages";
 import { shareHandlers } from "./handlers";
 
 let t: TestDb;
@@ -121,5 +122,25 @@ describe("share links", () => {
     const res = await view(body.token, shareHandlers(testDeps(t.db), null));
     expect(res.status).toBe(200);
     expect(res.body.assets).toEqual([]);
+  });
+});
+
+describe("pages in a shared design", () => {
+  it("lists every page with the first as \"main\", and resolves a photo used only on a later page", async () => {
+    const alice = await createUser(t.db);
+    const onFirst = await createAsset(t.db, { ownerId: alice.id });
+    const onLater = await createAsset(t.db, { ownerId: alice.id });
+    const design = await createDesign(t.db, alice.id, docWithPhoto(onFirst.id));
+    const page = await createPage({ db: t.db, now: () => new Date() }, alice.id, design.id, { doc: docWithPhoto(onLater.id) });
+    const { body } = await share(alice, design.id);
+    const res = await view(body.token);
+    expect(res.status).toBe(200);
+    expect(res.body.pages.map((p: { id: string; position: number }) => [p.id, p.position])).toEqual([
+      [MAIN_PAGE, 1],
+      [page.id, 2],
+    ]);
+    expect(res.body.design.doc.nodes.photo1.content.assetId).toBe(onFirst.id);
+    expect(res.body.pages[1].doc.nodes.photo1.content.assetId).toBe(onLater.id);
+    expect(res.body.assets.map((a: { id: string }) => a.id).sort()).toEqual([onFirst.id, onLater.id].sort());
   });
 });

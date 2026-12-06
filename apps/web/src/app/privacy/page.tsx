@@ -5,7 +5,7 @@ export const metadata = { title: "Privacy · VASH" };
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="10 October 2026">
+    <LegalPage title="Privacy Policy" updated="30 October 2026">
       <p>
         VASH is a free photo design editor run by an individual based in India, who is responsible for your personal data here (the
         &ldquo;Data Fiduciary&rdquo; under India&apos;s Digital Personal Data Protection Act, 2023). This page explains what we collect,
@@ -49,6 +49,11 @@ export default function PrivacyPage() {
         <li>
           <strong>Reports:</strong> if you report a template, we keep the report and your account id so we can review it.
         </li>
+        <li>
+          <strong>Comments on shared designs:</strong> the name a visitor types and the text of their comment, shown on the shared
+          design to its owner and to anyone with the link. Visitors don&apos;t need an account. If someone reports a comment, we keep
+          the report and the comment is hidden from visitors at once.
+        </li>
       </ul>
       <p>
         We use this data only to provide VASH, keep it secure, and meet legal obligations. You give consent when you create an account,
@@ -84,6 +89,10 @@ export default function PrivacyPage() {
         <li>Google handles &ldquo;Sign in with Google&rdquo; and sends our sign-in emails.</li>
         <li>Sentry receives the error reports described above.</li>
         <li>GitHub stores encrypted copies of the database, as backups.</li>
+        <li>
+          Pexels provides the free stock photos in the editor. When you search, our server sends Pexels your search words, never
+          your name, email or IP address. Photos you pick are copied into your account like your own uploads.
+        </li>
       </ul>
       <p>
         Their servers may be outside India, for example in the United States. We only use providers that protect data with security
@@ -94,12 +103,13 @@ export default function PrivacyPage() {
       <h2>Who can see your designs</h2>
       <p>
         Your designs and photos are private to your account. Uploaded photos are kept in private storage and are only shown to you
-        through links that expire within an hour. A design becomes public only if you choose to publish it as a template.
+        through links that expire within an hour. A design becomes public only if you choose to publish it as a template. Comments left on a shared design are shown to its owner and to anyone with the link.
       </p>
 
       <h2>How long we keep it</h2>
       <ul>
         <li>Your account, designs and photos: until you delete them or your account.</li>
+        <li>Comments on shared designs: until the owner deletes them, or the design or the account is deleted.</li>
         <li>Sign-in sessions: until you sign out, or 30 days without use.</li>
         <li>Two-step verification key and backup codes: until you turn it off or delete your account.</li>
         <li>Abuse-limit counters: up to two days.</li>

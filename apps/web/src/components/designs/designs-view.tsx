@@ -301,6 +301,7 @@ export function DesignsView() {
 
   const actions: CardActions = {
     open: (d) => router.push(`/edit/${d.id}`),
+    comments: (d) => router.push(`/designs/${d.id}/comments`),
     toggle: (d, e: MouseEvent) => {
       setSelected((prev) => {
         const next = new Set(prev);

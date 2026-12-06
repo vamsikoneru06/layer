@@ -3,9 +3,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestDb, type TestDb } from "../../../tests/support/db";
 import { testDeps } from "../../../tests/support/deps";
 import { emptyDoc } from "../../../tests/support/docs";
-import { createAsset, createFolder, createUser } from "../../../tests/support/factories";
+import { createAsset, createDesign, createFolder, createUser } from "../../../tests/support/factories";
 import { call } from "../../../tests/support/invoke";
-import { auditLog, designs, designVersions, folders, storageDeletions, user } from "../db/schema";
+import { auditLog, designPages, designs, designVersions, folders, storageDeletions, user } from "../db/schema";
 import { RATE_LIMITS } from "../rate-limit/rules";
 import { meHandlers } from "./handlers";
 import { EXPORT_PAGE_SIZE } from "./service";
@@ -87,6 +87,22 @@ describe("GET /api/me/export", () => {
       expect.objectContaining({ designId: aliceDesign!.id, version: 1, title: "Mine, earlier", doc: expect.objectContaining({ id: "draft" }) }),
     ]);
     expect(JSON.stringify(res.body)).not.toContain("Bobs, earlier");
+  });
+
+  it("includes the pages after the first of the caller's designs, and nobody else's", async () => {
+    const alice = await createUser(t.db);
+    const bob = await createUser(t.db);
+    const aliceDesign = await createDesign(t.db, alice.id, emptyDoc("Mine"));
+    const bobDesign = await createDesign(t.db, bob.id, emptyDoc("Bobs"));
+    await t.db.insert(designPages).values([
+      { designId: aliceDesign.id, ownerId: alice.id, position: 2, doc: emptyDoc("Mine, page two") },
+      { designId: bobDesign.id, ownerId: bob.id, position: 2, doc: emptyDoc("Bobs, page two") },
+    ]);
+    const res = await call(h.export, { as: alice });
+    expect(res.body.designPages).toEqual([
+      expect.objectContaining({ designId: aliceDesign.id, position: 2, version: 1, doc: expect.objectContaining({ meta: expect.objectContaining({ title: "Mine, page two" }) }) }),
+    ]);
+    expect(JSON.stringify(res.body)).not.toContain("Bobs, page two");
   });
 
   it("streams designs across pages as one valid JSON document, oldest first", async () => {

@@ -9,6 +9,7 @@ import {
   findResolvableAssets,
   getOwnedAsset,
   insertPendingAsset,
+  isAssetInDesigns,
   markAssetReady,
   objectDeletion,
   stagingKey,
@@ -115,6 +116,14 @@ export async function discardAsset(ctx: AssetContext, asset: AssetRow): Promise<
     await tx.insert(storageDeletions).values(objectDeletion(asset, now));
   });
   await processStorageDeletions(ctx.db, ctx.storage, now, { assetId: asset.id });
+}
+
+/** A photo still on any page of the owner's designs can't be deleted: that would leave an empty frame. */
+export async function removeAsset(ctx: AssetContext, ownerId: string, asset: AssetRow): Promise<void> {
+  if (await isAssetInDesigns(ctx.db, ownerId, asset.id)) {
+    throw conflict("This photo is used in one of your designs. Remove it from every page first, then delete it.");
+  }
+  await discardAsset(ctx, asset);
 }
 
 export async function completeUpload(ctx: AssetContext, ownerId: string, id: string, dims: { width: number; height: number }): Promise<AssetRow> {

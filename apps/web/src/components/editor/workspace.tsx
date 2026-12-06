@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type Pointe
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
-import { duplicateDesign, getDesign, restoreVersion, saveDesign, saveDesignAsCopy, type Design } from "@/lib/api";
+import { ApiError, createPage, deletePage, duplicateDesign, getDesign, getPage, listPages, restoreVersion, saveDesign, saveDesignAsCopy, savePage, type Design, type PageItem } from "@/lib/api";
 import { addGuide, loadGuides, loadView, moveGuide, removeGuide, saveGuides, saveView, toDesign, type GuideAxis, type Guides, type ViewSettings } from "@/lib/guides";
 import { copyLocalDesign, localDesigns } from "@/lib/local-designs";
 import { createAutosaver, type Autosaver, type SaveStatus } from "@/lib/autosave";
@@ -27,6 +27,8 @@ import { SaveToAccount } from "./save-to-account";
 import { usePhotoDrop } from "./use-photo-drop";
 import { LayersPanel } from "./layers-panel";
 import { MoveDialog } from "./move-dialog";
+import { PageStrip } from "./page-strip";
+import { canAddPage, MAIN_PAGE_ID, previousPageId } from "./page-strip-helpers";
 import { PropertiesPanel } from "./properties-panel";
 import { ShortcutsDialog } from "./shortcuts-dialog";
 import { TextEditor } from "./text-editor";
@@ -86,12 +88,23 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
   const [exportOpen, setExportOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  // The page on screen. The main page is the design itself; other pages load and save on their own rows.
+  const [current, setCurrent] = useState(() => ({ base: design, pageId: MAIN_PAGE_ID, doc: design.doc, version: design.version }));
+  if (current.base !== design) setCurrent({ base: design, pageId: MAIN_PAGE_ID, doc: design.doc, version: design.version });
+  const [pageIds, setPageIds] = useState<string[]>([MAIN_PAGE_ID]);
+  const [pageBusy, setPageBusy] = useState(false);
+  // The main page as last saved. Kept while another page is open, so switching back starts from it.
+  const mainSaved = useRef<{ doc: Doc; version: number } | null>(null);
+  const onMain = current.pageId === MAIN_PAGE_ID;
   // Set by an explicit save (Ctrl+S, File > Save) so the server keeps the replaced content as a version.
   const checkpointNext = useRef(false);
   // The photo loader of the open design, for the version previews.
   const photos = useRef<ReturnType<typeof createImageLoader> | null>(null);
   const state = useEditorState(editor);
   const toast = useToast();
+  // For the async page code, which can outlive the render that started it.
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
   const clipboard = useClipboard(editor);
   const fullscreen = useFullscreen();
   const [infoOpen, setInfoOpen] = useState(false);
@@ -125,19 +138,42 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
     let e: Editor | null = null;
     const images = createImageLoader(() => e?.invalidate());
     photos.current = images;
-    e = createEditor({ container: container.current!, scene: scene.current!, overlay: overlay.current!, doc: design.doc, image: images.image, imagesReady: images.ready });
+    e = createEditor({ container: container.current!, scene: scene.current!, overlay: overlay.current!, doc: current.doc, image: images.image, imagesReady: images.ready });
     setEditor(e);
+    // Each page gets its own editor, so undo history is per page: it starts empty when a page opens.
+    const { pageId } = current;
+    // Set while a conflict loads the server's page into the editor, so that load is not saved back as an edit.
+    let reloading = false;
+    const saveMain = (doc: Doc, v: number) => {
+      const checkpoint = checkpointNext.current;
+      checkpointNext.current = false;
+      return saveDesign(design.id, doc, v, checkpoint);
+    };
+    // Another page saves on its own row. On a conflict the page changed somewhere else: load that version and say so, never overwrite it.
+    const savePageRow = async (doc: Doc, v: number): Promise<number> => {
+      try {
+        return await savePage(design.id, pageId, doc, v);
+      } catch (err) {
+        if (!(err instanceof ApiError) || err.status !== 409) throw err;
+        const latest = await getPage(design.id, pageId);
+        const parsed = parseDoc(latest.doc, { kind: "design" });
+        if (!parsed.ok) throw new Error("The newer version of this page couldn’t be opened.", { cause: err });
+        reloading = true;
+        try {
+          e!.core.endTextEdit(false);
+          e!.core.history.reset(parsed.doc);
+        } finally {
+          reloading = false;
+        }
+        toastRef.current({ message: "This page changed somewhere else. Your last change to it wasn’t saved; the latest version is loaded.", duration: 6000 });
+        return latest.version;
+      }
+    };
     const s = createAutosaver<Doc>({
-      version: design.version,
+      version: current.version,
       delayMs: 1500,
       retryMs: 5000,
-      save: local
-        ? saveLocal(design.id)
-        : (doc, v) => {
-            const checkpoint = checkpointNext.current;
-            checkpointNext.current = false;
-            return saveDesign(design.id, doc, v, checkpoint);
-          },
+      save: local ? saveLocal(design.id) : pageId === MAIN_PAGE_ID ? saveMain : savePageRow,
       onStatus: (st) => {
         statusRef.current = st;
         setStatus(st);
@@ -149,7 +185,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       const doc = e.getState().doc;
       if (doc !== last) {
         last = doc;
-        s.change(doc);
+        if (!reloading) s.change(doc);
       }
     });
     const warn = (ev: BeforeUnloadEvent) => {
@@ -169,7 +205,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       void s.flush().finally(() => s.dispose());
       e.destroy();
     };
-  }, [design, local]);
+  }, [current, design.id, local]);
 
   const photoDrop = usePhotoDrop(editor);
 
@@ -239,6 +275,112 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
     toast({ message: "Version restored.", duration: 3000 });
   };
 
+  // The page list. Guests have no pages on an account, so there is nothing to load for them.
+  useEffect(() => {
+    if (local) return;
+    let live = true;
+    listPages(design.id).then(
+      (pages) => {
+        if (live) setPageIds(pages.map((p) => p.id));
+      },
+      () => {
+        if (live) toastRef.current({ message: "Your pages couldn’t be loaded. Try again." });
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [design.id, local]);
+
+  /** Parses a saved page the same way as the main page, so the engine never gets a malformed document. */
+  const readPage = (page: PageItem) => {
+    const parsed = parseDoc(page.doc, { kind: "design" });
+    if (!parsed.ok) throw new Error("This page couldn’t be opened.");
+    return { doc: parsed.doc, version: page.version };
+  };
+
+  /** The saved state of a page, ready to open. */
+  const loadPage = async (pageId: string) => {
+    if (pageId === MAIN_PAGE_ID) return mainSaved.current ?? { doc: design.doc, version: design.version };
+    return readPage(await getPage(design.id, pageId));
+  };
+
+  /** Saves the page on screen before leaving it. False if it could not be saved, so the switch waits. */
+  async function leavePage(): Promise<boolean> {
+    const s = saver.current;
+    const ed = editor;
+    if (!s || !ed) return false;
+    await s.flush();
+    if (s.dirty) {
+      toast({ message: "This page has changes that aren’t saved yet. Check the status at the top, then try again." });
+      return false;
+    }
+    if (onMain) mainSaved.current = { doc: ed.getState().doc, version: s.version };
+    return true;
+  }
+
+  /** Shows a page. Its editor is new, so the undo history starts empty: history is per page and is not carried across. */
+  const showPage = (pageId: string, next: { doc: Doc; version: number }) => {
+    setHistoryOpen(false);
+    setCurrent({ base: design, pageId, doc: next.doc, version: next.version });
+  };
+
+  const pageError = (err: unknown) => toast({ message: err instanceof Error ? err.message : "That didn’t work. Try again." });
+
+  async function openPage(pageId: string) {
+    if (pageBusy || pageId === current.pageId) return;
+    setPageBusy(true);
+    try {
+      const next = await loadPage(pageId);
+      if (!(await leavePage())) return;
+      showPage(pageId, next);
+    } catch (err) {
+      pageError(err);
+    } finally {
+      setPageBusy(false);
+    }
+  }
+
+  /** Adds a blank page, or a copy of the page on screen. Pages are added at the end. */
+  async function addPage(duplicate: boolean) {
+    if (pageBusy || !canAddPage(pageIds.length) || !editor) return;
+    setPageBusy(true);
+    try {
+      if (!(await leavePage())) return;
+      const created = await createPage(design.id, duplicate ? editor.getState().doc : undefined);
+      setPageIds((ids) => [...ids, created.id]);
+      showPage(created.id, readPage(created));
+    } catch (err) {
+      pageError(err);
+    } finally {
+      setPageBusy(false);
+    }
+  }
+
+  /** Deletes the page on screen, then shows the page before it. The first page is never deleted. */
+  async function deleteCurrentPage() {
+    const s = saver.current;
+    if (pageBusy || onMain || !s) return;
+    setPageBusy(true);
+    try {
+      const pageId = current.pageId;
+      const target = previousPageId(pageIds, pageId);
+      // Load the page to show before deleting, so a failed load cannot leave the editor on a deleted page.
+      const next = await loadPage(target);
+      if (!(await leavePage())) return;
+      await deletePage(design.id, pageId);
+      // Edits typed while the delete ran are dropped: the page is gone, so nothing may save to it.
+      s.reset(s.version);
+      setPageIds((ids) => ids.filter((id) => id !== pageId));
+      showPage(target, next);
+      toast({ message: "Page deleted.", duration: 3000 });
+    } catch (err) {
+      pageError(err);
+    } finally {
+      setPageBusy(false);
+    }
+  }
+
   /** Photos for the version previews. The loader redraws the canvas as photos arrive, so a preview may need a redraw to show them. */
   const previewImage = (assetId: string) => photos.current?.image(assetId) ?? "missing";
 
@@ -256,7 +398,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
     const s = saver.current;
     if (!s) return;
     // Only when something is pending: a checkpoint with nothing to save would otherwise ride on the next autosave.
-    if (s.dirty) checkpointNext.current = true;
+    if (s.dirty && onMain) checkpointNext.current = true;
     await s.flush();
     const message =!s.dirty ? "All changes saved." : saveInProgress() ? "Saving your changes." : "Not saved yet. The status at the top shows why.";
     toast({ message, duration: 3000 });
@@ -396,6 +538,11 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
     designInfo: () => setInfoOpen(true),
     // The panel lives in the side panel, so opening it shows that panel again.
     versionHistory: () => {
+      // Versions are kept for the main page only (the page API has no history yet).
+      if (!onMain) {
+        toastRef.current({ message: "Version history covers Page 1 for now. Switch to Page 1 to see it." });
+        return;
+      }
       setPanelsHidden(false);
       setHistoryOpen(true);
     },
@@ -531,6 +678,8 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
         actions={actions}
         mac={mac}
         saveToAccount={local ? <SaveToAccount id={design.id} saver={saver} /> : null}
+        designId={local ? undefined : design.id}
+        pageId={current.pageId}
       />
 
       <div className="flex min-h-0 flex-1">
@@ -579,6 +728,18 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
               )}
             </div>
           </div>
+          {!panelsHidden && (
+            <PageStrip
+              pageIds={pageIds}
+              activeId={current.pageId}
+              local={local}
+              busy={pageBusy}
+              onSelect={(pageId) => void openPage(pageId)}
+              onAdd={() => void addPage(false)}
+              onDuplicate={() => void addPage(true)}
+              onDelete={() => void deleteCurrentPage()}
+            />
+          )}
           {!panelsHidden && <BottomBar editor={editor} zoom={zoom} size={artboard} actions={actions} />}
         </div>
         {!panelsHidden && (

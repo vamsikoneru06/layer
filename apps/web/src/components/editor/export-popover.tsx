@@ -5,9 +5,11 @@ import type { Doc } from "@vash/schema";
 import { Check, ChevronDown, Download } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button, buttonClass } from "@/components/ui/button";
+import { listPages, type PageItem } from "@/lib/api";
+import { renderPagesForPdf } from "@/lib/export-pages";
 import { exportFileName, type ExportFormat } from "@/lib/export-name";
 import { formatFileSize } from "@/lib/file-size";
-import { jpegToPdf, pointsFromPixels } from "@/lib/pdf";
+import { jpegsToPdf, jpegToPdf, pointsFromPixels } from "@/lib/pdf";
 import { cn } from "@/lib/utils";
 import { NumberField, Segmented, Slider, Switch } from "./fields";
 
@@ -17,8 +19,12 @@ const FILE_TYPES: { value: ExportFormat; label: string }[] = [
   { value: "jpg", label: "JPG" },
   { value: "pdf", label: "PDF" },
 ];
+/** The id the API gives a design's first page (its own document). */
+const MAIN_PAGE = "main";
 
 type Phase = "idle" | "rendering" | "done";
+type PageScope = "page" | "all";
+type PagesLoad = { designId: string; pages: PageItem[] } | { designId: string; failed: true };
 
 function save(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
@@ -28,7 +34,23 @@ function save(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-export function ExportPopover({ editor, doc, open, onOpenChange }: { editor: Editor | null; doc: Doc; open: boolean; onOpenChange: (open: boolean) => void }) {
+export function ExportPopover({
+  editor,
+  doc,
+  designId,
+  pageId = MAIN_PAGE,
+  open,
+  onOpenChange,
+}: {
+  editor: Editor | null;
+  doc: Doc;
+  /** A saved design's id. Its pages are listed for "All pages" PDF export; omit for a design that is only in this browser. */
+  designId?: string;
+  /** The page the editor is on. Its live document is used in place of the saved copy. */
+  pageId?: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
   const [fileType, setFileType] = useState<ExportFormat>("png");
   const [scale, setScale] = useState<number>(2);
   const [transparent, setTransparent] = useState(false);
@@ -38,6 +60,8 @@ export function ExportPopover({ editor, doc, open, onOpenChange }: { editor: Edi
   const [savedBytes, setSavedBytes] = useState<number | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState<string | null>(null);
+  const [pagesLoad, setPagesLoad] = useState<PagesLoad | null>(null);
+  const [scopeChoice, setScopeChoice] = useState<PageScope | null>(null);
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
 
@@ -68,8 +92,36 @@ export function ExportPopover({ editor, doc, open, onOpenChange }: { editor: Edi
     return () => clearTimeout(t);
   }, [phase]);
 
+  // The design's pages, fetched each time the popover opens so a page added since then is included.
+  useEffect(() => {
+    if (!open || !designId) return;
+    let current = true;
+    listPages(designId).then(
+      (pages) => {
+        if (current) setPagesLoad({ designId, pages });
+      },
+      () => {
+        if (current) setPagesLoad({ designId, failed: true });
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [open, designId]);
+
   const print = { bleed, cropMarks };
   const check = checkExport(doc, scale, print);
+
+  // A result for another design is ignored.
+  const loaded = pagesLoad && pagesLoad.designId === designId ? pagesLoad : null;
+  const pages = loaded && "pages" in loaded ? loaded.pages : null;
+  const pagesFailed = loaded !== null && "failed" in loaded;
+  const pageCount = pages?.length ?? 0;
+  // "All pages" is the default when the design has more than one page.
+  const scope: PageScope = scopeChoice ?? (pageCount > 1 ? "all" : "page");
+  const allPages = fileType === "pdf" && pageCount > 1 && scope === "all";
+  // Until the pages arrive, Download waits rather than exporting one page when the reader wanted all of them.
+  const pagesPending = fileType === "pdf" && designId !== undefined && pages === null && !pagesFailed;
 
   async function download() {
     if (!editor || !check.ok) return;
@@ -81,6 +133,11 @@ export function ExportPopover({ editor, doc, open, onOpenChange }: { editor: Edi
         file = await editor.exportPng({ scale, transparent, ...print });
       } else if (fileType === "jpg") {
         file = await editor.exportImage({ scale, transparent: false, format: "jpeg", quality, ...print });
+      } else if (allPages) {
+        // One PDF page per design page, in order, each at its own size. The open page uses the live document.
+        const pageDocs = (pages ?? []).map((p) => (p.id === pageId ? doc : p.doc));
+        const pdf = await renderPagesForPdf(pageDocs, { scale, quality, ...print });
+        file = new Blob([new Uint8Array(jpegsToPdf(pdf))], { type: "application/pdf" });
       } else {
         // JPEG pixels go into a one-page PDF sized to the export (bleed and marks included) in points.
         const jpeg = await editor.exportImage({ scale, transparent: false, format: "jpeg", quality, ...print });
@@ -122,6 +179,27 @@ export function ExportPopover({ editor, doc, open, onOpenChange }: { editor: Edi
             <span className="text-[13px] font-medium">File type</span>
             <Segmented name="File type" value={fileType} options={FILE_TYPES} onChange={setFileType} />
           </div>
+
+          {fileType === "pdf" && designId !== undefined && (
+            <div className="flex flex-col gap-2">
+              <span className="text-[13px] font-medium">Pages</span>
+              {pageCount > 1 ? (
+                <Segmented
+                  name="Pages to export"
+                  value={scope}
+                  options={[
+                    { value: "all", label: `All ${pageCount} pages` },
+                    { value: "page", label: "This page" },
+                  ]}
+                  onChange={setScopeChoice}
+                />
+              ) : pagesFailed ? (
+                <p className="text-[13px] text-muted">Could not load the pages. Only this page can be exported.</p>
+              ) : pages === null ? (
+                <p className="text-[13px] text-muted">Loading pages…</p>
+              ) : null}
+            </div>
+          )}
 
           <div className="flex flex-col gap-2">
             <span id={`${id}-size`} className="text-[13px] font-medium">
@@ -180,7 +258,7 @@ export function ExportPopover({ editor, doc, open, onOpenChange }: { editor: Edi
           <Button
             onClick={() => void download()}
             loading={phase === "rendering"}
-            disabled={!editor || !check.ok}
+            disabled={!editor || !check.ok || pagesPending}
             icon={phase === "done" ? <Check aria-hidden className="size-4" /> : phase === "idle" ? <Download aria-hidden className="size-4" /> : undefined}
           >
             {phase === "rendering" ? "Rendering…" : phase === "done" ? `Downloaded${savedBytes === null ? "" : `, ${formatFileSize(savedBytes)}`}` : "Download"}

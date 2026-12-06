@@ -1,5 +1,5 @@
 import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
-import { assets, storageDeletions, templates } from "../db/schema";
+import { assets, designPages, designs, storageDeletions, templates } from "../db/schema";
 import type { Db } from "../db/types";
 import type { Cursor } from "../http/cursor";
 import { isUuid } from "../http/ids";
@@ -136,4 +136,23 @@ export function findResolvableAssets(db: Db, viewerId: string | null, ids: strin
         opts.admin ? undefined : or(isNull(assets.templateId), templateVisible),
       ),
     );
+}
+
+/**
+ * True when one of the owner's designs or extra pages still contains this photo. Matches the id
+ * text in the stored document: ids are random uuids, so a match means a reference.
+ */
+export async function isAssetInDesigns(db: Db, ownerId: string, assetId: string): Promise<boolean> {
+  const [design] = await db
+    .select({ id: designs.id })
+    .from(designs)
+    .where(and(eq(designs.ownerId, ownerId), sql`strpos(${designs.doc}::text, ${assetId}) > 0`))
+    .limit(1);
+  if (design) return true;
+  const [page] = await db
+    .select({ id: designPages.id })
+    .from(designPages)
+    .where(and(eq(designPages.ownerId, ownerId), sql`strpos(${designPages.doc}::text, ${assetId}) > 0`))
+    .limit(1);
+  return Boolean(page);
 }

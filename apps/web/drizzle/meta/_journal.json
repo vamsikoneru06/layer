@@ -71,6 +71,20 @@
       "when": 1791558467846,
       "tag": "0009_design_versions",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1793332806538,
+      "tag": "0010_design_pages",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1793419206538,
+      "tag": "0011_design_comments",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, Ellipsis, FolderInput, PenLine, SquareArrowOutUpRight, Trash2 } from "lucide-react";
+import { Check, Copy, Ellipsis, FolderInput, MessageSquare, PenLine, SquareArrowOutUpRight, Trash2 } from "lucide-react";
 import { useEffect, useRef, type DragEvent, type MouseEvent } from "react";
 import { Menu, type MenuItem } from "@/components/ui/menu";
 import type { DesignItem } from "@/lib/api";
@@ -14,6 +14,7 @@ export type CardActions = {
   rename: (d: DesignItem, title: string) => void;
   duplicate: (d: DesignItem) => void;
   move: (d: DesignItem) => void;
+  comments: (d: DesignItem) => void;
   remove: (d: DesignItem) => void;
   dragStart: (d: DesignItem, e: DragEvent) => void;
 };
@@ -36,6 +37,7 @@ function menuItems(d: DesignItem, a: CardActions, startRename: () => void): Menu
     { label: "Rename", icon: <PenLine aria-hidden className={icon} />, onSelect: startRename },
     { label: "Duplicate", icon: <Copy aria-hidden className={icon} />, onSelect: () => a.duplicate(d) },
     { label: "Move to folder…", icon: <FolderInput aria-hidden className={icon} />, onSelect: () => a.move(d) },
+    { label: "Comments", icon: <MessageSquare aria-hidden className={icon} />, onSelect: () => a.comments(d) },
     "separator",
     { label: "Delete", icon: <Trash2 aria-hidden className="size-4" />, onSelect: () => a.remove(d), danger: true },
   ];

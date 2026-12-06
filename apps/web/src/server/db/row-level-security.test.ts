@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestDb, dbErrorMessage, type TestDb } from "../../../tests/support/db";
 import { emptyDoc } from "../../../tests/support/docs";
 import { createAsset, createDesign, createFolder, createTemplate, createUser } from "../../../tests/support/factories";
-import { assets, designs, folders, shareLinks } from "./schema";
+import { assets, designComments, designs, folders, shareLinks } from "./schema";
 import { outsideUserScope, runAsUser, scopeStatements } from "./user-scope";
 
 let t: TestDb;
@@ -37,6 +37,16 @@ describe("row-level security for a signed-in user", () => {
       expect((await t.db.select().from(folders)).map((f) => f.ownerId)).toEqual([alice]);
       expect(await t.db.select().from(shareLinks)).toEqual([]);
       expect((await t.db.select().from(assets)).map((a) => a.ownerId).sort()).toEqual([alice, null].sort());
+    });
+  });
+
+  it("hides other users' design comments, and won't post one onto their design", async () => {
+    await t.db.insert(designComments).values({ designId: bobDesign, ownerId: bob, authorName: "Visitor", body: "hi" });
+    await runAsUser(alice, async () => {
+      expect(await t.db.select().from(designComments)).toEqual([]);
+      expect(
+        await dbErrorMessage(t.db.insert(designComments).values({ designId: bobDesign, ownerId: alice, authorName: "Planted", body: "hi" })),
+      ).toMatch(/row-level security/);
     });
   });
 

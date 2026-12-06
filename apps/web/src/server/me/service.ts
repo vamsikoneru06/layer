@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
-import { assets, auditLog, designs, designVersions, folders, storageDeletions, templates, user } from "../db/schema";
+import { assets, auditLog, designComments, designPages, designs, designVersions, folders, storageDeletions, templates, user } from "../db/schema";
 import { isUniqueViolation } from "../db/errors";
 import type { Db } from "../db/types";
 import { conflict, notFound, unprocessable } from "../http/problem";
@@ -141,6 +141,54 @@ export async function* exportAccount(db: Db, userId: string, now: Date): AsyncGe
         ),
       )
       .orderBy(asc(designVersions.createdAt), asc(designVersions.id))
+      .limit(EXPORT_PAGE_SIZE);
+    for (const row of page) {
+      yield (first ? "" : ",") + JSON.stringify(row);
+      first = false;
+    }
+    if (page.length < EXPORT_PAGE_SIZE) break;
+    after = page.at(-1);
+  }
+  yield `],"designPages":[`;
+
+  // Pages 2..n of those designs (the first page is the design row above), paged the same way.
+  after = undefined;
+  first = true;
+  for (;;) {
+    const page = await db
+      .select({ id: designPages.id, designId: designPages.designId, position: designPages.position, version: designPages.version, doc: designPages.doc, createdAt: designPages.createdAt, updatedAt: designPages.updatedAt })
+      .from(designPages)
+      .where(
+        and(
+          eq(designPages.ownerId, userId),
+          after ? sql`(${designPages.createdAt}, ${designPages.id}) > (${after.createdAt.toISOString()}::timestamptz, ${after.id}::uuid)` : undefined,
+        ),
+      )
+      .orderBy(asc(designPages.createdAt), asc(designPages.id))
+      .limit(EXPORT_PAGE_SIZE);
+    for (const row of page) {
+      yield (first ? "" : ",") + JSON.stringify(row);
+      first = false;
+    }
+    if (page.length < EXPORT_PAGE_SIZE) break;
+    after = page.at(-1);
+  }
+  yield `],"designComments":[`;
+
+  // Comments left on the designs above by visitors with a share link, paged the same way.
+  after = undefined;
+  first = true;
+  for (;;) {
+    const page = await db
+      .select({ id: designComments.id, designId: designComments.designId, authorName: designComments.authorName, body: designComments.body, createdAt: designComments.createdAt, reportedAt: designComments.reportedAt })
+      .from(designComments)
+      .where(
+        and(
+          eq(designComments.ownerId, userId),
+          after ? sql`(${designComments.createdAt}, ${designComments.id}) > (${after.createdAt.toISOString()}::timestamptz, ${after.id}::uuid)` : undefined,
+        ),
+      )
+      .orderBy(asc(designComments.createdAt), asc(designComments.id))
       .limit(EXPORT_PAGE_SIZE);
     for (const row of page) {
       yield (first ? "" : ",") + JSON.stringify(row);

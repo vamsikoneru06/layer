@@ -7,6 +7,7 @@ import { folderExists } from "../folders/repository";
 import { conflict, notFound, unprocessable } from "../http/problem";
 import { insertWithinQuota } from "../quotas";
 import { truncate } from "../text";
+import { insertPageRow, listPageRows } from "./pages-repository";
 import * as repo from "./repository";
 
 export interface ServiceContext {
@@ -14,7 +15,8 @@ export interface ServiceContext {
   now: () => Date;
 }
 
-async function checkDoc(db: Db, ownerId: string, raw: unknown, designId: string): Promise<Doc> {
+/** Validates a document from a client and checks its photos are usable by the owner. Also used for pages (designs/pages.ts). */
+export async function checkDoc(db: Db, ownerId: string, raw: unknown, designId: string): Promise<Doc> {
   const parsed = parseDoc(raw);
   if (!parsed.ok) throw unprocessable("The document is invalid.", { issues: parsed.issues.slice(0, 50) });
   const doc: Doc = { ...parsed.doc, id: designId };
@@ -162,8 +164,10 @@ export async function duplicateDesign(ctx: ServiceContext, ownerId: string, id: 
   const copyId = randomUUID();
   const title = truncate(`Copy of ${source.title}`, LIMITS.titleChars);
   const now = ctx.now();
-  return insertWithinQuota(ctx.db, ownerId, "designs", (tx) =>
-    repo.insertDesign(tx, {
+  const extraPages = await listPageRows(ctx.db, ownerId, id);
+  // The copy gets its extra pages in the same transaction, so a duplicate never loses pages 2..n.
+  return insertWithinQuota(ctx.db, ownerId, "designs", async (tx) => {
+    const copy = await repo.insertDesign(tx, {
       id: copyId,
       ownerId,
       folderId: source.folderId,
@@ -174,6 +178,10 @@ export async function duplicateDesign(ctx: ServiceContext, ownerId: string, id: 
       thumbnailAssetId: source.thumbnailAssetId,
       createdAt: now,
       updatedAt: now,
-    }),
-  );
+    });
+    for (const page of extraPages) {
+      await insertPageRow(tx, { designId: copyId, ownerId, position: page.position, doc: page.doc, version: 1, createdAt: now, updatedAt: now });
+    }
+    return copy;
+  });
 }

@@ -124,6 +124,23 @@ function toItem({ doc, ...d }: FullDesign): DesignItem {
 export const duplicateDesign = async (id: string) => toItem(await request<FullDesign>(`/api/designs/${id}/duplicate`, { method: "POST" }));
 export const deleteDesign = (id: string, keepalive = false) => request<void>(`/api/designs/${id}`, { method: "DELETE", keepalive });
 
+/** A page of a design. The first page has the id "main" (its document is saved with the design); others have their own ids. */
+export type PageItem = { id: string; position: number; version: number; doc: Doc };
+
+export const listPages = (designId: string) => request<PageItem[]>(`/api/designs/${designId}/pages`);
+
+export const getPage = (designId: string, pageId: string) => request<PageItem>(`/api/designs/${designId}/pages/${pageId}`);
+
+/** Adds a page: blank with the design's artboard, or a copy of `doc`. Max 20 pages per design (422 beyond). */
+export const createPage = (designId: string, doc?: Doc) => request<PageItem>(`/api/designs/${designId}/pages`, { method: "POST", json: doc ? { doc } : {} });
+
+/** Saves a page you're not on the design's main page for. Resolves to the new version; 409 when the page changed meanwhile. */
+export async function savePage(designId: string, pageId: string, doc: Doc, version: number): Promise<number> {
+  return (await request<PageItem>(`/api/designs/${designId}/pages/${pageId}`, { method: "PUT", json: { doc, version } })).version;
+}
+
+export const deletePage = (designId: string, pageId: string) => request<void>(`/api/designs/${designId}/pages/${pageId}`, { method: "DELETE" });
+
 export async function listAllFolders(): Promise<Folder[]> {
   const all: Folder[] = [];
   let cursor: string | null = null;
@@ -265,4 +282,38 @@ export async function uploadPhoto(file: File): Promise<Photo> {
   }
   if (!put.ok) throw new ApiError(put.status, `${file.name} couldn't be uploaded (storage answered ${put.status}).`);
   return request<Photo>(`/api/assets/${ticket.asset.id}/complete`, { method: "POST", json: { width, height } });
+}
+
+/** A stock photo from Pexels (see server/stock/pexels.ts). */
+export type StockPhoto = {
+  id: number;
+  width: number;
+  height: number;
+  alt: string;
+  photographer: string;
+  photographerUrl: string;
+  pageUrl: string;
+  color: string;
+  thumb: string;
+  full: string;
+};
+
+export function searchStock(q: string, page = 1): Promise<{ photos: StockPhoto[]; nextPage: number | null }> {
+  return request(`/api/stock/search?${new URLSearchParams({ q, page: String(page) })}`);
+}
+
+/** Pexels files load through this site, so the page only ever shows its own images. */
+export const stockImageUrl = (src: string) => `/api/stock/image?${new URLSearchParams({ src })}`;
+
+/** Copies a Pexels photo into the user's photos (an ordinary upload), so designs can use it like their own. */
+export async function importStockPhoto(photo: StockPhoto): Promise<Photo> {
+  let res: Response;
+  try {
+    res = await fetch(stockImageUrl(photo.full));
+  } catch {
+    throw new ApiError(0, "The photo couldn't be loaded. Check your connection and try again.");
+  }
+  if (!res.ok) throw new ApiError(res.status, "The photo couldn't be loaded from Pexels. Try another one.");
+  const blob = await res.blob();
+  return uploadPhoto(new File([blob], `pexels-${photo.id}.${blob.type === "image/png" ? "png" : "jpg"}`, { type: blob.type }));
 }

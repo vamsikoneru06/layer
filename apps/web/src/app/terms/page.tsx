@@ -5,7 +5,7 @@ export const metadata = { title: "Terms · VASH" };
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms and Conditions" updated="4 October 2026">
+    <LegalPage title="Terms and Conditions" updated="30 October 2026">
       <p>
         These terms are an agreement between you and the operator of VASH (&ldquo;we&rdquo;, &ldquo;us&rdquo;), an individual based in
         India. They cover your use of VASH, a free photo design editor. By creating an account or using VASH, you agree to them and to
@@ -36,6 +36,10 @@ export default function TermsPage() {
           time; designs people already made from it stay theirs.
         </li>
         <li>Only upload or publish content you have the right to use. If a photo shows other people, make sure they agree to it.</li>
+        <li>
+          Stock photos from Pexels are covered by the <a href="https://www.pexels.com/license/">Pexels license</a>: free to use and
+          change, but not to sell unaltered or to imply the people in them endorse you.
+        </li>
       </ul>
 
       <h2>What you can&apos;t upload, publish or share</h2>
@@ -68,6 +72,16 @@ export default function TermsPage() {
         (details below). For a copyright complaint, include: the work you own, where it appears on VASH, your contact details, and a
         statement that you own the rights and that the information is accurate. We may share a complaint with the person who posted
         the content so they can respond.
+      </p>
+
+      <h2>Comments on shared designs</h2>
+      <p>
+        Anyone with the link to a shared design can leave a comment on it under a name they type. These rules apply to comments too: a
+        comment must be lawful and must not be abusive, threatening, hateful, sexual or spam, or reveal someone else&apos;s private details.
+      </p>
+      <p>
+        The owner of a design can delete any comment on it. Anyone can report a comment, and a reported comment is hidden from the public
+        list at once. The owner can see reported comments and decides whether to delete them or restore them.
       </p>
 
       <h2>Templates, fonts and other material</h2>

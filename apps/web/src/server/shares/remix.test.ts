@@ -13,6 +13,7 @@ import { UPLOAD_LIMITS } from "../assets/service";
 import type { ObjectRef } from "../storage/types";
 import { assets, designs, storageDeletions } from "../db/schema";
 import { designHandlers } from "../designs/handlers";
+import { createPage } from "../designs/pages";
 import { shareHandlers } from "./handlers";
 
 let t: TestDb;
@@ -48,6 +49,8 @@ describe("POST /api/shared/:token/remix", () => {
     expect(copy).toMatchObject({ ownerId: bob.id, visibility: "private", status: "ready", kind: "photo", storageKey: `u/${bob.id}/${copyId}` });
     expect(storage.has("private", copy!.storageKey)).toBe(true);
 
+    // The owner takes the photo off their design first: a photo still on a design can't be deleted.
+    await t.db.update(designs).set({ doc: emptyDoc("Shared") }).where(eq(designs.id, design.id));
     expect((await call(assetHandlers(testDeps(t.db), storage).remove, { method: "DELETE", as: owner, params: { id: photo.id } })).status).toBe(204);
     expect(storage.has("private", copy!.storageKey)).toBe(true);
     const saved = await call(designHandlers(testDeps(t.db)).save, { method: "PUT", as: bob, params: { id: res.body.id }, body: { doc: res.body.doc, version: 1 } });
@@ -146,5 +149,21 @@ describe("POST /api/shared/:token/remix", () => {
     const { body } = await call(h.create, { method: "POST", as: owner, params: { id: design.id } });
     const bob = await createUser(t.db);
     expect((await remix(bob, body.token, shareHandlers(testDeps(t.db), null))).status).toBe(201);
+  });
+
+  it("copies only the first page's photos, so a photo used only on a later page stays with the sharer", async () => {
+    const owner = await createUser(t.db);
+    const onFirst = await createAsset(t.db, { ownerId: owner.id });
+    const onLater = await createAsset(t.db, { ownerId: owner.id });
+    storage.put("private", onFirst.storageKey, new Uint8Array(onFirst.bytes));
+    const design = await createDesign(t.db, owner.id, docWithPhoto(onFirst.id));
+    await createPage({ db: t.db, now: () => new Date() }, owner.id, design.id, { doc: docWithPhoto(onLater.id) });
+    const { body } = await call(h.create, { method: "POST", as: owner, params: { id: design.id } });
+    const bob = await createUser(t.db);
+    const res = await remix(bob, body.token);
+    expect(res.status).toBe(201);
+    expect(Object.keys(res.body.doc.assets)).toHaveLength(1);
+    expect(await t.db.select().from(assets).where(eq(assets.ownerId, bob.id))).toHaveLength(1);
+    expect(JSON.stringify(res.body)).not.toContain(onLater.id);
   });
 });
