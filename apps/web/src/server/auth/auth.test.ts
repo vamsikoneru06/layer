@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { testConfig } from "../../../tests/support/config";
 import { createTestDb, type TestDb } from "../../../tests/support/db";
 import { captureMailer } from "../../../tests/support/mailer";
+import { silentLogger } from "../logging";
 import { user, verification } from "../db/schema";
 import { createAuth, createAuthRoute, type Auth } from "./auth";
 import { createAuthenticator } from "./current-user";
@@ -15,7 +16,7 @@ const mailer = captureMailer();
 beforeAll(async () => {
   t = await createTestDb();
   auth = createAuth({ db: t.db, config: testConfig, mailer, now: () => new Date() });
-  route = createAuthRoute(auth, { db: t.db, config: testConfig, now: () => new Date() });
+  route = createAuthRoute(auth, { db: t.db, config: testConfig, now: () => new Date(), mailer, logger: silentLogger });
 });
 afterAll(() => t.close());
 
@@ -184,7 +185,7 @@ describe("magic-link abuse controls", () => {
   it("still limits links per client when no proxy is trusted (shared bucket, fail closed)", async () => {
     const untrusted = createAuthRoute(
       createAuth({ db: t.db, config: { ...testConfig, trustProxy: false }, mailer, now: () => new Date() }),
-      { db: t.db, config: testConfig, now: () => new Date() },
+      { db: t.db, config: testConfig, now: () => new Date(), mailer, logger: silentLogger },
     );
     const statuses = [];
     for (let i = 0; i < 21; i++) {
@@ -234,5 +235,21 @@ describe("sign-in state is not a magic-link token", () => {
     expect(sessionCookie(res)).toBeNull();
     const [row] = await t.db.select().from(verification).where(eq(verification.identifier, state));
     expect(row).toBeDefined();
+  });
+});
+
+describe("password reset stays off", () => {
+  // "/reset-password/:token" is in disabledPaths, but that list matches exact paths only, so the route guards the prefix.
+  it("answers 404 for the reset callback with any token, on GET and POST", async () => {
+    const get = await route.GET(new Request(`${origin}/api/auth/reset-password/some-token`));
+    expect(get.status).toBe(404);
+    const post = await route.POST(
+      new Request(`${origin}/api/auth/reset-password/some-token`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin, "x-forwarded-for": "198.51.100.170" },
+        body: JSON.stringify({ newPassword: "x".repeat(12) }),
+      }),
+    );
+    expect(post.status).toBe(404);
   });
 });
