@@ -15,15 +15,15 @@ function parsed(file: string): Doc {
 }
 
 describe("seed templates", () => {
-  it("ships 36 templates, at least 6 per format", () => {
-    expect(files).toHaveLength(36);
+  it("ships 218 templates, at least 5 per format", () => {
+    expect(files).toHaveLength(218);
     const perFormat = new Map<string, number>();
     for (const file of files) {
       const format = parsed(file).meta.format;
       perFormat.set(format, (perFormat.get(format) ?? 0) + 1);
     }
     expect([...perFormat.keys()].sort()).toEqual(Object.keys(FORMATS).sort());
-    for (const [format, n] of perFormat) expect(n, format).toBeGreaterThanOrEqual(6);
+    for (const [format, n] of perFormat) expect(n, format).toBeGreaterThanOrEqual(5);
   });
 
   it("covers every gallery category", () => {

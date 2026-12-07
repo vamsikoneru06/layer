@@ -1,0 +1,462 @@
+{
+  "schemaVersion": 2,
+  "id": "c-birthday-stack-acid",
+  "kind": "template",
+  "meta": {
+    "title": "Birthday Party, acid on bone",
+    "category": "celebrations",
+    "tags": [
+      "birthday",
+      "party",
+      "kids",
+      "collage"
+    ],
+    "format": "ig-portrait"
+  },
+  "artboard": {
+    "width": 1080,
+    "height": 1350,
+    "background": {
+      "type": "solid",
+      "color": "#EFE9DD"
+    }
+  },
+  "root": [
+    "eyebrow",
+    "handle",
+    "block",
+    "photo",
+    "aside",
+    "arrow",
+    "ring",
+    "sticker",
+    "headline",
+    "sparkle",
+    "sub",
+    "underline",
+    "details",
+    "texture"
+  ],
+  "nodes": {
+    "eyebrow": {
+      "id": "eyebrow",
+      "name": "Eyebrow",
+      "transform": {
+        "x": 340,
+        "y": 87,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 536,
+      "height": 30,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "IT'S A PARTY",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 18,
+      "color": "#141414",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "handle": {
+      "id": "handle",
+      "name": "Handle",
+      "transform": {
+        "x": 820,
+        "y": 87,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 376,
+      "height": 30,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "@yourfamily",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 18,
+      "color": "#141414",
+      "align": "right",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "block": {
+      "id": "block",
+      "name": "Colour block",
+      "transform": {
+        "x": 631,
+        "y": 431,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 376,
+      "height": 538,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0 1 L0 0.5 A0.5 0.5 0 0 1 1 0.5 L1 1 Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#C8F03C"
+      },
+      "stroke": null
+    },
+    "photo": {
+      "id": "photo",
+      "name": "Photo",
+      "transform": {
+        "x": 605,
+        "y": 405,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 376,
+      "height": 538,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "path",
+        "d": "M0 1 L0 0.5 A0.5 0.5 0 0 1 1 0.5 L1 1 Z"
+      },
+      "content": {
+        "assetId": "cff77111-6b41-8a9c-b11f-377acae6327f",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.12,
+        "saturation": -0.15,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0.2,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "aside": {
+      "id": "aside",
+      "name": "Hand note",
+      "transform": {
+        "x": 232.5,
+        "y": 460,
+        "rotation": -7,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 321,
+      "height": 110,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "she picked the cake",
+      "font": {
+        "family": "Caveat",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 44,
+      "color": "#FF4F1F",
+      "align": "left",
+      "lineHeight": 1.05,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 38
+    },
+    "arrow": {
+      "id": "arrow",
+      "name": "Pen arrow",
+      "transform": {
+        "x": 260,
+        "y": 355,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 120,
+      "height": 80,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.04 0.9C0.2 0.4 0.55 0.15 0.92 0.22M0.92 0.22L0.7 0.06M0.92 0.22L0.76 0.42"
+      },
+      "fill": null,
+      "stroke": {
+        "color": "#FF4F1F",
+        "width": 5
+      }
+    },
+    "ring": {
+      "id": "ring",
+      "name": "Stamp ring",
+      "transform": {
+        "x": 893,
+        "y": 291,
+        "rotation": -14,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 180,
+      "height": 180,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "ellipse"
+      },
+      "fill": null,
+      "stroke": {
+        "color": "#FF4F1F",
+        "width": 6,
+        "dash": "dashed"
+      }
+    },
+    "sticker": {
+      "id": "sticker",
+      "name": "Sticker text",
+      "transform": {
+        "x": 893,
+        "y": 290.5,
+        "rotation": -14,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 160,
+      "height": 89,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "YAY",
+      "font": {
+        "family": "Anton",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 87,
+      "color": "#FF4F1F",
+      "align": "center",
+      "lineHeight": 0.9,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "headline": {
+      "id": "headline",
+      "name": "Headline",
+      "transform": {
+        "x": 605,
+        "y": 883,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 776,
+      "height": 338,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "BIRTHDAY\nGIRL",
+      "font": {
+        "family": "Anton",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 176,
+      "color": "#141414",
+      "align": "center",
+      "lineHeight": 0.9,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 26
+    },
+    "sparkle": {
+      "id": "sparkle",
+      "name": "Sparkle",
+      "transform": {
+        "x": 255,
+        "y": 716,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 72,
+      "height": 72,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.5 0Q0.56 0.44 1 0.5Q0.56 0.56 0.5 1Q0.44 0.56 0 0.5Q0.44 0.44 0.5 0Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#FF4F1F"
+      },
+      "stroke": null
+    },
+    "sub": {
+      "id": "sub",
+      "name": "Subhead",
+      "transform": {
+        "x": 605,
+        "y": 1095,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 616,
+      "height": 54,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Cake, balloons and everyone we love",
+      "font": {
+        "family": "Instrument Serif",
+        "weight": 400,
+        "style": "italic"
+      },
+      "size": 40,
+      "color": "#141414",
+      "align": "center",
+      "lineHeight": 1.15,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 70
+    },
+    "underline": {
+      "id": "underline",
+      "name": "Pen underline",
+      "transform": {
+        "x": 605,
+        "y": 1155,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 340,
+      "height": 46,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.02 0.6 C0.08 0.05 0.15 0.15 0.1 0.6 C0.06 0.95 0.11 0.95 0.15 0.55 C0.19 0.05 0.26 0.15 0.21 0.6 C0.17 0.95 0.22 0.95 0.26 0.55 C0.3 0.05 0.37 0.15 0.32 0.6 C0.28 0.95 0.33 0.95 0.37 0.55 C0.41 0.05 0.48 0.15 0.43 0.6 C0.39 0.95 0.44 0.95 0.48 0.55 C0.52 0.05 0.59 0.15 0.54 0.6 C0.5 0.95 0.55 0.95 0.59 0.55 C0.63 0.05 0.7 0.15 0.65 0.6 C0.61 0.95 0.66 0.95 0.7 0.55 C0.74 0.05 0.81 0.15 0.76 0.6 C0.72 0.95 0.77 0.95 0.81 0.55 C0.85 0.05 0.92 0.15 0.87 0.6 C0.83 0.95 0.88 0.95 0.92 0.55"
+      },
+      "fill": null,
+      "stroke": {
+        "color": "#FF4F1F",
+        "width": 4
+      }
+    },
+    "details": {
+      "id": "details",
+      "name": "Details",
+      "transform": {
+        "x": 605,
+        "y": 1248,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 616,
+      "height": 60,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Saturday from 3 pm\nIn the back garden",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 18,
+      "color": "#141414",
+      "align": "center",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 74
+    },
+    "texture": {
+      "id": "texture",
+      "name": "Texture",
+      "transform": {
+        "x": 540,
+        "y": 675,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1080,
+      "height": 1350,
+      "opacity": 0.1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": null,
+      "stroke": null,
+      "blend": "multiply",
+      "texture": {
+        "kind": "halftone",
+        "color": "#141414",
+        "scale": 1
+      }
+    }
+  },
+  "assets": {
+    "cff77111-6b41-8a9c-b11f-377acae6327f": {
+      "id": "cff77111-6b41-8a9c-b11f-377acae6327f",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1400
+    }
+  }
+}

@@ -1,0 +1,463 @@
+{
+  "schemaVersion": 2,
+  "id": "c-coffee-bar-stub-clay",
+  "kind": "template",
+  "meta": {
+    "title": "Slow Pour, clay and sage",
+    "category": "menus",
+    "tags": [
+      "menu",
+      "coffee",
+      "cafe",
+      "collage"
+    ],
+    "format": "poster"
+  },
+  "artboard": {
+    "width": 1240,
+    "height": 1754,
+    "background": {
+      "type": "solid",
+      "color": "#E9DCCB"
+    }
+  },
+  "root": [
+    "block",
+    "photo",
+    "tape",
+    "aside",
+    "ticket",
+    "eyebrow",
+    "headline",
+    "rule",
+    "sub",
+    "details",
+    "disc",
+    "sticker",
+    "asterisk",
+    "texture"
+  ],
+  "nodes": {
+    "block": {
+      "id": "block",
+      "name": "Colour block",
+      "transform": {
+        "x": 654,
+        "y": 536,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1074,
+      "height": 838,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#8FA58A"
+      },
+      "stroke": null
+    },
+    "photo": {
+      "id": "photo",
+      "name": "Photo",
+      "transform": {
+        "x": 620,
+        "y": 502,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1074,
+      "height": 838,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "d8407115-1221-8d6f-aad2-4049b870d70e",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": -0.05,
+        "saturation": 0,
+        "warmth": 0.12,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0.12,
+        "vignette": 0,
+        "grain": 0.3,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "tape": {
+      "id": "tape",
+      "name": "Tape",
+      "transform": {
+        "x": 324,
+        "y": 166.5,
+        "rotation": -4,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 390,
+      "height": 99,
+      "opacity": 0.94,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.04 0 L0.96 0 L1 0.1 L0.96 0.2 L1 0.3 L0.96 0.4 L1 0.5 L0.96 0.6 L1 0.7 L0.96 0.8 L1 0.9 L0.96 1 L0.04 1 L0 0.9 L0.04 0.8 L0 0.7 L0.04 0.6 L0 0.5 L0.04 0.4 L0 0.3 L0.04 0.2 L0 0.1Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F6EFE3"
+      },
+      "stroke": null
+    },
+    "aside": {
+      "id": "aside",
+      "name": "Hand note",
+      "transform": {
+        "x": 323.5,
+        "y": 167,
+        "rotation": -4,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 321,
+      "height": 80,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "ask for the guest roast",
+      "font": {
+        "family": "Caveat",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 44,
+      "color": "#2E2A24",
+      "align": "center",
+      "lineHeight": 1.05,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 46
+    },
+    "ticket": {
+      "id": "ticket",
+      "name": "Ticket stub",
+      "transform": {
+        "x": 620.5,
+        "y": 1267,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1097,
+      "height": 808,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0 0L1 0L1 0.36Q0.9 0.36 0.9 0.5Q0.9 0.64 1 0.64L1 1L0 1L0 0.64Q0.1 0.64 0.1 0.5Q0.1 0.36 0 0.36Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F6EFE3"
+      },
+      "stroke": null,
+      "texture": {
+        "kind": "paper",
+        "color": "#A6A097",
+        "scale": 1
+      }
+    },
+    "eyebrow": {
+      "id": "eyebrow",
+      "name": "Eyebrow",
+      "transform": {
+        "x": 620,
+        "y": 938,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 890,
+      "height": 34,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "THE COFFEE LIST",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 21,
+      "color": "#2E2A24",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 30
+    },
+    "headline": {
+      "id": "headline",
+      "name": "Headline",
+      "transform": {
+        "x": 620,
+        "y": 1203.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 890,
+      "height": 461,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "SLOW\nPOUR",
+      "font": {
+        "family": "Abril Fatface",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 228,
+      "color": "#2E2A24",
+      "align": "left",
+      "lineHeight": 0.95,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "rule": {
+      "id": "rule",
+      "name": "Dashed rule",
+      "transform": {
+        "x": 620,
+        "y": 1464.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 890,
+      "height": 5,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0 0.5 L1 0.5"
+      },
+      "fill": null,
+      "stroke": {
+        "color": "#2E2A24",
+        "width": 3.44,
+        "dash": "dashed"
+      }
+    },
+    "sub": {
+      "id": "sub",
+      "name": "Subhead",
+      "transform": {
+        "x": 390.5,
+        "y": 1551.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 431,
+      "height": 115,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Single origin, brewed to order",
+      "font": {
+        "family": "Lora",
+        "weight": 400,
+        "style": "italic"
+      },
+      "size": 39,
+      "color": "#2E2A24",
+      "align": "left",
+      "lineHeight": 1.15,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 60
+    },
+    "details": {
+      "id": "details",
+      "name": "Details",
+      "transform": {
+        "x": 857,
+        "y": 1547.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 418,
+      "height": 103,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Open 7 am to 3 pm daily\nBeans to take home",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 20,
+      "color": "#2E2A24",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 84
+    },
+    "disc": {
+      "id": "disc",
+      "name": "Sticker",
+      "transform": {
+        "x": 1013.5,
+        "y": 845.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 241,
+      "height": 241,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "ellipse"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#B8644A"
+      },
+      "stroke": null
+    },
+    "sticker": {
+      "id": "sticker",
+      "name": "Sticker text",
+      "transform": {
+        "x": 1013,
+        "y": 846,
+        "rotation": -16,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 218,
+      "height": 30,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "NEW BEANS",
+      "font": {
+        "family": "Abril Fatface",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 28,
+      "color": "#F6EFE3",
+      "align": "center",
+      "lineHeight": 0.95,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "asterisk": {
+      "id": "asterisk",
+      "name": "Asterisk",
+      "transform": {
+        "x": 1128,
+        "y": 731,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 80,
+      "height": 80,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.5 0.02L0.5 0.98M0.08 0.26L0.92 0.74M0.08 0.74L0.92 0.26"
+      },
+      "fill": null,
+      "stroke": {
+        "color": "#F6EFE3",
+        "width": 9.19
+      }
+    },
+    "texture": {
+      "id": "texture",
+      "name": "Texture",
+      "transform": {
+        "x": 620,
+        "y": 877,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1240,
+      "height": 1754,
+      "opacity": 0.08,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": null,
+      "stroke": null,
+      "blend": "multiply",
+      "texture": {
+        "kind": "scanlines",
+        "color": "#2E2A24",
+        "scale": 1
+      }
+    }
+  },
+  "assets": {
+    "d8407115-1221-8d6f-aad2-4049b870d70e": {
+      "id": "d8407115-1221-8d6f-aad2-4049b870d70e",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 933,
+      "height": 1400
+    }
+  }
+}

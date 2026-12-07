@@ -1,0 +1,540 @@
+{
+  "schemaVersion": 2,
+  "id": "c-mountain-week-scrapbook-clay",
+  "kind": "template",
+  "meta": {
+    "title": "Up High, clay and sage",
+    "category": "photo-posts",
+    "tags": [
+      "photo dump",
+      "mountains",
+      "travel",
+      "collage"
+    ],
+    "format": "ig-post"
+  },
+  "artboard": {
+    "width": 1080,
+    "height": 1080,
+    "background": {
+      "type": "solid",
+      "color": "#E9DCCB"
+    }
+  },
+  "root": [
+    "eyebrow",
+    "scrap",
+    "card-1-card",
+    "card-1-photo",
+    "tape-1",
+    "star",
+    "card-2-card",
+    "card-2-photo",
+    "card-2-caption",
+    "tape-2",
+    "headline",
+    "ring",
+    "sticker",
+    "details",
+    "handle",
+    "texture"
+  ],
+  "nodes": {
+    "eyebrow": {
+      "id": "eyebrow",
+      "name": "Eyebrow",
+      "transform": {
+        "x": 380,
+        "y": 87,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 616,
+      "height": 30,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "A WEEK IN THE ALPS",
+      "font": {
+        "family": "Inter",
+        "weight": 600,
+        "style": "normal"
+      },
+      "size": 18,
+      "color": "#2E2A24",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 36
+    },
+    "scrap": {
+      "id": "scrap",
+      "name": "Torn paper",
+      "transform": {
+        "x": 620,
+        "y": 361.5,
+        "rotation": 4,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 616,
+      "height": 327,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.03 0.038 L0.108 0.029 L0.187 0.044 L0.265 0.016 L0.343 0.035 L0.422 0.03 L0.5 0.029 L0.578 0.023 L0.657 0.042 L0.735 0.047 L0.813 0.024 L0.892 0.033 L0.953 0.03 L0.985 0.097 L0.982 0.164 L1 0.231 L0.991 0.299 L0.964 0.366 L0.969 0.433 L0.983 0.5 L0.951 0.567 L0.973 0.634 L0.958 0.701 L0.956 0.769 L0.953 0.836 L0.988 0.903 L0.97 0.956 L0.892 0.962 L0.813 0.97 L0.735 0.994 L0.657 0.954 L0.578 0.972 L0.5 0.977 L0.422 0.994 L0.343 0.991 L0.265 0.993 L0.187 0.964 L0.108 0.971 L0.018 0.97 L0.044 0.903 L0.048 0.836 L0.008 0.769 L0.009 0.701 L0.012 0.634 L0.012 0.567 L0.024 0.5 L0.029 0.433 L0.013 0.366 L0 0.299 L0.021 0.231 L0.018 0.164 L0.028 0.097Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#8FA58A"
+      },
+      "stroke": null,
+      "texture": {
+        "kind": "paper",
+        "color": "#687461",
+        "scale": 1
+      }
+    },
+    "card-1-card": {
+      "id": "card-1-card",
+      "name": "Photo card",
+      "transform": {
+        "x": 233.5,
+        "y": 315,
+        "rotation": -5,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 311,
+      "height": 374,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F6EFE3"
+      },
+      "stroke": null
+    },
+    "card-1-photo": {
+      "id": "card-1-photo",
+      "name": "Photo",
+      "transform": {
+        "x": 231,
+        "y": 284,
+        "rotation": -5,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 274,
+      "height": 274,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "766d9713-f9fc-85c2-bd09-a2f8688af6e8",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": -0.05,
+        "saturation": 0,
+        "warmth": 0.12,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0.12,
+        "vignette": 0,
+        "grain": 0.3,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "tape-1": {
+      "id": "tape-1",
+      "name": "Tape",
+      "transform": {
+        "x": 218,
+        "y": 128,
+        "rotation": -2,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 190,
+      "height": 46,
+      "opacity": 0.88,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.04 0 L0.96 0 L1 0.1 L0.96 0.2 L1 0.3 L0.96 0.4 L1 0.5 L0.96 0.6 L1 0.7 L0.96 0.8 L1 0.9 L0.96 1 L0.04 1 L0 0.9 L0.04 0.8 L0 0.7 L0.04 0.6 L0 0.5 L0.04 0.4 L0 0.3 L0.04 0.2 L0 0.1Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#B8644A"
+      },
+      "stroke": null
+    },
+    "star": {
+      "id": "star",
+      "name": "Pen star",
+      "transform": {
+        "x": 384,
+        "y": 153,
+        "rotation": 8,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 110,
+      "height": 110,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.5 0 L0.626 0.346 L0.976 0.365 L0.703 0.586 L0.8 0.933 L0.5 0.719 L0.192 0.944 L0.294 0.587 L0.003 0.359 L0.372 0.344Z"
+      },
+      "fill": null,
+      "stroke": {
+        "color": "#B8644A",
+        "width": 5
+      }
+    },
+    "card-2-card": {
+      "id": "card-2-card",
+      "name": "Photo card",
+      "transform": {
+        "x": 873.5,
+        "y": 441,
+        "rotation": 6,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 257,
+      "height": 308,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F6EFE3"
+      },
+      "stroke": null
+    },
+    "card-2-photo": {
+      "id": "card-2-photo",
+      "name": "Photo",
+      "transform": {
+        "x": 876,
+        "y": 415,
+        "rotation": 6,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 226,
+      "height": 226,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "bbd9b773-baa0-889e-9e27-332bc1b4bc4f",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": -0.05,
+        "saturation": 0,
+        "warmth": 0.12,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0.12,
+        "vignette": 0,
+        "grain": 0.3,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "card-2-caption": {
+      "id": "card-2-caption",
+      "name": "Caption",
+      "transform": {
+        "x": 861,
+        "y": 560.5,
+        "rotation": 6,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 216,
+      "height": 53,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "legs still hurt",
+      "font": {
+        "family": "Caveat",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 28,
+      "color": "#2E2A24",
+      "align": "center",
+      "lineHeight": 1.05,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 30
+    },
+    "tape-2": {
+      "id": "tape-2",
+      "name": "Tape",
+      "transform": {
+        "x": 899,
+        "y": 286.5,
+        "rotation": 10,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 170,
+      "height": 41,
+      "opacity": 0.88,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.04 0 L0.96 0 L1 0.1 L0.96 0.2 L1 0.3 L0.96 0.4 L1 0.5 L0.96 0.6 L1 0.7 L0.96 0.8 L1 0.9 L0.96 1 L0.04 1 L0 0.9 L0.04 0.8 L0 0.7 L0.04 0.6 L0 0.5 L0.04 0.4 L0 0.3 L0.04 0.2 L0 0.1Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#B8644A"
+      },
+      "stroke": null
+    },
+    "headline": {
+      "id": "headline",
+      "name": "Headline",
+      "transform": {
+        "x": 420,
+        "y": 782.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 696,
+      "height": 275,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Up\nHigh",
+      "font": {
+        "family": "Instrument Serif",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 140,
+      "color": "#2E2A24",
+      "align": "left",
+      "lineHeight": 0.92,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "ring": {
+      "id": "ring",
+      "name": "Stamp ring",
+      "transform": {
+        "x": 900,
+        "y": 743,
+        "rotation": -10,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 216,
+      "height": 216,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "ellipse"
+      },
+      "fill": null,
+      "stroke": {
+        "color": "#B8644A",
+        "width": 6,
+        "dash": "dashed"
+      }
+    },
+    "sticker": {
+      "id": "sticker",
+      "name": "Sticker text",
+      "transform": {
+        "x": 900,
+        "y": 743,
+        "rotation": -10,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 196,
+      "height": 94,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "ALPS",
+      "font": {
+        "family": "Instrument Serif",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 90,
+      "color": "#B8644A",
+      "align": "center",
+      "lineHeight": 0.92,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "details": {
+      "id": "details",
+      "name": "Details",
+      "transform": {
+        "x": 380,
+        "y": 977,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 616,
+      "height": 62,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Lakes, peaks and one blister\nWould do it again",
+      "font": {
+        "family": "Inter",
+        "weight": 600,
+        "style": "normal"
+      },
+      "size": 18,
+      "color": "#2E2A24",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 92
+    },
+    "handle": {
+      "id": "handle",
+      "name": "Handle",
+      "transform": {
+        "x": 860,
+        "y": 991,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 296,
+      "height": 30,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "@yourname",
+      "font": {
+        "family": "Inter",
+        "weight": 600,
+        "style": "normal"
+      },
+      "size": 18,
+      "color": "#2E2A24",
+      "align": "right",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "texture": {
+      "id": "texture",
+      "name": "Texture",
+      "transform": {
+        "x": 540,
+        "y": 540,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1080,
+      "height": 1080,
+      "opacity": 0.16,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": null,
+      "stroke": null,
+      "blend": "multiply",
+      "texture": {
+        "kind": "grain",
+        "color": "#2E2A24",
+        "scale": 1
+      }
+    }
+  },
+  "assets": {
+    "766d9713-f9fc-85c2-bd09-a2f8688af6e8": {
+      "id": "766d9713-f9fc-85c2-bd09-a2f8688af6e8",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1400
+    },
+    "bbd9b773-baa0-889e-9e27-332bc1b4bc4f": {
+      "id": "bbd9b773-baa0-889e-9e27-332bc1b4bc4f",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1400
+    }
+  }
+}

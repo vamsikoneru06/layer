@@ -1,0 +1,382 @@
+{
+  "schemaVersion": 2,
+  "id": "c-podcast-cutout-bubblegum",
+  "kind": "template",
+  "meta": {
+    "title": "Why I Quit, bubblegum and charcoal",
+    "category": "thumbnails",
+    "tags": [
+      "thumbnail",
+      "podcast",
+      "interview",
+      "collage"
+    ],
+    "format": "yt-thumbnail"
+  },
+  "artboard": {
+    "width": 1280,
+    "height": 720,
+    "background": {
+      "type": "solid",
+      "color": "#F7C9D4"
+    }
+  },
+  "root": [
+    "block",
+    "photo",
+    "strip",
+    "headline",
+    "eyebrow",
+    "sub",
+    "disc",
+    "sticker",
+    "scrap",
+    "aside",
+    "texture"
+  ],
+  "nodes": {
+    "block": {
+      "id": "block",
+      "name": "Colour block",
+      "transform": {
+        "x": 292.5,
+        "y": 583,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 585,
+      "height": 274,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#E8412C"
+      },
+      "stroke": null
+    },
+    "photo": {
+      "id": "photo",
+      "name": "Photo",
+      "transform": {
+        "x": 909,
+        "y": 360,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 742,
+      "height": 720,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "72df35cf-94f5-88eb-a7c7-03435c77062e",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.08,
+        "saturation": 0,
+        "warmth": 0.06,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0.2,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "strip": {
+      "id": "strip",
+      "name": "Torn paper",
+      "transform": {
+        "x": 411,
+        "y": 327,
+        "rotation": -2,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 870,
+      "height": 486,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0 0.052 L0.036 0.035 L0.071 0.085 L0.107 0.027 L0.143 0.074 L0.179 0.057 L0.214 0.026 L0.25 0.071 L0.286 0.024 L0.321 0.063 L0.357 0.027 L0.393 0.029 L0.429 0.062 L0.464 0.103 L0.5 0.032 L0.536 0.042 L0.571 0.083 L0.607 0.115 L0.643 0.078 L0.679 0.06 L0.714 0.118 L0.75 0.025 L0.786 0.106 L0.821 0.049 L0.857 0.034 L0.893 0.032 L0.929 0.051 L0.964 0.102 L1 0.038 L1 0.938 L0.964 0.944 L0.929 0.917 L0.893 0.935 L0.857 0.886 L0.821 0.886 L0.786 0.901 L0.75 0.948 L0.714 0.923 L0.679 0.911 L0.643 0.939 L0.607 0.925 L0.571 0.91 L0.536 0.959 L0.5 0.95 L0.464 0.904 L0.429 0.937 L0.393 0.933 L0.357 0.968 L0.321 0.953 L0.286 0.909 L0.25 0.978 L0.214 0.892 L0.179 0.922 L0.143 0.956 L0.107 0.895 L0.071 0.929 L0.036 0.884 L0 0.947Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#FFF6F8"
+      },
+      "stroke": null,
+      "texture": {
+        "kind": "paper",
+        "color": "#A7A2A3",
+        "scale": 1
+      }
+    },
+    "headline": {
+      "id": "headline",
+      "name": "Headline",
+      "transform": {
+        "x": 426.5,
+        "y": 327,
+        "rotation": -2,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 683,
+      "height": 424,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "WHY I\nQUIT",
+      "font": {
+        "family": "Bebas Neue",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 216,
+      "color": "#232323",
+      "align": "left",
+      "lineHeight": 0.92,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "eyebrow": {
+      "id": "eyebrow",
+      "name": "Eyebrow",
+      "transform": {
+        "x": 311.5,
+        "y": 65,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 453,
+      "height": 36,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "PODCAST / EPISODE 12",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 21,
+      "color": "#232323",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 40
+    },
+    "sub": {
+      "id": "sub",
+      "name": "Subhead",
+      "transform": {
+        "x": 311.5,
+        "y": 620,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 453,
+      "height": 64,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "A long talk about starting over",
+      "font": {
+        "family": "DM Serif Display",
+        "weight": 400,
+        "style": "italic"
+      },
+      "size": 40,
+      "color": "#232323",
+      "align": "left",
+      "lineHeight": 1.15,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 62
+    },
+    "disc": {
+      "id": "disc",
+      "name": "Sticker",
+      "transform": {
+        "x": 1108.5,
+        "y": 159.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 225,
+      "height": 225,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "ellipse"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#FFF1A8"
+      },
+      "stroke": null
+    },
+    "sticker": {
+      "id": "sticker",
+      "name": "Sticker text",
+      "transform": {
+        "x": 1107.5,
+        "y": 160,
+        "rotation": 8,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 201,
+      "height": 82,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "EP 12",
+      "font": {
+        "family": "Bebas Neue",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 78,
+      "color": "#232323",
+      "align": "center",
+      "lineHeight": 0.92,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "scrap": {
+      "id": "scrap",
+      "name": "Torn paper",
+      "transform": {
+        "x": 1030.5,
+        "y": 590,
+        "rotation": -4,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 379,
+      "height": 142,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.03 0.038 L0.108 0.029 L0.187 0.044 L0.265 0.016 L0.343 0.035 L0.422 0.03 L0.5 0.029 L0.578 0.023 L0.657 0.042 L0.735 0.047 L0.813 0.024 L0.892 0.033 L0.953 0.03 L0.985 0.097 L0.982 0.164 L1 0.231 L0.991 0.299 L0.964 0.366 L0.969 0.433 L0.983 0.5 L0.951 0.567 L0.973 0.634 L0.958 0.701 L0.956 0.769 L0.953 0.836 L0.988 0.903 L0.97 0.956 L0.892 0.962 L0.813 0.97 L0.735 0.994 L0.657 0.954 L0.578 0.972 L0.5 0.977 L0.422 0.994 L0.343 0.991 L0.265 0.993 L0.187 0.964 L0.108 0.971 L0.018 0.97 L0.044 0.903 L0.048 0.836 L0.008 0.769 L0.009 0.701 L0.012 0.634 L0.012 0.567 L0.024 0.5 L0.029 0.433 L0.013 0.366 L0 0.299 L0.021 0.231 L0.018 0.164 L0.028 0.097Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#FFF6F8"
+      },
+      "stroke": null,
+      "texture": {
+        "kind": "paper",
+        "color": "#A7A2A3",
+        "scale": 1
+      }
+    },
+    "aside": {
+      "id": "aside",
+      "name": "Hand note",
+      "transform": {
+        "x": 1031,
+        "y": 589,
+        "rotation": -4,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 332,
+      "height": 104,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "full episode out now",
+      "font": {
+        "family": "Caveat",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 47,
+      "color": "#232323",
+      "align": "center",
+      "lineHeight": 1.05,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 40
+    },
+    "texture": {
+      "id": "texture",
+      "name": "Texture",
+      "transform": {
+        "x": 640,
+        "y": 360,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1280,
+      "height": 720,
+      "opacity": 0.1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": null,
+      "stroke": null,
+      "blend": "multiply",
+      "texture": {
+        "kind": "halftone",
+        "color": "#232323",
+        "scale": 1
+      }
+    }
+  },
+  "assets": {
+    "72df35cf-94f5-88eb-a7c7-03435c77062e": {
+      "id": "72df35cf-94f5-88eb-a7c7-03435c77062e",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 933,
+      "height": 1400
+    }
+  }
+}

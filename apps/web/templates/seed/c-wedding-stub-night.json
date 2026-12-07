@@ -1,0 +1,462 @@
+{
+  "schemaVersion": 2,
+  "id": "c-wedding-stub-night",
+  "kind": "template",
+  "meta": {
+    "title": "Anna and Ravi, navy and citrus",
+    "category": "invitations",
+    "tags": [
+      "wedding",
+      "invitation",
+      "collage"
+    ],
+    "format": "invitation"
+  },
+  "artboard": {
+    "width": 1500,
+    "height": 2100,
+    "background": {
+      "type": "solid",
+      "color": "#10223B"
+    }
+  },
+  "root": [
+    "block",
+    "photo",
+    "tape",
+    "aside",
+    "ticket",
+    "eyebrow",
+    "headline",
+    "rule",
+    "sub",
+    "details",
+    "disc",
+    "sticker",
+    "asterisk",
+    "texture"
+  ],
+  "nodes": {
+    "block": {
+      "id": "block",
+      "name": "Colour block",
+      "transform": {
+        "x": 792,
+        "y": 649,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1300,
+      "height": 1014,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#E9572B"
+      },
+      "stroke": null
+    },
+    "photo": {
+      "id": "photo",
+      "name": "Photo",
+      "transform": {
+        "x": 750,
+        "y": 607,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1300,
+      "height": 1014,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "6f759eb1-439b-8658-9a7e-3fbf9b838436",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.15,
+        "saturation": -0.1,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0.25,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "tape": {
+      "id": "tape",
+      "name": "Tape",
+      "transform": {
+        "x": 392,
+        "y": 201.5,
+        "rotation": -4,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 472,
+      "height": 119,
+      "opacity": 0.94,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.04 0 L0.96 0 L1 0.1 L0.96 0.2 L1 0.3 L0.96 0.4 L1 0.5 L0.96 0.6 L1 0.7 L0.96 0.8 L1 0.9 L0.96 1 L0.04 1 L0 0.9 L0.04 0.8 L0 0.7 L0.04 0.6 L0 0.5 L0.04 0.4 L0 0.3 L0.04 0.2 L0 0.1Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F3EEE3"
+      },
+      "stroke": null
+    },
+    "aside": {
+      "id": "aside",
+      "name": "Hand note",
+      "transform": {
+        "x": 391.5,
+        "y": 201.5,
+        "rotation": -4,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 389,
+      "height": 97,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "please RSVP by May",
+      "font": {
+        "family": "Caveat",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 53,
+      "color": "#10223B",
+      "align": "center",
+      "lineHeight": 1.05,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 36
+    },
+    "ticket": {
+      "id": "ticket",
+      "name": "Ticket stub",
+      "transform": {
+        "x": 750,
+        "y": 1522.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1328,
+      "height": 955,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0 0L1 0L1 0.36Q0.9 0.36 0.9 0.5Q0.9 0.64 1 0.64L1 1L0 1L0 0.64Q0.1 0.64 0.1 0.5Q0.1 0.36 0 0.36Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F3EEE3"
+      },
+      "stroke": null,
+      "texture": {
+        "kind": "paper",
+        "color": "#989CA0",
+        "scale": 1
+      }
+    },
+    "eyebrow": {
+      "id": "eyebrow",
+      "name": "Eyebrow",
+      "transform": {
+        "x": 750,
+        "y": 1135,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1078,
+      "height": 42,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "TOGETHER WITH THEIR FAMILIES",
+      "font": {
+        "family": "Inter",
+        "weight": 600,
+        "style": "normal"
+      },
+      "size": 25,
+      "color": "#10223B",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 3,
+      "fit": "shrink",
+      "maxChars": 56
+    },
+    "headline": {
+      "id": "headline",
+      "name": "Headline",
+      "transform": {
+        "x": 750,
+        "y": 1446,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1078,
+      "height": 536,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Anna\n& Ravi",
+      "font": {
+        "family": "Instrument Serif",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 273,
+      "color": "#10223B",
+      "align": "left",
+      "lineHeight": 0.92,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "rule": {
+      "id": "rule",
+      "name": "Dashed rule",
+      "transform": {
+        "x": 750,
+        "y": 1750,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1078,
+      "height": 6,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0 0.5 L1 0.5"
+      },
+      "fill": null,
+      "stroke": {
+        "color": "#10223B",
+        "width": 4.17,
+        "dash": "dashed"
+      }
+    },
+    "sub": {
+      "id": "sub",
+      "name": "Subhead",
+      "transform": {
+        "x": 472,
+        "y": 1855.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 522,
+      "height": 139,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "invite you to their wedding",
+      "font": {
+        "family": "Instrument Serif",
+        "weight": 400,
+        "style": "italic"
+      },
+      "size": 47,
+      "color": "#10223B",
+      "align": "left",
+      "lineHeight": 1.15,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 54
+    },
+    "details": {
+      "id": "details",
+      "name": "Details",
+      "transform": {
+        "x": 1036,
+        "y": 1851.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 506,
+      "height": 125,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Saturday 14 June at 4 pm\nThe Old Mill, Riverside",
+      "font": {
+        "family": "Inter",
+        "weight": 600,
+        "style": "normal"
+      },
+      "size": 24,
+      "color": "#10223B",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 3,
+      "fit": "shrink",
+      "maxChars": 96
+    },
+    "disc": {
+      "id": "disc",
+      "name": "Sticker",
+      "transform": {
+        "x": 1227,
+        "y": 1024,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 292,
+      "height": 292,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "ellipse"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F7B32B"
+      },
+      "stroke": null
+    },
+    "sticker": {
+      "id": "sticker",
+      "name": "Sticker text",
+      "transform": {
+        "x": 1226,
+        "y": 1023.5,
+        "rotation": -16,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 264,
+      "height": 73,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "SAVE IT",
+      "font": {
+        "family": "Instrument Serif",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 70,
+      "color": "#10223B",
+      "align": "center",
+      "lineHeight": 0.92,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "asterisk": {
+      "id": "asterisk",
+      "name": "Asterisk",
+      "transform": {
+        "x": 1365.5,
+        "y": 884.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 97,
+      "height": 97,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.5 0.02L0.5 0.98M0.08 0.26L0.92 0.74M0.08 0.74L0.92 0.26"
+      },
+      "fill": null,
+      "stroke": {
+        "color": "#F3EEE3",
+        "width": 11.11
+      }
+    },
+    "texture": {
+      "id": "texture",
+      "name": "Texture",
+      "transform": {
+        "x": 750,
+        "y": 1050,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1500,
+      "height": 2100,
+      "opacity": 0.1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": null,
+      "stroke": null,
+      "blend": "screen",
+      "texture": {
+        "kind": "grain",
+        "color": "#F3EEE3",
+        "scale": 1
+      }
+    }
+  },
+  "assets": {
+    "6f759eb1-439b-8658-9a7e-3fbf9b838436": {
+      "id": "6f759eb1-439b-8658-9a7e-3fbf9b838436",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 933,
+      "height": 1400
+    }
+  }
+}

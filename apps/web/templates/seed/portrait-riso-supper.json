@@ -1,0 +1,479 @@
+{
+  "schemaVersion": 2,
+  "id": "portrait-riso-supper",
+  "kind": "template",
+  "meta": {
+    "title": "Riso Supper Club",
+    "category": "menus",
+    "tags": [
+      "collage",
+      "riso",
+      "menu",
+      "supper club",
+      "pink"
+    ],
+    "format": "ig-portrait"
+  },
+  "artboard": {
+    "width": 1080,
+    "height": 1350,
+    "background": {
+      "type": "solid",
+      "color": "#F5F1E8"
+    }
+  },
+  "root": [
+    "issue",
+    "supper-pink",
+    "supper-blue",
+    "club-pink",
+    "club-blue",
+    "disc",
+    "photo",
+    "sparkle",
+    "aside",
+    "arrow",
+    "menu",
+    "when",
+    "book",
+    "texture"
+  ],
+  "nodes": {
+    "issue": {
+      "id": "issue",
+      "name": "Eyebrow",
+      "transform": {
+        "x": 380,
+        "y": 98,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 616,
+      "height": 28,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "ISSUE 07 / AUTUMN MENU",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 600,
+        "style": "normal"
+      },
+      "size": 18,
+      "color": "#1F3A93",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 3,
+      "fit": "shrink",
+      "maxChars": 40
+    },
+    "supper-pink": {
+      "id": "supper-pink",
+      "name": "Display type, pink plate",
+      "transform": {
+        "x": 540,
+        "y": 325,
+        "rotation": -14,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 960,
+      "height": 230,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "SUPPER",
+      "font": {
+        "family": "Anton",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 250,
+      "color": "#FF48B0",
+      "align": "left",
+      "lineHeight": 0.9,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 14,
+      "blend": "multiply"
+    },
+    "supper-blue": {
+      "id": "supper-blue",
+      "name": "Display type, blue plate",
+      "transform": {
+        "x": 548,
+        "y": 331,
+        "rotation": -14,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 960,
+      "height": 230,
+      "opacity": 0.85,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "SUPPER",
+      "font": {
+        "family": "Anton",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 250,
+      "color": "#1F3A93",
+      "align": "left",
+      "lineHeight": 0.9,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 14,
+      "blend": "multiply"
+    },
+    "club-pink": {
+      "id": "club-pink",
+      "name": "Display type, pink plate",
+      "transform": {
+        "x": 660,
+        "y": 555,
+        "rotation": -14,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 720,
+      "height": 230,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "CLUB",
+      "font": {
+        "family": "Anton",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 250,
+      "color": "#FF48B0",
+      "align": "left",
+      "lineHeight": 0.9,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 14,
+      "blend": "multiply"
+    },
+    "club-blue": {
+      "id": "club-blue",
+      "name": "Display type, blue plate",
+      "transform": {
+        "x": 668,
+        "y": 561,
+        "rotation": -14,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 720,
+      "height": 230,
+      "opacity": 0.85,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "CLUB",
+      "font": {
+        "family": "Anton",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 250,
+      "color": "#1F3A93",
+      "align": "left",
+      "lineHeight": 0.9,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 14,
+      "blend": "multiply"
+    },
+    "disc": {
+      "id": "disc",
+      "name": "Colour block",
+      "transform": {
+        "x": 328,
+        "y": 1088,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 420,
+      "height": 420,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "ellipse"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#FFE800"
+      },
+      "stroke": null,
+      "blend": "multiply"
+    },
+    "photo": {
+      "id": "photo",
+      "name": "Photo",
+      "transform": {
+        "x": 282,
+        "y": 1030,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 420,
+      "height": 420,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "ellipse"
+      },
+      "content": {
+        "assetId": "7a54baef-06f6-8bc5-88c1-a2c3ced19b68",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.1,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0,
+        "duotone": {
+          "light": "#F5F1E8",
+          "dark": "#1F3A93"
+        }
+      },
+      "placeholder": true
+    },
+    "sparkle": {
+      "id": "sparkle",
+      "name": "Sparkle",
+      "transform": {
+        "x": 475,
+        "y": 845,
+        "rotation": 10,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 110,
+      "height": 110,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.5 0Q0.56 0.44 1 0.5Q0.56 0.56 0.5 1Q0.44 0.56 0 0.5Q0.44 0.44 0.5 0Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#FF48B0"
+      },
+      "stroke": null,
+      "blend": "multiply"
+    },
+    "aside": {
+      "id": "aside",
+      "name": "Hand note",
+      "transform": {
+        "x": 800,
+        "y": 754,
+        "rotation": -6,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 320,
+      "height": 60,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "bring a friend",
+      "font": {
+        "family": "Caveat",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 48,
+      "color": "#FF48B0",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 28
+    },
+    "arrow": {
+      "id": "arrow",
+      "name": "Pen arrow",
+      "transform": {
+        "x": 615,
+        "y": 805,
+        "rotation": 160,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 110,
+      "height": 90,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.04 0.9C0.2 0.4 0.55 0.15 0.92 0.22M0.92 0.22L0.7 0.06M0.92 0.22L0.76 0.42"
+      },
+      "fill": null,
+      "stroke": {
+        "color": "#FF48B0",
+        "width": 4
+      }
+    },
+    "menu": {
+      "id": "menu",
+      "name": "Menu",
+      "transform": {
+        "x": 780,
+        "y": 955,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 456,
+      "height": 110,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "01  Burnt tomato soup\n02  Hand-cut pappardelle\n03  Lemon olive oil cake",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 19,
+      "color": "#1F3A93",
+      "align": "left",
+      "lineHeight": 1.7,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 120
+    },
+    "when": {
+      "id": "when",
+      "name": "When",
+      "transform": {
+        "x": 780,
+        "y": 1072,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 456,
+      "height": 64,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Every Tuesday, 7.30 pm",
+      "font": {
+        "family": "Instrument Serif",
+        "weight": 400,
+        "style": "italic"
+      },
+      "size": 50,
+      "color": "#1F3A93",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 36
+    },
+    "book": {
+      "id": "book",
+      "name": "Booking",
+      "transform": {
+        "x": 780,
+        "y": 1135,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 456,
+      "height": 30,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Book a seat: @yourkitchen",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 600,
+        "style": "normal"
+      },
+      "size": 18,
+      "color": "#FF48B0",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 40
+    },
+    "texture": {
+      "id": "texture",
+      "name": "Texture",
+      "transform": {
+        "x": 540,
+        "y": 675,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1080,
+      "height": 1350,
+      "opacity": 0.16,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": null,
+      "stroke": null,
+      "blend": "multiply",
+      "texture": {
+        "kind": "grain",
+        "color": "#1F1F1F",
+        "scale": 1
+      }
+    }
+  },
+  "assets": {
+    "7a54baef-06f6-8bc5-88c1-a2c3ced19b68": {
+      "id": "7a54baef-06f6-8bc5-88c1-a2c3ced19b68",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 933,
+      "height": 1400
+    }
+  }
+}

@@ -1,20 +1,22 @@
 "use client";
 
 import { insertGrid, insertLayer, insertShape, type Editor, type GridOptions, type InsertKind, type ShapeSpec } from "@vash/engine";
-import { Image as ImageIcon, Shapes, Type, type LucideIcon } from "lucide-react";
+import { Image as ImageIcon, Scissors, Shapes, Type, type LucideIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { ICONS } from "@/lib/icon-paths";
 import { filterByName } from "@/lib/element-helpers";
 import { LINES, SHAPES, type CatalogShape } from "@/lib/shape-catalog";
 import { cn } from "@/lib/utils";
+import { CollagePanel } from "./collage-panel";
 import { GeometryPreview } from "./geometry-preview";
 import { PhotosPanel } from "./photos-panel";
 
-type Tab = "text" | "shapes" | "photos";
+type Tab = "text" | "shapes" | "collage" | "photos";
 
 const TABS: readonly { key: Tab; label: string; Icon: LucideIcon }[] = [
   { key: "text", label: "Text", Icon: Type },
   { key: "shapes", label: "Shapes", Icon: Shapes },
+  { key: "collage", label: "Collage", Icon: Scissors },
   { key: "photos", label: "Photos", Icon: ImageIcon },
 ];
 
@@ -196,6 +198,7 @@ function Panel({
       </>
     );
   }
+  if (tab === "collage") return <CollagePanel add={addShape} />;
   return (
     <PhotosPanel
       editor={editor}

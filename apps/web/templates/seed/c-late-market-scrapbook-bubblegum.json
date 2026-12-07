@@ -1,0 +1,540 @@
+{
+  "schemaVersion": 2,
+  "id": "c-late-market-scrapbook-bubblegum",
+  "kind": "template",
+  "meta": {
+    "title": "Late Market, bubblegum and charcoal",
+    "category": "events",
+    "tags": [
+      "market",
+      "night",
+      "event",
+      "collage"
+    ],
+    "format": "ig-portrait"
+  },
+  "artboard": {
+    "width": 1080,
+    "height": 1350,
+    "background": {
+      "type": "solid",
+      "color": "#F7C9D4"
+    }
+  },
+  "root": [
+    "eyebrow",
+    "scrap",
+    "card-1-card",
+    "card-1-photo",
+    "tape-1",
+    "star",
+    "card-2-card",
+    "card-2-photo",
+    "card-2-caption",
+    "tape-2",
+    "headline",
+    "ring",
+    "sticker",
+    "details",
+    "handle",
+    "texture"
+  ],
+  "nodes": {
+    "eyebrow": {
+      "id": "eyebrow",
+      "name": "Eyebrow",
+      "transform": {
+        "x": 380,
+        "y": 87,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 616,
+      "height": 30,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "NIGHT MARKET / AFTER DARK",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 18,
+      "color": "#232323",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 50
+    },
+    "scrap": {
+      "id": "scrap",
+      "name": "Torn paper",
+      "transform": {
+        "x": 620,
+        "y": 475.5,
+        "rotation": 4,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 616,
+      "height": 487,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.03 0.038 L0.108 0.029 L0.187 0.044 L0.265 0.016 L0.343 0.035 L0.422 0.03 L0.5 0.029 L0.578 0.023 L0.657 0.042 L0.735 0.047 L0.813 0.024 L0.892 0.033 L0.953 0.03 L0.985 0.097 L0.982 0.164 L1 0.231 L0.991 0.299 L0.964 0.366 L0.969 0.433 L0.983 0.5 L0.951 0.567 L0.973 0.634 L0.958 0.701 L0.956 0.769 L0.953 0.836 L0.988 0.903 L0.97 0.956 L0.892 0.962 L0.813 0.97 L0.735 0.994 L0.657 0.954 L0.578 0.972 L0.5 0.977 L0.422 0.994 L0.343 0.991 L0.265 0.993 L0.187 0.964 L0.108 0.971 L0.018 0.97 L0.044 0.903 L0.048 0.836 L0.008 0.769 L0.009 0.701 L0.012 0.634 L0.012 0.567 L0.024 0.5 L0.029 0.433 L0.013 0.366 L0 0.299 L0.021 0.231 L0.018 0.164 L0.028 0.097Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#FFF1A8"
+      },
+      "stroke": null,
+      "texture": {
+        "kind": "paper",
+        "color": "#A79F73",
+        "scale": 1
+      }
+    },
+    "card-1-card": {
+      "id": "card-1-card",
+      "name": "Photo card",
+      "transform": {
+        "x": 310,
+        "y": 406.5,
+        "rotation": -5,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 464,
+      "height": 557,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#FFF6F8"
+      },
+      "stroke": null
+    },
+    "card-1-photo": {
+      "id": "card-1-photo",
+      "name": "Photo",
+      "transform": {
+        "x": 306,
+        "y": 360,
+        "rotation": -5,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 408,
+      "height": 408,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "41aee311-73a1-8cfb-bb6c-a25b3f3c6ac9",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.08,
+        "saturation": 0,
+        "warmth": 0.06,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0.2,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "tape-1": {
+      "id": "tape-1",
+      "name": "Tape",
+      "transform": {
+        "x": 287,
+        "y": 128,
+        "rotation": -2,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 190,
+      "height": 46,
+      "opacity": 0.88,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.04 0 L0.96 0 L1 0.1 L0.96 0.2 L1 0.3 L0.96 0.4 L1 0.5 L0.96 0.6 L1 0.7 L0.96 0.8 L1 0.9 L0.96 1 L0.04 1 L0 0.9 L0.04 0.8 L0 0.7 L0.04 0.6 L0 0.5 L0.04 0.4 L0 0.3 L0.04 0.2 L0 0.1Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#E8412C"
+      },
+      "stroke": null
+    },
+    "star": {
+      "id": "star",
+      "name": "Pen star",
+      "transform": {
+        "x": 537,
+        "y": 153,
+        "rotation": 8,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 110,
+      "height": 110,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.5 0 L0.626 0.346 L0.976 0.365 L0.703 0.586 L0.8 0.933 L0.5 0.719 L0.192 0.944 L0.294 0.587 L0.003 0.359 L0.372 0.344Z"
+      },
+      "fill": null,
+      "stroke": {
+        "color": "#232323",
+        "width": 5
+      }
+    },
+    "card-2-card": {
+      "id": "card-2-card",
+      "name": "Photo card",
+      "transform": {
+        "x": 810.5,
+        "y": 594.5,
+        "rotation": 6,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 383,
+      "height": 459,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#FFF6F8"
+      },
+      "stroke": null
+    },
+    "card-2-photo": {
+      "id": "card-2-photo",
+      "name": "Photo",
+      "transform": {
+        "x": 814.5,
+        "y": 556.5,
+        "rotation": 6,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 337,
+      "height": 337,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "445cbb8b-9c2c-8b42-ba22-720d7d61fb34",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.08,
+        "saturation": 0,
+        "warmth": 0.06,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0.2,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "card-2-caption": {
+      "id": "card-2-caption",
+      "name": "Caption",
+      "transform": {
+        "x": 792,
+        "y": 773,
+        "rotation": 6,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 322,
+      "height": 80,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "bring cash",
+      "font": {
+        "family": "Caveat",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 42,
+      "color": "#232323",
+      "align": "center",
+      "lineHeight": 1.05,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "tape-2": {
+      "id": "tape-2",
+      "name": "Tape",
+      "transform": {
+        "x": 849,
+        "y": 364.5,
+        "rotation": 10,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 170,
+      "height": 41,
+      "opacity": 0.88,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.04 0 L0.96 0 L1 0.1 L0.96 0.2 L1 0.3 L0.96 0.4 L1 0.5 L0.96 0.6 L1 0.7 L0.96 0.8 L1 0.9 L0.96 1 L0.04 1 L0 0.9 L0.04 0.8 L0 0.7 L0.04 0.6 L0 0.5 L0.04 0.4 L0 0.3 L0.04 0.2 L0 0.1Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#E8412C"
+      },
+      "stroke": null
+    },
+    "headline": {
+      "id": "headline",
+      "name": "Headline",
+      "transform": {
+        "x": 420,
+        "y": 1032,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 696,
+      "height": 316,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "LATE\nMARKET",
+      "font": {
+        "family": "Abril Fatface",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 156,
+      "color": "#232323",
+      "align": "left",
+      "lineHeight": 0.95,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "ring": {
+      "id": "ring",
+      "name": "Stamp ring",
+      "transform": {
+        "x": 900,
+        "y": 972,
+        "rotation": -10,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 216,
+      "height": 216,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "ellipse"
+      },
+      "fill": null,
+      "stroke": {
+        "color": "#232323",
+        "width": 6,
+        "dash": "dashed"
+      }
+    },
+    "sticker": {
+      "id": "sticker",
+      "name": "Sticker text",
+      "transform": {
+        "x": 900,
+        "y": 972.5,
+        "rotation": -10,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 196,
+      "height": 61,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "FREE",
+      "font": {
+        "family": "Abril Fatface",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 57,
+      "color": "#232323",
+      "align": "center",
+      "lineHeight": 0.95,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "details": {
+      "id": "details",
+      "name": "Details",
+      "transform": {
+        "x": 380,
+        "y": 1247,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 616,
+      "height": 62,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Fridays 6 pm to midnight\nCar park behind the station",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 18,
+      "color": "#232323",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 104
+    },
+    "handle": {
+      "id": "handle",
+      "name": "Handle",
+      "transform": {
+        "x": 860,
+        "y": 1261,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 296,
+      "height": 30,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "@latemarket",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 18,
+      "color": "#232323",
+      "align": "right",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "texture": {
+      "id": "texture",
+      "name": "Texture",
+      "transform": {
+        "x": 540,
+        "y": 675,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1080,
+      "height": 1350,
+      "opacity": 0.1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": null,
+      "stroke": null,
+      "blend": "multiply",
+      "texture": {
+        "kind": "halftone",
+        "color": "#232323",
+        "scale": 1
+      }
+    }
+  },
+  "assets": {
+    "41aee311-73a1-8cfb-bb6c-a25b3f3c6ac9": {
+      "id": "41aee311-73a1-8cfb-bb6c-a25b3f3c6ac9",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1400
+    },
+    "445cbb8b-9c2c-8b42-ba22-720d7d61fb34": {
+      "id": "445cbb8b-9c2c-8b42-ba22-720d7d61fb34",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1400
+    }
+  }
+}

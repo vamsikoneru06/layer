@@ -1,0 +1,342 @@
+{
+  "schemaVersion": 2,
+  "id": "s-cover-split-blush",
+  "kind": "template",
+  "meta": {
+    "title": "Fashion edit cover, blush",
+    "category": "covers",
+    "tags": [
+      "magazine",
+      "cover",
+      "fashion",
+      "edit"
+    ],
+    "format": "ig-portrait"
+  },
+  "artboard": {
+    "width": 1080,
+    "height": 1350,
+    "background": {
+      "type": "solid",
+      "color": "#F1DAD3"
+    }
+  },
+  "root": [
+    "photo",
+    "masthead",
+    "kicker",
+    "feature",
+    "photo2",
+    "rule",
+    "list",
+    "footer",
+    "texture"
+  ],
+  "nodes": {
+    "photo": {
+      "id": "photo",
+      "name": "Photo",
+      "transform": {
+        "x": 771,
+        "y": 550,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 466,
+      "height": 948,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "path",
+        "d": "M0 1 L0 0.5 A0.5 0.5 0 0 1 1 0.5 L1 1 Z"
+      },
+      "content": {
+        "assetId": "0195baba-d3a9-8fda-ba9c-5cbcc3adea26",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.08,
+        "saturation": -0.12,
+        "warmth": 0.1,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "masthead": {
+      "id": "masthead",
+      "name": "Masthead",
+      "transform": {
+        "x": 292,
+        "y": 344,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 432,
+      "height": 536,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "The\nEdit",
+      "font": {
+        "family": "Instrument Serif",
+        "weight": 400,
+        "style": "italic"
+      },
+      "size": 255,
+      "color": "#2B1A17",
+      "align": "left",
+      "lineHeight": 0.95,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "kicker": {
+      "id": "kicker",
+      "name": "Kicker",
+      "transform": {
+        "x": 292,
+        "y": 660.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 432,
+      "height": 37,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "VOLUME 12",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 22,
+      "color": "#8C2F2B",
+      "align": "left",
+      "lineHeight": 1.45,
+      "letterSpacing": 3,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "feature": {
+      "id": "feature",
+      "name": "Feature",
+      "transform": {
+        "x": 292,
+        "y": 767,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 432,
+      "height": 130,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Soft tailoring, sharp\nlines and the colours\nof late October",
+      "font": {
+        "family": "Playfair Display",
+        "weight": 400,
+        "style": "italic"
+      },
+      "size": 34,
+      "color": "#2B1A17",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 118
+    },
+    "photo2": {
+      "id": "photo2",
+      "name": "Photo",
+      "transform": {
+        "x": 249,
+        "y": 1088,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 346,
+      "height": 372,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "df02f526-6d93-81c5-8e3b-8bfb798ffab9",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.08,
+        "saturation": -0.12,
+        "warmth": 0.1,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "rule": {
+      "id": "rule",
+      "name": "Rule",
+      "transform": {
+        "x": 771,
+        "y": 1065,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 466,
+      "height": 2,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#2B1A17"
+      },
+      "stroke": null
+    },
+    "list": {
+      "id": "list",
+      "name": "Contents",
+      "transform": {
+        "x": 771,
+        "y": 1164,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 466,
+      "height": 140,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "01  The new neutrals\n02  Coats that last\n03  Shoes for the city",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 28,
+      "color": "#2B1A17",
+      "align": "left",
+      "lineHeight": 1.6,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 126
+    },
+    "footer": {
+      "id": "footer",
+      "name": "Web address",
+      "transform": {
+        "x": 771,
+        "y": 1260.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 466,
+      "height": 33,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "yourmagazine.com",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 20,
+      "color": "#7A5B55",
+      "align": "right",
+      "lineHeight": 1.45,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 32
+    },
+    "texture": {
+      "id": "texture",
+      "name": "Texture",
+      "transform": {
+        "x": 540,
+        "y": 675,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1080,
+      "height": 1350,
+      "opacity": 0.14,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": null,
+      "stroke": null,
+      "blend": "multiply",
+      "texture": {
+        "kind": "paper",
+        "color": "#2B1A17",
+        "scale": 1
+      }
+    }
+  },
+  "assets": {
+    "0195baba-d3a9-8fda-ba9c-5cbcc3adea26": {
+      "id": "0195baba-d3a9-8fda-ba9c-5cbcc3adea26",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 933,
+      "height": 1400
+    },
+    "df02f526-6d93-81c5-8e3b-8bfb798ffab9": {
+      "id": "df02f526-6d93-81c5-8e3b-8bfb798ffab9",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 933,
+      "height": 1400
+    }
+  }
+}

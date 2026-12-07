@@ -1,7 +1,7 @@
 "use client";
 
 import { apply, checkPolicy, planReplacePhoto, planResetFilters, removePhoto, rotation, runPlan, zoomPhoto, type Command, type EditorCore, type EditorState } from "@vash/engine";
-import { FONT_FAMILIES, LIMITS, type FrameNode, type Node, type NodeId, type ShapeNode, type TextNode } from "@vash/schema";
+import { FONT_FAMILIES, LIMITS, type BlendMode, type FrameNode, type Node, type NodeId, type ShapeNode, type TextNode, type TextureKind } from "@vash/schema";
 import {
   AlignCenter,
   AlignCenterHorizontal,
@@ -241,6 +241,17 @@ function PanelBody({ state, core, actions, mac }: { state: EditorState; core: Ed
           />
           <NumberField label="◐" name="Opacity in percent" value={node.opacity * 100} min={0} max={100} suffix="%" disabled={locked} onCommit={(o) => update({ opacity: o / 100 })} />
         </div>
+        <Row label="Blend">
+          <div className="w-[150px]">
+            <SelectField name="Blend mode" value={node.blend ?? "normal"} disabled={locked} onChange={(blend) => update({ blend: blend as BlendMode })}>
+              {BLEND_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </SelectField>
+          </div>
+        </Row>
       </Section>
 
       <ShadowSection node={node} disabled={locked} update={update} />
@@ -397,6 +408,22 @@ const BORDER_STYLES = [
   { value: "dotted", label: "Dotted" },
 ] as const;
 
+const BLEND_OPTIONS: readonly { value: BlendMode; label: string }[] = [
+  { value: "normal", label: "Normal" },
+  { value: "multiply", label: "Multiply" },
+  { value: "screen", label: "Screen" },
+  { value: "overlay", label: "Overlay" },
+  { value: "darken", label: "Darken" },
+  { value: "lighten", label: "Lighten" },
+];
+
+const TEXTURES: readonly { value: TextureKind; label: string }[] = [
+  { value: "grain", label: "Grain" },
+  { value: "halftone", label: "Dots" },
+  { value: "paper", label: "Paper" },
+  { value: "scanlines", label: "Lines" },
+];
+
 function ShapeSection({ node, disabled, update }: { node: ShapeNode; disabled: boolean; update: Update }) {
   const g = node.geometry;
   return (
@@ -437,6 +464,38 @@ function ShapeSection({ node, disabled, update }: { node: ShapeNode; disabled: b
           <Segmented name="Border style" value={node.stroke?.dash ?? "solid"} options={BORDER_STYLES} disabled={disabled || !node.stroke} onChange={(dash) => update({ stroke: { ...node.stroke!, dash } })} />
         </div>
       </Row>
+      <Row label="Texture">
+        {node.texture ? (
+          <button type="button" disabled={disabled} onClick={() => update({ texture: null })} className="px-1 text-[13px] text-muted hover:text-text disabled:opacity-45">
+            Remove
+          </button>
+        ) : (
+          <button type="button" disabled={disabled} onClick={() => update({ texture: { kind: "grain", color: "#1C1C1E", scale: 1 } })} className="text-[13px] font-medium hover:underline disabled:opacity-45">
+            Add texture
+          </button>
+        )}
+      </Row>
+      {node.texture && (
+        <>
+          <Segmented name="Texture" value={node.texture.kind} options={TEXTURES} disabled={disabled} onChange={(kind) => update({ texture: { ...node.texture!, kind } })} />
+          <div className="grid grid-cols-[1fr_auto] items-center gap-2">
+            <NumberField
+              label="↔"
+              name="Texture size in percent"
+              value={node.texture.scale * 100}
+              min={LIMITS.textureScaleMin * 100}
+              max={LIMITS.textureScaleMax * 100}
+              step={10}
+              suffix="%"
+              disabled={disabled}
+              onCommit={(size) => update({ texture: { ...node.texture!, scale: size / 100 } })}
+            />
+            <div className="w-[110px]">
+              <ColorField name="Texture colour" value={node.texture.color} disabled={disabled} onChange={(color, final) => update({ texture: { ...node.texture!, color } }, final)} />
+            </div>
+          </div>
+        </>
+      )}
       {g.kind === "rect" && (
         <NumberField
           label="◜"

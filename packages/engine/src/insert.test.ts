@@ -101,6 +101,23 @@ describe("insertShape", () => {
     expect(validateDoc(doc)).toMatchObject({ ok: true });
   });
 
+  it("inserts a full-bleed texture layer with its opacity and blend mode", () => {
+    const core = new EditorCore(docWith([rect("a", {})]));
+    const texture = { kind: "grain" as const, color: "#000000", scale: 1 };
+    expect(insertShape(core, { ...PATH_SPEC, geometry: { kind: "rect", cornerRadius: 0 }, fill: null, texture, opacity: 0.16, blend: "multiply", fullBleed: true })).toBe(true);
+    const doc = core.getState().doc;
+    expect(doc.nodes[doc.root.at(-1)!]).toMatchObject({ width: 1000, height: 1000, opacity: 0.16, blend: "multiply", texture, transform: { x: 500, y: 500 } });
+    expect(validateDoc(doc)).toMatchObject({ ok: true });
+  });
+
+  it("tilts a collage piece and leaves out a normal blend mode", () => {
+    const core = new EditorCore(docWith([]));
+    expect(insertShape(core, { ...PATH_SPEC, rotation: -4, blend: "normal" })).toBe(true);
+    const node = core.getState().doc.nodes[core.getState().doc.root[0]!]!;
+    expect(node.transform.rotation).toBe(-4);
+    expect("blend" in node).toBe(false);
+  });
+
   it("keeps at least 1 px when scaling", () => {
     const core = new EditorCore(docWith([]));
     expect(insertShape(core, { ...PATH_SPEC, width: 1e6, height: 1 })).toBe(true);

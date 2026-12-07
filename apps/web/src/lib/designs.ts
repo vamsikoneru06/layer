@@ -2,10 +2,13 @@
 
 const FORMAT_LABELS: Record<string, string> = {
   "ig-post": "Post",
+  "ig-portrait": "Portrait post",
   "ig-story": "Story",
   "yt-thumbnail": "Thumbnail",
   poster: "Poster",
   invitation: "Invitation",
+  presentation: "Presentation",
+  document: "A4 document",
 };
 
 export function formatLabel(format: string): string {

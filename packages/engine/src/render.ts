@@ -1,7 +1,8 @@
-import type { Doc, Fill, FrameNode, Node, Shadow, ShapeNode, StickerNode, TextNode } from "@vash/schema";
+import type { BlendMode, Doc, Fill, FrameNode, Node, Shadow, ShapeNode, StickerNode, TextNode } from "@vash/schema";
 import { isNeutral, type FilterFn } from "./filters";
 import { multiply, type Mat } from "./math";
 import { drawOrder, parentOf, worldMatrix } from "./scene";
+import { texturePattern } from "./texture";
 import { graphemeCount, graphemes, LIST_INDENT, layoutText, type Measure, type TextLayout } from "./text";
 import type { Viewport } from "./viewport";
 
@@ -96,6 +97,13 @@ function drawShape(ctx: Ctx, n: ShapeNode): void {
   if (n.geometry.kind === "path" && !path) return;
   if (n.fill) {
     ctx.fillStyle = paint(ctx, n.fill, n.width, n.height);
+    if (path) ctx.fill(path);
+    else ctx.fill();
+  }
+  // The texture sits over the fill and under the stroke, inside the outline.
+  const pattern = n.texture ? texturePattern(ctx, n.texture) : null;
+  if (pattern) {
+    ctx.fillStyle = pattern;
     if (path) ctx.fill(path);
     else ctx.fill();
   }
@@ -403,6 +411,15 @@ function effectiveOpacity(doc: Doc, id: string): number {
   return alpha;
 }
 
+/** The node's blend mode, or the nearest enclosing group's (a group paints nothing, so its mode reaches its children). */
+export function effectiveBlend(doc: Doc, id: string): BlendMode {
+  for (let at: string | null = id; at; at = parentOf(doc, at)) {
+    const blend = doc.nodes[at]?.blend;
+    if (blend && blend !== "normal") return blend;
+  }
+  return "normal";
+}
+
 /**
  * The node's shadow, or the nearest enclosing group's. A group paints nothing itself, so its shadow is
  * applied to each child that has none of its own (not to the group's drawing as a whole).
@@ -468,6 +485,8 @@ export function renderDoc(ctx: Ctx, doc: Doc, base: Mat, o: RenderOptions, opts:
     const m = multiply(base, worldMatrix(doc, id));
     ctx.setTransform(...m);
     ctx.globalAlpha = effectiveOpacity(doc, id);
+    const blend = effectiveBlend(doc, id);
+    if (blend !== "normal") ctx.globalCompositeOperation = blend;
     // A group paints nothing, so its shadow reaches its children. A frame clips its photo, which would hide its
     // own shadow, so the frame's outline casts the shadow first (castShadow) and the photo is drawn without one.
     const shadow = node.type === "group" ? null : effectiveShadow(doc, id);
@@ -475,6 +494,7 @@ export function renderDoc(ctx: Ctx, doc: Doc, base: Mat, o: RenderOptions, opts:
     else if (shadow) setShadow(ctx, shadow, Math.hypot(m[0], m[1]));
     drawNode(ctx, node, o);
     if (shadow && node.type !== "frame") clearShadow(ctx);
+    if (blend !== "normal") ctx.globalCompositeOperation = "source-over";
   }
   ctx.restore();
   ctx.globalAlpha = 1;
