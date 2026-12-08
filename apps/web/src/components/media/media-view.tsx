@@ -1,17 +1,25 @@
 "use client";
 
-import { Film, Images, Trash2, Upload } from "lucide-react";
+import { Film, Images, Shapes, Trash2, Upload } from "lucide-react";
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { useSession } from "@/components/app/session";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useToast } from "@/components/ui/toast";
-import { ApiError, deleteAsset, listClips, listPhotos, resolveAssets, uploadPhoto, uploadVideo, UPLOAD_TYPES, VIDEO_TYPES, type Photo } from "@/lib/api";
+import { ApiError, deleteAsset, listClips, listGraphics, listPhotos, resolveAssets, uploadPhoto, uploadVideo, UPLOAD_TYPES, VIDEO_TYPES, type Photo } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 type Upload = { key: string; name: string; state: "uploading" | "done" | "failed"; message?: string };
-type Kind = "photo" | "video";
+type Kind = "photo" | "graphic" | "video";
+
+const LISTS = { photo: listPhotos, graphic: listGraphics, video: listClips } as const;
+const NOUNS = { photo: "photo", graphic: "graphic", video: "video" } as const;
+const TABS: { kind: Kind; label: string; icon: typeof Images }[] = [
+  { kind: "photo", label: "Photos", icon: Images },
+  { kind: "graphic", label: "Graphics", icon: Shapes },
+  { kind: "video", label: "Videos", icon: Film },
+];
 
 const NO_STORAGE = "Uploads aren't set up on this server yet: it needs file storage connected. Your other work isn't affected.";
 
@@ -38,11 +46,12 @@ function ClipTile({ clip, onDelete }: { clip: Photo; onDelete: () => void }) {
   );
 }
 
-function PhotoTile({ photo, url, onDelete }: { photo: Photo; url: string | undefined; onDelete: () => void }) {
+/** A photo, cropped to fill its tile; or a graphic, shown whole so its transparent edges show. */
+function PhotoTile({ photo, url, graphic = false, onDelete }: { photo: Photo; url: string | undefined; graphic?: boolean; onDelete: () => void }) {
   return (
     <div className="group relative aspect-square overflow-hidden rounded-[14px] bg-bg2">
       {url ? (
-        <img src={url} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
+        <img src={url} alt="" loading="lazy" decoding="async" className={cn("size-full", graphic ? "object-contain p-4" : "object-cover")} />
       ) : (
         <div aria-hidden className="size-full animate-[shimmer_1.4s_ease-in-out_infinite] bg-field" />
       )}
@@ -50,7 +59,7 @@ function PhotoTile({ photo, url, onDelete }: { photo: Photo; url: string | undef
         <span className="tabular-nums">{photo.width && photo.height ? `${photo.width} × ${photo.height}` : ""}</span>
         <button
           type="button"
-          aria-label="Delete photo"
+          aria-label={graphic ? "Delete graphic" : "Delete photo"}
           onClick={onDelete}
           className="flex size-7 items-center justify-center rounded-lg bg-black/40 opacity-0 group-hover:opacity-100 hover:bg-black/60 focus-visible:opacity-100"
         >
@@ -87,8 +96,8 @@ export function MediaView() {
     }
   }
 
-  const list = kind === "photo" ? listPhotos : listClips;
-  const noun = kind === "photo" ? "photo" : "video";
+  const list = LISTS[kind];
+  const noun = NOUNS[kind];
 
   useEffect(() => {
     if (!signedIn) return;
@@ -96,12 +105,12 @@ export function MediaView() {
     setPhotos(null);
     setCursor(null);
     setError(null);
-    (kind === "photo" ? listPhotos : listClips)()
+    LISTS[kind]()
       .then((page) => {
         if (!live) return;
         setPhotos(page.items);
         setCursor(page.nextCursor);
-        if (kind === "photo") void showUrls(page.items);
+        if (kind !== "video") void showUrls(page.items);
       })
       .catch((err: Error) => live && setError(err.message));
     return () => {
@@ -114,7 +123,7 @@ export function MediaView() {
     const page = await list(cursor);
     setPhotos((prev) => [...(prev ?? []), ...page.items]);
     setCursor(page.nextCursor);
-    if (kind === "photo") void showUrls(page.items);
+    if (kind !== "video") void showUrls(page.items);
   }
 
   async function upload(files: FileList | File[]) {
@@ -125,10 +134,11 @@ export function MediaView() {
     for (const [i, file] of list.entries()) {
       const key = batch[i]!.key;
       try {
-        // Each file goes where it belongs, whichever tab is open; it shows here when it's this tab's kind.
+        // A video is always a clip; an image is a graphic on the Graphics tab and a photo anywhere else.
         const isVideo = file.type.startsWith("video/");
-        const asset = isVideo ? await uploadVideo(file) : await uploadPhoto(file);
-        if (isVideo === (kind === "video")) setPhotos((prev) => [asset, ...(prev ?? [])]);
+        const target: Kind = isVideo ? "video" : kind === "graphic" ? "graphic" : "photo";
+        const asset = isVideo ? await uploadVideo(file) : await uploadPhoto(file, target === "graphic" ? "sticker" : "photo");
+        if (target === kind) setPhotos((prev) => [asset, ...(prev ?? [])]);
         if (!isVideo) void showUrls([asset]);
         setUploads((prev) => prev.map((u) => (u.key === key ? { ...u, state: "done" } : u)));
       } catch (err) {
@@ -144,10 +154,10 @@ export function MediaView() {
     try {
       await deleteAsset(photo.id);
       setPhotos((prev) => prev?.filter((p) => p.id !== photo.id) ?? null);
-      toast({ message: photo.kind === "video" ? "Video deleted." : "Photo deleted." });
+      toast({ message: `${noun[0]!.toUpperCase()}${noun.slice(1)} deleted.` });
       setConfirm(null);
     } catch (err) {
-      toast({ message: err instanceof Error ? err.message : `Couldn't delete the ${photo.kind === "video" ? "video" : "photo"}.` });
+      toast({ message: err instanceof Error ? err.message : `Couldn't delete the ${noun}.` });
     } finally {
       setDeleting(false);
     }
@@ -161,7 +171,7 @@ export function MediaView() {
 
   const uploadButton = (
     <Button onClick={() => input.current?.click()} icon={<Upload aria-hidden className="size-4" />}>
-      {kind === "photo" ? "Upload photos" : "Upload videos"}
+      Upload {noun}s
     </Button>
   );
 
@@ -181,7 +191,7 @@ export function MediaView() {
         {signedIn && (
           <div className="flex items-center gap-3">
             <div role="radiogroup" aria-label="Media type" className="flex rounded-[10px] bg-field p-[3px]">
-              {(["photo", "video"] as const).map((k) => (
+              {TABS.map(({ kind: k, label, icon: Icon }) => (
                 <button
                   key={k}
                   type="button"
@@ -190,8 +200,8 @@ export function MediaView() {
                   onClick={() => setKind(k)}
                   className={cn("flex h-[30px] items-center gap-1.5 rounded-[7px] px-3.5 text-[13px] text-muted hover:text-text", kind === k && "bg-(--seg) text-text shadow-(--segsh)")}
                 >
-                  {k === "photo" ? <Images aria-hidden className="size-4" /> : <Film aria-hidden className="size-4" />}
-                  {k === "photo" ? "Photos" : "Videos"}
+                  <Icon aria-hidden className="size-4" />
+                  {label}
                 </button>
               ))}
             </div>
@@ -201,7 +211,7 @@ export function MediaView() {
         <input
           ref={input}
           type="file"
-          accept={(kind === "photo" ? UPLOAD_TYPES : VIDEO_TYPES).join(",")}
+          accept={(kind === "video" ? VIDEO_TYPES : UPLOAD_TYPES).join(",")}
           multiple
           hidden
           onChange={(e) => {
@@ -214,8 +224,8 @@ export function MediaView() {
       {session.status === "loading" ? null : !signedIn ? (
         <EmptyState
           icon={<Images aria-hidden />}
-          title="Your photos and videos live here"
-          body="Sign in to upload photos and video clips and use them in your designs. They stay private to your account."
+          title="Your photos, graphics and videos live here"
+          body="Sign in to upload photos, your own graphics (logos, cut-outs, stickers) and video clips, and use them in your designs. They stay private to your account."
           action={<ButtonLink href="/signin">Sign in</ButtonLink>}
         />
       ) : (
@@ -256,6 +266,13 @@ export function MediaView() {
                 body="Upload JPEG, PNG or WebP photos up to 15 MB each, or drop them onto this page. They stay private to your account."
                 action={uploadButton}
               />
+            ) : kind === "graphic" ? (
+              <EmptyState
+                icon={<Shapes aria-hidden />}
+                title="No graphics yet"
+                body="Upload your logos, cut-outs and stickers as PNG or WebP (transparent edges stay transparent) or JPEG, up to 15 MB each. Add them from Stickers, then Yours, in the editor. They stay private to your account."
+                action={uploadButton}
+              />
             ) : (
               <EmptyState
                 icon={<Film aria-hidden />}
@@ -270,7 +287,7 @@ export function MediaView() {
                 kind === "video" ? (
                   <ClipTile key={p.id} clip={p} onDelete={() => setConfirm(p)} />
                 ) : (
-                  <PhotoTile key={p.id} photo={p} url={urls[p.id]} onDelete={() => setConfirm(p)} />
+                  <PhotoTile key={p.id} photo={p} url={urls[p.id]} graphic={kind === "graphic"} onDelete={() => setConfirm(p)} />
                 ),
               )}
             </div>
@@ -287,7 +304,8 @@ export function MediaView() {
 
       <Dialog open={confirm !== null} onClose={() => setConfirm(null)} title={`Delete this ${noun}?`}>
         <p className="text-sm text-muted">
-          This can&apos;t be undone. Designs that use it will show &ldquo;{kind === "photo" ? "Photo" : "Clip"} unavailable&rdquo; where it was.
+          This can&apos;t be undone.{" "}
+          {kind === "graphic" ? "A graphic that a design still uses can't be deleted until it's removed from that design." : <>Designs that use it will show &ldquo;{kind === "photo" ? "Photo" : "Clip"} unavailable&rdquo; where it was.</>}
         </p>
         <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={() => setConfirm(null)} disabled={deleting}>

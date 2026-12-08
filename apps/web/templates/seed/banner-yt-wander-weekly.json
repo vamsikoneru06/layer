@@ -1,0 +1,170 @@
+{
+  "schemaVersion": 3,
+  "id": "banner-yt-wander-weekly",
+  "kind": "template",
+  "meta": {
+    "title": "Wander Weekly",
+    "category": "banners",
+    "tags": [
+      "youtube",
+      "travel",
+      "channel art",
+      "road trip"
+    ],
+    "format": "yt-banner"
+  },
+  "artboard": {
+    "width": 2560,
+    "height": 1440,
+    "background": {
+      "type": "solid",
+      "color": "#000000"
+    }
+  },
+  "root": [
+    "photo",
+    "shade",
+    "title",
+    "tagline"
+  ],
+  "nodes": {
+    "photo": {
+      "id": "photo",
+      "name": "Travel photo",
+      "transform": {
+        "x": 1280,
+        "y": 720,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 2560,
+      "height": 1440,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "63bcfe1b-03ba-8a04-bc05-4b73096670b6",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "shade": {
+      "id": "shade",
+      "name": "Shade",
+      "transform": {
+        "x": 1280,
+        "y": 720,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 2560,
+      "height": 1440,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#00000059"
+      },
+      "stroke": null
+    },
+    "title": {
+      "id": "title",
+      "name": "Channel name",
+      "transform": {
+        "x": 1280,
+        "y": 675,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1500,
+      "height": 230,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "WANDER WEEKLY",
+      "font": {
+        "family": "Bebas Neue",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 230,
+      "color": "#FFFFFF",
+      "align": "center",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "tagline": {
+      "id": "tagline",
+      "name": "Tagline",
+      "transform": {
+        "x": 1280,
+        "y": 840,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1500,
+      "height": 80,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Travel films from slow places",
+      "font": {
+        "family": "Montserrat",
+        "weight": 600,
+        "style": "normal"
+      },
+      "size": 58,
+      "color": "#F3F4F6",
+      "align": "center",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 50
+    }
+  },
+  "assets": {
+    "63bcfe1b-03ba-8a04-bc05-4b73096670b6": {
+      "id": "63bcfe1b-03ba-8a04-bc05-4b73096670b6",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 933
+    }
+  },
+  "video": null
+}

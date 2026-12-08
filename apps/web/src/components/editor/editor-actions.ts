@@ -80,6 +80,7 @@ export const ACTION_IDS = [
   "fitWidth",
   "actualSize",
   "fullscreen",
+  "present",
   "togglePanels",
   "shortcuts",
   "preferences",
@@ -139,6 +140,8 @@ export interface ActionHost {
   fitWidth(): void;
   actualSize(): void;
   fullscreen(): void;
+  /** Shows the design's pages one at a time, full screen. */
+  present(): void;
   togglePanels(): void;
   shortcuts(): void;
   preferences(): void;
@@ -236,6 +239,7 @@ export function buildActions(state: ActionState, core: EditorCore, host: ActionH
     { id: "fitWidth", label: "Fit width", run: host.fitWidth },
     { id: "actualSize", label: "Actual size", shortcut: "mod+1", run: host.actualSize },
     { id: "fullscreen", label: "Fullscreen", hidden: !host.canFullscreen, run: host.fullscreen },
+    { id: "present", label: "Present", run: host.present },
     { id: "togglePanels", label: host.panelsHidden ? "Show panels" : "Hide panels", run: host.togglePanels },
     { id: "shortcuts", label: "Keyboard shortcuts", run: host.shortcuts },
     { id: "preferences", label: "Editor preferences", run: host.preferences },
@@ -295,6 +299,7 @@ export const MENUS = {
     "clearGuides",
     "separator",
     "fullscreen",
+    "present",
     "togglePanels",
     "separator",
     "preferences",

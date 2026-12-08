@@ -2,10 +2,11 @@
 
 import type { Editor } from "@vash/engine";
 import type { Doc } from "@vash/schema";
-import { Redo2, Undo2 } from "lucide-react";
+import { Play, Redo2, Undo2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { GlassSurface } from "@/components/ui/glass-surface";
 import type { SaveStatus } from "@/lib/autosave";
 import type { Action, ActionId } from "./editor-actions";
 import { ExportPopover } from "./export-popover";
@@ -34,6 +35,7 @@ export function EditorHeader({
   designId,
   pageId,
   presence,
+  onPresent,
 }: {
   editor: Editor | null;
   doc: Doc;
@@ -60,6 +62,8 @@ export function EditorHeader({
   pageId: string;
   /** Who else has the design open (co-editing). */
   presence?: ReactNode;
+  /** Starts the slideshow. Omitted where presenting does not apply (videos play in the editor). */
+  onPresent?: () => void;
 }) {
   return (
     // Three floating groups: the design on the left, history in the middle, sharing on the right.
@@ -86,6 +90,13 @@ export function EditorHeader({
       <div className="glass-panel flex h-12 items-center gap-2 justify-self-end rounded-2xl px-2">
         {presence}
         {saveToAccount}
+        {onPresent && (
+          <button type="button" onClick={onPresent} className="glass-btn glass-secondary flex h-8 items-center gap-1.5 rounded-xl px-3 text-[13px] font-medium">
+            <GlassSurface variant="secondary" />
+            <Play aria-hidden className="glass-label size-3.5" />
+            <span className="glass-label">Present</span>
+          </button>
+        )}
         {exportControl ?? <ExportPopover editor={editor} doc={doc} designId={designId} pageId={pageId} open={exportOpen} onOpenChange={onExportOpenChange} />}
       </div>
     </header>

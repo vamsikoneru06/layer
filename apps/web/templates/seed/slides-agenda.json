@@ -1,0 +1,475 @@
+{
+  "schemaVersion": 3,
+  "id": "slides-agenda",
+  "kind": "template",
+  "meta": {
+    "title": "Agenda",
+    "category": "presentations",
+    "tags": [
+      "slides",
+      "agenda",
+      "meeting",
+      "navy"
+    ],
+    "format": "presentation"
+  },
+  "artboard": {
+    "width": 1920,
+    "height": 1080,
+    "background": {
+      "type": "solid",
+      "color": "#FFFFFF"
+    }
+  },
+  "root": [
+    "band",
+    "title",
+    "note",
+    "num-01",
+    "item-01",
+    "rule-01",
+    "num-02",
+    "item-02",
+    "rule-02",
+    "num-03",
+    "item-03",
+    "rule-03",
+    "num-04",
+    "item-04",
+    "rule-04"
+  ],
+  "nodes": {
+    "band": {
+      "id": "band",
+      "name": "Side band",
+      "transform": {
+        "x": 280,
+        "y": 540,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 560,
+      "height": 1080,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#1E3A5F"
+      },
+      "stroke": null
+    },
+    "title": {
+      "id": "title",
+      "name": "Title",
+      "transform": {
+        "x": 300,
+        "y": 190,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 400,
+      "height": 140,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Agenda",
+      "font": {
+        "family": "Playfair Display",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 110,
+      "color": "#FFFFFF",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 20
+    },
+    "note": {
+      "id": "note",
+      "name": "Note",
+      "transform": {
+        "x": 300,
+        "y": 305,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 400,
+      "height": 50,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Today's session",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 32,
+      "color": "#C7D2E0",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 40
+    },
+    "num-01": {
+      "id": "num-01",
+      "name": "Number 01",
+      "transform": {
+        "x": 760,
+        "y": 245,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 160,
+      "height": 110,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "01",
+      "font": {
+        "family": "Archivo Black",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 80,
+      "color": "#1E3A5F",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 3
+    },
+    "item-01": {
+      "id": "item-01",
+      "name": "Item 01",
+      "transform": {
+        "x": 1330,
+        "y": 250,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 940,
+      "height": 80,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Where we are",
+      "font": {
+        "family": "Montserrat",
+        "weight": 600,
+        "style": "normal"
+      },
+      "size": 56,
+      "color": "#1B1F24",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 40
+    },
+    "rule-01": {
+      "id": "rule-01",
+      "name": "Rule 01",
+      "transform": {
+        "x": 1240,
+        "y": 341,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1120,
+      "height": 2,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#E2E8F0"
+      },
+      "stroke": null
+    },
+    "num-02": {
+      "id": "num-02",
+      "name": "Number 02",
+      "transform": {
+        "x": 760,
+        "y": 445,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 160,
+      "height": 110,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "02",
+      "font": {
+        "family": "Archivo Black",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 80,
+      "color": "#1E3A5F",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 3
+    },
+    "item-02": {
+      "id": "item-02",
+      "name": "Item 02",
+      "transform": {
+        "x": 1330,
+        "y": 450,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 940,
+      "height": 80,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "What we learned",
+      "font": {
+        "family": "Montserrat",
+        "weight": 600,
+        "style": "normal"
+      },
+      "size": 56,
+      "color": "#1B1F24",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 40
+    },
+    "rule-02": {
+      "id": "rule-02",
+      "name": "Rule 02",
+      "transform": {
+        "x": 1240,
+        "y": 541,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1120,
+      "height": 2,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#E2E8F0"
+      },
+      "stroke": null
+    },
+    "num-03": {
+      "id": "num-03",
+      "name": "Number 03",
+      "transform": {
+        "x": 760,
+        "y": 645,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 160,
+      "height": 110,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "03",
+      "font": {
+        "family": "Archivo Black",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 80,
+      "color": "#1E3A5F",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 3
+    },
+    "item-03": {
+      "id": "item-03",
+      "name": "Item 03",
+      "transform": {
+        "x": 1330,
+        "y": 650,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 940,
+      "height": 80,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "What comes next",
+      "font": {
+        "family": "Montserrat",
+        "weight": 600,
+        "style": "normal"
+      },
+      "size": 56,
+      "color": "#1B1F24",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 40
+    },
+    "rule-03": {
+      "id": "rule-03",
+      "name": "Rule 03",
+      "transform": {
+        "x": 1240,
+        "y": 741,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1120,
+      "height": 2,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#E2E8F0"
+      },
+      "stroke": null
+    },
+    "num-04": {
+      "id": "num-04",
+      "name": "Number 04",
+      "transform": {
+        "x": 760,
+        "y": 845,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 160,
+      "height": 110,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "04",
+      "font": {
+        "family": "Archivo Black",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 80,
+      "color": "#1E3A5F",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 3
+    },
+    "item-04": {
+      "id": "item-04",
+      "name": "Item 04",
+      "transform": {
+        "x": 1330,
+        "y": 850,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 940,
+      "height": 80,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Questions",
+      "font": {
+        "family": "Montserrat",
+        "weight": 600,
+        "style": "normal"
+      },
+      "size": 56,
+      "color": "#1B1F24",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 40
+    },
+    "rule-04": {
+      "id": "rule-04",
+      "name": "Rule 04",
+      "transform": {
+        "x": 1240,
+        "y": 941,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1120,
+      "height": 2,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#E2E8F0"
+      },
+      "stroke": null
+    }
+  },
+  "assets": {},
+  "video": null
+}

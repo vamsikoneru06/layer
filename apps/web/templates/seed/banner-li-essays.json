@@ -1,0 +1,146 @@
+{
+  "schemaVersion": 3,
+  "id": "banner-li-essays",
+  "kind": "template",
+  "meta": {
+    "title": "Essays",
+    "category": "banners",
+    "tags": [
+      "linkedin",
+      "writer",
+      "profile",
+      "neutral"
+    ],
+    "format": "linkedin-banner"
+  },
+  "artboard": {
+    "width": 1584,
+    "height": 396,
+    "background": {
+      "type": "solid",
+      "color": "#F4F1EC"
+    }
+  },
+  "root": [
+    "edge",
+    "accent",
+    "headline",
+    "note"
+  ],
+  "nodes": {
+    "edge": {
+      "id": "edge",
+      "name": "Edge",
+      "transform": {
+        "x": 12,
+        "y": 198,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 24,
+      "height": 396,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#BC361B"
+      },
+      "stroke": null
+    },
+    "accent": {
+      "id": "accent",
+      "name": "Accent line",
+      "transform": {
+        "x": 660,
+        "y": 113,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 80,
+      "height": 6,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#BC361B"
+      },
+      "stroke": null
+    },
+    "headline": {
+      "id": "headline",
+      "name": "Headline",
+      "transform": {
+        "x": 1070,
+        "y": 205,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 900,
+      "height": 130,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Writing about design systems and accessibility",
+      "font": {
+        "family": "DM Serif Display",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 52,
+      "color": "#1E1B18",
+      "align": "left",
+      "lineHeight": 1.1,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 70
+    },
+    "note": {
+      "id": "note",
+      "name": "Note",
+      "transform": {
+        "x": 1070,
+        "y": 310,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 900,
+      "height": 40,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "A new essay every month",
+      "font": {
+        "family": "Inter",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 26,
+      "color": "#6B6259",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 40
+    }
+  },
+  "assets": {},
+  "video": null
+}

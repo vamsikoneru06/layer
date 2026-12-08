@@ -37,6 +37,7 @@ import { MoveDialog } from "./move-dialog";
 import { PageStrip } from "./page-strip";
 import { canAddPage, MAIN_PAGE_ID, previousPageId } from "./page-strip-helpers";
 import { PreferencesDialog } from "./preferences-dialog";
+import { PresentView } from "./present-view";
 import { FILTERS_SECTION_ID } from "./filters-section";
 import { PropertiesPanel } from "./properties-panel";
 import { ShortcutsDialog } from "./shortcuts-dialog";
@@ -133,6 +134,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
   const [resizeOpen, setResizeOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [prefsOpen, setPrefsOpen] = useState(false);
+  const [presenting, setPresenting] = useState(false);
   const prefs = useEditorPrefs();
   const [menuAt, setMenuAt] = useState<{ x: number; y: number; onLayer: boolean } | null>(null);
   const [panelsHidden, setPanelsHidden] = useState(false);
@@ -698,6 +700,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
     togglePanels: () => setPanelsHidden((hidden) => !hidden),
     shortcuts: () => setShortcutsOpen(true),
     preferences: () => setPrefsOpen(true),
+    present: () => setPresenting(true),
     toggleRulers: () => toggleView("rulers"),
     toggleGuides: () => toggleView("guides"),
     toggleGrid: () => toggleView("grid"),
@@ -739,6 +742,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       togglePanels: call("togglePanels"),
       shortcuts: call("shortcuts"),
       preferences: call("preferences"),
+      present: call("present"),
       view,
       guideCount,
       toggleRulers: call("toggleRulers"),
@@ -841,6 +845,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
         designId={local ? undefined : design.id}
         pageId={current.pageId}
         presence={<AlsoHere here={here} pageIds={pageIds} />}
+        onPresent={(state?.doc ?? design.doc).video ? undefined : () => setPresenting(true)}
       />
 
       <div className="flex min-h-0 flex-1 gap-2">
@@ -997,6 +1002,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       )}
       {actions && <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} actions={actions} mac={mac} />}
       <PreferencesDialog open={prefsOpen} onClose={() => setPrefsOpen(false)} />
+      {presenting && <PresentView doc={state?.doc ?? design.doc} designId={local ? undefined : design.id} pageId={current.pageId} onClose={() => setPresenting(false)} />}
       <DesignInfoDialog open={infoOpen} onClose={() => setInfoOpen(false)} doc={state?.doc ?? design.doc} savedAt={savedAt} />
       <ResizeDialog
         open={resizeOpen}

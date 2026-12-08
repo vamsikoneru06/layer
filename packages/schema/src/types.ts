@@ -16,7 +16,17 @@ export type AssetId = string;
 /** `#RRGGBB` or `#RRGGBBAA`. */
 export type Color = string;
 
-export type StaticFormatKey = "ig-post" | "ig-story" | "yt-thumbnail" | "poster" | "invitation";
+export type StaticFormatKey =
+  | "ig-post"
+  | "ig-story"
+  | "yt-thumbnail"
+  | "poster"
+  | "invitation"
+  | "presentation"
+  | "yt-banner"
+  | "linkedin-banner"
+  | "x-header"
+  | "fb-cover";
 export type VideoFormatKey = "video-vertical" | "video-landscape";
 export type FormatKey = StaticFormatKey | VideoFormatKey | "custom";
 

@@ -17,7 +17,7 @@ import type { ObjectStorage } from "../storage/types";
 import { openShare } from "./service";
 
 /**
- * Journey 4. The remixer gets their own design with copies of the sharer's photos and video clips
+ * Journey 4. The remixer gets their own design with copies of the sharer's photos, graphics and video clips
  * (counted toward the remixer's quota), so nothing the sharer does later can change it. Photos and
  * clips that no longer exist, or that the remixer couldn't use, become empty placeholders.
  */
@@ -32,7 +32,7 @@ export async function remixShare(ctx: { db: Db; now: () => Date; storage: Object
         : await ctx.db
             .select()
             .from(assets)
-            .where(and(inArray(assets.id, ids), eq(assets.ownerId, design.ownerId), eq(assets.status, "ready"), inArray(assets.kind, ["photo", "video"])));
+            .where(and(inArray(assets.id, ids), eq(assets.ownerId, design.ownerId), eq(assets.status, "ready"), inArray(assets.kind, ["photo", "sticker", "video"])));
     return { design, owned };
   });
   const ownedIds = new Set(owned.map((a) => a.id));

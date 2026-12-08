@@ -15,7 +15,7 @@ import * as service from "./service";
 const UploadBody = z.discriminatedUnion("kind", [
   z
     .object({
-      kind: z.enum(["photo", "thumbnail"]),
+      kind: z.enum(["photo", "thumbnail", "sticker"]),
       mime: z.enum(service.UPLOAD_MIMES),
       bytes: z.number().int().min(1).max(service.UPLOAD_LIMITS.maxBytes),
     })

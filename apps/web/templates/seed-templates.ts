@@ -914,6 +914,246 @@ export function seedTemplates(): Doc[] {
       ],
     }),
 
+    // ── Presentation (1920 × 1080) ───────────────────────────────────────────
+    template({
+      id: "slides-quarterly-review",
+      photos: ["team-office"],
+      title: "Quarterly Review",
+      format: "presentation",
+      category: "presentations",
+      tags: ["slides", "title slide", "business", "team"],
+      background: solid("#F7F5F0"),
+      nodes: [
+        photo("photo", "Team photo", { x: 1020, y: 0, w: 900, h: 1080 }),
+        rect("accent", "Accent line", { x: 120, y: 300, w: 96, h: 8 }, solid("#1F6F5C")),
+        text("eyebrow", "Eyebrow", "QUARTERLY REVIEW", { x: 120, y: 330, w: 800, h: 50 }, { family: "Inter", weight: 600, size: 30, letterSpacing: 5, color: "#5B6B66", maxChars: 40 }),
+        text("headline", "Headline", "Where we are and where we go next", { x: 120, y: 400, w: 820, h: 340 }, { family: "DM Serif Display", size: 96, lineHeight: 1.05, color: "#1B1F1E", maxChars: 70 }),
+        text("subtitle", "Subtitle", "Team update for October", { x: 120, y: 780, w: 800, h: 50 }, { family: "Inter", size: 34, color: "#4A5552", maxChars: 50 }),
+        text("presenter", "Presenter", "Presented by your name", { x: 120, y: 960, w: 800, h: 44 }, { family: "Inter", weight: 500, size: 26, color: "#1F6F5C", maxChars: 50 }),
+      ],
+    }),
+    template({
+      id: "slides-next-chapter",
+      photos: ["mountain-lake"],
+      title: "The Next Chapter",
+      format: "presentation",
+      category: "presentations",
+      tags: ["slides", "keynote", "dark", "strategy"],
+      background: solid("#0E0F11"),
+      nodes: [
+        photo("photo", "Background photo", { x: 0, y: 0, w: 1920, h: 1080 }),
+        rect("shade", "Shade", { x: 0, y: 0, w: 1920, h: 1080 }, linear(90, "#000000E6", "#00000033")),
+        text("title", "Title", "THE NEXT CHAPTER", { x: 140, y: 380, w: 1100, h: 220 }, { family: "Bebas Neue", size: 200, lineHeight: 0.95, color: "#FFFFFF", maxChars: 30 }),
+        text("subtitle", "Subtitle", "Strategy for the year ahead", { x: 150, y: 620, w: 1000, h: 60 }, { family: "Montserrat", weight: 600, size: 44, color: "#E5E7EB", maxChars: 50 }),
+        text("footer", "Footer", "COMPANY ALL-HANDS", { x: 150, y: 940, w: 800, h: 44 }, { family: "Inter", weight: 500, size: 28, letterSpacing: 3, color: "#9CA3AF", maxChars: 40 }),
+      ],
+    }),
+    template({
+      id: "slides-agenda",
+      title: "Agenda",
+      format: "presentation",
+      category: "presentations",
+      tags: ["slides", "agenda", "meeting", "navy"],
+      background: solid("#FFFFFF"),
+      nodes: [
+        rect("band", "Side band", { x: 0, y: 0, w: 560, h: 1080 }, solid("#1E3A5F")),
+        text("title", "Title", "Agenda", { x: 100, y: 120, w: 400, h: 140 }, { family: "Playfair Display", weight: 700, size: 110, color: "#FFFFFF", maxChars: 20 }),
+        text("note", "Note", "Today's session", { x: 100, y: 280, w: 400, h: 50 }, { family: "Inter", size: 32, color: "#C7D2E0", maxChars: 40 }),
+        ...["Where we are", "What we learned", "What comes next", "Questions"].flatMap((label, i) => {
+          const y = 190 + i * 200;
+          const n = String(i + 1).padStart(2, "0");
+          return [
+            text(`num-${n}`, `Number ${n}`, n, { x: 680, y, w: 160, h: 110 }, { family: "Archivo Black", size: 80, color: "#1E3A5F", maxChars: 3 }),
+            text(`item-${n}`, `Item ${n}`, label, { x: 860, y: y + 20, w: 940, h: 80 }, { family: "Montserrat", weight: 600, size: 56, color: "#1B1F24", maxChars: 40 }),
+            rect(`rule-${n}`, `Rule ${n}`, { x: 680, y: y + 150, w: 1120, h: 2 }, solid("#E2E8F0")),
+          ];
+        }),
+      ],
+    }),
+
+    // ── YouTube channel banner (2560 × 1440; text inside the 1546 × 423 centre every device shows) ──
+    template({
+      id: "banner-yt-studio-notes",
+      photos: ["podcast-mic"],
+      title: "Studio Notes",
+      format: "yt-banner",
+      category: "banners",
+      tags: ["youtube", "podcast", "channel art", "dark"],
+      background: linear(90, "#101418", "#1F2A30"),
+      nodes: [
+        photo("photo", "Microphone photo", { x: 0, y: 0, w: 960, h: 1440 }),
+        rect("fade", "Fade", { x: 560, y: 0, w: 400, h: 1440 }, linear(90, "#10141800", "#101418")),
+        rect("accent", "Accent line", { x: 990, y: 530, w: 120, h: 8 }, solid("#E9B44C")),
+        text("name", "Channel name", "Studio Notes", { x: 980, y: 560, w: 1060, h: 200 }, { family: "DM Serif Display", size: 160, color: "#F5F1E8", maxChars: 30 }),
+        text("tagline", "Tagline", "New episodes every Tuesday", { x: 990, y: 780, w: 1050, h: 70 }, { family: "Inter", weight: 500, size: 54, color: "#A7B4BA", maxChars: 50 }),
+      ],
+    }),
+    template({
+      id: "banner-yt-wander-weekly",
+      photos: ["road-trip"],
+      title: "Wander Weekly",
+      format: "yt-banner",
+      category: "banners",
+      tags: ["youtube", "travel", "channel art", "road trip"],
+      background: solid("#000000"),
+      nodes: [
+        photo("photo", "Travel photo", { x: 0, y: 0, w: 2560, h: 1440 }),
+        rect("shade", "Shade", { x: 0, y: 0, w: 2560, h: 1440 }, solid("#00000059")),
+        text("title", "Channel name", "WANDER WEEKLY", { x: 530, y: 560, w: 1500, h: 230 }, { family: "Bebas Neue", size: 230, color: "#FFFFFF", align: "center", maxChars: 24 }),
+        text("tagline", "Tagline", "Travel films from slow places", { x: 530, y: 800, w: 1500, h: 80 }, { family: "Montserrat", weight: 600, size: 58, color: "#F3F4F6", align: "center", maxChars: 50 }),
+      ],
+    }),
+    template({
+      id: "banner-yt-sunday-kitchen",
+      photos: ["pasta-bowl", "vegetables"],
+      title: "Sunday Kitchen",
+      format: "yt-banner",
+      category: "banners",
+      tags: ["youtube", "cooking", "channel art", "warm"],
+      background: solid("#FFF4E0"),
+      nodes: [
+        photo("left", "Dish photo", { x: 120, y: 420, w: 600, h: 600 }, "ellipse"),
+        photo("right", "Ingredients photo", { x: 1840, y: 420, w: 600, h: 600 }, "ellipse"),
+        text("title", "Channel name", "Sunday Kitchen", { x: 760, y: 560, w: 1040, h: 190 }, { family: "Playfair Display", weight: 800, size: 140, color: "#2A1E14", align: "center", maxChars: 30 }),
+        text("tagline", "Tagline", "Easy recipes every weekend", { x: 760, y: 770, w: 1040, h: 70 }, { family: "Inter", weight: 600, size: 52, color: "#E0602F", align: "center", maxChars: 50 }),
+      ],
+    }),
+
+    // ── LinkedIn banner (1584 × 396; the profile photo covers the lower left, so text sits right) ──
+    template({
+      id: "banner-li-product-help",
+      title: "Product Help",
+      format: "linkedin-banner",
+      category: "banners",
+      tags: ["linkedin", "consultant", "profile", "blue"],
+      background: solid("#0B3B5B"),
+      nodes: [
+        ellipse("circle", "Circle", { x: -120, y: -160, w: 520, h: 520, opacity: 0.15 }, solid("#5FB3D9")),
+        text("headline", "Headline", "Helping small teams ship better products", { x: 620, y: 110, w: 900, h: 120 }, { family: "Montserrat", weight: 700, size: 50, lineHeight: 1.1, color: "#FFFFFF", maxChars: 60 }),
+        text("services", "Services", "Product design · Research · Workshops", { x: 620, y: 250, w: 900, h: 44 }, { family: "Inter", weight: 500, size: 28, color: "#BFDCEB", maxChars: 60 }),
+      ],
+    }),
+    template({
+      id: "banner-li-portraits",
+      photos: ["forest-trail"],
+      title: "Portraits and Events",
+      format: "linkedin-banner",
+      category: "banners",
+      tags: ["linkedin", "photographer", "profile", "nature"],
+      background: solid("#000000"),
+      nodes: [
+        photo("photo", "Background photo", { x: 0, y: 0, w: 1584, h: 396 }),
+        rect("shade", "Shade", { x: 600, y: 0, w: 984, h: 396 }, linear(90, "#00000000", "#000000B3")),
+        text("headline", "Headline", "Portraits, weddings and events", { x: 700, y: 120, w: 820, h: 80 }, { family: "Playfair Display", weight: 700, size: 56, color: "#FFFFFF", align: "right", maxChars: 50 }),
+        text("note", "Note", "Booking for next season", { x: 700, y: 220, w: 820, h: 44 }, { family: "Inter", weight: 500, size: 30, color: "#E5E7EB", align: "right", maxChars: 40 }),
+      ],
+    }),
+    template({
+      id: "banner-li-essays",
+      title: "Essays",
+      format: "linkedin-banner",
+      category: "banners",
+      tags: ["linkedin", "writer", "profile", "neutral"],
+      background: solid("#F4F1EC"),
+      nodes: [
+        rect("edge", "Edge", { x: 0, y: 0, w: 24, h: 396 }, solid(RUST)),
+        rect("accent", "Accent line", { x: 620, y: 110, w: 80, h: 6 }, solid(RUST)),
+        text("headline", "Headline", "Writing about design systems and accessibility", { x: 620, y: 140, w: 900, h: 130 }, { family: "DM Serif Display", size: 52, lineHeight: 1.1, color: "#1E1B18", maxChars: 70 }),
+        text("note", "Note", "A new essay every month", { x: 620, y: 290, w: 900, h: 40 }, { family: "Inter", weight: 500, size: 26, color: "#6B6259", maxChars: 40 }),
+      ],
+    }),
+
+    // ── X header (1500 × 500; the profile photo covers the lower left) ──────
+    template({
+      id: "banner-x-coast",
+      photos: ["ocean-waves"],
+      title: "Notes from the Coast",
+      format: "x-header",
+      category: "banners",
+      tags: ["x", "twitter", "header", "ocean"],
+      background: solid("#000000"),
+      nodes: [
+        photo("photo", "Background photo", { x: 0, y: 0, w: 1500, h: 500 }),
+        rect("shade", "Shade", { x: 0, y: 0, w: 1500, h: 500 }, solid("#0000004D")),
+        text("title", "Title", "Notes from the coast", { x: 520, y: 170, w: 900, h: 100 }, { family: "Playfair Display", weight: 700, size: 72, color: "#FFFFFF", align: "right", maxChars: 40 }),
+        text("note", "Note", "Photos and short stories", { x: 520, y: 280, w: 900, h: 44 }, { family: "Inter", weight: 500, size: 30, color: "#F3F4F6", align: "right", maxChars: 40 }),
+      ],
+    }),
+    template({
+      id: "banner-x-make-daily",
+      title: "Make Small Things",
+      format: "x-header",
+      category: "banners",
+      tags: ["x", "twitter", "header", "bold", "yellow"],
+      background: solid("#FFD23F"),
+      nodes: [
+        rect("bar", "Bar", { x: 480, y: 96, w: 120, h: 10 }, solid("#111111")),
+        text("title", "Title", "MAKE SMALL THINGS DAILY", { x: 480, y: 120, w: 960, h: 200 }, { family: "Archivo Black", size: 84, lineHeight: 1, color: "#111111", maxChars: 40 }),
+        text("note", "Note", "Sketches, side projects and notes", { x: 480, y: 340, w: 960, h: 48 }, { family: "Inter", weight: 600, size: 32, color: "#111111", maxChars: 50 }),
+      ],
+    }),
+    template({
+      id: "banner-x-book-a-week",
+      photos: ["books"],
+      title: "One Book a Week",
+      format: "x-header",
+      category: "banners",
+      tags: ["x", "twitter", "header", "books", "dark"],
+      background: solid("#1E1B18"),
+      nodes: [
+        photo("photo", "Books photo", { x: 1000, y: 0, w: 500, h: 500 }),
+        text("title", "Title", "One book a week", { x: 440, y: 170, w: 520, h: 100 }, { family: "DM Serif Display", size: 64, color: "#F4F1EC", maxChars: 30 }),
+        text("note", "Note", "Short reviews every Sunday", { x: 440, y: 280, w: 520, h: 44 }, { family: "Inter", size: 28, color: "#BDB5AA", maxChars: 40 }),
+      ],
+    }),
+
+    // ── Facebook cover (1640 × 624; the profile photo covers the lower left on computers) ──
+    template({
+      id: "banner-fb-corner-cafe",
+      photos: ["cafe-interior"],
+      title: "Corner Cafe",
+      format: "fb-cover",
+      category: "banners",
+      tags: ["facebook", "cafe", "cover", "business"],
+      background: solid("#F6EFE6"),
+      nodes: [
+        photo("photo", "Cafe photo", { x: 900, y: 0, w: 740, h: 624 }),
+        rect("accent", "Accent line", { x: 80, y: 120, w: 90, h: 8 }, solid(RUST)),
+        text("name", "Name", "The Corner Cafe", { x: 80, y: 150, w: 760, h: 120 }, { family: "Playfair Display", weight: 800, size: 92, color: "#2A1E14", maxChars: 30 }),
+        text("hours", "Hours", "Open 8 to 8, every day", { x: 80, y: 290, w: 760, h: 56 }, { family: "Inter", weight: 600, size: 40, color: "#7A5C45", maxChars: 40 }),
+      ],
+    }),
+    template({
+      id: "banner-fb-run-club",
+      photos: ["workout"],
+      title: "Sunday Run Club",
+      format: "fb-cover",
+      category: "banners",
+      tags: ["facebook", "fitness", "cover", "community"],
+      background: solid("#000000"),
+      nodes: [
+        photo("photo", "Background photo", { x: 0, y: 0, w: 1640, h: 624 }),
+        rect("shade", "Shade", { x: 0, y: 0, w: 1640, h: 624 }, linear(90, "#00000000", "#000000CC")),
+        text("title", "Title", "SUNDAY RUN CLUB", { x: 800, y: 180, w: 780, h: 150 }, { family: "Bebas Neue", size: 150, color: "#FFFFFF", align: "right", maxChars: 30 }),
+        text("details", "Details", "Meet at the park gate, 6:30 AM", { x: 800, y: 340, w: 780, h: 56 }, { family: "Montserrat", weight: 600, size: 38, color: "#F3F4F6", align: "right", maxChars: 50 }),
+      ],
+    }),
+    template({
+      id: "banner-fb-florist",
+      photos: ["flowers-vase", "plants"],
+      title: "Fresh Flowers",
+      format: "fb-cover",
+      category: "banners",
+      tags: ["facebook", "florist", "cover", "pink"],
+      background: solid("#F7E1DC"),
+      nodes: [
+        photo("left", "Flowers photo", { x: 1080, y: 40, w: 260, h: 544 }, "rect", 24),
+        photo("right", "Plants photo", { x: 1360, y: 40, w: 240, h: 544 }, "rect", 24),
+        text("title", "Title", "Fresh flowers, delivered", { x: 80, y: 160, w: 940, h: 120 }, { family: "DM Serif Display", size: 86, color: "#5A2A27", maxChars: 40 }),
+        text("note", "Note", "Bouquets for birthdays, weddings and Sundays", { x: 80, y: 300, w: 940, h: 56 }, { family: "Inter", weight: 500, size: 36, color: "#8C5A55", maxChars: 60 }),
+      ],
+    }),
+
     // ── Vertical video (1080 × 1920) ─────────────────────────────────────────
     videoTemplate({
       id: "video-coffee-reel",

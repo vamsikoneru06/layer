@@ -218,6 +218,13 @@ export function listPhotos(cursor?: string | null): Promise<Page<Photo>> {
   return request(`/api/assets?${params}`);
 }
 
+/** The person's own graphics: logos, cut-outs and stickers they uploaded. They go on the page as free layers, not in frames. */
+export function listGraphics(cursor?: string | null): Promise<Page<Photo>> {
+  const params = new URLSearchParams({ kind: "sticker", limit: "48" });
+  if (cursor) params.set("cursor", cursor);
+  return request(`/api/assets?${params}`);
+}
+
 /** Short-lived URLs for showing assets (the documents and lists only ever hold ids). */
 export const resolveAssets = (ids: string[]) =>
   request<{ assets: { id: string; url: string; expiresAt: string | null }[] }>("/api/assets/resolve", { method: "POST", json: { ids } });
@@ -258,11 +265,12 @@ async function prepareUpload(file: File, bitmap: ImageBitmap): Promise<{ blob: B
 
 /**
  * Uploads one photo: ask the API for a short-lived upload URL, send the file straight to storage,
- * then confirm it with its pixel size. Large photos are resized first. Throws an ApiError with a
- * readable message on any failure.
+ * then confirm it with its pixel size. Large photos are resized first (transparency kept). Throws an
+ * ApiError with a readable message on any failure. `kind` "sticker" keeps it as one of the person's graphics.
  */
-export async function uploadPhoto(file: File): Promise<Photo> {
-  if (!(UPLOAD_TYPES as readonly string[]).includes(file.type)) throw new ApiError(415, `${file.name}: use a JPEG, PNG or WebP photo.`);
+export async function uploadPhoto(file: File, kind: "photo" | "sticker" = "photo"): Promise<Photo> {
+  const noun = kind === "sticker" ? "graphic" : "photo";
+  if (!(UPLOAD_TYPES as readonly string[]).includes(file.type)) throw new ApiError(415, `${file.name}: use a JPEG, PNG or WebP ${noun}.`);
   if (file.size > UPLOAD_MAX_BYTES) throw new ApiError(413, `${file.name} is larger than 15 MB.`);
   let prepared: { blob: Blob; width: number; height: number };
   try {
@@ -277,7 +285,7 @@ export async function uploadPhoto(file: File): Promise<Photo> {
     throw new ApiError(422, `${file.name} couldn't be read as an image.`);
   }
   const { blob, width, height } = prepared;
-  const ticket = await request<UploadTicket>("/api/assets/uploads", { method: "POST", json: { kind: "photo", mime: blob.type, bytes: blob.size } });
+  const ticket = await request<UploadTicket>("/api/assets/uploads", { method: "POST", json: { kind, mime: blob.type, bytes: blob.size } });
   let put: Response;
   try {
     put = await fetch(ticket.upload.url, { method: ticket.upload.method, headers: ticket.upload.headers, body: blob });

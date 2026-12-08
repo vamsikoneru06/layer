@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 3,
+  "id": "banner-x-make-daily",
+  "kind": "template",
+  "meta": {
+    "title": "Make Small Things",
+    "category": "banners",
+    "tags": [
+      "x",
+      "twitter",
+      "header",
+      "bold",
+      "yellow"
+    ],
+    "format": "x-header"
+  },
+  "artboard": {
+    "width": 1500,
+    "height": 500,
+    "background": {
+      "type": "solid",
+      "color": "#FFD23F"
+    }
+  },
+  "root": [
+    "bar",
+    "title",
+    "note"
+  ],
+  "nodes": {
+    "bar": {
+      "id": "bar",
+      "name": "Bar",
+      "transform": {
+        "x": 540,
+        "y": 101,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 120,
+      "height": 10,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#111111"
+      },
+      "stroke": null
+    },
+    "title": {
+      "id": "title",
+      "name": "Title",
+      "transform": {
+        "x": 960,
+        "y": 220,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 960,
+      "height": 200,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "MAKE SMALL THINGS DAILY",
+      "font": {
+        "family": "Archivo Black",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 84,
+      "color": "#111111",
+      "align": "left",
+      "lineHeight": 1,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 40
+    },
+    "note": {
+      "id": "note",
+      "name": "Note",
+      "transform": {
+        "x": 960,
+        "y": 364,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 960,
+      "height": 48,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Sketches, side projects and notes",
+      "font": {
+        "family": "Inter",
+        "weight": 600,
+        "style": "normal"
+      },
+      "size": 32,
+      "color": "#111111",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 50
+    }
+  },
+  "assets": {},
+  "video": null
+}

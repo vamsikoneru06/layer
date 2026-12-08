@@ -61,7 +61,7 @@ export const objectDeletion = (a: Pick<AssetRow, "id" | "ownerId" | "visibility"
 
 export async function insertPendingAsset(
   db: Db,
-  v: { id: string; ownerId: string; kind: "photo" | "thumbnail" | "video"; mime: AssetRow["mime"]; bytes: number; now: Date },
+  v: { id: string; ownerId: string; kind: "photo" | "thumbnail" | "sticker" | "video"; mime: AssetRow["mime"]; bytes: number; now: Date },
 ): Promise<AssetRow> {
   const [row] = await db
     .insert(assets)

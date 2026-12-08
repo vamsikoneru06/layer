@@ -27,6 +27,11 @@ const PRESETS: { format: StaticFormatKey | VideoFormatKey; name: string; w: numb
   { format: "yt-thumbnail", name: "YouTube thumbnail", w: 60, h: 34 },
   { format: "poster", name: "Poster", w: 38, h: 52 },
   { format: "invitation", name: "Invitation", w: 38, h: 54 },
+  { format: "presentation", name: "Presentation", w: 60, h: 34 },
+  { format: "yt-banner", name: "YouTube banner", w: 60, h: 34 },
+  { format: "linkedin-banner", name: "LinkedIn banner", w: 64, h: 16 },
+  { format: "x-header", name: "X header", w: 60, h: 20 },
+  { format: "fb-cover", name: "Facebook cover", w: 62, h: 24 },
   { format: "video-vertical", name: "Vertical video", w: 30, h: 53 },
   { format: "video-landscape", name: "Landscape video", w: 60, h: 34 },
 ];

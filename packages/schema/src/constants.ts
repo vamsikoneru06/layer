@@ -54,6 +54,13 @@ export const FORMATS: Record<StaticFormatKey, { width: number; height: number; l
   "yt-thumbnail": { width: 1280, height: 720, label: "YouTube thumbnail" },
   poster: { width: 1240, height: 1754, label: "Poster" },
   invitation: { width: 1500, height: 2100, label: "Invitation" },
+  // Slides at 16:9 full HD, the size most slide apps and screens use.
+  presentation: { width: 1920, height: 1080, label: "Presentation" },
+  // Platform banner sizes as each platform recommends them for upload.
+  "yt-banner": { width: 2560, height: 1440, label: "YouTube channel banner" },
+  "linkedin-banner": { width: 1584, height: 396, label: "LinkedIn banner" },
+  "x-header": { width: 1500, height: 500, label: "X header" },
+  "fb-cover": { width: 1640, height: 624, label: "Facebook cover" },
 };
 
 /** Sizes for video designs. Kept apart from FORMATS, which lists still designs (and template sizes). */
@@ -119,6 +126,13 @@ export const CATEGORY_GROUPS: readonly { label: string; categories: readonly { i
     categories: [
       { id: "celebrations", label: "Celebrations" },
       { id: "photo-posts", label: "Photo posts and recaps" },
+    ],
+  },
+  {
+    label: "Work and profiles",
+    categories: [
+      { id: "presentations", label: "Presentations" },
+      { id: "banners", label: "Banners and covers" },
     ],
   },
 ];

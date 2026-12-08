@@ -58,7 +58,8 @@ describe("POST /api/assets/uploads", () => {
   it.each([
     { kind: "photo", mime: "image/svg+xml", bytes: 10 },
     { kind: "photo", mime: "image/gif", bytes: 10 },
-    { kind: "sticker", mime: "image/png", bytes: 10 },
+    { kind: "sticker", mime: "image/svg+xml", bytes: 10 },
+    { kind: "sticker", mime: "video/mp4", bytes: 10 },
     { kind: "photo", mime: "image/png", bytes: 0 },
     { kind: "photo", mime: "image/png", bytes: 15 * MB + 1 },
     { kind: "photo", mime: "image/png", bytes: 10, storageKey: "u/someone-else/x" },
@@ -114,6 +115,16 @@ describe("POST /api/assets/:id/complete", () => {
     expect(first.status).toBe(200);
     expect(first.body).toMatchObject({ id: body.asset.id, status: "ready", width: 1200, height: 900 });
     expect((await complete(alice, body.asset.id)).body.status).toBe("ready");
+  });
+
+  it("keeps a graphic (the person's own sticker or logo) as its own kind, checked like a photo", async () => {
+    const alice = await createUser(t.db);
+    const { body } = await requestUpload(alice, { kind: "sticker", mime: "image/png", bytes: 64 });
+    expect(body.asset).toMatchObject({ kind: "sticker", status: "pending" });
+    storage.put("private", stagingOf(alice.id, body.asset.id), file(64));
+    expect((await complete(alice, body.asset.id)).body).toMatchObject({ kind: "sticker", status: "ready" });
+    const listed = await call(h.list, { as: alice, path: "/api/assets?kind=sticker" });
+    expect(listed.body.items.map((a: { id: string }) => a.id)).toEqual([body.asset.id]);
   });
 
   it("answers 409 before the file has been uploaded, leaving the asset pending", async () => {

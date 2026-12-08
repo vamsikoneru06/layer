@@ -6,6 +6,11 @@ const FORMAT_LABELS: Record<string, string> = {
   "yt-thumbnail": "Thumbnail",
   poster: "Poster",
   invitation: "Invitation",
+  presentation: "Presentation",
+  "yt-banner": "Banner",
+  "linkedin-banner": "Banner",
+  "x-header": "Header",
+  "fb-cover": "Cover",
 };
 
 export function formatLabel(format: string): string {

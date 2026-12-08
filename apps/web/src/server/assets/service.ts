@@ -74,7 +74,7 @@ export const toAssetJson = (a: AssetRow) => ({
   createdAt: a.createdAt.toISOString(),
 });
 
-export async function requestUpload(ctx: AssetContext, ownerId: string, input: { kind: "photo" | "thumbnail" | "video"; mime: UploadMime; bytes: number }) {
+export async function requestUpload(ctx: AssetContext, ownerId: string, input: { kind: "photo" | "thumbnail" | "sticker" | "video"; mime: UploadMime; bytes: number }) {
   const now = ctx.now();
   const asset = await ctx.db.transaction(async (tx) => {
     // Same row lock as quotas.ts, so two concurrent requests can't both fit under the quota.
@@ -133,7 +133,8 @@ export async function discardAsset(ctx: AssetContext, asset: AssetRow): Promise<
 /** A photo still on any page of the owner's designs can't be deleted: that would leave an empty frame. */
 export async function removeAsset(ctx: AssetContext, ownerId: string, asset: AssetRow): Promise<void> {
   if (await isAssetInDesigns(ctx.db, ownerId, asset.id)) {
-    throw conflict("This photo is used in a design you own or edit. Remove it from every page first, then delete it.");
+    const noun = asset.kind === "sticker" ? "graphic" : asset.kind === "video" ? "video" : "photo";
+    throw conflict(`This ${noun} is used in a design you own or edit. Remove it from every page first, then delete it.`);
   }
   await discardAsset(ctx, asset);
 }

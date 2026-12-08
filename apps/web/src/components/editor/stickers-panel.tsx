@@ -8,11 +8,15 @@ import { clearRecentStickers, rememberSticker, toggleFavouriteSticker, useFavour
 import { BUNDLED_STICKERS, overlayAspectFor, toStickerRef, type BundledSticker, type StickerKind } from "@/lib/stickers";
 import { cn } from "@/lib/utils";
 import { Segmented } from "./fields";
+import { YourGraphics } from "./your-graphics";
 
-const TABS: readonly { value: StickerKind; label: string }[] = [
-  { value: "static", label: "Stickers" },
+/** The bundled kinds, then the person's own uploaded graphics. */
+type Tab = StickerKind | "yours";
+const TABS: readonly { value: Tab; label: string }[] = [
+  { value: "static", label: "Still" },
   { value: "animated", label: "Animated" },
   { value: "overlay", label: "Overlays" },
+  { value: "yours", label: "Yours" },
 ];
 
 /** Categories in this order first; any others follow by size. */
@@ -32,7 +36,8 @@ const subscribe = (editor: Editor | null) => (onChange: () => void) => editor?.c
  * scene. Overlays cover the whole page, in the file drawn for the page's shape.
  */
 export function StickersPanel({ editor }: { editor: Editor | null }) {
-  const [kind, setKind] = useState<StickerKind>("static");
+  const [tab, setTab] = useState<Tab>("static");
+  const kind: StickerKind = tab === "yours" ? "static" : tab;
   const [chosenCategory, setCategory] = useState("All");
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState(PAGE);
@@ -94,83 +99,88 @@ export function StickersPanel({ editor }: { editor: Editor | null }) {
       <h2 className="text-[15px] font-semibold">Stickers</h2>
       <Segmented
         name="Sticker type"
-        value={kind}
+        value={tab}
         options={TABS}
         onChange={(k) => {
-          setKind(k);
+          setTab(k);
           setCategory("All");
           reset();
         }}
       />
-      <label className="flex h-8 items-center gap-2 rounded-lg bg-field px-2.5 text-[13px] text-muted focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-text">
-        <Search aria-hidden className="size-3.5 flex-none" />
-        <input
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            reset();
-          }}
-          placeholder={kind === "overlay" ? "Search overlays" : "Search stickers"}
-          aria-label={kind === "overlay" ? "Search overlays" : "Search stickers"}
-          className="min-w-0 flex-1 bg-transparent text-text outline-none placeholder:text-muted"
-        />
-      </label>
-      <div role="group" aria-label="Sticker category" className="flex flex-wrap gap-1">
-        {categories.map((c) => (
-          <button
-            key={c}
-            type="button"
-            aria-pressed={category === c}
-            onClick={() => {
-              setCategory(c);
-              reset();
-            }}
-            className={cn(
-              "h-7 rounded-lg px-2 text-[11px] font-medium transition",
-              category === c ? "bg-text text-bg" : "bg-field text-muted hover:bg-line hover:text-text",
-            )}
-          >
-            {c}
-          </button>
-        ))}
-      </div>
-      {recent.length > 0 && !query.trim() && category === "All" && (
-        <section aria-labelledby="recent-stickers" className="flex flex-col gap-2">
-          <div className="flex items-center gap-1.5 text-[12px] text-muted">
-            <History aria-hidden className="size-3.5" />
-            <h3 id="recent-stickers" className="flex-1 font-medium">
-              Recent
-            </h3>
-            <button type="button" onClick={clearRecentStickers} className="rounded-md px-1.5 py-0.5 hover:bg-field hover:text-text">
-              Clear
-            </button>
-          </div>
-          <ul className="grid grid-cols-4 gap-1.5" aria-label="Recent stickers">
-            {recent.map((s) => (
-              <li key={s.id}>
-                <StickerTile sticker={s} disabled={!editor} onAdd={add} small />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      {kind === "overlay" && <p className="text-[12px] text-muted">Overlays cover the whole page. Each one is drawn for this page&apos;s shape.</p>}
-      {filtered.length === 0 ? (
-        <p className="rounded-xl bg-field p-3 text-[12px] text-muted">No stickers match that search.</p>
-      ) : (
+      {tab === "yours" && <YourGraphics editor={editor} />}
+      {tab !== "yours" && (
         <>
-          <ul className="grid grid-cols-3 gap-2" aria-label={kind === "overlay" ? "Overlays" : "Stickers"}>
-            {filtered.slice(0, shown).map((s) => (
-              <li key={s.id}>
-                <StickerTile sticker={s} disabled={!editor} onAdd={add} starred={starredKeys.has(keyOf(s))} onStar={toggleStar} />
-              </li>
+          <label className="flex h-8 items-center gap-2 rounded-lg bg-field px-2.5 text-[13px] text-muted focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-text">
+            <Search aria-hidden className="size-3.5 flex-none" />
+            <input
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                reset();
+              }}
+              placeholder={kind === "overlay" ? "Search overlays" : "Search stickers"}
+              aria-label={kind === "overlay" ? "Search overlays" : "Search stickers"}
+              className="min-w-0 flex-1 bg-transparent text-text outline-none placeholder:text-muted"
+            />
+          </label>
+          <div role="group" aria-label="Sticker category" className="flex flex-wrap gap-1">
+            {categories.map((c) => (
+              <button
+                key={c}
+                type="button"
+                aria-pressed={category === c}
+                onClick={() => {
+                  setCategory(c);
+                  reset();
+                }}
+                className={cn(
+                  "h-7 rounded-lg px-2 text-[11px] font-medium transition",
+                  category === c ? "bg-text text-bg" : "bg-field text-muted hover:bg-line hover:text-text",
+                )}
+              >
+                {c}
+              </button>
             ))}
-          </ul>
-          {filtered.length > shown && (
-            <button type="button" onClick={() => setShown((n) => n + PAGE)} className="glass-btn glass-secondary h-8 rounded-xl text-[12px] font-medium">
-              <GlassSurface variant="secondary" />
-              <span className="glass-label">Show more ({filtered.length - shown} left)</span>
-            </button>
+          </div>
+          {recent.length > 0 && !query.trim() && category === "All" && (
+            <section aria-labelledby="recent-stickers" className="flex flex-col gap-2">
+              <div className="flex items-center gap-1.5 text-[12px] text-muted">
+                <History aria-hidden className="size-3.5" />
+                <h3 id="recent-stickers" className="flex-1 font-medium">
+                  Recent
+                </h3>
+                <button type="button" onClick={clearRecentStickers} className="rounded-md px-1.5 py-0.5 hover:bg-field hover:text-text">
+                  Clear
+                </button>
+              </div>
+              <ul className="grid grid-cols-4 gap-1.5" aria-label="Recent stickers">
+                {recent.map((s) => (
+                  <li key={s.id}>
+                    <StickerTile sticker={s} disabled={!editor} onAdd={add} small />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {kind === "overlay" && <p className="text-[12px] text-muted">Overlays cover the whole page. Each one is drawn for this page&apos;s shape.</p>}
+          {filtered.length === 0 ? (
+            <p className="rounded-xl bg-field p-3 text-[12px] text-muted">No stickers match that search.</p>
+          ) : (
+            <>
+              <ul className="grid grid-cols-3 gap-2" aria-label={kind === "overlay" ? "Overlays" : "Stickers"}>
+                {filtered.slice(0, shown).map((s) => (
+                  <li key={s.id}>
+                    <StickerTile sticker={s} disabled={!editor} onAdd={add} starred={starredKeys.has(keyOf(s))} onStar={toggleStar} />
+                  </li>
+                ))}
+              </ul>
+              {filtered.length > shown && (
+                <button type="button" onClick={() => setShown((n) => n + PAGE)} className="glass-btn glass-secondary h-8 rounded-xl text-[12px] font-medium">
+                  <GlassSurface variant="secondary" />
+                  <span className="glass-label">Show more ({filtered.length - shown} left)</span>
+                </button>
+              )}
+            </>
           )}
         </>
       )}

@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 3,
+  "id": "banner-li-product-help",
+  "kind": "template",
+  "meta": {
+    "title": "Product Help",
+    "category": "banners",
+    "tags": [
+      "linkedin",
+      "consultant",
+      "profile",
+      "blue"
+    ],
+    "format": "linkedin-banner"
+  },
+  "artboard": {
+    "width": 1584,
+    "height": 396,
+    "background": {
+      "type": "solid",
+      "color": "#0B3B5B"
+    }
+  },
+  "root": [
+    "circle",
+    "headline",
+    "services"
+  ],
+  "nodes": {
+    "circle": {
+      "id": "circle",
+      "name": "Circle",
+      "transform": {
+        "x": 140,
+        "y": 100,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 520,
+      "height": 520,
+      "opacity": 0.15,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "ellipse"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#5FB3D9"
+      },
+      "stroke": null
+    },
+    "headline": {
+      "id": "headline",
+      "name": "Headline",
+      "transform": {
+        "x": 1070,
+        "y": 170,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 900,
+      "height": 120,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Helping small teams ship better products",
+      "font": {
+        "family": "Montserrat",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 50,
+      "color": "#FFFFFF",
+      "align": "left",
+      "lineHeight": 1.1,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 60
+    },
+    "services": {
+      "id": "services",
+      "name": "Services",
+      "transform": {
+        "x": 1070,
+        "y": 272,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 900,
+      "height": 44,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Product design · Research · Workshops",
+      "font": {
+        "family": "Inter",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 28,
+      "color": "#BFDCEB",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 60
+    }
+  },
+  "assets": {},
+  "video": null
+}
