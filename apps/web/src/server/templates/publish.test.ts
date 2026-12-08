@@ -70,6 +70,8 @@ describe("POST /api/templates", () => {
     const [copy] = await t.db.select().from(assets).where(eq(assets.id, copyId));
     expect(copy).toMatchObject({ ownerId: null, visibility: "public", templateId: res.body.template.id, bytes: photo.bytes });
 
+    // The author takes the photo off their draft first: a photo still on a design can't be deleted.
+    await t.db.update(designs).set({ doc: templateDoc({}) }).where(eq(designs.id, draft.id));
     const assetApi = assetHandlers(testDeps(t.db), storage);
     expect((await call(assetApi.remove, { method: "DELETE", as: alice, params: { id: photo.id } })).status).toBe(204);
     const resolved = await call(assetApi.resolve, { method: "POST", body: { ids: [copyId] } });

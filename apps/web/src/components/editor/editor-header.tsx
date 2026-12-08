@@ -31,6 +31,9 @@ export function EditorHeader({
   mac,
   saveToAccount,
   exportControl,
+  designId,
+  pageId,
+  presence,
 }: {
   editor: Editor | null;
   doc: Doc;
@@ -51,6 +54,12 @@ export function EditorHeader({
   saveToAccount: ReactNode;
   /** Replaces the PNG export (videos export as video). */
   exportControl?: ReactNode;
+  /** The saved design's id, so the PDF can include every page. Omitted for a design kept in this browser. */
+  designId?: string;
+  /** The page the editor is on. */
+  pageId: string;
+  /** Who else has the design open (co-editing). */
+  presence?: ReactNode;
 }) {
   return (
     // Three floating groups: the design on the left, history in the middle, sharing on the right.
@@ -75,8 +84,9 @@ export function EditorHeader({
         </IconButton>
       </div>
       <div className="glass-panel flex h-12 items-center gap-2 justify-self-end rounded-2xl px-2">
+        {presence}
         {saveToAccount}
-        {exportControl ?? <ExportPopover editor={editor} doc={doc} open={exportOpen} onOpenChange={onExportOpenChange} />}
+        {exportControl ?? <ExportPopover editor={editor} doc={doc} designId={designId} pageId={pageId} open={exportOpen} onOpenChange={onExportOpenChange} />}
       </div>
     </header>
   );

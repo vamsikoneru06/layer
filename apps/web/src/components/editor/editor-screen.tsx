@@ -115,7 +115,8 @@ function Screen({ load }: { load: Load }) {
     case "ready":
       return (
         <ToastProvider>
-          <Workspace design={load.design} local={load.local} />
+          {/* Keyed by design: page list, open page and undo history all belong to one design. */}
+          <Workspace key={load.design.id} design={load.design} local={load.local} />
         </ToastProvider>
       );
   }

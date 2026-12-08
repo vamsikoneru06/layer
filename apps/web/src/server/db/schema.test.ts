@@ -18,7 +18,7 @@ describe("database schema", () => {
     )) as unknown as { rows: { table_name: string }[] };
     expect(result.rows.map((r) => r.table_name)).toEqual(
       expect.arrayContaining([
-        "account", "assets", "audit_log", "designs", "folders", "rate_limits", "reports", "session",
+        "account", "assets", "audit_log", "design_comments", "design_pages", "designs", "folders", "rate_limits", "reports", "session",
         "share_links", "storage_deletions", "template_uses", "template_versions", "templates", "user", "verification",
       ]),
     );

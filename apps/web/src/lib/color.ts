@@ -1,4 +1,4 @@
-import type { Doc, Fill } from "@vash/schema";
+import type { Fill } from "@vash/schema";
 
 /** A colour as the picker edits it: hue 0–360, saturation, value and alpha 0–1. */
 export type Hsv = { h: number; s: number; v: number; a: number };
@@ -42,37 +42,26 @@ export function hsvToHex({ h, s, v, a }: Hsv): string {
 /** CSS for a fill, matching how the canvas draws it (0° points up, 90° right). */
 export function fillCss(fill: Fill): string {
   if (fill.type === "solid") return fill.color;
+  // A photo has no single colour for CSS, so its preview is a neutral grey.
+  if (fill.type === "image") return "#E5E5EA";
   const stops = fill.stops.map((s) => `${s.color} ${Math.round(s.offset * 100)}%`).join(", ");
   return `linear-gradient(${fill.angle}deg, ${stops})`;
 }
 
-/** Every colour the design uses, once each and in the order they appear, for quick reuse. */
-export function docColors(doc: Doc): string[] {
-  const seen = new Set<string>();
-  const add = (c: string | undefined) => c && seen.add(c.toUpperCase());
-  const addFill = (f: Fill | null | undefined) => {
-    if (!f) return;
-    if (f.type === "solid") add(f.color);
-    else f.stops.forEach((s) => add(s.color));
-  };
-  addFill(doc.artboard.background);
-  for (const node of Object.values(doc.nodes)) {
-    if (node.type === "text") add(node.color);
-    if (node.type === "shape") {
-      addFill(node.fill);
-      add(node.stroke?.color);
-    }
-  }
-  return [...seen];
-}
-
 type Linear = Extract<Fill, { type: "linear" }>;
 
-/** Switches a fill between solid and linear, keeping its main colour. */
-export function convertFill(fill: Fill, type: Fill["type"]): Fill {
+/** The colour a fill keeps when it changes type: a solid's colour, a gradient's first stop, or white for a photo. */
+function mainColor(fill: Fill): string {
+  if (fill.type === "solid") return fill.color;
+  if (fill.type === "linear") return fill.stops[0]!.color;
+  return "#FFFFFF";
+}
+
+/** Switches a fill between solid and linear, keeping its main colour. A photo becomes white (a photo is set with the Image choice). */
+export function convertFill(fill: Fill, type: "solid" | "linear"): Fill {
   if (fill.type === type) return fill;
-  if (type === "solid") return { type: "solid", color: fill.type === "linear" ? fill.stops[0]!.color : "#000000" };
-  const from = fill.type === "solid" ? fill.color : "#000000";
+  if (type === "solid") return { type: "solid", color: mainColor(fill) };
+  const from = mainColor(fill);
   const to = from.slice(0, 7).toUpperCase() === "#FFFFFF" ? "#1D1D1F" : "#FFFFFF";
   return { type: "linear", angle: 90, stops: [{ offset: 0, color: from }, { offset: 1, color: to }] };
 }

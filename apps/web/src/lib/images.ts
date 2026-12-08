@@ -53,7 +53,10 @@ function loadSvgImage(url: string, width: number, height: number): Promise<HTMLI
  * `onLoaded` runs only when a batch of assets has arrived (not on every clip frame), for stills that
  * draw once, like scene thumbnails.
  */
-export function createImageLoader(onChange: () => void, onLoaded?: () => void) {
+/** Where photo urls come from: the signed-in asset lookup by default, or a list the page already has (a shared design). */
+export type PhotoLookup = (ids: string[]) => Promise<{ assets: { id: string; url: string }[] }>;
+
+export function createImageLoader(onChange: () => void, onLoaded?: () => void, lookup: PhotoLookup = resolveAssets) {
   const states = new Map<string, ImageState>();
   const videos = new Map<string, HTMLVideoElement>();
   const waiters: { ids: string[]; done: () => void }[] = [];
@@ -90,7 +93,7 @@ export function createImageLoader(onChange: () => void, onLoaded?: () => void) {
     }
     if (remoteIds.length > 0) {
       try {
-        const { assets } = await resolveAssets(remoteIds);
+        const { assets } = await lookup(remoteIds);
         await Promise.all(
           assets.map(async (a) => {
             found.add(a.id);

@@ -11,7 +11,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit & { json?: unknown }): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit & { json?: unknown }): Promise<T> {
   let res: Response;
   try {
     res = await fetch(path, {
@@ -84,14 +84,33 @@ export function createDesign(format: FormatKey, size?: { width: number; height: 
 /** Saves a document made on this device to the account. With `id`, a repeat returns the design already saved. */
 export const createDesignFromDoc = (doc: Doc, id?: string) => request<{ id: string }>("/api/designs", { method: "POST", json: id ? { id, doc } : { doc } });
 
-export type Design = { id: string; title: string; version: number; folderId: string | null; doc: Doc; updatedAt: string };
+/** `role` is the caller's: the owner, or an editor the owner let in (co-editing). Designs kept in the browser have none. */
+export type Design = { id: string; title: string; version: number; folderId: string | null; doc: Doc; updatedAt: string; role?: "owner" | "editor" };
 
 export const getDesign = (id: string) => request<Design>(`/api/designs/${id}`);
 
-/** Saves a new version; resolves to the version the server assigned. Rejects with status 409 on a conflict. */
-export async function saveDesign(id: string, doc: Doc, version: number): Promise<number> {
-  return (await request<Design>(`/api/designs/${id}`, { method: "PUT", json: { doc, version } })).version;
+/**
+ * Saves a new version; resolves to the version the server assigned. Rejects with status 409 on a conflict.
+ * `checkpoint` marks an explicit save (Ctrl+S, File > Save), which always keeps the replaced content in the history.
+ */
+export async function saveDesign(id: string, doc: Doc, version: number, checkpoint = false): Promise<number> {
+  return (await request<Design>(`/api/designs/${id}`, { method: "PUT", json: checkpoint ? { doc, version, checkpoint } : { doc, version } })).version;
 }
+
+/** An earlier version kept for restoring (see Version history). */
+export type VersionItem = { id: string; version: number; title: string; createdAt: string };
+
+/** `pageCount` is null for versions kept before pages had history; those restore page 1 only. */
+export type VersionListItem = VersionItem & { pageCount: number | null };
+
+export const listVersions = (designId: string) => request<VersionListItem[]>(`/api/designs/${designId}/versions`);
+
+export const getVersion = (designId: string, versionId: string) =>
+  request<VersionItem & { designId: string; doc: unknown }>(`/api/designs/${designId}/versions/${versionId}`);
+
+/** Replaces the design with an earlier version (keeping the current content as a version). 409 if the design changed meanwhile. */
+export const restoreVersion = (designId: string, versionId: string, version: number) =>
+  request<Design>(`/api/designs/${designId}/versions/${versionId}/restore`, { method: "POST", json: { version } });
 
 /** "Keep mine as a copy" after a conflict. */
 export const saveDesignAsCopy = (doc: Doc, title: string) => request<{ id: string }>("/api/designs", { method: "POST", json: { doc, title } });
@@ -108,6 +127,23 @@ function toItem({ doc, ...d }: FullDesign): DesignItem {
 
 export const duplicateDesign = async (id: string) => toItem(await request<FullDesign>(`/api/designs/${id}/duplicate`, { method: "POST" }));
 export const deleteDesign = (id: string, keepalive = false) => request<void>(`/api/designs/${id}`, { method: "DELETE", keepalive });
+
+/** A page of a design. The first page has the id "main" (its document is saved with the design); others have their own ids. */
+export type PageItem = { id: string; position: number; version: number; doc: Doc };
+
+export const listPages = (designId: string) => request<PageItem[]>(`/api/designs/${designId}/pages`);
+
+export const getPage = (designId: string, pageId: string) => request<PageItem>(`/api/designs/${designId}/pages/${pageId}`);
+
+/** Adds a page: blank with the design's artboard, or a copy of `doc`. Max 20 pages per design (422 beyond). */
+export const createPage = (designId: string, doc?: Doc) => request<PageItem>(`/api/designs/${designId}/pages`, { method: "POST", json: doc ? { doc } : {} });
+
+/** Saves a page you're not on the design's main page for. Resolves to the new version; 409 when the page changed meanwhile. */
+export async function savePage(designId: string, pageId: string, doc: Doc, version: number, checkpoint = false): Promise<number> {
+  return (await request<PageItem>(`/api/designs/${designId}/pages/${pageId}`, { method: "PUT", json: checkpoint ? { doc, version, checkpoint } : { doc, version } })).version;
+}
+
+export const deletePage = (designId: string, pageId: string) => request<void>(`/api/designs/${designId}/pages/${pageId}`, { method: "DELETE" });
 
 export async function listAllFolders(): Promise<Folder[]> {
   const all: Folder[] = [];
@@ -320,4 +356,38 @@ export async function uploadVideo(file: File): Promise<Photo> {
   }
   if (!put.ok) throw new ApiError(put.status, `${file.name} couldn't be uploaded (storage answered ${put.status}).`);
   return request<Photo>(`/api/assets/${ticket.asset.id}/complete`, { method: "POST", json: { width: info.width, height: info.height } });
+}
+
+/** A stock photo from Pexels (see server/stock/pexels.ts). */
+export type StockPhoto = {
+  id: number;
+  width: number;
+  height: number;
+  alt: string;
+  photographer: string;
+  photographerUrl: string;
+  pageUrl: string;
+  color: string;
+  thumb: string;
+  full: string;
+};
+
+export function searchStock(q: string, page = 1): Promise<{ photos: StockPhoto[]; nextPage: number | null }> {
+  return request(`/api/stock/search?${new URLSearchParams({ q, page: String(page) })}`);
+}
+
+/** Pexels files load through this site, so the page only ever shows its own images. */
+export const stockImageUrl = (src: string) => `/api/stock/image?${new URLSearchParams({ src })}`;
+
+/** Copies a Pexels photo into the user's photos (an ordinary upload), so designs can use it like their own. */
+export async function importStockPhoto(photo: StockPhoto): Promise<Photo> {
+  let res: Response;
+  try {
+    res = await fetch(stockImageUrl(photo.full));
+  } catch {
+    throw new ApiError(0, "The photo couldn't be loaded. Check your connection and try again.");
+  }
+  if (!res.ok) throw new ApiError(res.status, "The photo couldn't be loaded from Pexels. Try another one.");
+  const blob = await res.blob();
+  return uploadPhoto(new File([blob], `pexels-${photo.id}.${blob.type === "image/png" ? "png" : "jpg"}`, { type: blob.type }));
 }

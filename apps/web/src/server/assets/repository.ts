@@ -1,5 +1,5 @@
-import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
-import { assets, storageDeletions, templates } from "../db/schema";
+import { and, desc, eq, inArray, isNull, or, sql, type AnyColumn } from "drizzle-orm";
+import { assets, designMembers, designPages, designs, storageDeletions, templates } from "../db/schema";
 import type { Db } from "../db/types";
 import type { Cursor } from "../http/cursor";
 import { isUuid } from "../http/ids";
@@ -145,4 +145,25 @@ export function findResolvableAssets(db: Db, viewerId: string | null, ids: strin
         opts.admin ? undefined : or(isNull(assets.templateId), templateVisible),
       ),
     );
+}
+
+/**
+ * True when a design the user owns or edits (or one of its extra pages) still contains this photo. Matches the id
+ * text in the stored document: ids are random uuids, so a match means a reference.
+ */
+export async function isAssetInDesigns(db: Db, ownerId: string, assetId: string): Promise<boolean> {
+  const edits = (designId: AnyColumn) =>
+    sql`exists (select 1 from ${designMembers} where ${designMembers.designId} = ${designId} and ${designMembers.userId} = ${ownerId})`;
+  const [design] = await db
+    .select({ id: designs.id })
+    .from(designs)
+    .where(and(or(eq(designs.ownerId, ownerId), edits(designs.id)), sql`strpos(${designs.doc}::text, ${assetId}) > 0`))
+    .limit(1);
+  if (design) return true;
+  const [page] = await db
+    .select({ id: designPages.id })
+    .from(designPages)
+    .where(and(or(eq(designPages.ownerId, ownerId), edits(designPages.designId)), sql`strpos(${designPages.doc}::text, ${assetId}) > 0`))
+    .limit(1);
+  return Boolean(page);
 }

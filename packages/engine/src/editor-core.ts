@@ -2,9 +2,9 @@ import { LIMITS, type Doc, type NodeId } from "@vash/schema";
 import type { Command } from "./commands";
 import { History } from "./history";
 import type { Box } from "./math";
-import { checkPolicy, type EditMode } from "./policy";
+import { checkPolicy, LOCKED, type EditMode } from "./policy";
 import { isPlaced } from "./scene";
-import type { Guide } from "./snapping";
+import { DEFAULT_SNAP, type Guide, type SnapOptions, type SpacingIndicator } from "./snapping";
 import { limitText } from "./text";
 import type { Viewport } from "./viewport";
 
@@ -16,6 +16,8 @@ export interface EditorState {
   hover: NodeId | null;
   viewport: Viewport;
   guides: readonly Guide[];
+  /** Equal-spacing markers shown while a move snaps to an equal gap. Empty outside a move. */
+  spacing: SpacingIndicator[];
   marquee: Box | null;
   dragging: boolean;
   /** Any selected layer is content-only (and we're not in Author Mode): no move/resize. */
@@ -31,7 +33,7 @@ export interface EditorState {
   prefs: EditorPrefs;
 }
 
-type Chrome = Pick<EditorState, "hover" | "guides" | "marquee" | "dragging" | "viewport" | "notice" | "editing" | "cropping">;
+type Chrome = Pick<EditorState, "hover" | "guides" | "spacing" | "marquee" | "dragging" | "viewport" | "notice" | "editing" | "cropping">;
 
 /** Editor display and editing options the app sets (from its preferences). Not part of the document. */
 export interface EditorPrefs {
@@ -54,11 +56,13 @@ export class EditorCore {
   readonly history: History;
   readonly mode: EditMode;
   #selection: readonly NodeId[] = [];
-  #chrome: Chrome = { hover: null, guides: [], marquee: null, dragging: false, viewport: { zoom: 1, panX: 0, panY: 0 }, notice: null, editing: null, cropping: null };
+  #chrome: Chrome = { hover: null, guides: [], spacing: [], marquee: null, dragging: false, viewport: { zoom: 1, panX: 0, panY: 0 }, notice: null, editing: null, cropping: null };
   #prefs: EditorPrefs;
   #state: EditorState;
   #listeners = new Set<() => void>();
   #txRefused = false;
+  /** View setting, not document state: not in the undo history, read when a drag starts. */
+  #snapOptions: SnapOptions = DEFAULT_SNAP;
 
   constructor(doc: Doc, o: { mode?: EditMode; prefs?: Partial<EditorPrefs> } = {}) {
     this.mode = o.mode ?? "design";
@@ -99,6 +103,15 @@ export class EditorCore {
 
   get doc(): Doc {
     return this.history.doc;
+  }
+
+  get snapOptions(): SnapOptions {
+    return this.#snapOptions;
+  }
+
+  /** Takes effect the next time a drag starts; does not publish a state change. */
+  setSnapOptions(next: SnapOptions): void {
+    this.#snapOptions = next;
   }
 
   /** Applies one command as one undo step. Returns false (and sets a notice) when a lock refuses it. */
@@ -148,7 +161,7 @@ export class EditorCore {
     const node = this.doc.nodes[id];
     if (node?.type !== "text" || this.#chrome.editing) return false;
     if (this.mode === "design" && node.lock === "locked") {
-      this.setChrome({ notice: "This layer is locked by the template." });
+      this.setChrome({ notice: LOCKED });
       return false;
     }
     this.select([id]);
@@ -213,7 +226,9 @@ export class EditorCore {
   #snapshot(): EditorState {
     const doc = this.history.doc;
     // A video's other scenes keep their layers in `nodes` too; only the edited scene's can be selected.
-    const selection = this.#selection.filter((id) => isPlaced(doc, id));
+    const present = this.#selection.filter((id) => isPlaced(doc, id));
+    // Keep the same array while nothing was dropped, so a view can tell the selection did not change.
+    const selection = present.length === this.#selection.length ? this.#selection : present;
     this.#selection = selection;
     const layoutLocked = this.mode === "design" && selection.some((id) => doc.nodes[id]?.lock !== "free");
     // Crop mode ends by itself when its frame is deselected, deleted or emptied (including by undo).

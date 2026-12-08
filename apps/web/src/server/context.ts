@@ -7,8 +7,11 @@ import { consoleMailer, gmailMailer, resendMailer } from "./auth/mailer";
 import { loadConfig } from "./config";
 import { createDb } from "./db/client";
 import { CLEANUP_SCHEDULE } from "./cron/cleanup";
+import { collabHandlers } from "./collab/handlers";
+import { commentHandlers } from "./comments/handlers";
 import { cronHandlers } from "./cron/handlers";
 import { designHandlers } from "./designs/handlers";
+import { designPageHandlers } from "./designs/pages-handlers";
 import { folderHandlers } from "./folders/handlers";
 import type { Deps } from "./deps";
 import { healthHandlers } from "./health/handlers";
@@ -22,6 +25,8 @@ import { shareHandlers } from "./shares/handlers";
 import { databaseStorage } from "./storage/database";
 import { storageFileHandlers } from "./storage/handlers";
 import { s3Storage } from "./storage/s3";
+import { stockHandlers } from "./stock/handlers";
+import { pexelsClient } from "./stock/pexels";
 import { templateHandlers } from "./templates/handlers";
 import { publicTemplate } from "./templates/public";
 import { userHandlers } from "./users/handlers";
@@ -43,9 +48,12 @@ function build() {
     health: healthHandlers(deps),
     folders: folderHandlers(deps),
     designs: designHandlers(deps),
+    designPages: designPageHandlers(deps),
     me: meHandlers(deps),
     templates: templateHandlers(deps, storage),
     shares: shareHandlers(deps, storage),
+    collab: collabHandlers(deps, storage),
+    comments: commentHandlers(deps),
     users: userHandlers(deps),
     admin: adminHandlers(deps),
     assets: assetHandlers(deps, storage),
@@ -54,6 +62,7 @@ function build() {
     storageFiles: storageFileHandlers(deps, !config.storage),
     publicTemplate: (id: string) => publicTemplate(db, id),
     monitoring: monitoringHandlers(deps),
+    stock: stockHandlers(deps, config.pexelsApiKey ? pexelsClient(config.pexelsApiKey) : null),
   };
 }
 

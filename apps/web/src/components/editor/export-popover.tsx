@@ -6,13 +6,27 @@ import { Check, ChevronDown, Download } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button, buttonClass } from "@/components/ui/button";
 import { GlassSurface } from "@/components/ui/glass-surface";
-import { exportFileName } from "@/lib/export-name";
+import { listPages, type PageItem } from "@/lib/api";
+import { designPhotoLookup } from "@/lib/collab";
+import { editorJpegRenderer, renderPagesForPdf } from "@/lib/export-pages";
+import { exportFileName, type ExportFormat } from "@/lib/export-name";
+import { formatFileSize } from "@/lib/file-size";
+import { jpegsToPdf, jpegToPdf, pointsFromPixels } from "@/lib/pdf";
 import { cn } from "@/lib/utils";
-import { Switch } from "./fields";
+import { NumberField, Segmented, Slider, Switch } from "./fields";
 
 const SCALES = [1, 2, 3] as const;
+const FILE_TYPES: { value: ExportFormat; label: string }[] = [
+  { value: "png", label: "PNG" },
+  { value: "jpg", label: "JPG" },
+  { value: "pdf", label: "PDF" },
+];
+/** The id the API gives a design's first page (its own document). */
+const MAIN_PAGE = "main";
 
 type Phase = "idle" | "rendering" | "done";
+type PageScope = "page" | "all";
+type PagesLoad = { designId: string; pages: PageItem[] } | { designId: string; failed: true };
 
 function save(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
@@ -22,11 +36,34 @@ function save(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-export function ExportPopover({ editor, doc, open, onOpenChange }: { editor: Editor | null; doc: Doc; open: boolean; onOpenChange: (open: boolean) => void }) {
+export function ExportPopover({
+  editor,
+  doc,
+  designId,
+  pageId = MAIN_PAGE,
+  open,
+  onOpenChange,
+}: {
+  editor: Editor | null;
+  doc: Doc;
+  /** A saved design's id. Its pages are listed for "All pages" PDF export; omit for a design that is only in this browser. */
+  designId?: string;
+  /** The page the editor is on. Its live document is used in place of the saved copy. */
+  pageId?: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const [fileType, setFileType] = useState<ExportFormat>("png");
   const [scale, setScale] = useState<number>(2);
   const [transparent, setTransparent] = useState(false);
+  const [bleed, setBleed] = useState(0);
+  const [cropMarks, setCropMarks] = useState(false);
+  const [quality, setQuality] = useState(0.9);
+  const [savedBytes, setSavedBytes] = useState<number | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState<string | null>(null);
+  const [pagesLoad, setPagesLoad] = useState<PagesLoad | null>(null);
+  const [scopeChoice, setScopeChoice] = useState<PageScope | null>(null);
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
 
@@ -57,15 +94,64 @@ export function ExportPopover({ editor, doc, open, onOpenChange }: { editor: Edi
     return () => clearTimeout(t);
   }, [phase]);
 
-  const check = checkExport(doc, scale);
+  // The design's pages, fetched each time the popover opens so a page added since then is included.
+  useEffect(() => {
+    if (!open || !designId) return;
+    let current = true;
+    listPages(designId).then(
+      (pages) => {
+        if (current) setPagesLoad({ designId, pages });
+      },
+      () => {
+        if (current) setPagesLoad({ designId, failed: true });
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [open, designId]);
+
+  const print = { bleed, cropMarks };
+  const check = checkExport(doc, scale, print);
+
+  // A result for another design is ignored.
+  const loaded = pagesLoad && pagesLoad.designId === designId ? pagesLoad : null;
+  const pages = loaded && "pages" in loaded ? loaded.pages : null;
+  const pagesFailed = loaded !== null && "failed" in loaded;
+  const pageCount = pages?.length ?? 0;
+  // "All pages" is the default when the design has more than one page.
+  const scope: PageScope = scopeChoice ?? (pageCount > 1 ? "all" : "page");
+  const allPages = fileType === "pdf" && pageCount > 1 && scope === "all";
+  // Until the pages arrive, Download waits rather than exporting one page when the reader wanted all of them.
+  const pagesPending = fileType === "pdf" && designId !== undefined && pages === null && !pagesFailed;
 
   async function download() {
     if (!editor || !check.ok) return;
     setPhase("rendering");
     setError(null);
     try {
-      const blob = await editor.exportPng({ scale, transparent });
-      save(blob, exportFileName(doc.meta.title, scale));
+      let file: Blob;
+      if (fileType === "png") {
+        file = await editor.exportPng({ scale, transparent, ...print });
+      } else if (fileType === "jpg") {
+        file = await editor.exportImage({ scale, transparent: false, format: "jpeg", quality, ...print });
+      } else if (allPages) {
+        // One PDF page per design page, in order, each at its own size. The open page uses the live document.
+        const pageDocs = (pages ?? []).map((p) => (p.id === pageId ? doc : p.doc));
+        const pdf = await renderPagesForPdf(pageDocs, { scale, quality, ...print }, designId ? editorJpegRenderer(designPhotoLookup(designId)) : undefined);
+        file = new Blob([new Uint8Array(jpegsToPdf(pdf))], { type: "application/pdf" });
+      } else {
+        // JPEG pixels go into a one-page PDF sized to the export (bleed and marks included) in points.
+        const jpeg = await editor.exportImage({ scale, transparent: false, format: "jpeg", quality, ...print });
+        const bytes = jpegToPdf(
+          new Uint8Array(await jpeg.arrayBuffer()),
+          { width: check.width, height: check.height },
+          { width: pointsFromPixels(check.width / scale), height: pointsFromPixels(check.height / scale) },
+        );
+        file = new Blob([new Uint8Array(bytes)], { type: "application/pdf" });
+      }
+      save(file, exportFileName(doc.meta.title, scale, fileType));
+      setSavedBytes(file.size);
       setPhase("done");
     } catch (e) {
       setPhase("idle");
@@ -89,8 +175,34 @@ export function ExportPopover({ editor, doc, open, onOpenChange }: { editor: Edi
         >
           <div className="flex items-baseline justify-between">
             <h2 className="text-sm font-semibold">Export</h2>
-            <span className="text-[13px] text-muted">PNG</span>
+            <span className="text-[13px] text-muted">{fileType.toUpperCase()}</span>
           </div>
+
+          <div className="flex flex-col gap-2">
+            <span className="text-[13px] font-medium">File type</span>
+            <Segmented name="File type" value={fileType} options={FILE_TYPES} onChange={setFileType} />
+          </div>
+
+          {fileType === "pdf" && designId !== undefined && (
+            <div className="flex flex-col gap-2">
+              <span className="text-[13px] font-medium">Pages</span>
+              {pageCount > 1 ? (
+                <Segmented
+                  name="Pages to export"
+                  value={scope}
+                  options={[
+                    { value: "all", label: `All ${pageCount} pages` },
+                    { value: "page", label: "This page" },
+                  ]}
+                  onChange={setScopeChoice}
+                />
+              ) : pagesFailed ? (
+                <p className="text-[13px] text-muted">Could not load the pages. Only this page can be exported.</p>
+              ) : pages === null ? (
+                <p className="text-[13px] text-muted">Loading pages…</p>
+              ) : null}
+            </div>
+          )}
 
           <div className="flex flex-col gap-2">
             <span id={`${id}-size`} className="text-[13px] font-medium">
@@ -98,7 +210,7 @@ export function ExportPopover({ editor, doc, open, onOpenChange }: { editor: Edi
             </span>
             <div role="radiogroup" aria-labelledby={`${id}-size`} className="flex rounded-[10px] bg-field p-[3px]">
               {SCALES.map((s) => {
-                const c = checkExport(doc, s);
+                const c = checkExport(doc, s, print);
                 return (
                   <button
                     key={s}
@@ -119,10 +231,26 @@ export function ExportPopover({ editor, doc, open, onOpenChange }: { editor: Edi
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-[13px] font-medium">
-            Transparent background
-            <Switch label="Transparent background" checked={transparent} onChange={setTransparent} />
+          {fileType === "png" && (
+            <div className="flex items-center justify-between text-[13px] font-medium">
+              Transparent background
+              <Switch label="Transparent background" checked={transparent} onChange={setTransparent} />
+            </div>
+          )}
+
+          {fileType === "jpg" && <p className="text-[13px] text-muted">JPG has no transparency, so the background is always included.</p>}
+
+          <div className="flex flex-col gap-2">
+            <span className="text-[13px] font-medium">Bleed</span>
+            <NumberField label="±" name="Bleed in design pixels" value={bleed} min={0} max={30} suffix="px" onCommit={setBleed} />
           </div>
+
+          <div className="flex items-center justify-between text-[13px] font-medium">
+            Crop marks
+            <Switch label="Crop marks" checked={cropMarks} onChange={setCropMarks} />
+          </div>
+
+          {fileType !== "png" && <Slider label="Quality" value={quality} min={0.5} max={1} onChange={(v) => setQuality(v)} />}
 
           {(error ?? (!check.ok && check.reason)) && (
             <p role="alert" className="text-[13px] text-danger">
@@ -133,10 +261,10 @@ export function ExportPopover({ editor, doc, open, onOpenChange }: { editor: Edi
           <Button
             onClick={() => void download()}
             loading={phase === "rendering"}
-            disabled={!editor || !check.ok}
+            disabled={!editor || !check.ok || pagesPending}
             icon={phase === "done" ? <Check aria-hidden className="size-4" /> : phase === "idle" ? <Download aria-hidden className="size-4" /> : undefined}
           >
-            {phase === "rendering" ? "Rendering…" : phase === "done" ? "Downloaded" : "Download"}
+            {phase === "rendering" ? "Rendering…" : phase === "done" ? `Downloaded${savedBytes === null ? "" : `, ${formatFileSize(savedBytes)}`}` : "Download"}
           </Button>
         </div>
       )}

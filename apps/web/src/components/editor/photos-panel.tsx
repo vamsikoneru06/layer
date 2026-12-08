@@ -7,7 +7,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { GlassSurface } from "@/components/ui/glass-surface";
 import { ApiError, listPhotos, resolveAssets, UPLOAD_TYPES, type Photo } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { Segmented } from "./fields";
 import { PHOTO_DRAG_TYPE, PHOTOS_UPLOADED, placePhotos, toAssetRef, uploadAll } from "./photo-actions";
+import { StockPhotos } from "./stock-photos";
 
 /**
  * The Photos panel: upload photos, then click one to put it in the selected frame (or the next empty
@@ -22,6 +24,7 @@ export function PhotosPanel({ editor, frameTiles }: { editor: Editor | null; fra
   const [errors, setErrors] = useState<string[]>([]);
   const [slideshow, setSlideshow] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
+  const [source, setSource] = useState<"mine" | "pexels">("mine");
   const input = useRef<HTMLInputElement>(null);
   const isVideo = Boolean(editor?.core.doc.video);
 
@@ -91,119 +94,134 @@ export function PhotosPanel({ editor, frameTiles }: { editor: Editor | null; fra
   return (
     <>
       <h2 className="text-[15px] font-semibold">Photos</h2>
-      <input
-        ref={input}
-        type="file"
-        multiple
-        hidden
-        accept={UPLOAD_TYPES.join(",")}
-        onChange={(e) => {
-          void upload([...(e.target.files ?? [])]);
-          e.target.value = "";
-        }}
+      <Segmented
+        name="Photo source"
+        value={source}
+        options={[
+          { value: "mine", label: "Your photos" },
+          { value: "pexels", label: "Pexels" },
+        ]}
+        onChange={setSource}
       />
-      <button
-        type="button"
-        disabled={!editor || progress !== null}
-        onClick={() => input.current?.click()}
-        className="glass-btn glass-secondary flex h-9 items-center justify-center gap-2 rounded-xl text-[13px] font-medium disabled:opacity-60"
-      >
-        <GlassSurface variant="secondary" />
-        <Upload aria-hidden className="size-4" />
-        <span className="glass-label">{progress ?? "Upload photos"}</span>
-      </button>
-      {isVideo && ready.length > 0 && (
-        <button
-          type="button"
-          aria-pressed={slideshow}
-          onClick={() => {
-            setSlideshow((v) => !v);
-            setPicked([]);
-          }}
-          className={cn(
-            "flex h-9 items-center justify-center gap-2 rounded-xl px-3 text-[13px] font-medium transition",
-            slideshow ? "bg-text text-bg" : "bg-field text-text hover:bg-line",
-          )}
-        >
-          <Film aria-hidden className="size-4" />
-          <span>{slideshow ? "Cancel video builder" : "Make a video"}</span>
-        </button>
-      )}
-      {errors.length > 0 && (
-        <ul role="alert" className="flex flex-col gap-1 text-[12px] text-[#c2410c]">
-          {errors.map((e) => (
-            <li key={e}>{e}</li>
-          ))}
-        </ul>
-      )}
-      <p className="text-[12px] text-muted">
-        {slideshow
-          ? "Pick photos in order. Each becomes a 3 second scene with a slow camera move and a fade."
-          : "Click a photo to fill the selected frame, or the next empty one. Drag it onto any frame to put it there."}
-      </p>
-
-      {photos === null ? (
-        <div className="grid grid-cols-2 gap-2" aria-hidden>
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="aspect-square animate-pulse rounded-lg bg-field" />
-          ))}
-        </div>
-      ) : ready.length === 0 ? (
-        <p className="rounded-xl bg-field p-3 text-[12px] text-muted">No photos yet. Upload some, or drop files onto the design.</p>
+      {source === "pexels" ? (
+        <StockPhotos editor={editor} />
       ) : (
-        <ul className="grid grid-cols-2 gap-2" aria-label="Your photos">
-          {ready.map((p) => {
-            const order = slideshow ? picked.indexOf(p.id) : -1;
-            const isPicked = order >= 0;
-            return (
-              <li key={p.id}>
-                <button
-                  type="button"
-                  draggable={!slideshow}
-                  aria-label={slideshow ? (isPicked ? `Deselect photo ${order + 1}` : "Select photo for video") : "Use this photo"}
-                  aria-pressed={slideshow ? isPicked : undefined}
-                  onDragStart={(e) => {
-                    if (slideshow) return;
-                    e.dataTransfer.setData(PHOTO_DRAG_TYPE, JSON.stringify(toAssetRef(p)));
-                    e.dataTransfer.effectAllowed = "copy";
-                  }}
-                  onClick={() => {
-                    if (!editor) return;
-                    if (slideshow) togglePick(p.id);
-                    else placePhotos(editor, [toAssetRef(p)!]);
-                  }}
-                  className={cn(
-                    "relative block aspect-square w-full overflow-hidden rounded-lg bg-field transition hover:opacity-85 active:scale-[.97]",
-                    isPicked && "ring-2 ring-text ring-offset-1 ring-offset-bg",
-                  )}
-                >
-                  {urls[p.id] && <img src={urls[p.id]} alt="" draggable={false} className="size-full object-cover" />}
-                  {isPicked && (
-                    <span className="absolute top-1.5 right-1.5 flex size-5 items-center justify-center rounded-md bg-text text-[11px] font-semibold text-bg tabular-nums">
-                      {order + 1}
-                    </span>
-                  )}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {slideshow && (
+        <>
+        <input
+          ref={input}
+          type="file"
+          multiple
+          hidden
+          accept={UPLOAD_TYPES.join(",")}
+          onChange={(e) => {
+            void upload([...(e.target.files ?? [])]);
+            e.target.value = "";
+          }}
+        />
         <button
           type="button"
-          disabled={!editor || picked.length === 0}
-          onClick={makeVideo}
-          className="glass-btn glass-secondary h-9 rounded-xl text-[13px] font-medium disabled:opacity-45"
+          disabled={!editor || progress !== null}
+          onClick={() => input.current?.click()}
+          className="glass-btn glass-secondary flex h-9 items-center justify-center gap-2 rounded-xl text-[13px] font-medium disabled:opacity-60"
         >
           <GlassSurface variant="secondary" />
-          <span className="glass-label">{picked.length === 0 ? "Pick photos above" : `Add ${picked.length} ${picked.length === 1 ? "scene" : "scenes"}`}</span>
+          <Upload aria-hidden className="size-4" />
+          <span className="glass-label">{progress ?? "Upload photos"}</span>
         </button>
-      )}
-      {cursor && (
-        <button type="button" onClick={() => void load(cursor)} className="self-start text-[13px] font-medium hover:underline">
-          Show more
-        </button>
+        {isVideo && ready.length > 0 && (
+          <button
+            type="button"
+            aria-pressed={slideshow}
+            onClick={() => {
+              setSlideshow((v) => !v);
+              setPicked([]);
+            }}
+            className={cn(
+              "flex h-9 items-center justify-center gap-2 rounded-xl px-3 text-[13px] font-medium transition",
+              slideshow ? "bg-text text-bg" : "bg-field text-text hover:bg-line",
+            )}
+          >
+            <Film aria-hidden className="size-4" />
+            <span>{slideshow ? "Cancel video builder" : "Make a video"}</span>
+          </button>
+        )}
+        {errors.length > 0 && (
+          <ul role="alert" className="flex flex-col gap-1 text-[12px] text-[#c2410c]">
+            {errors.map((e) => (
+              <li key={e}>{e}</li>
+            ))}
+          </ul>
+        )}
+        <p className="text-[12px] text-muted">
+          {slideshow
+            ? "Pick photos in order. Each becomes a 3 second scene with a slow camera move and a fade."
+            : "Click a photo to fill the selected frame, or the next empty one. Drag it onto any frame to put it there."}
+        </p>
+
+        {photos === null ? (
+          <div className="grid grid-cols-2 gap-2" aria-hidden>
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="aspect-square animate-pulse rounded-lg bg-field" />
+            ))}
+          </div>
+        ) : ready.length === 0 ? (
+          <p className="rounded-xl bg-field p-3 text-[12px] text-muted">No photos yet. Upload some, or drop files onto the design.</p>
+        ) : (
+          <ul className="grid grid-cols-2 gap-2" aria-label="Your photos">
+            {ready.map((p) => {
+              const order = slideshow ? picked.indexOf(p.id) : -1;
+              const isPicked = order >= 0;
+              return (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    draggable={!slideshow}
+                    aria-label={slideshow ? (isPicked ? `Deselect photo ${order + 1}` : "Select photo for video") : "Use this photo"}
+                    aria-pressed={slideshow ? isPicked : undefined}
+                    onDragStart={(e) => {
+                      if (slideshow) return;
+                      e.dataTransfer.setData(PHOTO_DRAG_TYPE, JSON.stringify(toAssetRef(p)));
+                      e.dataTransfer.effectAllowed = "copy";
+                    }}
+                    onClick={() => {
+                      if (!editor) return;
+                      if (slideshow) togglePick(p.id);
+                      else placePhotos(editor, [toAssetRef(p)!]);
+                    }}
+                    className={cn(
+                      "relative block aspect-square w-full overflow-hidden rounded-lg bg-field transition hover:opacity-85 active:scale-[.97]",
+                      isPicked && "ring-2 ring-text ring-offset-1 ring-offset-bg",
+                    )}
+                  >
+                    {urls[p.id] && <img src={urls[p.id]} alt="" draggable={false} className="size-full object-cover" />}
+                    {isPicked && (
+                      <span className="absolute top-1.5 right-1.5 flex size-5 items-center justify-center rounded-md bg-text text-[11px] font-semibold text-bg tabular-nums">
+                        {order + 1}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {slideshow && (
+          <button
+            type="button"
+            disabled={!editor || picked.length === 0}
+            onClick={makeVideo}
+            className="glass-btn glass-secondary h-9 rounded-xl text-[13px] font-medium disabled:opacity-45"
+          >
+            <GlassSurface variant="secondary" />
+            <span className="glass-label">{picked.length === 0 ? "Pick photos above" : `Add ${picked.length} ${picked.length === 1 ? "scene" : "scenes"}`}</span>
+          </button>
+        )}
+        {cursor && (
+          <button type="button" onClick={() => void load(cursor)} className="self-start text-[13px] font-medium hover:underline">
+            Show more
+          </button>
+        )}
+        </>
       )}
 
       <h3 className="pt-1 text-[13px] font-semibold">Empty frames</h3>

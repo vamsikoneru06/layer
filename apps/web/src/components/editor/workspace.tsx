@@ -1,43 +1,60 @@
 "use client";
 
-import { createEditor, hitTest, toWorld, topLevelOf, type Editor, type EditorState } from "@vash/engine";
+import { copiedStyleOf, createEditor, hitTest, resizeDesign, toWorld, topLevelOf, ZOOM_MAX, ZOOM_MIN, type Editor, type EditorState, type Measure, type Viewport } from "@vash/engine";
 import { parseDoc, type Doc } from "@vash/schema";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
 import { useEditorPrefs } from "@/lib/editor-prefs";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { GlassSurface } from "@/components/ui/glass-surface";
 import { useToast } from "@/components/ui/toast";
-import { duplicateDesign, getDesign, saveDesign, saveDesignAsCopy, type Design } from "@/lib/api";
+import { ApiError, createPage, deletePage, duplicateDesign, getDesign, getPage, listPages, restoreVersion, saveDesign, saveDesignAsCopy, savePage, type Design, type PageItem } from "@/lib/api";
+import { designPhotoLookup, pollLive, type Here } from "@/lib/collab";
+import { mergeDocs } from "@/lib/merge";
+import { addGuide, loadGuides, loadView, moveGuide, removeGuide, saveGuides, saveView, toDesign, type GuideAxis, type Guides, type ViewSettings } from "@/lib/guides";
 import { copyLocalDesign, localDesigns } from "@/lib/local-designs";
 import { createAutosaver, type Autosaver, type SaveStatus } from "@/lib/autosave";
 import { createImageLoader } from "@/lib/images";
 import { ArtboardGlow } from "./artboard-glow";
 import { BottomBar } from "./bottom-bar";
+import { CanvasOverlay } from "./canvas-overlay";
 import { DesignInfoDialog } from "./design-info-dialog";
 import { ContextMenu } from "./context-menu";
+import { ResizeDialog } from "./resize-dialog";
 import { buildActions, CONTEXT_LAYOUTS, toMenuItems, type ActionHost } from "./editor-actions";
 import { EditorHeader } from "./editor-header";
+import { FloatingToolbar } from "./floating-toolbar";
 import { Segmented } from "./fields";
 import { InsertRail, type InsertTab } from "./insert-rail";
-import { SelectionToolbar } from "./selection-toolbar";
+import { Ruler, RULER_THICKNESS } from "./ruler";
 import { SaveToAccount } from "./save-to-account";
 import { TimelineBar, type PlayerHandle } from "./timeline-bar";
 import { VideoExportPopover } from "./video-export-popover";
 import { usePhotoDrop } from "./use-photo-drop";
 import { LayersPanel } from "./layers-panel";
 import { MoveDialog } from "./move-dialog";
+import { PageStrip } from "./page-strip";
+import { canAddPage, MAIN_PAGE_ID, previousPageId } from "./page-strip-helpers";
 import { PreferencesDialog } from "./preferences-dialog";
-import { FILTERS_SECTION_ID, PropertiesPanel } from "./properties-panel";
+import { FILTERS_SECTION_ID } from "./filters-section";
+import { PropertiesPanel } from "./properties-panel";
 import { ShortcutsDialog } from "./shortcuts-dialog";
 import { TextEditor } from "./text-editor";
+import { ToolSwitch } from "./tool-switch";
 import { useClipboard } from "./use-clipboard";
+import { useElementSize } from "./use-element-size";
 import { useFullscreen } from "./use-fullscreen";
+import { VersionHistoryPanel } from "./version-history-panel";
+import { ShareDialog } from "./share-dialog";
+import { AlsoHere } from "./also-here";
 // Self-hosted allowlisted fonts, loaded only on the editor route.
 import "./fonts.css";
 
 const NO_EDITOR = { subscribe: () => () => {}, get: () => null };
+
+/** Where a key press is typed into a field, or belongs to a dialog or menu, so it is not a canvas shortcut. */
+const TYPING_OR_MODAL = "input, textarea, select, [contenteditable]:not([contenteditable=false]), dialog, [role=dialog], [role=menu]";
 
 function useEditorState(editor: Editor | null): EditorState | null {
   return useSyncExternalStore(editor ? editor.subscribe : NO_EDITOR.subscribe, editor ? editor.getState : NO_EDITOR.get, NO_EDITOR.get);
@@ -48,6 +65,25 @@ const saveLocal = (id: string) => async (doc: Doc, version: number) => {
   await localDesigns.put({ id, doc, version: version + 1, updatedAt: new Date().toISOString() });
   return version + 1;
 };
+
+/** How often the editor asks who else is here and whether the open page changed: quickly while others are here. */
+const POLL_BUSY_MS = 2000;
+const POLL_IDLE_MS = 15000;
+
+let measureContext: CanvasRenderingContext2D | null = null;
+/** Text widths for the version previews, measured as the editor measures them (the engine's own measure is not exported). */
+const measure: Measure = (text, font, size) => {
+  measureContext ??= document.createElement("canvas").getContext("2d")!;
+  measureContext.font = `${font.style} ${font.weight} ${size}px "${font.family}", system-ui, sans-serif`;
+  return measureContext.measureText(text).width;
+};
+
+/** Zoom that makes the artboard as wide as the canvas, with the same 48 px padding as Fit to screen. Centred across; down from the top margin when the page is taller than the canvas. */
+function fitWidthViewport(view: { width: number; height: number }, artboard: { width: number; height: number }): Viewport {
+  const padding = 48;
+  const zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, (view.width - padding * 2) / artboard.width));
+  return { zoom, panX: (view.width - artboard.width * zoom) / 2, panY: Math.max(padding, (view.height - artboard.height * zoom) / 2) };
+}
 
 export function Workspace({ design, local = false }: { design: Design; local?: boolean }) {
   const router = useRouter();
@@ -71,12 +107,30 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
   const [conflictError, setConflictError] = useState<string | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  // The page on screen. The main page is the design itself; other pages load and save on their own rows.
+  const [current, setCurrent] = useState(() => ({ base: design, pageId: MAIN_PAGE_ID, doc: design.doc, version: design.version }));
+  if (current.base !== design) setCurrent({ base: design, pageId: MAIN_PAGE_ID, doc: design.doc, version: design.version });
+  const [pageIds, setPageIds] = useState<string[]>([MAIN_PAGE_ID]);
+  const [pageBusy, setPageBusy] = useState(false);
+  // The main page as last saved. Kept while another page is open, so switching back starts from it.
+  const mainSaved = useRef<{ doc: Doc; version: number } | null>(null);
+  const onMain = current.pageId === MAIN_PAGE_ID;
+  // Set by an explicit save (Ctrl+S, File > Save) so the server keeps the replaced content as a version.
+  const checkpointNext = useRef(false);
+  // The photo loader of the open design, for the version previews.
+  const photos = useRef<ReturnType<typeof createImageLoader> | null>(null);
   const state = useEditorState(editor);
   const toast = useToast();
+  // For the async page code, which can outlive the render that started it.
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
   const clipboard = useClipboard(editor);
   const fullscreen = useFullscreen();
   const [infoOpen, setInfoOpen] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [resizeOpen, setResizeOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [prefsOpen, setPrefsOpen] = useState(false);
   const prefs = useEditorPrefs();
@@ -84,7 +138,27 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
   const [panelsHidden, setPanelsHidden] = useState(false);
   const [savedAt, setSavedAt] = useState(design.updatedAt);
   const [folderId, setFolderId] = useState(design.folderId);
+  const role = design.role ?? "owner";
+  // Others with this design open, from the live poll.
+  const [here, setHere] = useState<Here[]>([]);
+  // Called by the poll when someone else deleted the page on screen.
+  const pageGone = useRef<() => void>(() => {});
+  const [view, setView] = useState<ViewSettings>(loadView);
+  // Guides belong to one design. The state records which, so opening another design loads its guides.
+  const [guideState, setGuideState] = useState(() => ({ designId: design.id, guides: loadGuides(design.id) }));
+  if (guideState.designId !== design.id) setGuideState({ designId: design.id, guides: loadGuides(design.id) });
+  const guides = guideState.guides;
+  const setGuides = (change: (g: Guides) => Guides) => setGuideState((s) => ({ designId: s.designId, guides: change(s.guides) }));
+  const guideCount = guides.x.length + guides.y.length;
+  const size = useElementSize(container);
   const mac = useMemo(() => typeof navigator !== "undefined" && navigator.platform.startsWith("Mac"), []);
+
+  useEffect(() => saveView(view), [view]);
+  useEffect(() => saveGuides(guideState.designId, guideState.guides), [guideState]);
+  // The engine snaps to guides only while they are shown and snapping to them is on.
+  useEffect(() => {
+    editor?.core.setSnapOptions({ objects: view.snapObjects, guides: view.snapGuides && view.guides ? guides : { x: [], y: [] } });
+  }, [editor, view, guides]);
 
   useEffect(() => {
     // Photos load in the background; the canvas redraws as each arrives.
@@ -92,15 +166,81 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
     const images = createImageLoader(
       () => e?.invalidate(),
       () => setMediaLoaded((n) => n + 1),
+      local ? undefined : designPhotoLookup(design.id),
     );
-    e = createEditor({ container: container.current!, scene: scene.current!, overlay: overlay.current!, doc: design.doc, image: images.image, imagesReady: images.ready });
-    setEditor(e);
+    photos.current = images;
     setMedia(images);
+    e = createEditor({ container: container.current!, scene: scene.current!, overlay: overlay.current!, doc: current.doc, image: images.image, imagesReady: images.ready });
+    setEditor(e);
+    // Each page gets its own editor, so undo history is per page: it starts empty when a page opens.
+    const { pageId } = current;
+    // Set while a conflict loads the server's page into the editor, so that load is not saved back as an edit.
+    let reloading = false;
+    // The page as this editor last agreed with the server: the base for merging when someone else saved in between.
+    let base = current.doc;
+    /** Puts a document in the editor without saving it back. Undo history for the page starts over. */
+    const show = (doc: Doc) => {
+      reloading = true;
+      try {
+        e!.core.endTextEdit(false);
+        e!.core.history.reset(doc);
+      } finally {
+        reloading = false;
+      }
+    };
+    const fetchLatest = () => (pageId === MAIN_PAGE_ID ? getDesign(design.id) : getPage(design.id, pageId));
+    /**
+     * Saves; when someone else saved first (409), merges both sets of changes layer by layer and saves the result once.
+     * A second conflict is passed on. Edits made while the merge ran are merged on top, then saved as usual.
+     */
+    const saveMerging = async (doc: Doc, v: number, saveRow: (doc: Doc, v: number, checkpoint: boolean) => Promise<number>): Promise<number> => {
+      const checkpoint = checkpointNext.current;
+      checkpointNext.current = false;
+      try {
+        const next = await saveRow(doc, v, checkpoint);
+        base = doc;
+        return next;
+      } catch (err) {
+        if (!(err instanceof ApiError) || err.status !== 409 || local) throw err;
+        const latest = await fetchLatest();
+        const theirs = parseDoc(latest.doc, { kind: "design" });
+        const merged = theirs.ok ? parseDoc(mergeDocs(base, doc, theirs.doc), { kind: "design" }) : null;
+        if (!merged?.ok) throw err;
+        const next = await saveRow(merged.doc, latest.version, checkpoint);
+        base = merged.doc;
+        const now = e!.getState().doc;
+        if (now === doc) {
+          show(merged.doc);
+        } else {
+          const shown = mergeDocs(doc, now, merged.doc);
+          show(shown);
+          s.change(shown);
+        }
+        toastRef.current({ message: "Someone else changed this page too. Both sets of changes are kept.", duration: 4000 });
+        return next;
+      }
+    };
+    const saveMain = (doc: Doc, v: number) => saveMerging(doc, v, (d, ver, checkpoint) => saveDesign(design.id, d, ver, checkpoint));
+    // Another page saves on its own row. If a merge can't be saved either, load the latest version and say so, never overwrite it.
+    const savePageRow = async (doc: Doc, v: number): Promise<number> => {
+      try {
+        return await saveMerging(doc, v, (d, ver, checkpoint) => savePage(design.id, pageId, d, ver, checkpoint));
+      } catch (err) {
+        if (!(err instanceof ApiError) || err.status !== 409) throw err;
+        const latest = await getPage(design.id, pageId);
+        const parsed = parseDoc(latest.doc, { kind: "design" });
+        if (!parsed.ok) throw new Error("The newer version of this page couldn’t be opened.", { cause: err });
+        show(parsed.doc);
+        base = parsed.doc;
+        toastRef.current({ message: "This page changed somewhere else. Your last change to it wasn’t saved; the latest version is loaded.", duration: 6000 });
+        return latest.version;
+      }
+    };
     const s = createAutosaver<Doc>({
-      version: design.version,
+      version: current.version,
       delayMs: 1500,
       retryMs: 5000,
-      save: local ? saveLocal(design.id) : (doc, v) => saveDesign(design.id, doc, v),
+      save: local ? saveLocal(design.id) : pageId === MAIN_PAGE_ID ? saveMain : savePageRow,
       onStatus: (st) => {
         statusRef.current = st;
         setStatus(st);
@@ -112,7 +252,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       const doc = e.getState().doc;
       if (doc !== last) {
         last = doc;
-        s.change(doc);
+        if (!reloading) s.change(doc);
       }
     });
     const warn = (ev: BeforeUnloadEvent) => {
@@ -124,7 +264,48 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       if (document.visibilityState === "visible" && s.dirty) void s.flush();
     };
     document.addEventListener("visibilitychange", resume);
+
+    // Co-editing: say which page this person is on, see who else is here, and load the page when someone else saved
+    // it and nothing here is waiting to save. Hidden tabs only check in now and then.
+    let stopped = false;
+    let poll: ReturnType<typeof setTimeout> | undefined;
+    const tick = async () => {
+      let delay = POLL_IDLE_MS;
+      try {
+        const live = await pollLive(design.id, pageId);
+        if (stopped) return;
+        setHere(live.here);
+        setPageIds((ids) => {
+          const next = [MAIN_PAGE_ID, ...live.pages.map((p) => p.id)];
+          return next.length === ids.length && next.every((id, i) => id === ids[i]) ? ids : next;
+        });
+        if (live.here.length > 0 && document.visibilityState === "visible") delay = POLL_BUSY_MS;
+        const onServer = pageId === MAIN_PAGE_ID ? live.main : live.pages.find((p) => p.id === pageId)?.version;
+        if (onServer === undefined) return pageGone.current();
+        if (onServer > s.version && !s.dirty && statusRef.current === "saved") {
+          const latest = await fetchLatest();
+          const parsed = parseDoc(latest.doc, { kind: "design" });
+          if (!stopped && parsed.ok && latest.version > s.version && !s.dirty) {
+            show(parsed.doc);
+            base = parsed.doc;
+            s.reset(latest.version);
+          }
+        }
+      } catch (err) {
+        if (stopped) return;
+        if (err instanceof ApiError && err.status === 404) {
+          toastRef.current({ message: "You no longer have access to this design.", duration: 6000 });
+          return router.push("/designs");
+        }
+        // Offline or busy: try again on the next round.
+      }
+      if (!stopped) poll = setTimeout(() => void tick(), delay);
+    };
+    if (!local) poll = setTimeout(() => void tick(), 1000);
+
     return () => {
+      stopped = true;
+      clearTimeout(poll);
       window.removeEventListener("beforeunload", warn);
       document.removeEventListener("visibilitychange", resume);
       off();
@@ -133,16 +314,17 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       e.destroy();
       images.dispose();
     };
-  }, [design, local]);
+  }, [current, design.id, local, router]);
 
-  // Snapping, nudge step, grid and safe area come from this browser's editor preferences.
+  // The arrow-key step comes from this browser's editor preferences. Grid, safe area and snapping are the View menu's.
+  const nudgeStep = prefs.nudgeStep;
   useEffect(() => {
-    editor?.setPrefs(prefs);
-  }, [editor, prefs]);
+    editor?.setPrefs({ nudgeStep });
+  }, [editor, nudgeStep]);
 
   const photoDrop = usePhotoDrop(editor);
 
-  // Refusals ("Layout locked by the template.") and other engine messages show as a toast, then clear.
+  // Refusals ("This layer is locked. Unlock it to change it.") and other engine messages show as a toast, then clear.
   const notice = state?.notice ?? null;
   useEffect(() => {
     if (!notice || !editor) return;
@@ -191,6 +373,159 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       router.push(`/edit/${id}`);
     });
 
+  /**
+   * Replaces the design, every page, with an earlier version. The server keeps what it replaces, so the restore can be
+   * undone. It can run from any page; the editor then shows Page 1 and the restored page list.
+   */
+  const restore = async (versionId: string) => {
+    const s = saver.current;
+    if (!editor || !s) return;
+    await s.flush();
+    if (s.dirty) throw new Error("Your latest changes are still saving. Try again in a moment.");
+    const mainVersion = onMain ? s.version : (mainSaved.current?.version ?? design.version);
+    const restored = await restoreVersion(design.id, versionId, mainVersion);
+    // The same validation as on first open; never hand the engine a malformed document.
+    const parsed = parseDoc(restored.doc, { kind: "design" });
+    if (!parsed.ok) throw new Error("This version couldn’t be opened.");
+    const pages = await listPages(design.id).catch(() => null);
+    if (pages) setPageIds(pages.map((p) => p.id));
+    mainSaved.current = { doc: parsed.doc, version: restored.version };
+    if (onMain) {
+      editor.core.endTextEdit(false);
+      editor.core.history.reset(parsed.doc);
+      s.reset(restored.version);
+    } else {
+      showPage(MAIN_PAGE_ID, mainSaved.current);
+    }
+    setHistoryOpen(false);
+    toast({ message: pages ? "Version restored." : "Version restored. Reload to see the restored pages.", duration: 4000 });
+  };
+
+  // The page list. Guests have no pages on an account, so there is nothing to load for them.
+  useEffect(() => {
+    if (local) return;
+    let live = true;
+    listPages(design.id).then(
+      (pages) => {
+        if (live) setPageIds(pages.map((p) => p.id));
+      },
+      () => {
+        if (live) toastRef.current({ message: "Your pages couldn’t be loaded. Try again." });
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [design.id, local]);
+
+  /** Parses a saved page the same way as the main page, so the engine never gets a malformed document. */
+  const readPage = (page: PageItem) => {
+    const parsed = parseDoc(page.doc, { kind: "design" });
+    if (!parsed.ok) throw new Error("This page couldn’t be opened.");
+    return { doc: parsed.doc, version: page.version };
+  };
+
+  /** The saved state of a page, ready to open. */
+  const loadPage = async (pageId: string) => {
+    if (pageId === MAIN_PAGE_ID) return mainSaved.current ?? { doc: design.doc, version: design.version };
+    return readPage(await getPage(design.id, pageId));
+  };
+
+  /** Saves the page on screen before leaving it. False if it could not be saved, so the switch waits. */
+  async function leavePage(): Promise<boolean> {
+    const s = saver.current;
+    const ed = editor;
+    if (!s || !ed) return false;
+    await s.flush();
+    if (s.dirty) {
+      toast({ message: "This page has changes that aren’t saved yet. Check the status at the top, then try again." });
+      return false;
+    }
+    if (onMain) mainSaved.current = { doc: ed.getState().doc, version: s.version };
+    return true;
+  }
+
+  /** Shows a page. Its editor is new, so the undo history starts empty: history is per page and is not carried across. */
+  const showPage = (pageId: string, next: { doc: Doc; version: number }) => {
+    setHistoryOpen(false);
+    setCurrent({ base: design, pageId, doc: next.doc, version: next.version });
+  };
+
+  // Someone else deleted the page on screen: drop what was waiting to save there and show Page 1 as it is now.
+  pageGone.current = () => {
+    const s = saver.current;
+    s?.reset(s.version);
+    toast({ message: "Someone else deleted this page. Showing Page 1.", duration: 5000 });
+    getDesign(design.id).then(
+      (fresh) => {
+        const parsed = parseDoc(fresh.doc, { kind: "design" });
+        if (!parsed.ok) return;
+        mainSaved.current = { doc: parsed.doc, version: fresh.version };
+        showPage(MAIN_PAGE_ID, mainSaved.current);
+      },
+      () => router.push("/designs"),
+    );
+  };
+
+  const pageError = (err: unknown) => toast({ message: err instanceof Error ? err.message : "That didn’t work. Try again." });
+
+  async function openPage(pageId: string) {
+    if (pageBusy || pageId === current.pageId) return;
+    setPageBusy(true);
+    try {
+      const next = await loadPage(pageId);
+      if (!(await leavePage())) return;
+      showPage(pageId, next);
+    } catch (err) {
+      pageError(err);
+    } finally {
+      setPageBusy(false);
+    }
+  }
+
+  /** Adds a blank page, or a copy of the page on screen. Pages are added at the end. */
+  async function addPage(duplicate: boolean) {
+    if (pageBusy || !canAddPage(pageIds.length) || !editor) return;
+    setPageBusy(true);
+    try {
+      if (!(await leavePage())) return;
+      const created = await createPage(design.id, duplicate ? editor.getState().doc : undefined);
+      setPageIds((ids) => [...ids, created.id]);
+      showPage(created.id, readPage(created));
+    } catch (err) {
+      pageError(err);
+    } finally {
+      setPageBusy(false);
+    }
+  }
+
+  /** Deletes the page on screen, then shows the page before it. The first page is never deleted. */
+  async function deleteCurrentPage() {
+    const s = saver.current;
+    if (pageBusy || onMain || !s) return;
+    setPageBusy(true);
+    try {
+      const pageId = current.pageId;
+      const target = previousPageId(pageIds, pageId);
+      // Load the page to show before deleting, so a failed load cannot leave the editor on a deleted page.
+      const next = await loadPage(target);
+      if (!(await leavePage())) return;
+      await deletePage(design.id, pageId);
+      // Edits typed while the delete ran are dropped: the page is gone, so nothing may save to it.
+      s.reset(s.version);
+      setPageIds((ids) => ids.filter((id) => id !== pageId));
+      showPage(target, next);
+      toast({ message: "Page deleted.", duration: 3000 });
+    } catch (err) {
+      pageError(err);
+    } finally {
+      setPageBusy(false);
+    }
+  }
+
+  /** Photos for the version previews. The loader redraws the canvas as photos arrive, so a preview may need a redraw to show them. */
+  const previewImage = (assetId: string) => photos.current?.image(assetId) ?? "missing";
+
   // When a save finishes, "Last saved" in Design info moves on.
   const wasSaved = useRef(true);
   useEffect(() => {
@@ -204,8 +539,10 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
   async function saveNow() {
     const s = saver.current;
     if (!s) return;
+    // Only when something is pending: a checkpoint with nothing to save would otherwise ride on the next autosave.
+    if (s.dirty && onMain) checkpointNext.current = true;
     await s.flush();
-    const message = !s.dirty ? "All changes saved." : saveInProgress() ? "Saving your changes." : "Not saved yet. The status at the top shows why.";
+    const message =!s.dirty ? "All changes saved." : saveInProgress() ? "Saving your changes." : "Not saved yet. The status at the top shows why.";
     toast({ message, duration: 3000 });
   }
 
@@ -253,6 +590,53 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
     return () => window.removeEventListener("keydown", onKey);
   }, [panelsHidden]);
 
+  // Shift+R shows or hides the rulers, unless the key is typed into a field, a dialog or a menu.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== "r" || !e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target instanceof Element && e.target.closest(TYPING_OR_MODAL)) return;
+      setView((v) => ({ ...v, rulers: !v.rulers }));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  /** Dragging out of a ruler makes a guide that follows the pointer while it is over the canvas. Released outside the canvas, over its ruler, it is removed. */
+  const startGuide = (axis: GuideAxis, e: ReactPointerEvent) => {
+    const el = container.current;
+    if (!editor || !el || e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const pointerId = e.pointerId;
+    // Distance from the canvas edge on the guide's side. Negative means outside the canvas.
+    const along = (x: number, y: number) => {
+      const r = el.getBoundingClientRect();
+      return axis === "y" ? y - r.top : x - r.left;
+    };
+    const designAt = (pos: number) => {
+      const vp = editor.getState().viewport;
+      return toDesign(pos, vp.zoom, axis === "y" ? vp.panY : vp.panX);
+    };
+    const index = guides[axis].length;
+    setGuides((g) => addGuide(g, axis, designAt(along(e.clientX, e.clientY))));
+    if (!view.guides) setView((v) => ({ ...v, guides: true }));
+
+    const move = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId) return;
+      const pos = along(ev.clientX, ev.clientY);
+      if (pos >= 0) setGuides((g) => moveGuide(g, axis, index, designAt(pos)));
+    };
+    const end = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId) return;
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+      if (along(ev.clientX, ev.clientY) < 0) setGuides((g) => removeGuide(g, axis, index));
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+  };
+
   // Right-click selects the layer under the pointer (unless it is already selected) and opens the menu.
   useEffect(() => {
     const el = overlay.current;
@@ -282,10 +666,9 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
     return () => cancelAnimationFrame(frame);
   }, [editor, panelsHidden, fullscreen.active]);
 
-  const host: ActionHost = {
-    panelsHidden,
-    canFullscreen: fullscreen.supported,
-    local,
+  // The latest host. The actions below are memoised, so their host methods go through this ref and never run a stale closure.
+  const toggleView = (key: keyof ViewSettings) => setView((v) => ({ ...v, [key]: !v[key] }));
+  const latestHost: Omit<ActionHost, "panelsHidden" | "canFullscreen" | "local" | "editor" | "view" | "guideCount"> = {
     copy: () => void clipboard.copy(),
     cut: () => void clipboard.cut(),
     paste: () => void clipboard.paste(),
@@ -295,17 +678,79 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
     rename: () => setRenaming(true),
     moveToFolder: () => setMoveOpen(true),
     designInfo: () => setInfoOpen(true),
+    // The panel lives in the side panel, so opening it shows that panel again.
+    versionHistory: () => {
+      setPanelsHidden(false);
+      setHistoryOpen(true);
+    },
+    resizeDesign: () => setResizeOpen(true),
+    share: () => setShareOpen(true),
     save: () => void saveNow(),
     download: () => setExportOpen(true),
     zoomIn: () => editor?.zoomTo(editor.getState().viewport.zoom * 1.25),
     zoomOut: () => editor?.zoomTo(editor.getState().viewport.zoom / 1.25),
     fit: () => editor?.fit(),
+    fitWidth: () => {
+      if (editor) editor.core.setChrome({ viewport: fitWidthViewport(size, editor.core.doc.artboard) });
+    },
+    actualSize: () => editor?.zoomTo(1),
     fullscreen: () => void fullscreen.toggle().catch(() => toast({ message: "Fullscreen isn’t available right now." })),
     togglePanels: () => setPanelsHidden((hidden) => !hidden),
     shortcuts: () => setShortcutsOpen(true),
     preferences: () => setPrefsOpen(true),
+    toggleRulers: () => toggleView("rulers"),
+    toggleGuides: () => toggleView("guides"),
+    toggleGrid: () => toggleView("grid"),
+    toggleSnapObjects: () => toggleView("snapObjects"),
+    toggleSnapGuides: () => toggleView("snapGuides"),
+    toggleSafeArea: () => toggleView("safeArea"),
+    toggleMargins: () => toggleView("margins"),
+    clearGuides: () => setGuides(() => ({ x: [], y: [] })),
   };
-  const actions = state && editor ? buildActions(state, editor.core, host) : null;
+  const hostRef = useRef(latestHost);
+  hostRef.current = latestHost;
+  const host = useMemo<ActionHost>(() => {
+    const call = (name: keyof typeof latestHost) => () => hostRef.current[name]();
+    return {
+      panelsHidden,
+      canFullscreen: fullscreen.supported,
+      local,
+      editor: role === "editor",
+      copy: call("copy"),
+      cut: call("cut"),
+      paste: call("paste"),
+      newDesign: call("newDesign"),
+      open: call("open"),
+      makeCopy: call("makeCopy"),
+      rename: call("rename"),
+      moveToFolder: call("moveToFolder"),
+      designInfo: call("designInfo"),
+      versionHistory: call("versionHistory"),
+      share: call("share"),
+      resizeDesign: call("resizeDesign"),
+      save: call("save"),
+      download: call("download"),
+      zoomIn: call("zoomIn"),
+      zoomOut: call("zoomOut"),
+      fit: call("fit"),
+      fitWidth: call("fitWidth"),
+      actualSize: call("actualSize"),
+      fullscreen: call("fullscreen"),
+      togglePanels: call("togglePanels"),
+      shortcuts: call("shortcuts"),
+      preferences: call("preferences"),
+      view,
+      guideCount,
+      toggleRulers: call("toggleRulers"),
+      toggleGuides: call("toggleGuides"),
+      toggleGrid: call("toggleGrid"),
+      toggleSnapObjects: call("toggleSnapObjects"),
+      toggleSnapGuides: call("toggleSnapGuides"),
+      toggleSafeArea: call("toggleSafeArea"),
+      toggleMargins: call("toggleMargins"),
+      clearGuides: call("clearGuides"),
+    };
+  }, [panelsHidden, fullscreen.supported, local, role, view, guideCount]);
 
   /** Opens Properties and brings the Filters section into view, with focus on its first control. */
   function showFilters() {
@@ -321,7 +766,53 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
     });
   }
 
-  const zoom = state?.viewport.zoom ?? 1;
+
+  // Ctrl or Cmd with = + - 0 1 zooms the canvas instead of the page. Keys typed into a field or a dialog are left alone.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(mac ? e.metaKey : e.ctrlKey) || e.altKey) return;
+      if (e.target instanceof Element && e.target.closest(TYPING_OR_MODAL)) return;
+      const zoom = hostRef.current;
+      switch (e.key) {
+        case "=":
+        case "+":
+          zoom.zoomIn();
+          break;
+        case "-":
+          zoom.zoomOut();
+          break;
+        case "0":
+          zoom.fit();
+          break;
+        case "1":
+          zoom.actualSize();
+          break;
+        default:
+          return;
+      }
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mac]);
+
+  // Hover, viewport and marquee changes rebuild the state but not these inputs, so they do not rebuild the actions.
+  const doc = state?.doc;
+  const selection = state?.selection;
+  const mode = state?.mode;
+  const canUndo = state?.canUndo;
+  const canRedo = state?.canRedo;
+  const zoomLevel = state?.viewport.zoom;
+  const copiedStyle = editor ? copiedStyleOf(editor.core) : null;
+  const actions = useMemo(
+    () =>
+      editor && doc && selection && mode && zoomLevel !== undefined
+        ? buildActions({ doc, selection, mode, canUndo: !!canUndo, canRedo: !!canRedo, viewport: { zoom: zoomLevel } }, editor.core, host)
+        : null,
+    [editor, doc, selection, mode, canUndo, canRedo, zoomLevel, copiedStyle, host],
+  );
+
+  const zoom = zoomLevel ?? 1;
   const artboard = state?.doc.artboard ?? design.doc.artboard;
 
   return (
@@ -347,60 +838,130 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
             <VideoExportPopover editor={editor} doc={state?.doc ?? design.doc} media={media} player={playerHandle} open={exportOpen} onOpenChange={setExportOpen} />
           ) : undefined
         }
+        designId={local ? undefined : design.id}
+        pageId={current.pageId}
+        presence={<AlsoHere here={here} pageIds={pageIds} />}
       />
 
       <div className="flex min-h-0 flex-1 gap-2">
         {!panelsHidden && <InsertRail editor={editor} video={!!state?.doc.video} getPlayheadMs={() => playerHandle.current?.timeMs() ?? 0} open={rail} onOpenChange={setRail} />}
         <div className="relative flex min-w-0 flex-1 flex-col">
-          <div ref={container} {...photoDrop} className="relative min-h-0 flex-1 overflow-hidden rounded-[20px]">
-            {state && <ArtboardGlow scene={scene} viewport={state.viewport} size={artboard} version={state.doc} />}
-            <canvas ref={scene} className="absolute inset-0" aria-hidden />
-            <canvas ref={overlay} className="absolute inset-0 touch-none" aria-label="Design canvas. Use the Layers panel to select layers with the keyboard." />
-            {/* The video as it plays, with transitions; shown only while playing or scrubbing. */}
-            <canvas ref={player} className="pointer-events-none invisible absolute inset-0 size-full" aria-hidden />
-            {state && editor && <TextEditor editor={editor} state={state} />}
-            {state && editor && actions && (
-              <SelectionToolbar
-                editor={editor}
-                state={state}
-                actions={actions}
-                onPhotos={() => {
-                  setPanelsHidden(false);
-                  setRail("photos");
-                }}
-                onFilters={showFilters}
-                onMore={(at) => setMenuAt({ ...at, onLayer: true })}
-              />
+          {view.rulers && state && (
+            <div className="flex flex-none">
+              <div aria-hidden className="flex-none bg-bg2" style={{ width: RULER_THICKNESS, height: RULER_THICKNESS }} />
+              <Ruler axis="x" viewport={state.viewport} length={size.width} page={{ start: 0, end: artboard.width }} onGuideStart={(e) => startGuide("y", e)} />
+            </div>
+          )}
+          <div className="flex min-h-0 flex-1">
+            {view.rulers && state && (
+              <Ruler axis="y" viewport={state.viewport} length={size.height} page={{ start: 0, end: artboard.height }} onGuideStart={(e) => startGuide("x", e)} />
             )}
-            {panelsHidden && (
-              <button type="button" onClick={() => setPanelsHidden(false)} className="glass-btn glass-secondary absolute top-3 right-3 h-8 rounded-lg px-3 text-[13px]">
-                <GlassSurface variant="secondary" />
-                <span className="glass-label">Show panels</span>
-              </button>
-            )}
+            <div ref={container} {...photoDrop} className="relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-[20px]">
+              {state && <ArtboardGlow scene={scene} viewport={state.viewport} size={artboard} version={state.doc} />}
+              <canvas ref={scene} className="absolute inset-0" aria-hidden />
+              <canvas ref={overlay} tabIndex={-1} className="absolute inset-0 touch-none outline-none" aria-label="Design canvas. Use the Layers panel to select layers with the keyboard." />
+              {/* The video as it plays, with transitions; shown only while playing or scrubbing. */}
+              <canvas ref={player} className="pointer-events-none invisible absolute inset-0 size-full" aria-hidden />
+              {state && (
+                <CanvasOverlay
+                  viewport={state.viewport}
+                  size={size}
+                  page={{ width: artboard.width, height: artboard.height }}
+                  guides={guides}
+                  spacing={state.spacing}
+                  showGuides={view.guides}
+                  showGrid={view.grid}
+                  showSafeArea={view.safeArea}
+                  showMargins={view.margins}
+                  onMoveGuide={(axis, index, at) => setGuides((g) => moveGuide(g, axis, index, at))}
+                  onRemoveGuide={(axis, index) => setGuides((g) => removeGuide(g, axis, index))}
+                />
+              )}
+              {state && editor && <TextEditor editor={editor} state={state} />}
+              {state && editor && actions && (
+                <FloatingToolbar
+                  core={editor.core}
+                  state={state}
+                  actions={actions}
+                  mac={mac}
+                  container={container}
+                  focusCanvas={() => overlay.current?.focus()}
+                  onPhotos={() => {
+                    setPanelsHidden(false);
+                    setRail("photos");
+                  }}
+                  onFilters={showFilters}
+                />
+              )}
+              {/* Bottom-left of the canvas, just above the zoom bar. V and H switch the tool from the keyboard too. */}
+              {state && editor && (
+                <div className="absolute bottom-3 left-3 z-10">
+                  <ToolSwitch tool={editor.tool()} onChange={(tool) => editor.setTool(tool)} />
+                </div>
+              )}
+              {panelsHidden && (
+                <button type="button" onClick={() => setPanelsHidden(false)} className="glass-btn glass-secondary absolute top-3 right-3 h-8 rounded-lg px-3 text-[13px]">
+                  <GlassSurface variant="secondary" />
+                  <span className="glass-label">Show panels</span>
+                </button>
+              )}
+            </div>
           </div>
           {state?.doc.video && editor && media && <TimelineBar editor={editor} doc={state.doc} media={media} player={player} view={container} handle={playerHandle} loaded={mediaLoaded} />}
+          {!panelsHidden && !state?.doc.video && (
+            <PageStrip
+              pageIds={pageIds}
+              activeId={current.pageId}
+              local={local}
+              busy={pageBusy}
+              onSelect={(pageId) => void openPage(pageId)}
+              onAdd={() => void addPage(false)}
+              onDuplicate={() => void addPage(true)}
+              onDelete={() => void deleteCurrentPage()}
+            />
+          )}
           {!panelsHidden && <BottomBar editor={editor} zoom={zoom} size={artboard} actions={actions} />}
         </div>
         {!panelsHidden && (
           <aside className="glass-panel flex w-[288px] flex-none flex-col overflow-hidden rounded-[20px] text-[13px]" aria-label="Design panel">
-            <div className="px-4 pt-3.5 pb-3">
-              <Segmented
-                name="Panel"
-                value={panel}
-                options={[
-                  { value: "properties", label: "Properties" },
-                  { value: "layers", label: "Layers" },
-                ]}
-                onChange={setPanel}
-              />
-            </div>
-            {state && editor && panel === "properties" && (
-              <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-                <PropertiesPanel state={state} core={editor.core} image={media?.image} />
+            {historyOpen ? (
+              <div className="flex min-h-0 flex-1 flex-col">
+                <VersionHistoryPanel
+                  designId={design.id}
+                  local={local}
+                  currentVersion={saver.current?.version ?? design.version}
+                  measure={measure}
+                  image={previewImage}
+                  onRestore={restore}
+                  onClose={() => setHistoryOpen(false)}
+                />
+                {local && (
+                  <div className="px-4 pt-3 pb-4">
+                    <SaveToAccount id={design.id} saver={saver} />
+                  </div>
+                )}
               </div>
+            ) : (
+              <>
+                <div className="px-4 pt-3.5 pb-3">
+                  <Segmented
+                    name="Panel"
+                    value={panel}
+                    options={[
+                      { value: "properties", label: "Properties" },
+                      { value: "layers", label: "Layers" },
+                    ]}
+                    onChange={setPanel}
+                  />
+                </div>
+                {state && editor && actions && panel === "properties" && (
+                  <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+                    <PropertiesPanel state={state} core={editor.core} actions={actions} mac={mac} image={media?.image} />
+                  </div>
+                )}
+                {state && editor && panel === "layers" && <LayersPanel state={state} core={editor.core} />}
+              </>
             )}
-            {state && editor && panel === "layers" && <LayersPanel state={state} core={editor.core} />}
           </aside>
         )}
       </div>
@@ -437,6 +998,14 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       {actions && <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} actions={actions} mac={mac} />}
       <PreferencesDialog open={prefsOpen} onClose={() => setPrefsOpen(false)} />
       <DesignInfoDialog open={infoOpen} onClose={() => setInfoOpen(false)} doc={state?.doc ?? design.doc} savedAt={savedAt} />
+      <ResizeDialog
+        open={resizeOpen}
+        onClose={() => setResizeOpen(false)}
+        doc={state?.doc ?? design.doc}
+        mode={state?.mode ?? "design"}
+        onResize={(size, scaleContent) => !!editor && resizeDesign(editor.core, size, scaleContent)}
+      />
+      {!local && <ShareDialog designId={design.id} role={role} open={shareOpen} onClose={() => setShareOpen(false)} onLeft={() => router.push("/designs")} />}
       <MoveDialog
         open={moveOpen}
         onClose={() => setMoveOpen(false)}

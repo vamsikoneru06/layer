@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
-import { assets, auditLog, designs, folders, storageDeletions, templates, user } from "../db/schema";
+import { assets, auditLog, designComments, designMembers, designPages, designs, designVersions, folders, storageDeletions, templates, user } from "../db/schema";
 import { isUniqueViolation } from "../db/errors";
 import type { Db } from "../db/types";
 import { conflict, notFound, unprocessable } from "../http/problem";
@@ -82,6 +82,8 @@ export async function deleteAccount(db: Db, userId: string, now: Date): Promise<
 }
 
 export const EXPORT_PAGE_SIZE = 20;
+/** Versions per read in the export; see the versions section. */
+export const VERSION_EXPORT_PAGE_SIZE = 1;
 
 /**
  * The export as JSON text chunks. Designs (up to LIMITS.docBytes each) are read and emitted a page at
@@ -90,7 +92,7 @@ export const EXPORT_PAGE_SIZE = 20;
  */
 export async function* exportAccount(db: Db, userId: string, now: Date): AsyncGenerator<string> {
   const profile = await getProfile(db, userId);
-  const [folderRows, assetRows, templateRows] = await Promise.all([
+  const [folderRows, assetRows, templateRows, editingRows] = await Promise.all([
     db.select({ id: folders.id, name: folders.name, createdAt: folders.createdAt }).from(folders).where(eq(folders.ownerId, userId)).orderBy(asc(folders.createdAt)),
     db
       .select({ id: assets.id, kind: assets.kind, visibility: assets.visibility, mime: assets.mime, bytes: assets.bytes, width: assets.width, height: assets.height, createdAt: assets.createdAt })
@@ -100,8 +102,22 @@ export async function* exportAccount(db: Db, userId: string, now: Date): AsyncGe
       .select({ id: templates.id, title: templates.title, description: templates.description, category: templates.category, tags: templates.tags, status: templates.status, currentVersion: templates.currentVersion, createdAt: templates.createdAt })
       .from(templates)
       .where(eq(templates.authorId, userId)),
+    // Other people's designs this user was let in to edit (the designs themselves belong to their owners).
+    db
+      .select({ designId: designMembers.designId, title: designs.title, role: designMembers.role, addedAt: designMembers.addedAt })
+      .from(designMembers)
+      .innerJoin(designs, eq(designs.id, designMembers.designId))
+      .where(eq(designMembers.userId, userId))
+      .orderBy(asc(designMembers.addedAt)),
   ]);
-  const head = { exportedAt: now.toISOString(), profile: toProfile(profile), folders: folderRows, assets: assetRows, templates: templateRows };
+  const head = {
+    exportedAt: now.toISOString(),
+    profile: toProfile(profile),
+    folders: folderRows,
+    assets: assetRows,
+    templates: templateRows,
+    designsYouEdit: editingRows,
+  };
   yield `${JSON.stringify(head).slice(0, -1)},"designs":[`;
 
   let after: { createdAt: Date; id: string } | undefined;
@@ -117,6 +133,79 @@ export async function* exportAccount(db: Db, userId: string, now: Date): AsyncGe
         ),
       )
       .orderBy(asc(designs.createdAt), asc(designs.id))
+      .limit(EXPORT_PAGE_SIZE);
+    for (const row of page) {
+      yield (first ? "" : ",") + JSON.stringify(row);
+      first = false;
+    }
+    if (page.length < EXPORT_PAGE_SIZE) break;
+    after = page.at(-1);
+  }
+  yield `],"designVersions":[`;
+
+  // Earlier versions of the designs above (up to 30 each). A version holds up to PAGE_LIMITS.perDesign documents, so
+  // these are read one at a time: the most held in memory stays at what a page of designs can hold.
+  after = undefined;
+  first = true;
+  for (;;) {
+    const page = await db
+      .select({ id: designVersions.id, designId: designVersions.designId, version: designVersions.version, title: designVersions.title, doc: designVersions.doc, pages: designVersions.pages, createdAt: designVersions.createdAt })
+      .from(designVersions)
+      .where(
+        and(
+          eq(designVersions.ownerId, userId),
+          after ? sql`(${designVersions.createdAt}, ${designVersions.id}) > (${after.createdAt.toISOString()}::timestamptz, ${after.id}::uuid)` : undefined,
+        ),
+      )
+      .orderBy(asc(designVersions.createdAt), asc(designVersions.id))
+      .limit(VERSION_EXPORT_PAGE_SIZE);
+    for (const row of page) {
+      yield (first ? "" : ",") + JSON.stringify(row);
+      first = false;
+    }
+    if (page.length < VERSION_EXPORT_PAGE_SIZE) break;
+    after = page.at(-1);
+  }
+  yield `],"designPages":[`;
+
+  // Pages 2..n of those designs (the first page is the design row above), paged the same way.
+  after = undefined;
+  first = true;
+  for (;;) {
+    const page = await db
+      .select({ id: designPages.id, designId: designPages.designId, position: designPages.position, version: designPages.version, doc: designPages.doc, createdAt: designPages.createdAt, updatedAt: designPages.updatedAt })
+      .from(designPages)
+      .where(
+        and(
+          eq(designPages.ownerId, userId),
+          after ? sql`(${designPages.createdAt}, ${designPages.id}) > (${after.createdAt.toISOString()}::timestamptz, ${after.id}::uuid)` : undefined,
+        ),
+      )
+      .orderBy(asc(designPages.createdAt), asc(designPages.id))
+      .limit(EXPORT_PAGE_SIZE);
+    for (const row of page) {
+      yield (first ? "" : ",") + JSON.stringify(row);
+      first = false;
+    }
+    if (page.length < EXPORT_PAGE_SIZE) break;
+    after = page.at(-1);
+  }
+  yield `],"designComments":[`;
+
+  // Comments left on the designs above by visitors with a share link, paged the same way.
+  after = undefined;
+  first = true;
+  for (;;) {
+    const page = await db
+      .select({ id: designComments.id, designId: designComments.designId, authorName: designComments.authorName, body: designComments.body, createdAt: designComments.createdAt, reportedAt: designComments.reportedAt })
+      .from(designComments)
+      .where(
+        and(
+          eq(designComments.ownerId, userId),
+          after ? sql`(${designComments.createdAt}, ${designComments.id}) > (${after.createdAt.toISOString()}::timestamptz, ${after.id}::uuid)` : undefined,
+        ),
+      )
+      .orderBy(asc(designComments.createdAt), asc(designComments.id))
       .limit(EXPORT_PAGE_SIZE);
     for (const row of page) {
       yield (first ? "" : ",") + JSON.stringify(row);

@@ -17,6 +17,7 @@ import { parseDraggedIds, sortDesigns, type SortKey } from "@/lib/designs";
 import { cn } from "@/lib/utils";
 import { DesignCard, DesignRow, type CardActions } from "./design-card";
 import { LocalDesignsGrid, useLocalDesigns } from "./local-designs-grid";
+import { SharedWithYou } from "./shared-with-you";
 
 const DRAG_TYPE = "application/x-vash-designs";
 const UNDO_MS = 5000;
@@ -302,6 +303,7 @@ export function DesignsView() {
 
   const actions: CardActions = {
     open: (d) => router.push(`/edit/${d.id}`),
+    comments: (d) => router.push(`/designs/${d.id}/comments`),
     toggle: (d, e: MouseEvent) => {
       setSelected((prev) => {
         const next = new Set(prev);
@@ -557,7 +559,10 @@ export function DesignsView() {
             </button>
           )}
         </nav>
-        <div className="min-w-0">{body}</div>
+        <div className="flex min-w-0 flex-col gap-10">
+          {body}
+          {!folderId && <SharedWithYou />}
+        </div>
       </div>
 
       {selecting && (

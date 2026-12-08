@@ -20,14 +20,25 @@ function canvasMeasure(): Measure {
 /** One loader for every preview on the page, so a photo used by several templates loads once. */
 const redraws = new Set<() => void>();
 let shared: ReturnType<typeof createImageLoader> | null = null;
-const images = () => (shared ??= createImageLoader(() => redraws.forEach((r) => r())));
+const defaultImages = () => (shared ??= createImageLoader(() => redraws.forEach((r) => r())));
 
 /**
  * A design drawn by the editor's own renderer. It fills its parent's width or height (whichever the
  * design's shape reaches first); `box` sets the drawing resolution. Empty photo frames show their
  * placeholder. Redraws once the design's fonts have loaded, so the text matches the editor.
  */
-export function DocPreview({ doc, box, className }: { doc: Doc; box: { width: number; height: number }; className?: string }) {
+export function DocPreview({
+  doc,
+  box,
+  className,
+  photos,
+}: {
+  doc: Doc;
+  box: { width: number; height: number };
+  className?: string;
+  /** Photos from a source other than the signed-in lookup, such as a shared design's own list. */
+  photos?: ReturnType<typeof createImageLoader>;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const size = fitBox(doc.artboard.width, doc.artboard.height, box.width, box.height);
 
@@ -44,7 +55,7 @@ export function DocPreview({ doc, box, className }: { doc: Doc; box: { width: nu
       ctx.clearRect(0, 0, el.width, el.height);
       renderDoc(ctx, doc, [s, 0, 0, s, 0, 0], {
         measure: canvasMeasure(),
-        image: images().image,
+        image: (photos ?? defaultImages()).image,
         dpr,
         layerFx: doc.video?.fx ? (id) => doc.video!.fx![id] ?? null : undefined,
         fxTimeMs: 600,
@@ -58,7 +69,7 @@ export function DocPreview({ doc, box, className }: { doc: Doc; box: { width: nu
       live = false;
       redraws.delete(draw);
     };
-  }, [doc, size.width, size.height]);
+  }, [doc, size.width, size.height, photos]);
 
   const { width, height } = doc.artboard;
   const fill = height >= width ? { height: "100%" } : { width: "100%" };

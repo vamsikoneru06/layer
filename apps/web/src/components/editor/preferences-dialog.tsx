@@ -2,18 +2,18 @@
 
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { GRID_SIZE_MAX, GRID_SIZE_MIN, NUDGE_STEPS, setEditorPrefs, useEditorPrefs } from "@/lib/editor-prefs";
-import { NumberField, Row, Segmented, Switch } from "./fields";
+import { NUDGE_STEPS, setEditorPrefs, useEditorPrefs } from "@/lib/editor-prefs";
+import { Row, Segmented } from "./fields";
 
-/** The editor preferences as controls. Changes are saved in this browser at once. */
+/**
+ * The editor preferences as controls. Changes are saved in this browser at once. Grid, safe area and
+ * snapping are switched from the View menu, so they are not repeated here.
+ */
 export function EditorPrefsControls() {
   const prefs = useEditorPrefs();
 
   return (
     <div className="flex flex-col gap-4">
-      <Row label="Snap to layers and edges">
-        <Switch label="Snap to layers and edges" checked={prefs.snapping} onChange={(snapping) => setEditorPrefs({ snapping })} />
-      </Row>
       <Row label="Arrow key step">
         <Segmented
           name="Arrow key step"
@@ -23,27 +23,6 @@ export function EditorPrefsControls() {
         />
       </Row>
       <p className="-mt-2 text-[12px] text-muted">Hold Shift to move ten times that far.</p>
-      <Row label="Show grid">
-        <Switch label="Show grid" checked={prefs.showGrid} onChange={(showGrid) => setEditorPrefs({ showGrid })} />
-      </Row>
-      <Row label="Grid size">
-        <div className="w-[120px]">
-          <NumberField
-            label="G"
-            name="Grid size"
-            value={prefs.gridSize}
-            min={GRID_SIZE_MIN}
-            max={GRID_SIZE_MAX}
-            suffix="px"
-            disabled={!prefs.showGrid}
-            onCommit={(gridSize) => setEditorPrefs({ gridSize })}
-          />
-        </div>
-      </Row>
-      <Row label="Safe area guide">
-        <Switch label="Safe area guide" checked={prefs.showSafeArea} onChange={(showSafeArea) => setEditorPrefs({ showSafeArea })} />
-      </Row>
-      <p className="-mt-2 text-[12px] text-muted">A line 5% in from each edge, for video and social crops.</p>
     </div>
   );
 }

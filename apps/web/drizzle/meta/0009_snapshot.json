@@ -1,5 +1,5 @@
 {
-  "id": "06d84263-f16b-4c5d-ac42-a381a750a51d",
+  "id": "2feac55f-2b23-4425-a71e-fae8752749a3",
   "prevId": "97becea1-45f0-40c7-8b5c-ac80245c374f",
   "version": "7",
   "dialect": "postgresql",
@@ -194,12 +194,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "duration_ms": {
-          "name": "duration_ms",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
         "template_id": {
           "name": "template_id",
           "type": "uuid",
@@ -338,7 +332,7 @@
         },
         "assets_kind_check": {
           "name": "assets_kind_check",
-          "value": "\"assets\".\"kind\" in ('photo', 'thumbnail', 'sticker', 'video')"
+          "value": "\"assets\".\"kind\" in ('photo', 'thumbnail', 'sticker')"
         },
         "assets_visibility_check": {
           "name": "assets_visibility_check",
@@ -350,11 +344,7 @@
         },
         "assets_mime_check": {
           "name": "assets_mime_check",
-          "value": "\"assets\".\"mime\" in ('image/jpeg', 'image/png', 'image/webp', 'image/svg+xml', 'video/mp4', 'video/webm')"
-        },
-        "assets_video_check": {
-          "name": "assets_video_check",
-          "value": "(\"assets\".\"kind\" = 'video') = (\"assets\".\"mime\" in ('video/mp4', 'video/webm')) and (\"assets\".\"duration_ms\" is null or \"assets\".\"kind\" = 'video')"
+          "value": "\"assets\".\"mime\" in ('image/jpeg', 'image/png', 'image/webp', 'image/svg+xml')"
         },
         "assets_bytes_check": {
           "name": "assets_bytes_check",
@@ -431,6 +421,112 @@
         }
       },
       "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.design_versions": {
+      "name": "design_versions",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "design_id": {
+          "name": "design_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "doc": {
+          "name": "doc",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp (3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "design_versions_design_idx": {
+          "name": "design_versions_design_idx",
+          "columns": [
+            {
+              "expression": "design_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "design_versions_design_id_designs_id_fk": {
+          "name": "design_versions_design_id_designs_id_fk",
+          "tableFrom": "design_versions",
+          "tableTo": "designs",
+          "columnsFrom": [
+            "design_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "design_versions_owner_id_user_id_fk": {
+          "name": "design_versions_owner_id_user_id_fk",
+          "tableFrom": "design_versions",
+          "tableTo": "user",
+          "columnsFrom": [
+            "owner_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},

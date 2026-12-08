@@ -5,7 +5,7 @@ import type { Breadcrumb, Event } from "@sentry/nextjs";
  * Shared by the browser and server Sentry setups, so it has no Node or DOM dependencies.
  */
 
-const SHARE_TOKEN_PATH = /(\/s|\/api\/shared)\/[^/?#\s]+/g;
+const SHARE_TOKEN_PATH = /(\/s|\/api\/shared|\/invite|\/api\/invites)\/[^/?#\s]+/g;
 const HTTP_URL = /https?:\/\/[^\s"'<>]+/g;
 const URL_CREDENTIALS = /\/\/[^/\s:@]+:[^@\s]+@/g;
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;

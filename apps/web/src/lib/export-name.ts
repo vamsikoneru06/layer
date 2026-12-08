@@ -1,3 +1,5 @@
+export type ExportFormat = "png" | "jpg" | "pdf";
+
 const slug = (title: string) =>
   title
     .toLowerCase()
@@ -8,8 +10,8 @@ const slug = (title: string) =>
     .replace(/-+$/, "") || "design";
 
 /** "Riya's Birthday!" at 2× → "riyas-birthday@2x.png"; an empty slug falls back to "design". */
-export function exportFileName(title: string, scale: number): string {
-  return `${slug(title)}${scale > 1 ? `@${scale}x` : ""}.png`;
+export function exportFileName(title: string, scale: number, format: ExportFormat = "png"): string {
+  return `${slug(title)}${scale > 1 ? `@${scale}x` : ""}.${format}`;
 }
 
 /** "Riya's Reel" as MP4 → "riyas-reel.mp4". */

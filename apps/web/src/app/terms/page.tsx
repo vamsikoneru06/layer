@@ -5,7 +5,7 @@ export const metadata = { title: "Terms · VASH" };
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms and Conditions" updated="7 December 2026">
+    <LegalPage title="Terms and Conditions" updated="8 December 2026">
       <p>
         These terms are an agreement between you and the operator of VASH (&ldquo;we&rdquo;, &ldquo;us&rdquo;), an individual based in
         India. They cover your use of VASH, a free photo and video design editor. By creating an account or using VASH, you agree to them and to
@@ -35,7 +35,17 @@ export default function TermsPage() {
           copy and adapt it (including any photos you chose to keep in it) to make their own designs. You can unpublish it at any
           time; designs people already made from it stay theirs.
         </li>
+        <li>
+          If you invite people to edit one of your designs, the design stays yours and stays in your account: they can change every
+          page, but only you can delete it, move it, share it or decide who edits it. Changes they make, and photos they add, become
+          part of your design while they remain editors. When you edit someone else&apos;s design, you let its owner and the other
+          editors use what you add there in that design.
+        </li>
         <li>Only upload or publish content you have the right to use. If a photo or video shows other people, make sure they agree to it. The same goes for music or other sound in your video clips.</li>
+        <li>
+          Stock photos from Pexels are covered by the <a href="https://www.pexels.com/license/">Pexels license</a>: free to use and
+          change, but not to sell unaltered or to imply the people in them endorse you.
+        </li>
       </ul>
 
       <h2>What you can&apos;t upload, publish or share</h2>
@@ -68,6 +78,16 @@ export default function TermsPage() {
         (details below). For a copyright complaint, include: the work you own, where it appears on VASH, your contact details, and a
         statement that you own the rights and that the information is accurate. We may share a complaint with the person who posted
         the content so they can respond.
+      </p>
+
+      <h2>Comments on shared designs</h2>
+      <p>
+        Anyone with the link to a shared design can leave a comment on it under a name they type. These rules apply to comments too: a
+        comment must be lawful and must not be abusive, threatening, hateful, sexual or spam, or reveal someone else&apos;s private details.
+      </p>
+      <p>
+        The owner of a design can delete any comment on it. Anyone can report a comment, and a reported comment is hidden from the public
+        list at once. The owner can see reported comments and decides whether to delete them or restore them.
       </p>
 
       <h2>Templates, fonts and other material</h2>

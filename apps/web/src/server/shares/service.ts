@@ -1,11 +1,13 @@
 import { referencedAssetIds } from "@vash/schema";
 import { and, count, eq, isNull } from "drizzle-orm";
-import { resolveAssets } from "../assets/service";
+import { resolveDesignAssets } from "../collab/service";
 import { designs, shareLinks } from "../db/schema";
 import type { Db } from "../db/types";
 import { isUuid } from "../http/ids";
 import { HttpError, notFound, unprocessable } from "../http/problem";
 import type { ObjectStorage } from "../storage/types";
+import { MAIN_PAGE } from "../designs/pages";
+import { listPageRows } from "../designs/pages-repository";
 import { findShareByTokenHash, hashToken, insertShareLink, newShareToken, SHARE_TOKEN } from "./repository";
 
 /** Keeps every active link on one page of the owner's list, so each one can still be found and revoked. */
@@ -41,11 +43,16 @@ export async function openShare(db: Db, token: string) {
   return found;
 }
 
-/** Read-only view. The token grants what the owner could see of this design's own photos, nothing else. */
+/**
+ * Read-only view. The token grants the photos this design uses (its owner's and its editors'), nothing else.
+ * `pages` lists every page, the first (the design itself, id "main") then the rest by position; `design` stays the first page.
+ */
 export async function viewShare(ctx: { db: Db; now: () => Date; storage: ObjectStorage | null }, token: string) {
   const { design, ownerName, ownerHandle } = await openShare(ctx.db, token);
-  const ids = [...referencedAssetIds(design.doc)].filter(isUuid);
-  const assets = ctx.storage && ids.length > 0 ? await resolveAssets({ db: ctx.db, now: ctx.now, storage: ctx.storage }, design.ownerId, ids) : [];
+  const extra = await listPageRows(ctx.db, design.ownerId, design.id);
+  const ids = [...new Set([design.doc, ...extra.map((p) => p.doc)].flatMap((doc) => [...referencedAssetIds(doc)]))].filter(isUuid).map((id) => id.toLowerCase());
+  // The owner's photos and those its editors placed, plus system and public ones.
+  const assets = ctx.storage && ids.length > 0 ? await resolveDesignAssets(ctx, null, design.ownerId, design.id, ids) : [];
   return {
     design: {
       title: design.title,
@@ -55,6 +62,10 @@ export async function viewShare(ctx: { db: Db; now: () => Date; storage: ObjectS
       doc: design.doc,
       updatedAt: design.updatedAt.toISOString(),
     },
+    pages: [
+      { id: MAIN_PAGE, position: 1, doc: design.doc },
+      ...extra.map((p) => ({ id: p.id, position: p.position, doc: p.doc })),
+    ],
     owner: { name: ownerName, handle: ownerHandle },
     assets,
   };

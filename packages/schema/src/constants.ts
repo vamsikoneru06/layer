@@ -40,6 +40,12 @@ export const LIMITS = {
   cameraAmountMin: 0.05,
   cameraAmountMax: 0.5,
   sfxCuesMax: 60,
+  altChars: 250,
+  shadowBlurMax: 200,
+  shadowOffsetMax: 500,
+  textOutlineMax: 20,
+  curveMax: 100,
+  pixelateMax: 100,
 } as const;
 
 export const FORMATS: Record<StaticFormatKey, { width: number; height: number; label: string }> = {

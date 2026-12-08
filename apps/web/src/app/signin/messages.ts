@@ -30,3 +30,6 @@ export function linkErrorMessage(code: string | undefined): string | null {
 export function formatCountdown(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
+
+/** Only invite links may ask to come back after sign-in, so the parameter can't send anyone off the site. */
+export const returnPath = (next: string | undefined): string | null => (next && /^\/invite\/[A-Za-z0-9_-]{22}$/.test(next) ? next : null);

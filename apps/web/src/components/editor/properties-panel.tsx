@@ -3,42 +3,67 @@
 import {
   apply,
   applyCommand,
-  autoEnhanceFromImageData,
   checkPolicy,
-  ENHANCER_PRESETS,
-  FILTER_PRESETS,
   FX_PRESETS,
   fxPresetMeta,
-  isNeutral,
   placePhoto,
-  presetFilters,
+  planReplacePhoto,
+  planResetFilters,
   removePhoto,
   rotation,
+  runPlan,
   updateFx,
   zoomPhoto,
   type Command,
   type EditorCore,
   type EditorState,
-  type FilterValues,
   type ImageState,
 } from "@vash/engine";
-import { defaultFilters, defaultLayerFx, FONT_FAMILIES, LIMITS, type FrameNode, type FxKind, type Node, type ShapeNode, type TextNode } from "@vash/schema";
-import { AlignCenter, AlignJustify, AlignLeft, AlignRight, Lock, Sparkles, Wand2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { defaultLayerFx, FONT_FAMILIES, LIMITS, type FrameNode, type FxKind, type Node, type NodeId, type ShapeNode, type TextNode } from "@vash/schema";
+import {
+  AlignCenter,
+  AlignCenterHorizontal,
+  AlignCenterVertical,
+  AlignEndHorizontal,
+  AlignEndVertical,
+  AlignHorizontalSpaceBetween,
+  AlignJustify,
+  AlignLeft,
+  AlignRight,
+  AlignStartHorizontal,
+  AlignStartVertical,
+  AlignVerticalSpaceBetween,
+  ArrowDown,
+  ArrowUp,
+  BringToFront,
+  FlipHorizontal2,
+  FlipVertical2,
+  Lock,
+  SendToBack,
+} from "lucide-react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { GlassSurface } from "@/components/ui/glass-surface";
-import { docColors } from "@/lib/color";
+import { UPLOAD_TYPES } from "@/lib/api";
+import { backgroundCommand, imageFill } from "@/lib/background-image";
+import { designColors } from "@/lib/design-colors";
 import { DocColorsContext } from "./color-picker";
 import { ColorField, NumberField, Row, Section, Segmented, SelectField, Slider, Switch } from "./fields";
+import { FiltersSection } from "./filters-section";
+import { actionTitle, type Action, type ActionId } from "./editor-actions";
+import { uploadAll } from "./photo-actions";
 import { AnimationSection } from "./animation-section";
-import { ArrangeSection } from "./arrange-section";
+import { RotateRow } from "./arrange-section";
 import { CameraSection } from "./camera-section";
 import { ClipSection } from "./clip-section";
 import { CutoutBox } from "./cutout-box";
 import { SceneSection } from "./scene-section";
 import { FillField } from "./fill-field";
 import { FONT_FACES } from "./font-faces";
+import { IconButton } from "./icon-button";
+import { AltTextSection } from "./alt-text-section";
+import { ShadowSection } from "./shadow-section";
 import { changeCase, presetPatch, TEXT_PRESETS, type Case } from "./text-tools";
+import { TextEffectsSection } from "./text-effects-section";
 
 const TYPE_LABEL: Record<Node["type"], string> = { frame: "Photo frame", text: "Text", shape: "Shape", sticker: "Sticker", group: "Group" };
 
@@ -46,7 +71,7 @@ const TYPE_LABEL: Record<Node["type"], string> = { frame: "Photo frame", text: "
  * Applies a change as one undo step. Colour pickers send a stream of previews (`final` false) then one
  * final value; those run as a single transaction, like a drag on the canvas.
  */
-function changer(core: EditorCore) {
+export function changer(core: EditorCore) {
   return (cmd: Command, final = true) => {
     if (final && !core.history.inTransaction) return void core.dispatch(cmd);
     if (!core.history.inTransaction) core.beginTransaction();
@@ -63,19 +88,84 @@ function nearestWeight(family: string, weight: number): number {
 
 const WEIGHT_NAMES: Record<number, string> = { 100: "Thin", 200: "Extra light", 300: "Light", 400: "Regular", 500: "Medium", 600: "Semibold", 700: "Bold", 800: "Extra bold", 900: "Black" };
 
+type Actions = Record<ActionId, Action>;
+
+/** Icon buttons for the arrange actions, in rows by kind. Each one shows why it is off, or its name and shortcut, as its tooltip. */
+export const ARRANGE_ROWS: readonly { name: string; buttons: readonly { id: ActionId; icon: ReactNode }[] }[] = [
+  {
+    name: "Align",
+    buttons: [
+      { id: "alignLeft", icon: <AlignStartVertical aria-hidden /> },
+      { id: "alignCenter", icon: <AlignCenterVertical aria-hidden /> },
+      { id: "alignRight", icon: <AlignEndVertical aria-hidden /> },
+      { id: "alignTop", icon: <AlignStartHorizontal aria-hidden /> },
+      { id: "alignMiddle", icon: <AlignCenterHorizontal aria-hidden /> },
+      { id: "alignBottom", icon: <AlignEndHorizontal aria-hidden /> },
+    ],
+  },
+  {
+    name: "Distribute and flip",
+    buttons: [
+      { id: "distributeHorizontal", icon: <AlignHorizontalSpaceBetween aria-hidden /> },
+      { id: "distributeVertical", icon: <AlignVerticalSpaceBetween aria-hidden /> },
+      { id: "flipHorizontal", icon: <FlipHorizontal2 aria-hidden /> },
+      { id: "flipVertical", icon: <FlipVertical2 aria-hidden /> },
+    ],
+  },
+  {
+    name: "Order",
+    buttons: [
+      { id: "bringForward", icon: <ArrowUp aria-hidden /> },
+      { id: "bringToFront", icon: <BringToFront aria-hidden /> },
+      { id: "sendBackward", icon: <ArrowDown aria-hidden /> },
+      { id: "sendToBack", icon: <SendToBack aria-hidden /> },
+    ],
+  },
+];
+
+function ArrangeSection({ actions, mac, state, core }: { actions: Actions; mac: boolean; state: EditorState; core: EditorCore }) {
+  return (
+    <Section title="Arrange">
+      <div className="flex flex-col gap-1">
+        {ARRANGE_ROWS.map((row) => (
+          <div key={row.name} role="group" aria-label={row.name} className="flex gap-1">
+            {row.buttons.map(({ id, icon }) => {
+              const a = actions[id];
+              return (
+                <IconButton key={id} label={a.label} title={actionTitle(a, mac)} onClick={a.run} unavailable={a.disabled}>
+                  {icon}
+                </IconButton>
+              );
+            })}
+          </div>
+        ))}
+        <RotateRow state={state} core={core} />
+      </div>
+    </Section>
+  );
+}
+
+/**
+ * `actions` feeds the Arrange buttons; a host without them (the filters lab) shows the panel without that section.
+ * `image` reads a loaded photo, for Auto enhance and Remove background.
+ */
 export function PropertiesPanel({
   state,
   core,
+  actions,
+  mac = false,
   image,
 }: {
   state: EditorState;
   core: EditorCore;
+  actions?: Actions;
+  mac?: boolean;
   image?: (assetId: string) => ImageState;
 }) {
-  const colors = useMemo(() => docColors(state.doc), [state.doc]);
+  const colors = useMemo(() => designColors(state.doc, 16), [state.doc]);
   return (
     <DocColorsContext value={colors}>
-      <PanelBody state={state} core={core} image={image} />
+      <PanelBody state={state} core={core} actions={actions} mac={mac} image={image} />
     </DocColorsContext>
   );
 }
@@ -83,10 +173,14 @@ export function PropertiesPanel({
 function PanelBody({
   state,
   core,
+  actions,
+  mac,
   image,
 }: {
   state: EditorState;
   core: EditorCore;
+  actions?: Actions;
+  mac: boolean;
   image?: (assetId: string) => ImageState;
 }) {
   const { doc, selection, mode } = state;
@@ -96,8 +190,8 @@ function PanelBody({
   if (selection.length > 1) {
     return (
       <div className="flex flex-col gap-3.5">
-        <p className="text-muted">{selection.length} layers selected. Select one layer to edit its other properties.</p>
-        <ArrangeSection state={state} core={core} />
+        <p className="text-muted">{selection.length} layers selected. Select one layer to edit its properties.</p>
+        {actions && <ArrangeSection actions={actions} mac={mac} state={state} core={core} />}
       </div>
     );
   }
@@ -133,9 +227,7 @@ function PanelBody({
           </div>
           {!resizable && <p className="text-[12px] text-muted">The template sets this design&apos;s size.</p>}
         </Section>
-        <Section title="Background">
-          <FillField name="Background" value={art.background} onChange={(background, final) => change({ type: "artboard", patch: { background } }, final)} />
-        </Section>
+        <BackgroundSection core={core} doc={doc} change={change} />
       </div>
     );
   }
@@ -145,6 +237,7 @@ function PanelBody({
   const locked = mode === "design" && node.lock === "locked";
   const layoutLocked = mode === "design" && node.lock !== "free";
   const t = node.transform;
+  const reset = planResetFilters(doc, [id], mode);
 
   // X/Y are the top-left of the layer's unrotated box, as in most design tools; the document stores its centre.
   const w = node.width * t.scaleX;
@@ -179,9 +272,28 @@ function PanelBody({
       )}
 
       {node.type === "text" && <TextSection node={node} disabled={locked} update={update} artboard={doc.artboard} authoring={mode === "template"} />}
+      {node.type === "text" && (
+        <TextEffectsSection
+          node={node}
+          page={doc.artboard.background.type === "linear" ? (doc.artboard.background.stops[0]?.color ?? null) : doc.artboard.background.type === "solid" ? doc.artboard.background.color : null}
+          disabled={locked}
+          update={update}
+        />
+      )}
       {node.type === "shape" && <ShapeSection node={node} disabled={locked} update={update} />}
-      {node.type === "frame" && <PhotoSection node={node} disabled={locked} doc={doc} change={change} image={image} />}
-      {node.type === "frame" && <FiltersSection node={node} disabled={locked} image={image} update={update} />}
+      {node.type === "frame" && <PhotoSection node={node} disabled={locked} doc={doc} change={change} core={core} image={image} />}
+      {node.type === "frame" && (
+        <FiltersSection
+          node={node}
+          disabled={locked}
+          update={update}
+          image={image}
+          resetReason={reset.ok ? null : reset.reason}
+          onReset={() => runPlan(core, planResetFilters(core.doc, [id], core.mode))}
+        />
+      )}
+
+      {actions && <ArrangeSection actions={actions} mac={mac} state={state} core={core} />}
 
       <Section title="Position & size">
         <div className="grid grid-cols-2 gap-2">
@@ -202,12 +314,14 @@ function PanelBody({
         </div>
       </Section>
 
+      <ShadowSection node={node} disabled={locked} update={update} />
+      {node.type !== "text" && <AltTextSection key={id} node={node} disabled={locked} update={update} />}
+
       {mode === "design" && !locked && (
         <Row label="Lock layer">
           <Switch label="Lock layer" checked={node.lock !== "free"} onChange={(on) => update({ lock: on ? "locked" : "free" })} />
         </Row>
       )}
-      <ArrangeSection state={state} core={core} />
       <ClipSection state={state} core={core} />
       <CameraSection state={state} core={core} />
       <AnimationSection state={state} core={core} />
@@ -352,6 +466,12 @@ function TextSection({
   );
 }
 
+const BORDER_STYLES = [
+  { value: "solid", label: "Solid" },
+  { value: "dashed", label: "Dashed" },
+  { value: "dotted", label: "Dotted" },
+] as const;
+
 function ShapeSection({ node, disabled, update }: { node: ShapeNode; disabled: boolean; update: Update }) {
   const g = node.geometry;
   return (
@@ -387,6 +507,11 @@ function ShapeSection({ node, disabled, update }: { node: ShapeNode; disabled: b
           </button>
         </div>
       )}
+      <Row label="Border style">
+        <div className="w-[180px]">
+          <Segmented name="Border style" value={node.stroke?.dash ?? "solid"} options={BORDER_STYLES} disabled={disabled || !node.stroke} onChange={(dash) => update({ stroke: { ...node.stroke!, dash } })} />
+        </div>
+      </Row>
       {g.kind === "rect" && (
         <NumberField
           label="◜"
@@ -402,34 +527,88 @@ function ShapeSection({ node, disabled, update }: { node: ShapeNode; disabled: b
   );
 }
 
-const SLIDERS: readonly { key: keyof FilterValues; label: string; signed: boolean }[] = [
-  { key: "brightness", label: "Brightness", signed: true },
-  { key: "contrast", label: "Contrast", signed: true },
-  { key: "saturation", label: "Saturation", signed: true },
-  { key: "warmth", label: "Warmth", signed: true },
-  { key: "tint", label: "Tint", signed: true },
-  { key: "highlights", label: "Highlights", signed: true },
-  { key: "shadows", label: "Shadows", signed: true },
-  { key: "vignette", label: "Vignette", signed: false },
-  { key: "grain", label: "Grain", signed: false },
-  { key: "blur", label: "Blur", signed: false },
-  { key: "sharpen", label: "Sharpen", signed: false },
-];
+/**
+ * The artboard background: a solid, a gradient, or a photo that covers the design. Choosing Image picks a photo
+ * from the computer, uploads it and sets it as the background (one undo step).
+ */
+function BackgroundSection({ core, doc, change }: { core: EditorCore; doc: EditorState["doc"]; change: (cmd: Command, final?: boolean) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const pick = async (files: File[]) => {
+    if (files.length === 0) return;
+    core.setChrome({ notice: "Uploading photo…" });
+    const { photos, errors } = await uploadAll(files.slice(0, 1), () => undefined);
+    const [asset] = photos;
+    if (!asset) return core.setChrome({ notice: errors.join(" ") || "That photo couldn't be uploaded." });
+    change(backgroundCommand(core.doc, imageFill(asset.id), asset));
+    core.setChrome({ notice: null });
+  };
+  return (
+    <Section title="Background">
+      <input
+        ref={input}
+        type="file"
+        accept={UPLOAD_TYPES.join(",")}
+        hidden
+        onChange={(e) => {
+          const files = [...(e.target.files ?? [])];
+          e.target.value = "";
+          void pick(files);
+        }}
+      />
+      <FillField
+        name="Background"
+        value={doc.artboard.background}
+        onChange={(background, final) => change(backgroundCommand(doc, background), final)}
+        onPickImage={() => input.current?.click()}
+      />
+    </Section>
+  );
+}
 
-/** The Filters section, which the selection toolbar scrolls to. */
-export const FILTERS_SECTION_ID = "editor-filters";
+/** Picks a photo from the computer, uploads it and swaps it into the frame (one undo step). The frame is the one picked at the time. */
+function ReplacePhotoButton({ core, frameId, disabled }: { core: EditorCore; frameId: NodeId; disabled: boolean }) {
+  const input = useRef<HTMLInputElement>(null);
+  const replace = async (files: File[]) => {
+    if (files.length === 0) return;
+    core.setChrome({ notice: files.length === 1 ? "Uploading photo…" : "Uploading photos…" });
+    const { photos, errors } = await uploadAll(files.slice(0, 1), () => undefined);
+    const [asset] = photos;
+    if (!asset) return core.setChrome({ notice: errors.join(" ") || "That photo couldn't be uploaded." });
+    if (runPlan(core, planReplacePhoto(core.doc, frameId, asset, core.mode))) core.setChrome({ notice: null });
+  };
+  return (
+    <>
+      <input
+        ref={input}
+        type="file"
+        accept={UPLOAD_TYPES.join(",")}
+        hidden
+        onChange={(e) => {
+          const files = [...(e.target.files ?? [])];
+          e.target.value = "";
+          void replace(files);
+        }}
+      />
+      <Button variant="secondary" size="sm" disabled={disabled} onClick={() => input.current?.click()}>
+        Replace photo
+      </Button>
+    </>
+  );
+}
 
 function PhotoSection({
   node,
   disabled,
   doc,
   change,
+  core,
   image,
 }: {
   node: FrameNode;
   disabled: boolean;
   doc: EditorState["doc"];
   change: (cmd: Command, final?: boolean) => void;
+  core: EditorCore;
   image?: (assetId: string) => ImageState;
 }) {
   const [cutting, setCutting] = useState(false);
@@ -450,10 +629,11 @@ function PhotoSection({
     <Section title="Photo">
       <Slider label="Zoom" value={node.content.scale} min={1} max={4} disabled={disabled} onChange={(scale, final) => zoom({ scale }, final)} />
       <p className="text-[12px] text-muted">Double-click the photo on the canvas to move it, or drag it onto another frame to swap.</p>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button variant="secondary" size="sm" disabled={disabled} onClick={() => zoom({ offsetX: 0, offsetY: 0 })}>
           Centre photo
         </Button>
+        <ReplacePhotoButton core={core} frameId={node.id} disabled={disabled} />
         <Button variant="secondary" size="sm" disabled={disabled} onClick={() => change(removePhoto(doc, node.id))}>
           Remove photo
         </Button>
@@ -538,117 +718,6 @@ function OpticalFxSection({
           </button>
         </>
       )}
-    </Section>
-  );
-}
-
-function sampleImageAutoEnhance(source: CanvasImageSource, width: number, height: number): Partial<FilterValues> | null {
-  if (typeof document === "undefined" || width <= 0 || height <= 0) return null;
-  const size = 256;
-  const scale = Math.min(1, size / Math.max(width, height));
-  const w = Math.max(1, Math.round(width * scale));
-  const h = Math.max(1, Math.round(height * scale));
-  const c = Object.assign(document.createElement("canvas"), { width: w, height: h });
-  const ctx = c.getContext("2d");
-  if (!ctx) return null;
-  ctx.drawImage(source, 0, 0, w, h);
-  const img = ctx.getImageData(0, 0, w, h);
-  return autoEnhanceFromImageData(img.data, w, h);
-}
-
-function FiltersSection({
-  node,
-  disabled,
-  image,
-  update,
-}: {
-  node: FrameNode;
-  disabled: boolean;
-  image?: (assetId: string) => ImageState;
-  update: Update;
-}) {
-  const f = node.filters;
-  const chip = (selected: boolean) =>
-    `h-8 rounded-lg px-2 text-[12px] font-medium disabled:opacity-45 ${selected ? "bg-text text-bg" : "bg-field text-text hover:bg-line"}`;
-
-  const applyAutoEnhance = () => {
-    if (!node.content || !image) return;
-    const loaded = image(node.content.assetId);
-    if (loaded === "loading" || loaded === "missing") return;
-    const patch = sampleImageAutoEnhance(loaded.source, loaded.width, loaded.height);
-    if (patch) update({ filters: { ...defaultFilters(), ...patch, preset: null } });
-  };
-
-  return (
-    <Section title="Filters & enhancers" id={FILTERS_SECTION_ID}>
-      {!node.content && <p className="text-[12px] text-muted">Add a photo or clip to this frame to use enhancers and filters.</p>}
-      <div className="flex items-center gap-1.5">
-        <button
-          type="button"
-          disabled={disabled || !node.content || !image}
-          onClick={applyAutoEnhance}
-          className="glass-btn glass-secondary flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 text-[12px] font-medium disabled:opacity-45"
-        >
-          <GlassSurface variant="secondary" />
-          <Wand2 aria-hidden className="size-3.5" />
-          <span className="glass-label">Auto enhance</span>
-        </button>
-        <button
-          type="button"
-          disabled={disabled || (f.preset === null && isNeutral(f))}
-          onClick={() => update({ filters: defaultFilters() })}
-          className="h-8 rounded-lg bg-field px-2.5 text-[12px] font-medium text-text hover:bg-line disabled:opacity-45"
-        >
-          Reset
-        </button>
-      </div>
-      <div className="flex flex-col gap-1">
-        <span className="flex items-center gap-1 text-[11px] font-medium text-muted">
-          <Sparkles aria-hidden className="size-3" />
-          Enhancers
-        </span>
-        <div role="group" aria-label="Enhancer presets" className="grid grid-cols-2 gap-1.5">
-          {ENHANCER_PRESETS.map((e) => {
-            const active = f.preset === e.filters.preset && SLIDERS.every(({ key }) => Math.abs(f[key] - e.filters[key]) < 1e-4);
-            return (
-              <button
-                key={e.id}
-                type="button"
-                aria-pressed={active}
-                disabled={disabled}
-                onClick={() => update({ filters: { ...e.filters } })}
-                className={chip(active) + " flex items-center justify-start text-left"}
-              >
-                <span className="truncate">{e.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      <div role="group" aria-label="Filter presets" className="grid grid-cols-4 gap-1.5">
-        <button type="button" aria-pressed={f.preset === null && isNeutral(f)} disabled={disabled} onClick={() => update({ filters: defaultFilters() })} className={chip(f.preset === null && isNeutral(f))}>
-          None
-        </button>
-        {FILTER_PRESETS.map((p) => (
-          <button key={p.key} type="button" aria-pressed={f.preset === p.key} disabled={disabled} onClick={() => update({ filters: presetFilters(p.key) })} className={chip(f.preset === p.key)}>
-            {p.label}
-          </button>
-        ))}
-      </div>
-      <div className="flex flex-col gap-2.5 pt-1">
-        {SLIDERS.map(({ key, label, signed }) => (
-          <Slider
-            key={key}
-            label={label}
-            value={f[key]}
-            min={signed ? -1 : 0}
-            max={1}
-            disabled={disabled}
-            // Adjusting by hand leaves the preset; its values stay as the starting point.
-            onChange={(v, final) => update({ filters: { ...f, [key]: v, preset: null } }, final)}
-          />
-        ))}
-      </div>
     </Section>
   );
 }

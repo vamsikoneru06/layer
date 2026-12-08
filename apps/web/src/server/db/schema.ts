@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, customType, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, unique, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
+import { boolean, check, customType, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
 import type { Doc } from "@vash/schema";
 
 /** Millisecond precision so keyset cursors round-trip through JavaScript Dates exactly. */
@@ -216,6 +216,107 @@ export const designs = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [index("designs_owner_idx").on(t.ownerId, t.updatedAt, t.id)],
+);
+
+/** Earlier versions of a design, kept on save (see designs/service.ts). Deleted with the design or the owner. */
+/** A page 2..n inside a kept version. */
+export interface VersionPage {
+  id: string;
+  position: number;
+  doc: Doc;
+}
+
+export const designVersions = pgTable(
+  "design_versions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    designId: uuid("design_id").notNull().references(() => designs.id, { onDelete: "cascade" }),
+    ownerId: text("owner_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    /** The design's version number when this content was current. */
+    version: integer("version").notNull(),
+    title: text("title").notNull(),
+    doc: jsonb("doc").$type<Doc>().notNull(),
+    /** Pages 2..n as they were, in order. Null on versions kept before pages had history: those restore page 1 only. */
+    pages: jsonb("pages").$type<VersionPage[]>(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("design_versions_design_idx").on(t.designId, t.createdAt.desc())],
+);
+
+/**
+ * Pages 2..n of a design. Page 1 is the design's own `doc`, so it has no row here. Deleted with the design or the owner.
+ */
+export const designPages = pgTable(
+  "design_pages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    designId: uuid("design_id").notNull().references(() => designs.id, { onDelete: "cascade" }),
+    ownerId: text("owner_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    /** 2 or more: the design's own page is position 1. Gaps are fine after a delete. */
+    position: integer("position").notNull(),
+    doc: jsonb("doc").$type<Doc>().notNull(),
+    version: integer("version").notNull().default(1),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("design_pages_design_position_idx").on(t.designId, t.position), index("design_pages_owner_idx").on(t.ownerId)],
+);
+
+/**
+ * Comments left on a shared design by anyone with its link (no account; the name is typed in). Reported comments are
+ * hidden from visitors at once and kept for the owner to review. Deleted with the design or the owner.
+ */
+export const designComments = pgTable(
+  "design_comments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    designId: uuid("design_id").notNull().references(() => designs.id, { onDelete: "cascade" }),
+    ownerId: text("owner_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    authorName: text("author_name").notNull(),
+    body: text("body").notNull(),
+    reportedAt: ts("reported_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("design_comments_design_idx").on(t.designId, t.createdAt.desc())],
+);
+
+/** People the owner let edit a design. The owner is not a row here; quotas and `owner_id` columns stay the owner's. */
+export const designMembers = pgTable(
+  "design_members",
+  {
+    designId: uuid("design_id").notNull().references(() => designs.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    role: text("role", { enum: ["editor"] }).notNull().default("editor"),
+    addedAt: ts("added_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.designId, t.userId] }), index("design_members_user_idx").on(t.userId)],
+);
+
+/** Links that let a signed-in user join a design as an editor. Like share links, only the token's hash is kept. */
+export const designInvites = pgTable(
+  "design_invites",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    designId: uuid("design_id").notNull().references(() => designs.id, { onDelete: "cascade" }),
+    /** SHA-256 of the 128-bit token; the token itself is never stored. */
+    tokenHash: text("token_hash").notNull().unique(),
+    createdBy: text("created_by").notNull().references(() => user.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+    revokedAt: ts("revoked_at"),
+  },
+  (t) => [index("design_invites_design_idx").on(t.designId)],
+);
+
+/** Who has a design open, and on which page. One row per person, overwritten as they work; old rows are ignored. */
+export const designPresence = pgTable(
+  "design_presence",
+  {
+    designId: uuid("design_id").notNull().references(() => designs.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    pageId: text("page_id").notNull(),
+    seenAt: ts("seen_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.designId, t.userId] })],
 );
 
 export const reports = pgTable(

@@ -73,7 +73,7 @@ export function assetHandlers(deps: Deps, storage: ObjectStorage | null) {
       const c = ctx();
       const asset = await getOwnedAsset(deps.db, user.id, parseId(params.id));
       if (!asset) throw notFound();
-      await service.discardAsset(c, asset);
+      await service.removeAsset(c, user.id, asset);
       return new Response(null, { status: 204 });
     }),
   };
