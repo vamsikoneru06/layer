@@ -24,8 +24,8 @@ export interface EndpointInput<U> {
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
-/** Share tokens are credentials; they must never reach the logs. */
-const loggablePath = (pathname: string) => pathname.replace(/^\/api\/shared\/[^/]+/, "/api/shared/:token");
+/** Share and invite tokens are credentials; they must never reach the logs. */
+const loggablePath = (pathname: string) => pathname.replace(/^\/api\/(shared|invites)\/[^/]+/, "/api/$1/:token");
 
 export function endpoint<A extends AuthMode>(
   deps: Deps,

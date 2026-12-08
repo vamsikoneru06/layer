@@ -7,6 +7,7 @@ import { consoleMailer, gmailMailer, resendMailer } from "./auth/mailer";
 import { loadConfig } from "./config";
 import { createDb } from "./db/client";
 import { CLEANUP_SCHEDULE } from "./cron/cleanup";
+import { collabHandlers } from "./collab/handlers";
 import { commentHandlers } from "./comments/handlers";
 import { cronHandlers } from "./cron/handlers";
 import { designHandlers } from "./designs/handlers";
@@ -51,6 +52,7 @@ function build() {
     me: meHandlers(deps),
     templates: templateHandlers(deps, storage),
     shares: shareHandlers(deps, storage),
+    collab: collabHandlers(deps, storage),
     comments: commentHandlers(deps),
     users: userHandlers(deps),
     admin: adminHandlers(deps),

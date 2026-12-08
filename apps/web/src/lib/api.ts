@@ -84,7 +84,8 @@ export function createDesign(format: FormatKey, size?: { width: number; height: 
 /** Saves a document made on this device to the account. With `id`, a repeat returns the design already saved. */
 export const createDesignFromDoc = (doc: Doc, id?: string) => request<{ id: string }>("/api/designs", { method: "POST", json: id ? { id, doc } : { doc } });
 
-export type Design = { id: string; title: string; version: number; folderId: string | null; doc: Doc; updatedAt: string };
+/** `role` is the caller's: the owner, or an editor the owner let in (co-editing). Designs kept in the browser have none. */
+export type Design = { id: string; title: string; version: number; folderId: string | null; doc: Doc; updatedAt: string; role?: "owner" | "editor" };
 
 export const getDesign = (id: string) => request<Design>(`/api/designs/${id}`);
 
@@ -99,7 +100,10 @@ export async function saveDesign(id: string, doc: Doc, version: number, checkpoi
 /** An earlier version kept for restoring (see Version history). */
 export type VersionItem = { id: string; version: number; title: string; createdAt: string };
 
-export const listVersions = (designId: string) => request<VersionItem[]>(`/api/designs/${designId}/versions`);
+/** `pageCount` is null for versions kept before pages had history; those restore page 1 only. */
+export type VersionListItem = VersionItem & { pageCount: number | null };
+
+export const listVersions = (designId: string) => request<VersionListItem[]>(`/api/designs/${designId}/versions`);
 
 export const getVersion = (designId: string, versionId: string) =>
   request<VersionItem & { designId: string; doc: unknown }>(`/api/designs/${designId}/versions/${versionId}`);
@@ -135,8 +139,8 @@ export const getPage = (designId: string, pageId: string) => request<PageItem>(`
 export const createPage = (designId: string, doc?: Doc) => request<PageItem>(`/api/designs/${designId}/pages`, { method: "POST", json: doc ? { doc } : {} });
 
 /** Saves a page you're not on the design's main page for. Resolves to the new version; 409 when the page changed meanwhile. */
-export async function savePage(designId: string, pageId: string, doc: Doc, version: number): Promise<number> {
-  return (await request<PageItem>(`/api/designs/${designId}/pages/${pageId}`, { method: "PUT", json: { doc, version } })).version;
+export async function savePage(designId: string, pageId: string, doc: Doc, version: number, checkpoint = false): Promise<number> {
+  return (await request<PageItem>(`/api/designs/${designId}/pages/${pageId}`, { method: "PUT", json: checkpoint ? { doc, version, checkpoint } : { doc, version } })).version;
 }
 
 export const deletePage = (designId: string, pageId: string) => request<void>(`/api/designs/${designId}/pages/${pageId}`, { method: "DELETE" });

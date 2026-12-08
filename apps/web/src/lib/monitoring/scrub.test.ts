@@ -12,6 +12,8 @@ describe("scrubUrl", () => {
 
   it("replaces share tokens in page and API paths", () => {
     expect(scrubUrl("https://vash.vercel.app/s/AbC123_-xyzAbC123_-xy?ref=x")).toBe("https://vash.vercel.app/s/:token");
+    expect(scrubUrl("https://vash.vercel.app/invite/AbC123_-xyzAbC123_-xy")).toBe("https://vash.vercel.app/invite/:token");
+    expect(scrubUrl("/api/invites/AbC123_-xyzAbC123_-xy")).toBe("/api/invites/:token");
     expect(scrubUrl("/api/shared/AbC123_-xyz/remix")).toBe("/api/shared/:token/remix");
     expect(scrubUrl("/api/shared/AbC123_-xyz")).toBe("/api/shared/:token");
   });

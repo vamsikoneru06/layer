@@ -12,6 +12,8 @@ import { ShareComments } from "./share-comments";
 
 type SharedView = {
   design: { title: string; width: number; height: number; doc: Doc };
+  /** Every page in order, the first (the design itself) included. */
+  pages: { id: string; position: number; doc: Doc }[];
   owner: { name: string; handle: string | null };
   /** The design's photos, resolved by the server for this link. */
   assets: { id: string; url: string }[];
@@ -78,19 +80,26 @@ export function SharedDesignView({ token }: { token: string }) {
     );
   }
 
-  const { design, owner } = view;
+  const { design, owner, pages } = view;
+  const byline = owner.name ? `${owner.name}${owner.handle ? ` (@${owner.handle})` : ""}` : owner.handle ? `@${owner.handle}` : null;
   return (
     <main className="mx-auto flex min-h-svh w-full max-w-[640px] flex-col gap-8 bg-bg px-4 py-8 text-text sm:px-6 sm:py-12">
       <header className="flex flex-col gap-1">
         <h1 className="break-words text-2xl font-semibold tracking-[-0.02em]">{design.title}</h1>
-        <p className="text-sm text-muted">
-          Shared by {owner.name}
-          {owner.handle ? ` (@${owner.handle})` : ""}
-        </p>
+        {byline && <p className="text-sm text-muted">Shared by {byline}</p>}
       </header>
-      <div className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl bg-bg2">
-        <DocPreview key={tick} doc={design.doc} photos={photos} box={{ width: 640, height: 640 }} className="max-h-full max-w-full" />
-      </div>
+      {pages.map((page, i) => (
+        <figure key={page.id} className="flex flex-col gap-2">
+          <div className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl bg-bg2">
+            <DocPreview key={tick} doc={page.doc} photos={photos} box={{ width: 640, height: 640 }} className="max-h-full max-w-full" />
+          </div>
+          {pages.length > 1 && (
+            <figcaption className="text-sm text-muted">
+              Page {i + 1} of {pages.length}
+            </figcaption>
+          )}
+        </figure>
+      ))}
       <ShareComments token={token} onGone={() => setGone("revoked")} />
     </main>
   );

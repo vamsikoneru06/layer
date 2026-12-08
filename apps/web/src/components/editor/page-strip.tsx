@@ -60,7 +60,12 @@ export function PageStrip({
             {pageLabel(i)}
           </button>
         ))}
-        <button type="button" onClick={onAdd} disabled={busy || full} className="flex h-7 flex-none items-center gap-1 rounded-md px-2 font-medium text-text hover:bg-field disabled:opacity-50">
+        <button
+          type="button"
+          onClick={onAdd}
+          disabled={busy || full}
+          title={full ? `A design can have up to ${MAX_PAGES} pages.` : "Adds a blank page the same size as Page 1."}
+          className="flex h-7 flex-none items-center gap-1 rounded-md px-2 font-medium text-text hover:bg-field disabled:opacity-50">
           <Plus aria-hidden className="size-3.5" />
           Add page
         </button>

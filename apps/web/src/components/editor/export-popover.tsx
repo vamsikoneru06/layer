@@ -6,7 +6,8 @@ import { Check, ChevronDown, Download } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button, buttonClass } from "@/components/ui/button";
 import { listPages, type PageItem } from "@/lib/api";
-import { renderPagesForPdf } from "@/lib/export-pages";
+import { designPhotoLookup } from "@/lib/collab";
+import { editorJpegRenderer, renderPagesForPdf } from "@/lib/export-pages";
 import { exportFileName, type ExportFormat } from "@/lib/export-name";
 import { formatFileSize } from "@/lib/file-size";
 import { jpegsToPdf, jpegToPdf, pointsFromPixels } from "@/lib/pdf";
@@ -136,7 +137,7 @@ export function ExportPopover({
       } else if (allPages) {
         // One PDF page per design page, in order, each at its own size. The open page uses the live document.
         const pageDocs = (pages ?? []).map((p) => (p.id === pageId ? doc : p.doc));
-        const pdf = await renderPagesForPdf(pageDocs, { scale, quality, ...print });
+        const pdf = await renderPagesForPdf(pageDocs, { scale, quality, ...print }, designId ? editorJpegRenderer(designPhotoLookup(designId)) : undefined);
         file = new Blob([new Uint8Array(jpegsToPdf(pdf))], { type: "application/pdf" });
       } else {
         // JPEG pixels go into a one-page PDF sized to the export (bleed and marks included) in points.

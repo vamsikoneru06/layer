@@ -158,6 +158,32 @@ describe("deleting a page", () => {
   });
 });
 
+describe("the design's last edit", () => {
+  it("moves when a page is added, saved or deleted, so Designs sorts by the latest page edit", async () => {
+    const alice = await createUser(t.db);
+    const design = await newDesign(alice.id);
+    const updatedAt = async () => (await t.db.select({ at: designs.updatedAt }).from(designs).where(eq(designs.id, design.id)))[0]!.at.toISOString();
+    const at = (iso: string) => ({ db: t.db, now: () => new Date(iso) });
+
+    const page = await createPage(at("2026-11-01T00:00:00.000Z"), alice.id, design.id, {});
+    expect(await updatedAt()).toBe("2026-11-01T00:00:00.000Z");
+    await savePage(at("2026-11-02T00:00:00.000Z"), alice.id, design.id, page.id, { doc: page.doc, version: page.version });
+    expect(await updatedAt()).toBe("2026-11-02T00:00:00.000Z");
+    await deletePage(at("2026-11-03T00:00:00.000Z"), alice.id, design.id, page.id);
+    expect(await updatedAt()).toBe("2026-11-03T00:00:00.000Z");
+  });
+
+  it("stays put when a save is refused", async () => {
+    const alice = await createUser(t.db);
+    const design = await newDesign(alice.id);
+    const page = await createPage(ctx(), alice.id, design.id, {});
+    const before = (await t.db.select({ at: designs.updatedAt }).from(designs).where(eq(designs.id, design.id)))[0]!.at;
+    await expect(savePage({ db: t.db, now: () => new Date("2026-12-01T00:00:00.000Z") }, alice.id, design.id, page.id, { doc: page.doc, version: 99 })).rejects.toMatchObject({ status: 409 });
+    const after = (await t.db.select({ at: designs.updatedAt }).from(designs).where(eq(designs.id, design.id)))[0]!.at;
+    expect(after.toISOString()).toBe(before.toISOString());
+  });
+});
+
 describe("HTTP", () => {
   it("creates, lists and reads pages for the owner, and answers 404 for another user's design", async () => {
     const alice = await createUser(t.db);

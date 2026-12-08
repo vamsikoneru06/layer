@@ -5,7 +5,7 @@ export const metadata = { title: "Privacy · VASH" };
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="30 October 2026">
+    <LegalPage title="Privacy Policy" updated="6 December 2026">
       <p>
         VASH is a free photo design editor run by an individual based in India, who is responsible for your personal data here (the
         &ldquo;Data Fiduciary&rdquo; under India&apos;s Digital Personal Data Protection Act, 2023). This page explains what we collect,
@@ -45,7 +45,7 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Error reports:</strong> when something breaks, a report of the error so we can fix it: the page path, the error
-          message, your browser and operating system, and the app&apos;s last few steps before the error. Email addresses, share codes
+          message, your browser and operating system, and the app&apos;s last few steps before the error. Email addresses, share and invite codes
           and the query part of links are removed before it&apos;s sent. It never includes your photos, designs or cookies.
         </li>
         <li>
@@ -55,6 +55,12 @@ export default function PrivacyPage() {
           <strong>Comments on shared designs:</strong> the name a visitor types and the text of their comment, shown on the shared
           design to its owner and to anyone with the link. Visitors don&apos;t need an account. If someone reports a comment, we keep
           the report and the comment is hidden from visitors at once.
+        </li>
+        <li>
+          <strong>Editing together:</strong> when an owner makes an invite link and someone joins with it, we keep who can edit the
+          design and when they joined. The link itself is stored only as a scrambled code (a hash). While a design is open, we keep
+          which page each person has open and when they were last there, so the others can see it. That record is overwritten every
+          few seconds and counts as gone after 30 seconds.
         </li>
       </ul>
       <p>
@@ -108,11 +114,22 @@ export default function PrivacyPage() {
         Your designs and photos are private to your account. Uploaded photos are kept in private storage and are only shown to you
         through links that expire within an hour. A design becomes public only if you choose to publish it as a template. Comments left on a shared design are shown to its owner and to anyone with the link.
       </p>
+      <p>
+        If you invite people to edit a design, they can see and change every page of it and its version history, and see the photos in
+        it. Everyone editing a design sees the names of the others and which page each of them has open. Nobody sees another
+        person&apos;s email address, other designs or other photos. Photos an editor adds to your design are shown to you, the other
+        editors and anyone with a share link to the design, until that editor leaves or you remove them.
+      </p>
 
       <h2>How long we keep it</h2>
       <ul>
         <li>Your account, designs and photos: until you delete them or your account.</li>
         <li>Comments on shared designs: until the owner deletes them, or the design or the account is deleted.</li>
+        <li>
+          Who can edit a design: until the editor leaves, the owner removes them, or the design or either account is deleted. Invite
+          links: until the design is deleted (a turned-off link stops working at once).
+        </li>
+        <li>Which page someone has open: overwritten every few seconds while they edit, and ignored after 30 seconds.</li>
         <li>Sign-in sessions: until you sign out, or 30 days without use.</li>
         <li>Two-step verification key and backup codes: until you turn it off or delete your account.</li>
         <li>
@@ -131,7 +148,7 @@ export default function PrivacyPage() {
 
       <h2>How we protect it</h2>
       <p>
-        Everything is sent over HTTPS and stored with our providers&apos; encryption. Each account can only reach its own data, photos are
+        Everything is sent over HTTPS and stored with our providers&apos; encryption. Each account can only reach its own data and the designs it was invited to edit, photos are
         checked to be real images before they&apos;re accepted, requests are rate-limited, and admin tools need two-step verification. If a breach of personal data happens, we
         will inform the people affected and report it to the Data Protection Board of India and to CERT-In as the law requires.
       </p>

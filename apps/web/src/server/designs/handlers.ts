@@ -5,8 +5,9 @@ import { readJson, readQuery } from "../http/body";
 import { decodeCursor, pageQuery, toPage } from "../http/cursor";
 import { endpoint } from "../http/endpoint";
 import { parseId } from "../http/ids";
-import { notFound } from "../http/problem";
+import { forbidden, notFound } from "../http/problem";
 import { RATE_LIMITS } from "../rate-limit/rules";
+import { editAccess } from "./access";
 import * as repo from "./repository";
 import * as service from "./service";
 
@@ -41,6 +42,11 @@ const versionMeta = (v: Pick<repo.VersionRow, "id" | "version" | "title" | "crea
 
 export function designHandlers(deps: Deps) {
   const ctx = { db: deps.db, now: deps.now };
+  /** The owner's id and the caller's role on a design they own or edit, plus a service context acting as the caller. */
+  const asEditor = async (userId: string, designId: string) => {
+    const access = await editAccess(deps.db, userId, designId);
+    return { ...access, ctx: { ...ctx, actorId: userId } };
+  };
   return {
     list: endpoint(deps, { auth: "user", rateLimit: readLimit }, async ({ req, user }) => {
       const q = readQuery(req, ListQuery);
@@ -55,37 +61,50 @@ export function designHandlers(deps: Deps) {
     }),
 
     get: endpoint(deps, { auth: "user", rateLimit: readLimit }, async ({ user, params }) => {
-      const row = await repo.getDesign(deps.db, user.id, parseId(params.id));
+      const id = parseId(params.id);
+      const { ownerId, role } = await asEditor(user.id, id);
+      const row = await repo.getDesign(deps.db, ownerId, id);
       if (!row) throw notFound();
-      return Response.json(toDesignJson(row));
+      // An editor doesn't see the owner's folder.
+      return Response.json({ ...toDesignJson(row), ...(role === "editor" ? { folderId: null } : {}), role });
     }),
 
     save: endpoint(deps, { auth: "user", rateLimit: { name: "designSave", rule: RATE_LIMITS.designSave, by: "user" } }, async ({ req, user, params }) => {
       const id = parseId(params.id);
       const body = await readJson(req, SaveBody, DOC_BODY_LIMIT);
-      return Response.json(toDesignJson(await service.saveDesignDoc(ctx, user.id, id, body)));
+      const a = await asEditor(user.id, id);
+      return Response.json(toDesignJson(await service.saveDesignDoc(a.ctx, a.ownerId, id, body)));
     }),
 
     listVersions: endpoint(deps, { auth: "user", rateLimit: readLimit }, async ({ user, params }) => {
-      const rows = await service.listVersions(ctx, user.id, parseId(params.id));
-      return Response.json(rows.map(versionMeta));
+      const id = parseId(params.id);
+      const a = await asEditor(user.id, id);
+      const rows = await service.listVersions(a.ctx, a.ownerId, id);
+      return Response.json(rows.map((row) => ({ ...versionMeta(row), pageCount: row.pageCount })));
     }),
 
     getVersion: endpoint(deps, { auth: "user", rateLimit: readLimit }, async ({ user, params }) => {
-      const row = await service.getVersion(ctx, user.id, parseId(params.id), parseId(params.versionId));
+      const id = parseId(params.id);
+      const a = await asEditor(user.id, id);
+      const row = await service.getVersion(a.ctx, a.ownerId, id, parseId(params.versionId));
       return Response.json({ ...versionMeta(row), designId: row.designId, doc: row.doc });
     }),
 
     restoreVersion: endpoint(deps, { auth: "user", rateLimit: { name: "designSave", rule: RATE_LIMITS.designSave, by: "user" } }, async ({ req, user, params }) => {
       const body = await readJson(req, RestoreBody);
-      const design = await service.restoreVersion(ctx, user.id, parseId(params.id), parseId(params.versionId), body.version);
+      const id = parseId(params.id);
+      const a = await asEditor(user.id, id);
+      const design = await service.restoreVersion(a.ctx, a.ownerId, id, parseId(params.versionId), body.version);
       return Response.json(toDesignJson(design));
     }),
 
     patch: endpoint(deps, { auth: "user", rateLimit: writeLimit }, async ({ req, user, params }) => {
       const id = parseId(params.id);
       const body = await readJson(req, PatchBody);
-      return Response.json(toDesignJson(await service.updateDesignMeta(ctx, user.id, id, body)));
+      const a = await asEditor(user.id, id);
+      // Folders are the owner's own; an editor may rename the design but not file it.
+      if (a.role === "editor" && body.folderId !== undefined) throw forbidden("Only the design's owner can move it to a folder.");
+      return Response.json(toDesignJson(await service.updateDesignMeta(a.ctx, a.ownerId, id, body)));
     }),
 
     remove: endpoint(deps, { auth: "user", rateLimit: writeLimit }, async ({ user, params }) => {

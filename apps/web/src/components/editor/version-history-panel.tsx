@@ -6,7 +6,7 @@ import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { getVersion, listVersions, type VersionItem } from "@/lib/api";
+import { getVersion, listVersions, type VersionListItem } from "@/lib/api";
 import { fitBox } from "@/lib/designs";
 import { cn } from "@/lib/utils";
 import { versionTimeLabel } from "@/lib/version-time";
@@ -51,7 +51,7 @@ export function VersionHistoryPanel({
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [now] = useState(() => new Date());
-  const [versions, setVersions] = useState<VersionItem[] | null>(null);
+  const [versions, setVersions] = useState<VersionListItem[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
@@ -156,7 +156,10 @@ export function VersionHistoryPanel({
                   className={cn("flex w-full flex-col gap-0.5 rounded-xl px-3 py-2 text-left hover:bg-field", current && "bg-field")}
                 >
                   <span className="font-medium">{versionTimeLabel(v.createdAt, now)}</span>
-                  <span className="truncate text-muted">{v.title}</span>
+                  <span className="truncate text-muted">
+                    {v.title}
+                    {v.pageCount !== null && v.pageCount > 1 && ` · ${v.pageCount} pages`}
+                  </span>
                 </button>
               </li>
             );
@@ -217,7 +220,11 @@ export function VersionHistoryPanel({
       <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4">{body()}</div>
 
       <Dialog open={confirming} onClose={() => setConfirming(false)} title="Restore this version?">
-        <p className="text-muted">Your current design is kept as a version, so you can switch back.</p>
+        <p className="text-muted">
+          {chosen?.pageCount === null
+            ? "This version was kept before pages had history, so it restores Page 1 only. Your current design is kept as a version, so you can switch back."
+            : "Every page goes back to this version. Your current design is kept as a version, so you can switch back."}
+        </p>
         {restoreError && (
           <p role="alert" className="text-danger">
             {restoreError}

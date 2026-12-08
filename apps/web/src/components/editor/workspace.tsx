@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
 import { ApiError, createPage, deletePage, duplicateDesign, getDesign, getPage, listPages, restoreVersion, saveDesign, saveDesignAsCopy, savePage, type Design, type PageItem } from "@/lib/api";
+import { designPhotoLookup, pollLive, type Here } from "@/lib/collab";
+import { mergeDocs } from "@/lib/merge";
 import { addGuide, loadGuides, loadView, moveGuide, removeGuide, saveGuides, saveView, toDesign, type GuideAxis, type Guides, type ViewSettings } from "@/lib/guides";
 import { copyLocalDesign, localDesigns } from "@/lib/local-designs";
 import { createAutosaver, type Autosaver, type SaveStatus } from "@/lib/autosave";
@@ -38,6 +40,7 @@ import { useElementSize } from "./use-element-size";
 import { useFullscreen } from "./use-fullscreen";
 import { VersionHistoryPanel } from "./version-history-panel";
 import { ShareDialog } from "./share-dialog";
+import { AlsoHere } from "./also-here";
 // Self-hosted allowlisted fonts, loaded only on the editor route.
 import "./fonts.css";
 
@@ -55,6 +58,10 @@ const saveLocal = (id: string) => async (doc: Doc, version: number) => {
   await localDesigns.put({ id, doc, version: version + 1, updatedAt: new Date().toISOString() });
   return version + 1;
 };
+
+/** How often the editor asks who else is here and whether the open page changed: quickly while others are here. */
+const POLL_BUSY_MS = 2000;
+const POLL_IDLE_MS = 15000;
 
 let measureContext: CanvasRenderingContext2D | null = null;
 /** Text widths for the version previews, measured as the editor measures them (the engine's own measure is not exported). */
@@ -116,6 +123,11 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
   const [panelsHidden, setPanelsHidden] = useState(false);
   const [savedAt, setSavedAt] = useState(design.updatedAt);
   const [folderId, setFolderId] = useState(design.folderId);
+  const role = design.role ?? "owner";
+  // Others with this design open, from the live poll.
+  const [here, setHere] = useState<Here[]>([]);
+  // Called by the poll when someone else deleted the page on screen.
+  const pageGone = useRef<() => void>(() => {});
   const [view, setView] = useState<ViewSettings>(loadView);
   // Guides belong to one design. The state records which, so opening another design loads its guides.
   const [guideState, setGuideState] = useState(() => ({ designId: design.id, guides: loadGuides(design.id) }));
@@ -136,7 +148,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
   useEffect(() => {
     // Photos load in the background; the canvas redraws as each arrives.
     let e: Editor | null = null;
-    const images = createImageLoader(() => e?.invalidate());
+    const images = createImageLoader(() => e?.invalidate(), local ? undefined : designPhotoLookup(design.id));
     photos.current = images;
     e = createEditor({ container: container.current!, scene: scene.current!, overlay: overlay.current!, doc: current.doc, image: images.image, imagesReady: images.ready });
     setEditor(e);
@@ -144,27 +156,62 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
     const { pageId } = current;
     // Set while a conflict loads the server's page into the editor, so that load is not saved back as an edit.
     let reloading = false;
-    const saveMain = (doc: Doc, v: number) => {
+    // The page as this editor last agreed with the server: the base for merging when someone else saved in between.
+    let base = current.doc;
+    /** Puts a document in the editor without saving it back. Undo history for the page starts over. */
+    const show = (doc: Doc) => {
+      reloading = true;
+      try {
+        e!.core.endTextEdit(false);
+        e!.core.history.reset(doc);
+      } finally {
+        reloading = false;
+      }
+    };
+    const fetchLatest = () => (pageId === MAIN_PAGE_ID ? getDesign(design.id) : getPage(design.id, pageId));
+    /**
+     * Saves; when someone else saved first (409), merges both sets of changes layer by layer and saves the result once.
+     * A second conflict is passed on. Edits made while the merge ran are merged on top, then saved as usual.
+     */
+    const saveMerging = async (doc: Doc, v: number, saveRow: (doc: Doc, v: number, checkpoint: boolean) => Promise<number>): Promise<number> => {
       const checkpoint = checkpointNext.current;
       checkpointNext.current = false;
-      return saveDesign(design.id, doc, v, checkpoint);
+      try {
+        const next = await saveRow(doc, v, checkpoint);
+        base = doc;
+        return next;
+      } catch (err) {
+        if (!(err instanceof ApiError) || err.status !== 409 || local) throw err;
+        const latest = await fetchLatest();
+        const theirs = parseDoc(latest.doc, { kind: "design" });
+        const merged = theirs.ok ? parseDoc(mergeDocs(base, doc, theirs.doc), { kind: "design" }) : null;
+        if (!merged?.ok) throw err;
+        const next = await saveRow(merged.doc, latest.version, checkpoint);
+        base = merged.doc;
+        const now = e!.getState().doc;
+        if (now === doc) {
+          show(merged.doc);
+        } else {
+          const shown = mergeDocs(doc, now, merged.doc);
+          show(shown);
+          s.change(shown);
+        }
+        toastRef.current({ message: "Someone else changed this page too. Both sets of changes are kept.", duration: 4000 });
+        return next;
+      }
     };
-    // Another page saves on its own row. On a conflict the page changed somewhere else: load that version and say so, never overwrite it.
+    const saveMain = (doc: Doc, v: number) => saveMerging(doc, v, (d, ver, checkpoint) => saveDesign(design.id, d, ver, checkpoint));
+    // Another page saves on its own row. If a merge can't be saved either, load the latest version and say so, never overwrite it.
     const savePageRow = async (doc: Doc, v: number): Promise<number> => {
       try {
-        return await savePage(design.id, pageId, doc, v);
+        return await saveMerging(doc, v, (d, ver, checkpoint) => savePage(design.id, pageId, d, ver, checkpoint));
       } catch (err) {
         if (!(err instanceof ApiError) || err.status !== 409) throw err;
         const latest = await getPage(design.id, pageId);
         const parsed = parseDoc(latest.doc, { kind: "design" });
         if (!parsed.ok) throw new Error("The newer version of this page couldn’t be opened.", { cause: err });
-        reloading = true;
-        try {
-          e!.core.endTextEdit(false);
-          e!.core.history.reset(parsed.doc);
-        } finally {
-          reloading = false;
-        }
+        show(parsed.doc);
+        base = parsed.doc;
         toastRef.current({ message: "This page changed somewhere else. Your last change to it wasn’t saved; the latest version is loaded.", duration: 6000 });
         return latest.version;
       }
@@ -197,7 +244,48 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       if (document.visibilityState === "visible" && s.dirty) void s.flush();
     };
     document.addEventListener("visibilitychange", resume);
+
+    // Co-editing: say which page this person is on, see who else is here, and load the page when someone else saved
+    // it and nothing here is waiting to save. Hidden tabs only check in now and then.
+    let stopped = false;
+    let poll: ReturnType<typeof setTimeout> | undefined;
+    const tick = async () => {
+      let delay = POLL_IDLE_MS;
+      try {
+        const live = await pollLive(design.id, pageId);
+        if (stopped) return;
+        setHere(live.here);
+        setPageIds((ids) => {
+          const next = [MAIN_PAGE_ID, ...live.pages.map((p) => p.id)];
+          return next.length === ids.length && next.every((id, i) => id === ids[i]) ? ids : next;
+        });
+        if (live.here.length > 0 && document.visibilityState === "visible") delay = POLL_BUSY_MS;
+        const onServer = pageId === MAIN_PAGE_ID ? live.main : live.pages.find((p) => p.id === pageId)?.version;
+        if (onServer === undefined) return pageGone.current();
+        if (onServer > s.version && !s.dirty && statusRef.current === "saved") {
+          const latest = await fetchLatest();
+          const parsed = parseDoc(latest.doc, { kind: "design" });
+          if (!stopped && parsed.ok && latest.version > s.version && !s.dirty) {
+            show(parsed.doc);
+            base = parsed.doc;
+            s.reset(latest.version);
+          }
+        }
+      } catch (err) {
+        if (stopped) return;
+        if (err instanceof ApiError && err.status === 404) {
+          toastRef.current({ message: "You no longer have access to this design.", duration: 6000 });
+          return router.push("/designs");
+        }
+        // Offline or busy: try again on the next round.
+      }
+      if (!stopped) poll = setTimeout(() => void tick(), delay);
+    };
+    if (!local) poll = setTimeout(() => void tick(), 1000);
+
     return () => {
+      stopped = true;
+      clearTimeout(poll);
       window.removeEventListener("beforeunload", warn);
       document.removeEventListener("visibilitychange", resume);
       off();
@@ -205,7 +293,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       void s.flush().finally(() => s.dispose());
       e.destroy();
     };
-  }, [current, design.id, local]);
+  }, [current, design.id, local, router]);
 
   const photoDrop = usePhotoDrop(editor);
 
@@ -258,21 +346,32 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       router.push(`/edit/${id}`);
     });
 
-  /** Replaces the design with an earlier version. The server keeps what it replaces, so the restore can be undone. */
+  /**
+   * Replaces the design, every page, with an earlier version. The server keeps what it replaces, so the restore can be
+   * undone. It can run from any page; the editor then shows Page 1 and the restored page list.
+   */
   const restore = async (versionId: string) => {
     const s = saver.current;
     if (!editor || !s) return;
     await s.flush();
     if (s.dirty) throw new Error("Your latest changes are still saving. Try again in a moment.");
-    const restored = await restoreVersion(design.id, versionId, s.version);
+    const mainVersion = onMain ? s.version : (mainSaved.current?.version ?? design.version);
+    const restored = await restoreVersion(design.id, versionId, mainVersion);
     // The same validation as on first open; never hand the engine a malformed document.
     const parsed = parseDoc(restored.doc, { kind: "design" });
     if (!parsed.ok) throw new Error("This version couldn’t be opened.");
-    editor.core.endTextEdit(false);
-    editor.core.history.reset(parsed.doc);
-    s.reset(restored.version);
+    const pages = await listPages(design.id).catch(() => null);
+    if (pages) setPageIds(pages.map((p) => p.id));
+    mainSaved.current = { doc: parsed.doc, version: restored.version };
+    if (onMain) {
+      editor.core.endTextEdit(false);
+      editor.core.history.reset(parsed.doc);
+      s.reset(restored.version);
+    } else {
+      showPage(MAIN_PAGE_ID, mainSaved.current);
+    }
     setHistoryOpen(false);
-    toast({ message: "Version restored.", duration: 3000 });
+    toast({ message: pages ? "Version restored." : "Version restored. Reload to see the restored pages.", duration: 4000 });
   };
 
   // The page list. Guests have no pages on an account, so there is nothing to load for them.
@@ -323,6 +422,22 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
   const showPage = (pageId: string, next: { doc: Doc; version: number }) => {
     setHistoryOpen(false);
     setCurrent({ base: design, pageId, doc: next.doc, version: next.version });
+  };
+
+  // Someone else deleted the page on screen: drop what was waiting to save there and show Page 1 as it is now.
+  pageGone.current = () => {
+    const s = saver.current;
+    s?.reset(s.version);
+    toast({ message: "Someone else deleted this page. Showing Page 1.", duration: 5000 });
+    getDesign(design.id).then(
+      (fresh) => {
+        const parsed = parseDoc(fresh.doc, { kind: "design" });
+        if (!parsed.ok) return;
+        mainSaved.current = { doc: parsed.doc, version: fresh.version };
+        showPage(MAIN_PAGE_ID, mainSaved.current);
+      },
+      () => router.push("/designs"),
+    );
   };
 
   const pageError = (err: unknown) => toast({ message: err instanceof Error ? err.message : "That didn’t work. Try again." });
@@ -526,7 +641,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
 
   // The latest host. The actions below are memoised, so their host methods go through this ref and never run a stale closure.
   const toggleView = (key: keyof ViewSettings) => setView((v) => ({ ...v, [key]: !v[key] }));
-  const latestHost: Omit<ActionHost, "panelsHidden" | "canFullscreen" | "local" | "view" | "guideCount"> = {
+  const latestHost: Omit<ActionHost, "panelsHidden" | "canFullscreen" | "local" | "editor" | "view" | "guideCount"> = {
     copy: () => void clipboard.copy(),
     cut: () => void clipboard.cut(),
     paste: () => void clipboard.paste(),
@@ -538,11 +653,6 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
     designInfo: () => setInfoOpen(true),
     // The panel lives in the side panel, so opening it shows that panel again.
     versionHistory: () => {
-      // Versions are kept for the main page only (the page API has no history yet).
-      if (!onMain) {
-        toastRef.current({ message: "Version history covers Page 1 for now. Switch to Page 1 to see it." });
-        return;
-      }
       setPanelsHidden(false);
       setHistoryOpen(true);
     },
@@ -577,6 +687,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       panelsHidden,
       canFullscreen: fullscreen.supported,
       local,
+      editor: role === "editor",
       copy: call("copy"),
       cut: call("cut"),
       paste: call("paste"),
@@ -610,7 +721,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       toggleMargins: call("toggleMargins"),
       clearGuides: call("clearGuides"),
     };
-  }, [panelsHidden, fullscreen.supported, local, view, guideCount]);
+  }, [panelsHidden, fullscreen.supported, local, role, view, guideCount]);
 
   // Ctrl or Cmd with = + - 0 1 zooms the canvas instead of the page. Keys typed into a field or a dialog are left alone.
   useEffect(() => {
@@ -680,6 +791,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
         saveToAccount={local ? <SaveToAccount id={design.id} saver={saver} /> : null}
         designId={local ? undefined : design.id}
         pageId={current.pageId}
+        presence={<AlsoHere here={here} pageIds={pageIds} />}
       />
 
       <div className="flex min-h-0 flex-1">
@@ -824,7 +936,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
         mode={state?.mode ?? "design"}
         onResize={(size, scaleContent) => !!editor && resizeDesign(editor.core, size, scaleContent)}
       />
-      {!local && <ShareDialog designId={design.id} open={shareOpen} onClose={() => setShareOpen(false)} />}
+      {!local && <ShareDialog designId={design.id} role={role} open={shareOpen} onClose={() => setShareOpen(false)} onLeft={() => router.push("/designs")} />}
       <MoveDialog
         open={moveOpen}
         onClose={() => setMoveOpen(false)}

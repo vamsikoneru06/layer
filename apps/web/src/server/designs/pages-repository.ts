@@ -75,6 +75,19 @@ export async function updatePageDoc(db: Db, ownerId: string, designId: string, p
   return row;
 }
 
+/** A page change counts as an edit of the design, so it sorts by last edit in Designs. */
+export async function touchDesign(db: Db, ownerId: string, designId: string, now: Date): Promise<void> {
+  await db
+    .update(designs)
+    .set({ updatedAt: now })
+    .where(and(eq(designs.id, designId), eq(designs.ownerId, ownerId)));
+}
+
+/** Deletes pages 2..n of a design and returns what they were, for a restore that puts others in their place. */
+export function deleteAllPageRows(db: Db, ownerId: string, designId: string): Promise<{ id: string; version: number }[]> {
+  return db.delete(designPages).where(ofDesign(ownerId, designId)).returning({ id: designPages.id, version: designPages.version });
+}
+
 export async function deletePageRow(db: Db, ownerId: string, designId: string, pageId: string): Promise<boolean> {
   const rows = await db
     .delete(designPages)

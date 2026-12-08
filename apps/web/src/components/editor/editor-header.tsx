@@ -32,6 +32,7 @@ export function EditorHeader({
   saveToAccount,
   designId,
   pageId,
+  presence,
 }: {
   editor: Editor | null;
   doc: Doc;
@@ -54,6 +55,8 @@ export function EditorHeader({
   designId?: string;
   /** The page the editor is on. */
   pageId: string;
+  /** Who else has the design open (co-editing). */
+  presence?: ReactNode;
 }) {
   return (
     <header className="flex h-14 flex-none items-center gap-3 border-b-[.5px] border-line px-3">
@@ -64,6 +67,7 @@ export function EditorHeader({
       <TitleField title={doc.meta.title} editing={renaming} onEditingChange={onRenamingChange} onCommit={(title) => editor?.core.dispatch({ type: "meta", patch: { title } })} />
       <SaveIndicator status={status} local={local} onRetry={onRetry} onResolve={onResolve} />
       <div className="flex-1" />
+      {presence}
       <IconButton label="Undo (Ctrl+Z)" onClick={() => editor?.core.undo()} disabled={!canUndo}>
         <Undo2 aria-hidden />
       </IconButton>

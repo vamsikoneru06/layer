@@ -3,11 +3,31 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import type { Role } from "@/lib/collab";
 import { createShareLink, listShareLinks, revokeShareLink, shareLinkLabel, type ShareLink } from "@/lib/share";
+import { PeopleSection } from "./people-section";
 
 const messageOf = (err: unknown) => (err instanceof Error && err.message ? err.message : "Something went wrong. Try again.");
 
-export function ShareDialog({ designId, open, onClose }: { designId: string; open: boolean; onClose: () => void }) {
+export function ShareDialog(props: { designId: string; role?: Role; open: boolean; onClose: () => void; onLeft?: () => void }) {
+  const { designId, role = "owner", open, onClose, onLeft = onClose } = props;
+  // Share links are the owner's; an editor sees only who is on the design.
+  if (role === "editor") {
+    return (
+      <Dialog open={open} onClose={onClose} title="People on this design">
+        <PeopleSection designId={designId} role="editor" open={open} onLeft={onLeft} />
+        <div className="flex justify-end">
+          <Button variant="secondary" onClick={onClose}>
+            Done
+          </Button>
+        </div>
+      </Dialog>
+    );
+  }
+  return <OwnerShareDialog designId={designId} open={open} onClose={onClose} onLeft={onLeft} />;
+}
+
+function OwnerShareDialog({ designId, open, onClose, onLeft }: { designId: string; open: boolean; onClose: () => void; onLeft: () => void }) {
   const [links, setLinks] = useState<ShareLink[] | null>(null);
   const [now, setNow] = useState(() => new Date());
   const [created, setCreated] = useState<{ id: string; url: string } | null>(null);
@@ -85,7 +105,7 @@ export function ShareDialog({ designId, open, onClose }: { designId: string; ope
   return (
     <Dialog open={open} onClose={onClose} title="Share design">
       <p className="text-sm text-muted">
-        Anyone with a link can open a view-only copy of this design. They do not need to sign in. You can revoke a link at any time.
+        Anyone with a view link can open a view-only copy of this design. They do not need to sign in. You can revoke a link at any time.
       </p>
 
       {created && (
@@ -157,6 +177,8 @@ export function ShareDialog({ designId, open, onClose }: { designId: string; ope
           {error}
         </p>
       )}
+
+      <PeopleSection designId={designId} role="owner" open={open} onLeft={onLeft} />
 
       <div className="flex justify-end">
         <Button variant="secondary" onClick={onClose}>

@@ -5,7 +5,7 @@ export const metadata = { title: "Terms · VASH" };
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms and Conditions" updated="30 October 2026">
+    <LegalPage title="Terms and Conditions" updated="6 December 2026">
       <p>
         These terms are an agreement between you and the operator of VASH (&ldquo;we&rdquo;, &ldquo;us&rdquo;), an individual based in
         India. They cover your use of VASH, a free photo design editor. By creating an account or using VASH, you agree to them and to
@@ -34,6 +34,12 @@ export default function TermsPage() {
           If you publish a design as a template, you give us and every VASH user a free, worldwide, non-exclusive licence to show,
           copy and adapt it (including any photos you chose to keep in it) to make their own designs. You can unpublish it at any
           time; designs people already made from it stay theirs.
+        </li>
+        <li>
+          If you invite people to edit one of your designs, the design stays yours and stays in your account: they can change every
+          page, but only you can delete it, move it, share it or decide who edits it. Changes they make, and photos they add, become
+          part of your design while they remain editors. When you edit someone else&apos;s design, you let its owner and the other
+          editors use what you add there in that design.
         </li>
         <li>Only upload or publish content you have the right to use. If a photo shows other people, make sure they agree to it.</li>
         <li>

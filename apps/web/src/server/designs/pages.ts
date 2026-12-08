@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Doc } from "@vash/schema";
 import type { Db } from "../db/types";
 import { conflict, notFound, unprocessable } from "../http/problem";
-import { checkDoc, type ServiceContext } from "./service";
+import { checkDoc, keepVersion, versionDue, type ServiceContext } from "./service";
 import * as pages from "./pages-repository";
 import * as repo from "./repository";
 
@@ -61,29 +61,50 @@ export async function createPage(ctx: ServiceContext, ownerId: string, designId:
     const doc: Doc =
       input.doc === undefined
         ? { schemaVersion, id, kind, meta: { ...meta }, artboard: { ...artboard }, root: [], nodes: {}, assets: {} }
-        : { ...(await checkDoc(tx, ownerId, input.doc, id)), artboard: { ...artboard } };
+        : { ...(await checkDoc(tx, ownerId, input.doc, id, { actorId: ctx.actorId, designId })), artboard: { ...artboard } };
     const position = (await pages.highestPosition(tx, designId)) + 1;
     const now = ctx.now();
     const row = await pages.insertPageRow(tx, { id, designId, ownerId, position, doc, createdAt: now, updatedAt: now });
+    await pages.touchDesign(tx, ownerId, designId, now);
     return rowView(row);
   });
 }
 
-/** Saves a page 2..n. The first page is saved with the design itself (PUT /api/designs/:id). */
-export async function savePage(ctx: ServiceContext, ownerId: string, designId: string, pageId: string, input: { doc: unknown; version: number }): Promise<PageView> {
+/**
+ * Saves a page 2..n. The first page is saved with the design itself (PUT /api/designs/:id). The design's row is locked
+ * first, as a design save or restore locks it, so a page save and a restore never wait on each other's rows. A page
+ * save keeps a version of the whole design on the same terms as a design save: when one is due, or on `checkpoint`.
+ */
+export async function savePage(
+  ctx: ServiceContext,
+  ownerId: string,
+  designId: string,
+  pageId: string,
+  input: { doc: unknown; version: number; checkpoint?: boolean },
+): Promise<PageView> {
   if (pageId === MAIN_PAGE) throw unprocessable("The first page is saved with the design. Save it with PUT /api/designs/{id}.");
   return ctx.db.transaction(async (tx) => {
+    const design = await pages.lockDesign(tx, ownerId, designId);
+    if (!design) throw notFound();
     const current = await pages.getPageRowForUpdate(tx, ownerId, designId, pageId);
     if (!current) throw notFound();
-    const doc = await checkDoc(tx, ownerId, input.doc, pageId);
+    const doc = await checkDoc(tx, ownerId, input.doc, pageId, { actorId: ctx.actorId, designId });
     if (current.version !== input.version) throw changedSinceLoad(current.version);
-    const saved = await pages.updatePageDoc(tx, ownerId, designId, pageId, input.version, doc, ctx.now());
+    const now = ctx.now();
+    if (input.checkpoint || (await versionDue(tx, ownerId, designId, now))) await keepVersion(tx, ownerId, design, now);
+    const saved = await pages.updatePageDoc(tx, ownerId, designId, pageId, input.version, doc, now);
     if (!saved) throw changedSinceLoad(current.version);
+    await pages.touchDesign(tx, ownerId, designId, now);
     return rowView(saved);
   });
 }
 
+/** Locks the design first, for the same reason as a save. */
 export async function deletePage(ctx: ServiceContext, ownerId: string, designId: string, pageId: string): Promise<void> {
   if (pageId === MAIN_PAGE) throw unprocessable("The first page can't be deleted. It is the design itself; delete the design instead.");
-  if (!(await pages.deletePageRow(ctx.db, ownerId, designId, pageId))) throw notFound();
+  await ctx.db.transaction(async (tx) => {
+    if (!(await pages.lockDesign(tx, ownerId, designId))) throw notFound();
+    if (!(await pages.deletePageRow(tx, ownerId, designId, pageId))) throw notFound();
+    await pages.touchDesign(tx, ownerId, designId, ctx.now());
+  });
 }

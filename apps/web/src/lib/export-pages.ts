@@ -1,6 +1,6 @@
 import { checkExport, createFilterRenderer, exportImage, exportLayout, type FilterFn, type Measure } from "@vash/engine";
 import type { Doc } from "@vash/schema";
-import { createImageLoader } from "./images";
+import { createImageLoader, type PhotoLookup } from "./images";
 import { pointsFromPixels, type PdfPage } from "./pdf";
 
 /** The export options every page of a multi-page export shares. */
@@ -50,8 +50,8 @@ export async function renderPagesForPdf(
  * The editor's own export path for one document: the photo loader the editor uses (createImageLoader, so photos
  * come from the same place and wait the same way) and the same WebGL filters. Needs a browser.
  */
-export function editorJpegRenderer(): PageJpegRenderer {
-  const loader = createImageLoader(() => {});
+export function editorJpegRenderer(lookup?: PhotoLookup): PageJpegRenderer {
+  const loader = createImageLoader(() => {}, lookup);
   const measure = canvasMeasure();
   // Created on first use, as the editor does, so no WebGL context exists until a photo has a filter.
   let filters: ReturnType<typeof createFilterRenderer> | null = null;

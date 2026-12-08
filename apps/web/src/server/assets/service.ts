@@ -121,7 +121,7 @@ export async function discardAsset(ctx: AssetContext, asset: AssetRow): Promise<
 /** A photo still on any page of the owner's designs can't be deleted: that would leave an empty frame. */
 export async function removeAsset(ctx: AssetContext, ownerId: string, asset: AssetRow): Promise<void> {
   if (await isAssetInDesigns(ctx.db, ownerId, asset.id)) {
-    throw conflict("This photo is used in one of your designs. Remove it from every page first, then delete it.");
+    throw conflict("This photo is used in a design you own or edit. Remove it from every page first, then delete it.");
   }
   await discardAsset(ctx, asset);
 }
@@ -172,7 +172,11 @@ export async function resolveAssets(
   ids: string[],
   opts: { admin?: boolean } = {},
 ) {
-  const rows = await findResolvableAssets(ctx.db, viewerId, [...new Set(ids)], opts);
+  return signAssets(ctx, await findResolvableAssets(ctx.db, viewerId, [...new Set(ids)], opts));
+}
+
+/** Short-lived links for asset rows the caller has already decided the viewer may see. */
+export async function signAssets(ctx: Omit<AssetContext, "storage" | "db"> & { storage: ObjectStorage | null }, rows: AssetRow[]) {
   const expiresAt = new Date(ctx.now().getTime() + UPLOAD_LIMITS.downloadUrlSeconds * 1000).toISOString();
   const { storage } = ctx;
   const resolved = await Promise.all(

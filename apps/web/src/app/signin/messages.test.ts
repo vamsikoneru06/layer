@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCountdown, isEmail, linkErrorMessage, requestErrorMessage } from "./messages";
+import { formatCountdown, isEmail, linkErrorMessage, requestErrorMessage, returnPath } from "./messages";
 
 describe("isEmail", () => {
   it.each(["riya@example.com", "  riya@example.co.in ", "a.b+c@sub.example.io"])("accepts %s", (v) => {
@@ -41,5 +41,14 @@ describe("formatCountdown", () => {
     expect(formatCountdown(30)).toBe("0:30");
     expect(formatCountdown(5)).toBe("0:05");
     expect(formatCountdown(75)).toBe("1:15");
+  });
+});
+
+describe("returnPath", () => {
+  it("allows only an invite link", () => {
+    expect(returnPath("/invite/AbC123_-xyzAbC123_-xyz")).toBe("/invite/AbC123_-xyzAbC123_-xyz");
+    for (const bad of [undefined, "/home", "//evil.example/invite/AbC123_-xyzAbC123_-xyz", "https://evil.example", "/invite/short", "/invite/AbC123_-xyzAbC123_-xyz/x"]) {
+      expect(returnPath(bad)).toBeNull();
+    }
   });
 });

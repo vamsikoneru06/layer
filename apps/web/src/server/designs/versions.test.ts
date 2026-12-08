@@ -10,6 +10,7 @@ import { assets, designVersions, designs } from "../db/schema";
 import { runAsUser } from "../db/user-scope";
 import { deleteAccount } from "../me/service";
 import { designHandlers } from "./handlers";
+import { createPage, listPages, MAIN_PAGE, savePage } from "./pages";
 import { createDesign, getVersion, listVersions, MAX_VERSIONS, restoreVersion, saveDesignDoc } from "./service";
 
 let t: TestDb;
@@ -163,7 +164,7 @@ describe("owner scoping and HTTP", () => {
     const list = await call(h.listVersions, { as: alice, params: { id: design.id } });
     expect(list.status).toBe(200);
     expect(list.body.map((v: { version: number }) => v.version)).toEqual([2, 1]);
-    expect(list.body[0]).toEqual({ id: expect.any(String), version: 2, title: "v2", createdAt: expect.any(String) });
+    expect(list.body[0]).toEqual({ id: expect.any(String), version: 2, title: "v2", createdAt: expect.any(String), pageCount: 1 });
     const one = await call(h.getVersion, { as: alice, params: { id: design.id, versionId: list.body[1].id } });
     expect(one.body).toMatchObject({ version: 1, title: "v1", designId: design.id, doc: { meta: { title: "v1" } } });
   });
@@ -218,5 +219,76 @@ describe("removal", () => {
     await deleteAccount(t.db, alice.id, new Date(clock));
     expect(await t.db.select().from(designVersions).where(eq(designVersions.ownerId, alice.id))).toEqual([]);
     expect(await t.db.select().from(designs).where(eq(designs.ownerId, alice.id))).toEqual([]);
+  });
+});
+
+describe("versions of a design with pages", () => {
+  const pageTitled = (title: string) => emptyDoc(title);
+  const pagesOf = async (ownerId: string, designId: string) =>
+    (await listPages(ctx(), ownerId, designId)).filter((p) => p.id !== MAIN_PAGE).map((p) => ({ id: p.id, position: p.position, version: p.version, title: p.doc.meta.title }));
+
+  it("keeps every page in a version, and a restore puts the pages back with their ids and later versions", async () => {
+    const alice = await createUser(t.db);
+    const { design } = await createDesign(ctx(), alice.id, { doc: emptyDoc("Cover") });
+    const two = await createPage(ctx(), alice.id, design.id, {});
+    const saved = await savePage(ctx(), alice.id, design.id, two.id, { doc: { ...pageTitled("Inside"), id: two.id }, version: two.version });
+
+    // An explicit save of page 1 keeps the design as it was: both pages.
+    advanceMinutes(1);
+    await save(alice.id, design.id, "Cover v2", 1, true);
+    const [kept] = await listVersions(ctx(), alice.id, design.id);
+    expect(kept).toMatchObject({ title: "Cover", pageCount: 2 });
+
+    // Change page 2, add page 3, then go back.
+    advanceMinutes(1);
+    await savePage(ctx(), alice.id, design.id, two.id, { doc: { ...pageTitled("Inside v2"), id: two.id }, version: saved.version });
+    await createPage(ctx(), alice.id, design.id, {});
+    const restored = await restoreVersion(ctx(), alice.id, design.id, kept!.id, 2);
+    expect(restored.doc.meta.title).toBe("Cover");
+    const after = await pagesOf(alice.id, design.id);
+    expect(after).toEqual([{ id: two.id, position: 2, version: saved.version + 2, title: "Inside" }]);
+
+    // The restore kept what it replaced, all three pages, so it can be undone.
+    const [undo] = await listVersions(ctx(), alice.id, design.id);
+    expect(undo).toMatchObject({ title: "Cover v2", pageCount: 3 });
+  });
+
+  it("keeps a version from a page save when one is due, and always on a checkpoint", async () => {
+    const alice = await createUser(t.db);
+    const { design } = await createDesign(ctx(), alice.id, { doc: emptyDoc("Cover") });
+    const two = await createPage(ctx(), alice.id, design.id, {});
+    const first = await savePage(ctx(), alice.id, design.id, two.id, { doc: two.doc, version: 1 });
+    expect(await versionCount(design.id)).toBe(1); // none kept yet, so the first save keeps one
+    const second = await savePage(ctx(), alice.id, design.id, two.id, { doc: two.doc, version: first.version });
+    expect(await versionCount(design.id)).toBe(1); // within the interval
+    await savePage(ctx(), alice.id, design.id, two.id, { doc: two.doc, version: second.version, checkpoint: true });
+    expect(await versionCount(design.id)).toBe(2);
+  });
+
+  it("restores page 1 only from a version kept before pages had history, leaving the pages alone", async () => {
+    const alice = await createUser(t.db);
+    const { design } = await createDesign(ctx(), alice.id, { doc: emptyDoc("Old") });
+    await save(alice.id, design.id, "New", 1, true);
+    const [kept] = await listVersions(ctx(), alice.id, design.id);
+    await t.db.update(designVersions).set({ pages: null }).where(eq(designVersions.id, kept!.id));
+    const two = await createPage(ctx(), alice.id, design.id, {});
+    expect((await listVersions(ctx(), alice.id, design.id))[0]).toMatchObject({ pageCount: null });
+
+    const restored = await restoreVersion(ctx(), alice.id, design.id, kept!.id, 2);
+    expect(restored.doc.meta.title).toBe("Old");
+    expect((await pagesOf(alice.id, design.id)).map((p) => p.id)).toEqual([two.id]);
+  });
+
+  it("refuses a restore when a page in the version uses a photo the owner can no longer use", async () => {
+    const alice = await createUser(t.db);
+    const { design } = await createDesign(ctx(), alice.id, { doc: emptyDoc("Cover") });
+    const photo = await createAsset(t.db, { ownerId: alice.id });
+    const two = await createPage(ctx(), alice.id, design.id, { doc: docWithPhoto(photo.id) });
+    await save(alice.id, design.id, "Cover v2", 1, true);
+    const [kept] = await listVersions(ctx(), alice.id, design.id);
+    await savePage(ctx(), alice.id, design.id, two.id, { doc: { ...emptyDoc("No photo"), id: two.id }, version: two.version });
+    await t.db.delete(assets).where(eq(assets.id, photo.id)); // gone without the in-use check, as if removed by an admin
+    await expect(restoreVersion(ctx(), alice.id, design.id, kept!.id, 2)).rejects.toMatchObject({ status: 422 });
+    expect((await pagesOf(alice.id, design.id))[0]?.title).toBe("No photo");
   });
 });

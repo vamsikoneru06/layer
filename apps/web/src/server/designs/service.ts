@@ -7,22 +7,42 @@ import { folderExists } from "../folders/repository";
 import { conflict, notFound, unprocessable } from "../http/problem";
 import { insertWithinQuota } from "../quotas";
 import { truncate } from "../text";
-import { insertPageRow, listPageRows } from "./pages-repository";
+import { deleteAllPageRows, insertPageRow, listPageRows } from "./pages-repository";
 import * as repo from "./repository";
 
 export interface ServiceContext {
   db: Db;
   now: () => Date;
+  /** Who is acting, when it isn't the owner (an editor). Their own photos are the ones they may add. */
+  actorId?: string;
 }
 
-/** Validates a document from a client and checks its photos are usable by the owner. Also used for pages (designs/pages.ts). */
-export async function checkDoc(db: Db, ownerId: string, raw: unknown, designId: string): Promise<Doc> {
+/**
+ * Validates a document from a client (`docId` becomes its id) and checks its photos: the person acting may use their
+ * own photos, system and public ones, and any photo already in the design (`designId`, every page), which is how an
+ * owner and their editors keep each other's photos in a shared design. Also used for pages (designs/pages.ts).
+ */
+export async function checkDoc(db: Db, ownerId: string, raw: unknown, docId: string, opts: { actorId?: string; designId?: string } = {}): Promise<Doc> {
   const parsed = parseDoc(raw);
   if (!parsed.ok) throw unprocessable("The document is invalid.", { issues: parsed.issues.slice(0, 50) });
-  const doc: Doc = { ...parsed.doc, id: designId };
-  const unusable = await findUnusableAssets(db, ownerId, Object.values(doc.assets));
+  const doc: Doc = { ...parsed.doc, id: docId };
+  const refs = Object.values(doc.assets);
+  let unusable = await findUnusableAssets(db, opts.actorId ?? ownerId, refs);
+  if (unusable.length > 0) {
+    const inDesign = await assetKindsInDesign(db, ownerId, opts.designId ?? docId);
+    const kindOf = new Map(refs.map((r) => [r.id, r.kind]));
+    unusable = unusable.filter((id) => inDesign.get(id.toLowerCase()) !== kindOf.get(id));
+  }
   if (unusable.length > 0) throw unprocessable("The document references assets you can't use.", { assetIds: unusable });
   return doc;
+}
+
+/** The photos a design's pages already hold, by id, with the kind each was placed as. */
+async function assetKindsInDesign(db: Db, ownerId: string, designId: string): Promise<Map<string, string>> {
+  const design = await repo.getDesign(db, ownerId, designId);
+  if (!design) return new Map();
+  const docs = [design.doc, ...(await listPageRows(db, ownerId, designId)).map((p) => p.doc)];
+  return new Map(docs.flatMap((d) => Object.values(d.assets).map((a) => [a.id.toLowerCase(), a.kind] as const)));
 }
 
 const folderMissing = () => unprocessable("folderId does not refer to one of your folders.");
@@ -82,13 +102,14 @@ export const MAX_VERSIONS = 30;
 
 const changedSinceLoad = (currentVersion: number) => conflict("This design changed since you loaded it.", { currentVersion });
 
-/** Keeps the design's current content as a version, then prunes the oldest beyond MAX_VERSIONS. */
-async function keepVersion(db: Db, ownerId: string, design: repo.DesignRow, now: Date): Promise<void> {
-  await repo.insertVersion(db, { designId: design.id, ownerId, version: design.version, title: design.title, doc: design.doc, createdAt: now });
+/** Keeps the design's current content, every page included, as a version, then prunes the oldest beyond MAX_VERSIONS. */
+export async function keepVersion(db: Db, ownerId: string, design: repo.DesignRow, now: Date): Promise<void> {
+  const pages = (await listPageRows(db, ownerId, design.id)).map(({ id, position, doc }) => ({ id, position, doc }));
+  await repo.insertVersion(db, { designId: design.id, ownerId, version: design.version, title: design.title, doc: design.doc, pages, createdAt: now });
   await repo.pruneVersions(db, ownerId, design.id, MAX_VERSIONS);
 }
 
-async function versionDue(db: Db, ownerId: string, designId: string, now: Date): Promise<boolean> {
+export async function versionDue(db: Db, ownerId: string, designId: string, now: Date): Promise<boolean> {
   const latest = await repo.latestVersionAt(db, ownerId, designId);
   return latest === undefined || now.getTime() - latest.getTime() > VERSION_INTERVAL_MS;
 }
@@ -106,7 +127,7 @@ export async function saveDesignDoc(
   return ctx.db.transaction(async (tx) => {
     const current = await repo.getDesignForUpdate(tx, ownerId, id);
     if (!current) throw notFound();
-    const doc = await checkDoc(tx, ownerId, input.doc, id);
+    const doc = await checkDoc(tx, ownerId, input.doc, id, { actorId: ctx.actorId });
     if (current.version !== input.version) throw changedSinceLoad(current.version);
     const now = ctx.now();
     if (input.checkpoint || (await versionDue(tx, ownerId, id, now))) await keepVersion(tx, ownerId, current, now);
@@ -125,13 +146,27 @@ export async function restoreVersion(ctx: ServiceContext, ownerId: string, desig
     const version = await repo.getVersionRow(tx, ownerId, designId, versionId);
     if (!version) throw notFound();
     // The photos it used may have been deleted since; the same check as a save keeps the design's references valid.
-    const doc = await checkDoc(tx, ownerId, version.doc, designId);
+    const doc = await checkDoc(tx, ownerId, version.doc, designId, { actorId: ctx.actorId });
+    const pages =
+      version.pages === null ? null : await Promise.all(version.pages.map(async (p) => ({ ...p, doc: await checkDoc(tx, ownerId, p.doc, p.id, { actorId: ctx.actorId, designId }) })));
     const now = ctx.now();
     await keepVersion(tx, ownerId, current, now);
     const restored = await repo.updateDesignDoc(tx, ownerId, designId, expectedVersion, doc, now);
     if (!restored) throw changedSinceLoad(current.version);
+    if (pages) await replacePages(tx, ownerId, designId, pages, now);
     return restored;
   });
+}
+
+/**
+ * Puts a version's pages 2..n back in place of the current ones. A page that still exists keeps its id and its version
+ * moves forward, so an editor holding the replaced content gets a conflict on its next save instead of overwriting.
+ */
+async function replacePages(db: Db, ownerId: string, designId: string, pages: { id: string; position: number; doc: Doc }[], now: Date): Promise<void> {
+  const before = new Map((await deleteAllPageRows(db, ownerId, designId)).map((row) => [row.id, row.version]));
+  for (const page of pages) {
+    await insertPageRow(db, { id: page.id, designId, ownerId, position: page.position, doc: page.doc, version: (before.get(page.id) ?? 0) + 1, createdAt: now, updatedAt: now });
+  }
 }
 
 export async function listVersions(ctx: ServiceContext, ownerId: string, designId: string) {

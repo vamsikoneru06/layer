@@ -128,9 +128,20 @@ export async function pruneVersions(db: Db, ownerId: string, designId: string, k
   await db.delete(designVersions).where(and(scope, notInArray(designVersions.id, newest)));
 }
 
-export async function listVersionRows(db: Db, ownerId: string, designId: string): Promise<Pick<VersionRow, "id" | "version" | "title" | "createdAt">[]> {
+/** `pageCount` counts page 1; it is null for versions kept before pages had history. */
+export async function listVersionRows(
+  db: Db,
+  ownerId: string,
+  designId: string,
+): Promise<(Pick<VersionRow, "id" | "version" | "title" | "createdAt"> & { pageCount: number | null })[]> {
   return db
-    .select({ id: designVersions.id, version: designVersions.version, title: designVersions.title, createdAt: designVersions.createdAt })
+    .select({
+      id: designVersions.id,
+      version: designVersions.version,
+      title: designVersions.title,
+      createdAt: designVersions.createdAt,
+      pageCount: sql<number | null>`1 + jsonb_array_length(${designVersions.pages})`,
+    })
     .from(designVersions)
     .where(and(eq(designVersions.designId, designId), eq(designVersions.ownerId, ownerId)))
     .orderBy(...newestFirst);
