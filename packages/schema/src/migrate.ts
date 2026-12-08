@@ -34,6 +34,13 @@ export const MIGRATIONS: readonly Migration[] = [
       return { ...doc, meta: { ...meta, category } };
     },
   },
+  {
+    // Version 3 added video designs. Every earlier document is a still design.
+    from: 2,
+    migrate(doc) {
+      return Object.hasOwn(doc, "video") ? doc : { ...doc, video: null };
+    },
+  },
 ];
 
 export type MigrateResult =

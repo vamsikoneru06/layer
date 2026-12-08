@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "thumb-podcast",
   "kind": "template",
   "meta": {
@@ -196,5 +196,6 @@
       "width": 933,
       "height": 1400
     }
-  }
+  },
+  "video": null
 }

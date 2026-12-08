@@ -48,6 +48,7 @@ const host = (over: Partial<ActionHost> = {}): ActionHost => ({
   fullscreen: vi.fn(),
   togglePanels: vi.fn(),
   shortcuts: vi.fn(),
+  preferences: vi.fn(),
   ...over,
 });
 const actionsFor = (core: EditorCore, h = host()) => buildActions(core.getState(), core, h);

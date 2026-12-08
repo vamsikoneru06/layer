@@ -5,7 +5,8 @@ import { hasLoneSurrogate } from "../text";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestDb, type TestDb } from "../../../tests/support/db";
 import { testDeps, tickingClock } from "../../../tests/support/deps";
-import { docWithPhoto, emptyDoc } from "../../../tests/support/docs";
+import { BUNDLED_STICKERS, toStickerRef } from "../../lib/stickers";
+import { docWithPhoto, docWithSticker, emptyDoc } from "../../../tests/support/docs";
 import { createAsset, createFolder, createUser } from "../../../tests/support/factories";
 import { call } from "../../../tests/support/invoke";
 import { designs } from "../db/schema";
@@ -81,6 +82,20 @@ describe("create", () => {
       expect(res.status).toBe(422);
       expect(res.body.assetIds).toEqual([bad.id]);
     }
+  });
+
+  it("accepts the stickers that come with VASH, but not an unknown sticker id", async () => {
+    const alice = await createUser(t.db);
+    const sample = BUNDLED_STICKERS[0]!;
+    const libAnimated = BUNDLED_STICKERS.find((s) => s.kind === "animated" && s.slug.startsWith("a/"))!;
+    const overlay = BUNDLED_STICKERS.find((s) => s.kind === "overlay")!;
+    for (const item of [sample, libAnimated, overlay]) {
+      expect((await call(h.create, { method: "POST", as: alice, body: { doc: docWithSticker(toStickerRef(item)) } })).status).toBe(201);
+    }
+    const unknown = { ...toStickerRef(sample), id: randomUUID() };
+    const res = await call(h.create, { method: "POST", as: alice, body: { doc: docWithSticker(unknown) } });
+    expect(res.status).toBe(422);
+    expect(res.body.assetIds).toEqual([unknown.id]);
   });
 
   it("only files designs into the caller's own folders", async () => {

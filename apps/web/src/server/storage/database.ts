@@ -79,6 +79,15 @@ export function databaseStorage(o: { db: Db; secret: string; origin: string; now
       return new Uint8Array(row.data);
     },
 
+    async readRange(bucket, key, offset, length) {
+      const [row] = await db
+        .select({ data: sql<Uint8Array>`substring(${storedObjects.data} from ${offset + 1} for ${length})` })
+        .from(storedObjects)
+        .where(where(bucket, key));
+      if (!row) throw new Error(`no stored object ${bucket}/${key}`);
+      return new Uint8Array(row.data);
+    },
+
     async copy(from, to) {
       await db.execute(sql`
         insert into ${storedObjects} (bucket, key, content_type, size, data)

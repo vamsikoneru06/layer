@@ -56,14 +56,7 @@ export function handleKey(core: EditorCore, e: KeyInput): boolean {
     return true;
   }
   const nudge = NUDGE[e.key];
-  if (nudge) {
-    const step = e.shift ? 10 : 1;
-    const commands = selection.flatMap((id): Command[] => {
-      const t = doc.nodes[id]?.transform;
-      return t ? [{ type: "update", id, patch: { transform: { ...t, x: t.x + nudge[0] * step, y: t.y + nudge[1] * step } } }] : [];
-    });
-    core.dispatch({ type: "batch", commands });
-    return true;
-  }
+  // Arrow keys move by the editor's nudge step (a preference), ten times that with Shift.
+  if (nudge) return core.nudgeSelection(nudge, e.shift);
   return false;
 }

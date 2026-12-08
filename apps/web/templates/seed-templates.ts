@@ -4,7 +4,31 @@
  * Original designs; style cues only from current editorial / social trends — no copied artwork.
  * `pnpm --filter @vash/web templates:build` writes them to templates/seed/*.json.
  */
-import { defaultFilters, FORMATS, type AssetRef, type Doc, type Fill, type FormatKey, type FrameNode, type Lock, type Node, type ShapeNode, type TextNode } from "@vash/schema";
+import {
+  defaultFilters,
+  defaultLayerFx,
+  FORMATS,
+  VIDEO_FORMATS,
+  type AssetRef,
+  type CameraKind,
+  type Doc,
+  type Fill,
+  type FrameNode,
+  type LayerAnimation,
+  type LayerFx,
+  type LayerSettings,
+  type Lock,
+  type Node,
+  type Scene,
+  type SfxCue,
+  type ShapeNode,
+  type StaticFormatKey,
+  type StickerNode,
+  type TextNode,
+  type Transition,
+  type VideoFormatKey,
+} from "@vash/schema";
+import { BUNDLED_STICKERS, toStickerRef } from "../src/lib/stickers";
 import { sampleAssetRef } from "./samples";
 
 interface Box {
@@ -121,13 +145,106 @@ function polaroid(prefix: string, cx: number, cy: number, rotation: number, capt
 interface Definition {
   id: string;
   title: string;
-  format: Exclude<FormatKey, "custom">;
+  format: StaticFormatKey;
   category: string;
   tags: string[];
   background: Fill;
   nodes: Node[];
   /** Sample photo keys (templates/samples.json), one per photo frame in the order they appear. */
   photos?: string[];
+}
+
+const STICKER_BY_SLUG = new Map(BUNDLED_STICKERS.map((s) => [s.slug, s]));
+
+function sticker(id: string, name: string, slug: string, b: Box, lock: Lock = "free"): StickerNode {
+  const found = STICKER_BY_SLUG.get(slug);
+  if (!found) throw new Error(`unknown bundled sticker "${slug}"`);
+  return { ...base(id, name, b, lock), type: "sticker", assetId: found.id };
+}
+
+interface SceneDef {
+  id: string;
+  name: string;
+  durationMs: number;
+  background: Fill;
+  enter?: Transition;
+  exit?: Transition;
+  nodes: Node[];
+  photos?: Record<string, string>;
+  fx?: LayerFx;
+}
+
+interface VideoDefinition {
+  id: string;
+  title: string;
+  format: VideoFormatKey;
+  category: string;
+  tags: string[];
+  scenes: SceneDef[];
+  layers?: Record<string, { animation?: LayerAnimation | null; camera?: { kind: CameraKind; amount: number } | null }>;
+  fx?: Record<string, LayerFx>;
+  sfx?: SfxCue[];
+}
+
+function fx(kind: LayerFx["kind"], intensity: number, secondary = 0.45, color = "#FFFFFF"): LayerFx {
+  return { ...defaultLayerFx(), kind, intensity, secondary, color };
+}
+
+function videoTemplate(d: VideoDefinition): Doc {
+  const size = VIDEO_FORMATS[d.format];
+  const assets: Record<string, AssetRef> = {};
+  const allNodes: Record<string, Node> = {};
+  const timelineFx: Record<string, LayerFx> = { ...(d.fx ?? {}) };
+
+  const scenes: Scene[] = d.scenes.map((s, idx) => {
+    const photos = s.photos ?? {};
+    const mapped = s.nodes.map((n) => {
+      if (n.type === "frame") {
+        const key = photos[n.id];
+        if (!key) return n;
+        const ref = sampleAssetRef(key);
+        assets[ref.id] = ref;
+        return { ...n, content: { assetId: ref.id, offsetX: 0, offsetY: 0, scale: 1 } } satisfies FrameNode;
+      }
+      if (n.type === "sticker") {
+        const found = BUNDLED_STICKERS.find((b) => b.id === n.assetId);
+        if (!found) throw new Error(`${d.id}: missing bundled sticker ${n.assetId}`);
+        assets[found.id] = toStickerRef(found);
+      }
+      return n;
+    });
+    for (const node of mapped) {
+      if (allNodes[node.id]) throw new Error(`${d.id}: duplicate node id ${node.id}`);
+      allNodes[node.id] = node;
+    }
+    if (s.fx) timelineFx[s.id] = s.fx;
+    return {
+      id: s.id,
+      name: s.name,
+      durationMs: s.durationMs,
+      root: idx === 0 ? [] : mapped.map((n) => n.id),
+      background: idx === 0 ? null : s.background,
+      enter: s.enter ?? { kind: "none" },
+      exit: s.exit ?? { kind: "none" },
+    };
+  });
+
+  const layers: Record<string, LayerSettings> = {};
+  for (const [id, cfg] of Object.entries(d.layers ?? {})) {
+    layers[id] = { animation: cfg.animation ?? null, clip: null, ...(cfg.camera ? { camera: cfg.camera } : {}) };
+  }
+
+  return {
+    schemaVersion: 3,
+    id: d.id,
+    kind: "template",
+    meta: { title: d.title, category: d.category, tags: d.tags, format: d.format },
+    artboard: { width: size.width, height: size.height, background: d.scenes[0]!.background },
+    root: d.scenes[0]!.nodes.map((n) => n.id),
+    nodes: allNodes,
+    assets,
+    video: { scenes, current: 0, layers, fx: timelineFx, sfx: d.sfx ?? [] },
+  };
 }
 
 function template(d: Definition): Doc {
@@ -143,7 +260,7 @@ function template(d: Definition): Doc {
     return { ...n, content: { assetId: ref.id, offsetX: 0, offsetY: 0, scale: 1 } };
   });
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     id: d.id,
     kind: "template",
     meta: { title: d.title, category: d.category, tags: d.tags, format: d.format },
@@ -151,6 +268,7 @@ function template(d: Definition): Doc {
     root: nodes.map((n) => n.id),
     nodes: Object.fromEntries(nodes.map((n) => [n.id, n])),
     assets,
+    video: null,
   };
 }
 
@@ -793,6 +911,614 @@ export function seedTemplates(): Doc[] {
         text("name", "Name", "Baby shower for Meera", { x: 150, y: 1170, w: 1200, h: 110 }, { family: "Playfair Display", weight: 700, size: 80, color: "#3D5A58", align: "center", maxChars: 40 }),
         text("details", "Details", "Saturday, 20 July · 4 PM\n24 Lake View Road", { x: 150, y: 1320, w: 1200, h: 150 }, { family: "Inter", size: 44, lineHeight: 1.5, color: "#5C6B6A", align: "center", maxChars: 70 }),
         text("rsvp", "RSVP", "RSVP by 10 July", { x: 150, y: 1540, w: 1200, h: 56 }, { family: "Inter", weight: 600, size: 36, color: "#C98A5A", align: "center", maxChars: 30 }),
+      ],
+    }),
+
+    // ── Vertical video (1080 × 1920) ─────────────────────────────────────────
+    videoTemplate({
+      id: "video-coffee-reel",
+      title: "Coffee Morning Reel",
+      format: "video-vertical",
+      category: "menus",
+      tags: ["coffee", "cafe", "reel", "morning"],
+      sfx: [
+        { id: "sfx-1", preset: "whoosh", name: "Whoosh", timeMs: 0, volume: 0.7 },
+        { id: "sfx-2", preset: "pop", name: "Pop", timeMs: 2500, volume: 0.75 },
+        { id: "sfx-3", preset: "sparkle", name: "Sparkle", timeMs: 5500, volume: 0.7 },
+      ],
+      layers: {
+        "s1-photo": { camera: { kind: "zoom-in", amount: 0.15 } },
+        "s1-title": { animation: { in: { kind: "typewriter", durationMs: 900, delayMs: 200 }, out: { kind: "none", durationMs: 0, delayMs: 0 } } },
+        "s1-sticker": { animation: { in: { kind: "pop", durationMs: 400, delayMs: 400 }, out: { kind: "none", durationMs: 0, delayMs: 0 }, loop: "float" } },
+        "s2-photo": { camera: { kind: "pan-right", amount: 0.15 } },
+        "s2-note": { animation: { in: { kind: "slide-up", durationMs: 500, delayMs: 150 }, out: { kind: "none", durationMs: 0, delayMs: 0 } } },
+        "s3-title": { animation: { in: { kind: "zoom-in", durationMs: 500, delayMs: 100 }, out: { kind: "none", durationMs: 0, delayMs: 0 } } },
+      },
+      scenes: [
+        {
+          id: "s1",
+          name: "Pour",
+          durationMs: 2500,
+          enter: { kind: "fade", durationMs: 350 },
+          background: solid("#F6EFE4"),
+          photos: { "s1-photo": "coffee-cup" },
+          nodes: [
+            text("s1-eyebrow", "Eyebrow", "DAILY ROAST", { x: 120, y: 180, w: 840, h: 50 }, { family: "Inter", weight: 700, size: 30, letterSpacing: 8, color: "#9C522B", align: "center", maxChars: 24 }),
+            text("s1-title", "Headline", "MORNING POUR", { x: 80, y: 260, w: 920, h: 140 }, { family: "DM Serif Display", size: 110, color: "#2D221B", align: "center", maxChars: 24 }),
+            photo("s1-photo", "Coffee photo", { x: 160, y: 470, w: 760, h: 1080 }, "arch"),
+            sticker("s1-sticker", "Coffee cup", "coffee-cup", { x: 760, y: 1420, w: 200, h: 200 }),
+          ],
+        },
+        {
+          id: "s2",
+          name: "Notes",
+          durationMs: 3000,
+          enter: { kind: "slide", direction: "left", durationMs: 400 },
+          background: solid("#EFE5D8"),
+          photos: { "s2-photo": "latte-art" },
+          nodes: [
+            photo("s2-photo", "Latte photo", { x: 100, y: 200, w: 880, h: 1080 }, "rect", 28),
+            text("s2-note", "Description", "Fresh beans, oat milk, slow rhythm.", { x: 100, y: 1360, w: 880, h: 220 }, { family: "Playfair Display", weight: 700, size: 72, lineHeight: 1.15, color: "#2D221B", align: "center", maxChars: 64 }),
+          ],
+        },
+        {
+          id: "s3",
+          name: "Visit",
+          durationMs: 3000,
+          enter: { kind: "fade", durationMs: 400 },
+          background: solid("#1C1613"),
+          fx: fx("glow", 0.35, 0.4, "#F6C992"),
+          nodes: [
+            text("s3-title", "Headline", "OPEN DAILY\n7 AM TO 4 PM", { x: 100, y: 740, w: 880, h: 280 }, { family: "Bebas Neue", size: 130, lineHeight: 1.05, color: "#F6EFE4", align: "center", maxChars: 36 }),
+            text("s3-sub", "Address", "Corner Roast House · 14 Market St", { x: 100, y: 1060, w: 880, h: 60 }, { family: "Inter", weight: 500, size: 34, color: "#D6B79A", align: "center", maxChars: 48 }),
+          ],
+        },
+      ],
+    }),
+
+    videoTemplate({
+      id: "video-drop-launch",
+      title: "Weekend Drop",
+      format: "video-vertical",
+      category: "sales",
+      tags: ["drop", "sneakers", "streetwear", "sale"],
+      sfx: [
+        { id: "sfx-1", preset: "impact", name: "Impact", timeMs: 0, volume: 0.8 },
+        { id: "sfx-2", preset: "whoosh", name: "Whoosh", timeMs: 2500, volume: 0.7 },
+        { id: "sfx-3", preset: "chime", name: "Chime", timeMs: 5500, volume: 0.75 },
+      ],
+      layers: {
+        "s1-photo": { camera: { kind: "pan-up", amount: 0.15 } },
+        "s1-title": { animation: { in: { kind: "pop", durationMs: 450, delayMs: 100 }, out: { kind: "none", durationMs: 0, delayMs: 0 } } },
+        "s1-star": { animation: { in: { kind: "fade", durationMs: 300, delayMs: 250 }, out: { kind: "none", durationMs: 0, delayMs: 0 }, loop: "spin" } },
+        "s2-photo": { camera: { kind: "zoom-out", amount: 0.15 } },
+        "s3-cta": { animation: { in: { kind: "bounce", durationMs: 550, delayMs: 150 }, out: { kind: "none", durationMs: 0, delayMs: 0 } } },
+      },
+      scenes: [
+        {
+          id: "s1",
+          name: "Teaser",
+          durationMs: 2500,
+          enter: { kind: "fade", durationMs: 300 },
+          background: solid("#0F0F12"),
+          photos: { "s1-photo": "sneakers" },
+          nodes: [
+            photo("s1-photo", "Product photo", { x: 0, y: 0, w: 1080, h: 1920 }),
+            rect("s1-shade", "Shade", { x: 0, y: 1120, w: 1080, h: 800 }, linear(180, "#00000000", "#000000DD")),
+            text("s1-title", "Headline", "NEW DROP", { x: 80, y: 1340, w: 920, h: 170 }, { family: "Archivo Black", size: 136, color: "#FFFFFF", align: "center", maxChars: 20 }),
+            text("s1-sub", "Subhead", "LIMITED BATCH · FRIDAY 12 PM", { x: 80, y: 1540, w: 920, h: 60 }, { family: "Inter", weight: 700, size: 34, letterSpacing: 4, color: "#FFE14D", align: "center", maxChars: 40 }),
+            sticker("s1-star", "Starburst", "star-burst", { x: 800, y: 220, w: 180, h: 180 }),
+          ],
+        },
+        {
+          id: "s2",
+          name: "Lookbook",
+          durationMs: 3000,
+          enter: { kind: "slide", direction: "up", durationMs: 400 },
+          background: solid("#16161A"),
+          fx: fx("halation", 0.4, 0.5, "#FF6B4A"),
+          photos: { "s2-photo": "clothes-rack" },
+          nodes: [
+            photo("s2-photo", "Rack photo", { x: 80, y: 180, w: 920, h: 1280 }, "rect", 24),
+            rect("s2-pill", "Tag", { x: 300, y: 1540, w: 480, h: 96 }, solid("#FFFFFF"), { radius: 16 }),
+            text("s2-label", "Price", "ONLY 120 PAIRS", { x: 300, y: 1560, w: 480, h: 56 }, { family: "Poppins", weight: 700, size: 38, color: "#111111", align: "center", maxChars: 24 }),
+          ],
+        },
+        {
+          id: "s3",
+          name: "Shop",
+          durationMs: 3000,
+          enter: { kind: "fade", durationMs: 350 },
+          background: solid("#111111"),
+          nodes: [
+            text("s3-cta", "Call to action", "SHOP THE DROP", { x: 80, y: 780, w: 920, h: 160 }, { family: "Archivo Black", size: 96, color: "#FFFFFF", align: "center", maxChars: 24 }),
+            sticker("s3-link", "Link sticker", "link-below", { x: 410, y: 1020, w: 260, h: 100 }),
+          ],
+        },
+      ],
+    }),
+
+    videoTemplate({
+      id: "video-travel-recap",
+      title: "Golden Hour Diary",
+      format: "video-vertical",
+      category: "photo-posts",
+      tags: ["travel", "recap", "diary", "golden hour"],
+      sfx: [
+        { id: "sfx-1", preset: "sparkle", name: "Sparkle", timeMs: 200, volume: 0.6 },
+      ],
+      layers: {
+        "s1-photo": { camera: { kind: "zoom-in", amount: 0.2 } },
+        "s1-title": { animation: { in: { kind: "fade", durationMs: 700, delayMs: 200 }, out: { kind: "none", durationMs: 0, delayMs: 0 } } },
+        "s2-photo": { camera: { kind: "pan-left", amount: 0.15 } },
+        "s2-title": { animation: { in: { kind: "slide-up", durationMs: 500, delayMs: 200 }, out: { kind: "none", durationMs: 0, delayMs: 0 } } },
+        "s3-photo": { camera: { kind: "zoom-out", amount: 0.15 } },
+      },
+      scenes: [
+        {
+          id: "s1",
+          name: "Sunrise",
+          durationMs: 3000,
+          enter: { kind: "fade", durationMs: 500 },
+          background: solid("#1B2126"),
+          fx: fx("rays", 0.35, 0.5, "#FFD28F"),
+          photos: { "s1-photo": "sunrise-mountains" },
+          nodes: [
+            photo("s1-photo", "Mountain sunrise", { x: 0, y: 0, w: 1080, h: 1920 }),
+            rect("s1-shade", "Shade", { x: 0, y: 0, w: 1080, h: 1920 }, linear(180, "#00000044", "#00000010", "#00000088")),
+            text("s1-title", "Title", "Chasing light", { x: 80, y: 780, w: 920, h: 200 }, { family: "Dancing Script", weight: 700, size: 132, color: "#FFFFFF", align: "center", maxChars: 24 }),
+            sticker("s1-tape", "Washi tape", "aesth-washi", { x: 410, y: 160, w: 260, h: 90 }),
+          ],
+        },
+        {
+          id: "s2",
+          name: "Coast",
+          durationMs: 3000,
+          enter: { kind: "slide", direction: "left", durationMs: 450 },
+          background: solid("#0F1D2B"),
+          photos: { "s2-photo": "ocean-waves" },
+          nodes: [
+            photo("s2-photo", "Ocean waves", { x: 90, y: 240, w: 900, h: 1200 }, "rect", 24),
+            text("s2-title", "Caption", "Coastal miles", { x: 90, y: 1520, w: 900, h: 100 }, { family: "Playfair Display", italic: true, size: 76, color: "#F4EFE6", align: "center", maxChars: 30 }),
+          ],
+        },
+        {
+          id: "s3",
+          name: "Evening",
+          durationMs: 3000,
+          enter: { kind: "fade", durationMs: 450 },
+          background: solid("#F4EFE6"),
+          photos: { "s3-photo": "golden-hour" },
+          nodes: [
+            photo("s3-photo", "Golden hour", { x: 0, y: 0, w: 1080, h: 1920 }),
+            sticker("s3-overlay", "Instant photo frame", "o/instant-white-tall", { x: 0, y: 0, w: 1080, h: 1920 }),
+            text("s3-cap", "Caption", "Saved for later.", { x: 100, y: 1680, w: 880, h: 100 }, { family: "Caveat", weight: 700, size: 84, color: "#1F1D1B", align: "center", maxChars: 30 }),
+          ],
+        },
+      ],
+    }),
+
+    videoTemplate({
+      id: "video-concert-hype",
+      title: "Live Tonight",
+      format: "video-vertical",
+      category: "events",
+      tags: ["concert", "music", "live", "event"],
+      sfx: [
+        { id: "sfx-1", preset: "bass-drop", name: "Bass drop", timeMs: 0, volume: 0.75 },
+        { id: "sfx-2", preset: "pop", name: "Pop", timeMs: 3500, volume: 0.7 },
+      ],
+      layers: {
+        "s1-photo": { camera: { kind: "zoom-in", amount: 0.2 } },
+        "s1-title": { animation: { in: { kind: "bounce", durationMs: 550, delayMs: 150 }, out: { kind: "none", durationMs: 0, delayMs: 0 } } },
+        "s2-details": { animation: { in: { kind: "typewriter", durationMs: 900, delayMs: 150 }, out: { kind: "none", durationMs: 0, delayMs: 0 } } },
+        "s2-anim": { animation: { in: { kind: "pop", durationMs: 400, delayMs: 300 }, out: { kind: "none", durationMs: 0, delayMs: 0 }, loop: "pulse" } },
+      },
+      scenes: [
+        {
+          id: "s1",
+          name: "Stage",
+          durationMs: 3500,
+          enter: { kind: "fade", durationMs: 300 },
+          background: solid("#0B0B0F"),
+          fx: fx("streak", 0.45, 0.5, "#60A5FA"),
+          photos: { "s1-photo": "concert" },
+          nodes: [
+            photo("s1-photo", "Concert photo", { x: 0, y: 0, w: 1080, h: 1920 }),
+            rect("s1-shade", "Shade", { x: 0, y: 0, w: 1080, h: 1920 }, linear(180, "#00000055", "#00000033", "#000000CC")),
+            sticker("s1-rec", "Recording frame", "o/rec-white-tall", { x: 0, y: 0, w: 1080, h: 1920 }),
+            text("s1-title", "Headline", "TONIGHT ONLY", { x: 80, y: 1220, w: 920, h: 220 }, { family: "Bebas Neue", size: 176, color: "#FFFFFF", align: "center", maxChars: 20 }),
+          ],
+        },
+        {
+          id: "s2",
+          name: "Info",
+          durationMs: 3000,
+          enter: { kind: "slide", direction: "up", durationMs: 400 },
+          background: solid("#101016"),
+          nodes: [
+            text("s2-details", "Doors", "DOORS 8 PM\nMAIN STAGE", { x: 100, y: 680, w: 880, h: 300 }, { family: "Archivo Black", size: 96, lineHeight: 1.1, color: "#FFFFFF", align: "center", maxChars: 36 }),
+            text("s2-where", "Location", "City Square Amphitheatre", { x: 100, y: 1020, w: 880, h: 70 }, { family: "Inter", weight: 500, size: 38, color: "#A1A1AA", align: "center", maxChars: 40 }),
+            sticker("s2-anim", "Sparkles", "anim-sparkles", { x: 440, y: 1180, w: 200, h: 200 }),
+          ],
+        },
+      ],
+    }),
+
+    videoTemplate({
+      id: "video-birthday-story",
+      title: "Birthday Wishes Reel",
+      format: "video-vertical",
+      category: "celebrations",
+      tags: ["birthday", "confetti", "cute", "celebration"],
+      sfx: [
+        { id: "sfx-1", preset: "sparkle", name: "Sparkle", timeMs: 0, volume: 0.75 },
+      ],
+      layers: {
+        "s1-photo": { camera: { kind: "zoom-in", amount: 0.15 } },
+        "s1-title": { animation: { in: { kind: "pop", durationMs: 500, delayMs: 150 }, out: { kind: "none", durationMs: 0, delayMs: 0 } } },
+        "s2-bunny": { animation: { in: { kind: "pop", durationMs: 450, delayMs: 150 }, out: { kind: "none", durationMs: 0, delayMs: 0 }, loop: "wiggle" } },
+      },
+      scenes: [
+        {
+          id: "s1",
+          name: "Wish",
+          durationMs: 3500,
+          enter: { kind: "fade", durationMs: 400 },
+          background: linear(135, "#FFE0EB", "#FFF1D6"),
+          photos: { "s1-photo": "kid-balloons" },
+          nodes: [
+            ellipse("s1-ring", "Ring", { x: 240, y: 340, w: 600, h: 600 }, solid("#FFFFFF")),
+            photo("s1-photo", "Birthday photo", { x: 260, y: 360, w: 560, h: 560 }, "ellipse"),
+            text("s1-title", "Headline", "Happy Birthday!", { x: 80, y: 1040, w: 920, h: 220 }, { family: "Pacifico", size: 118, color: "#D9386B", align: "center", maxChars: 24 }),
+            sticker("s1-confetti", "Falling confetti", "o/confetti-fall-pastel-tall", { x: 0, y: 0, w: 1080, h: 1920 }),
+          ],
+        },
+        {
+          id: "s2",
+          name: "Party",
+          durationMs: 3000,
+          enter: { kind: "fade", durationMs: 400 },
+          background: linear(180, "#FFF6E5", "#FCE7F3"),
+          photos: { "s2-photo": "birthday-child" },
+          nodes: [
+            photo("s2-photo", "Celebration photo", { x: 140, y: 240, w: 800, h: 960 }, "rect", 32),
+            text("s2-msg", "Message", "Make a wish! Tonight at 7 PM", { x: 100, y: 1280, w: 880, h: 140 }, { family: "Poppins", weight: 700, size: 54, lineHeight: 1.2, color: "#3D2B3D", align: "center", maxChars: 48 }),
+            sticker("s2-bunny", "Sweet bunny", "cute-bunny", { x: 440, y: 1480, w: 200, h: 200 }),
+          ],
+        },
+      ],
+    }),
+
+    videoTemplate({
+      id: "video-quote-calm",
+      title: "Slow Reminder",
+      format: "video-vertical",
+      category: "quotes-tips",
+      tags: ["quote", "calm", "aesthetic", "mindful"],
+      layers: {
+        "s1-photo": { camera: { kind: "pan-down", amount: 0.12 } },
+        "s1-quote": { animation: { in: { kind: "typewriter", durationMs: 1200, delayMs: 250 }, out: { kind: "none", durationMs: 0, delayMs: 0 } } },
+        "s1-sprout": { animation: { in: { kind: "pop", durationMs: 400, delayMs: 300 }, out: { kind: "none", durationMs: 0, delayMs: 0 }, loop: "float" } },
+        "s2-photo": { camera: { kind: "zoom-in", amount: 0.15 } },
+      },
+      scenes: [
+        {
+          id: "s1",
+          name: "Pause",
+          durationMs: 3000,
+          enter: { kind: "fade", durationMs: 450 },
+          background: solid("#EBF0E8"),
+          photos: { "s1-photo": "plants" },
+          nodes: [
+            photo("s1-photo", "Plants photo", { x: 180, y: 240, w: 720, h: 860 }, "arch"),
+            text("s1-quote", "Quote", "Take a breath before the rush.", { x: 120, y: 1180, w: 840, h: 240 }, { family: "Playfair Display", italic: true, weight: 600, size: 78, lineHeight: 1.2, color: "#273828", align: "center", maxChars: 56 }),
+            sticker("s1-sprout", "Happy sprout", "cute-sprout", { x: 450, y: 1480, w: 180, h: 180 }),
+          ],
+        },
+        {
+          id: "s2",
+          name: "Note",
+          durationMs: 3000,
+          enter: { kind: "fade", durationMs: 450 },
+          background: solid("#F5EFE6"),
+          photos: { "s2-photo": "tea-cup" },
+          nodes: [
+            photo("s2-photo", "Tea photo", { x: 140, y: 280, w: 800, h: 980 }, "rect", 20),
+            text("s2-line", "Closing line", "Small steps still count.", { x: 120, y: 1360, w: 840, h: 140 }, { family: "DM Serif Display", size: 72, color: "#312B25", align: "center", maxChars: 40 }),
+            sticker("s2-frame", "Cream inset", "o/inset-cream-tall", { x: 0, y: 0, w: 1080, h: 1920 }),
+          ],
+        },
+      ],
+    }),
+
+    // ── Landscape video (1920 × 1080) ────────────────────────────────────────
+    videoTemplate({
+      id: "video-product-reveal",
+      title: "Studio Launch",
+      format: "video-landscape",
+      category: "announcements",
+      tags: ["launch", "product", "promo", "studio"],
+      sfx: [
+        { id: "sfx-1", preset: "whoosh", name: "Whoosh", timeMs: 0, volume: 0.7 },
+        { id: "sfx-2", preset: "sparkle", name: "Sparkle", timeMs: 5500, volume: 0.7 },
+      ],
+      layers: {
+        "s1-photo": { camera: { kind: "zoom-in", amount: 0.15 } },
+        "s1-title": { animation: { in: { kind: "slide-up", durationMs: 550, delayMs: 150 }, out: { kind: "none", durationMs: 0, delayMs: 0 } } },
+        "s2-photo": { camera: { kind: "pan-right", amount: 0.15 } },
+        "s2-title": { animation: { in: { kind: "typewriter", durationMs: 900, delayMs: 200 }, out: { kind: "none", durationMs: 0, delayMs: 0 } } },
+      },
+      scenes: [
+        {
+          id: "s1",
+          name: "Reveal",
+          durationMs: 2500,
+          enter: { kind: "fade", durationMs: 350 },
+          background: solid("#F5F3EE"),
+          photos: { "s1-photo": "speaker" },
+          nodes: [
+            text("s1-eyebrow", "Eyebrow", "INTRODUCING", { x: 120, y: 290, w: 720, h: 50 }, { family: "Inter", weight: 700, size: 28, letterSpacing: 8, color: "#6E685F", maxChars: 24 }),
+            text("s1-title", "Headline", "Studio Edition 01", { x: 120, y: 360, w: 780, h: 260 }, { family: "DM Serif Display", size: 116, lineHeight: 1.05, color: "#1C1B19", maxChars: 36 }),
+            text("s1-sub", "Subtitle", "Designed for quiet focus and clear sound.", { x: 120, y: 650, w: 760, h: 90 }, { family: "Inter", size: 32, lineHeight: 1.4, color: "#524E48", maxChars: 72 }),
+            photo("s1-photo", "Speaker photo", { x: 980, y: 140, w: 800, h: 800 }, "rect", 24),
+          ],
+        },
+        {
+          id: "s2",
+          name: "Detail",
+          durationMs: 3000,
+          enter: { kind: "slide", direction: "left", durationMs: 400 },
+          background: solid("#141416"),
+          fx: fx("prism", 0.3, 0.4, "#93C5FD"),
+          photos: { "s2-photo": "modern-building" },
+          nodes: [
+            photo("s2-photo", "Architecture photo", { x: 120, y: 120, w: 900, h: 840 }, "rect", 20),
+            text("s2-title", "Statement", "Built for speed.", { x: 1100, y: 390, w: 700, h: 200 }, { family: "Archivo Black", size: 96, lineHeight: 1.05, color: "#FFFFFF", maxChars: 30 }),
+            text("s2-note", "Note", "Precision milled enclosure in matte stone.", { x: 1100, y: 610, w: 680, h: 100 }, { family: "Inter", size: 30, lineHeight: 1.4, color: "#A1A1AA", maxChars: 64 }),
+          ],
+        },
+        {
+          id: "s3",
+          name: "Date",
+          durationMs: 3000,
+          enter: { kind: "fade", durationMs: 400 },
+          background: solid("#18181B"),
+          nodes: [
+            text("s3-title", "Launch date", "Available this Friday", { x: 260, y: 400, w: 1400, h: 140 }, { family: "Poppins", weight: 700, size: 92, color: "#FFFFFF", align: "center", maxChars: 36 }),
+            text("s3-sub", "Where", "Online and in select studios", { x: 260, y: 560, w: 1400, h: 60 }, { family: "Inter", size: 34, color: "#A1A1AA", align: "center", maxChars: 48 }),
+            sticker("s3-badge", "Verified", "check-badge", { x: 870, y: 660, w: 180, h: 180 }),
+          ],
+        },
+      ],
+    }),
+
+    videoTemplate({
+      id: "video-podcast-trailer",
+      title: "Podcast Teaser",
+      format: "video-landscape",
+      category: "thumbnails",
+      tags: ["podcast", "audio", "teaser", "youtube"],
+      sfx: [
+        { id: "sfx-1", preset: "impact", name: "Impact", timeMs: 0, volume: 0.75 },
+        { id: "sfx-2", preset: "notify", name: "Notify", timeMs: 3600, volume: 0.7 },
+      ],
+      layers: {
+        "s1-photo": { camera: { kind: "zoom-in", amount: 0.15 } },
+        "s1-title": { animation: { in: { kind: "slide-up", durationMs: 500, delayMs: 200 }, out: { kind: "none", durationMs: 0, delayMs: 0 } } },
+        "s2-photo": { camera: { kind: "pan-left", amount: 0.15 } },
+        "s2-bell": { animation: { in: { kind: "pop", durationMs: 400, delayMs: 200 }, out: { kind: "none", durationMs: 0, delayMs: 0 }, loop: "wiggle" } },
+      },
+      scenes: [
+        {
+          id: "s1",
+          name: "Hook",
+          durationMs: 3500,
+          enter: { kind: "fade", durationMs: 300 },
+          background: solid("#111318"),
+          fx: fx("glow", 0.35, 0.45, "#F59E0B"),
+          photos: { "s1-photo": "podcast-mic" },
+          nodes: [
+            photo("s1-photo", "Mic photo", { x: 120, y: 140, w: 720, h: 800 }, "rect", 24),
+            text("s1-tag", "Episode", "EPISODE 12", { x: 920, y: 260, w: 860, h: 60 }, { family: "Poppins", weight: 700, size: 32, letterSpacing: 6, color: "#F59E0B", maxChars: 24 }),
+            text("s1-title", "Topic", "What nobody tells you about starting small", { x: 920, y: 340, w: 860, h: 380 }, { family: "Poppins", weight: 700, size: 78, lineHeight: 1.15, color: "#FFFFFF", maxChars: 68 }),
+          ],
+        },
+        {
+          id: "s2",
+          name: "Listen",
+          durationMs: 3000,
+          enter: { kind: "slide", direction: "left", durationMs: 400 },
+          background: solid("#171A21"),
+          photos: { "s2-photo": "team-office" },
+          nodes: [
+            photo("s2-photo", "Studio photo", { x: 0, y: 0, w: 1920, h: 1080 }),
+            rect("s2-shade", "Shade", { x: 0, y: 0, w: 1920, h: 1080 }, linear(180, "#00000055", "#000000BB")),
+            text("s2-title", "Callout", "NEW EPISODE OUT NOW", { x: 200, y: 380, w: 1520, h: 150 }, { family: "Archivo Black", size: 96, color: "#FFFFFF", align: "center", maxChars: 36 }),
+            sticker("s2-bell", "Bell", "bell", { x: 860, y: 580, w: 200, h: 200 }),
+          ],
+        },
+      ],
+    }),
+
+    videoTemplate({
+      id: "video-bistro-promo",
+      title: "Evening Menu Promo",
+      format: "video-landscape",
+      category: "menus",
+      tags: ["restaurant", "menu", "food", "dinner"],
+      layers: {
+        "s1-photo": { camera: { kind: "zoom-in", amount: 0.15 } },
+        "s1-title": { animation: { in: { kind: "fade", durationMs: 650, delayMs: 200 }, out: { kind: "none", durationMs: 0, delayMs: 0 } } },
+        "s2-photo": { camera: { kind: "pan-right", amount: 0.15 } },
+      },
+      scenes: [
+        {
+          id: "s1",
+          name: "Dish",
+          durationMs: 3500,
+          enter: { kind: "fade", durationMs: 450 },
+          background: solid("#1E1815"),
+          fx: fx("halation", 0.35, 0.45, "#FDBA74"),
+          photos: { "s1-photo": "pasta-bowl" },
+          nodes: [
+            photo("s1-photo", "Pasta photo", { x: 0, y: 0, w: 1920, h: 1080 }),
+            rect("s1-shade", "Shade", { x: 0, y: 0, w: 1920, h: 1080 }, linear(180, "#00000033", "#000000AA")),
+            sticker("s1-ornament", "White corners", "o/ornament-white-wide", { x: 0, y: 0, w: 1920, h: 1080 }),
+            text("s1-title", "Headline", "CHEF'S TABLE", { x: 260, y: 400, w: 1400, h: 170 }, { family: "Playfair Display", weight: 700, size: 128, color: "#FFFDF9", align: "center", maxChars: 24 }),
+            text("s1-sub", "Subtitle", "HANDMADE PASTA · WOOD-FIRED SIDES", { x: 260, y: 580, w: 1400, h: 60 }, { family: "Inter", weight: 600, size: 30, letterSpacing: 6, color: "#F6DEC5", align: "center", maxChars: 48 }),
+          ],
+        },
+        {
+          id: "s2",
+          name: "Reserve",
+          durationMs: 3000,
+          enter: { kind: "fade", durationMs: 450 },
+          background: solid("#251D19"),
+          photos: { "s2-photo": "dinner-table" },
+          nodes: [
+            photo("s2-photo", "Dining room", { x: 140, y: 120, w: 860, h: 840 }, "rect", 20),
+            text("s2-title", "Hours", "Friday and Saturday\nFrom 6 PM", { x: 1080, y: 360, w: 720, h: 240 }, { family: "DM Serif Display", size: 88, lineHeight: 1.15, color: "#FFF8F0", maxChars: 44 }),
+            text("s2-note", "Note", "Reserve your table at Bistro North", { x: 1080, y: 630, w: 720, h: 80 }, { family: "Inter", size: 32, color: "#D7C5B4", maxChars: 48 }),
+          ],
+        },
+      ],
+    }),
+
+    videoTemplate({
+      id: "video-fitness-intro",
+      title: "30-Day Challenge",
+      format: "video-landscape",
+      category: "events",
+      tags: ["fitness", "workout", "challenge", "sport"],
+      sfx: [
+        { id: "sfx-1", preset: "whoosh", name: "Whoosh", timeMs: 0, volume: 0.75 },
+      ],
+      layers: {
+        "s1-photo": { camera: { kind: "zoom-in", amount: 0.2 } },
+        "s1-title": { animation: { in: { kind: "bounce", durationMs: 500, delayMs: 150 }, out: { kind: "none", durationMs: 0, delayMs: 0 } } },
+        "s2-title": { animation: { in: { kind: "pop", durationMs: 450, delayMs: 150 }, out: { kind: "none", durationMs: 0, delayMs: 0 } } },
+      },
+      scenes: [
+        {
+          id: "s1",
+          name: "Start",
+          durationMs: 3000,
+          enter: { kind: "fade", durationMs: 250 },
+          background: solid("#121417"),
+          photos: { "s1-photo": "workout" },
+          nodes: [
+            photo("s1-photo", "Workout photo", { x: 0, y: 0, w: 1920, h: 1080 }),
+            rect("s1-shade", "Shade", { x: 0, y: 0, w: 1920, h: 1080 }, linear(90, "#000000CC", "#00000033")),
+            text("s1-title", "Headline", "DAY 01\nSHOW UP", { x: 120, y: 310, w: 980, h: 360 }, { family: "Bebas Neue", size: 172, lineHeight: 1, color: "#FFFFFF", maxChars: 24 }),
+            sticker("s1-bolt", "Bolt", "bolt", { x: 120, y: 710, w: 180, h: 180 }),
+          ],
+        },
+        {
+          id: "s2",
+          name: "Goal",
+          durationMs: 3000,
+          enter: { kind: "slide", direction: "left", durationMs: 350 },
+          background: solid("#181A1F"),
+          nodes: [
+            sticker("s2-bars", "Cinema bars", "o/bars-black-medium-wide", { x: 0, y: 0, w: 1920, h: 1080 }),
+            text("s2-title", "Goal", "20 MINUTES A DAY", { x: 200, y: 380, w: 1520, h: 170 }, { family: "Archivo Black", size: 108, color: "#FFFFFF", align: "center", maxChars: 28 }),
+            text("s2-sub", "Subtitle", "30-DAY MOVEMENT CHALLENGE", { x: 200, y: 580, w: 1520, h: 60 }, { family: "Inter", weight: 600, size: 34, letterSpacing: 6, color: "#A3E635", align: "center", maxChars: 40 }),
+          ],
+        },
+      ],
+    }),
+
+    videoTemplate({
+      id: "video-wedding-film",
+      title: "Save the Date Film",
+      format: "video-landscape",
+      category: "invitations",
+      tags: ["wedding", "save the date", "romantic", "film"],
+      sfx: [
+        { id: "sfx-1", preset: "chime", name: "Chime", timeMs: 3500, volume: 0.65 },
+      ],
+      layers: {
+        "s1-photo": { camera: { kind: "zoom-in", amount: 0.12 } },
+        "s1-title": { animation: { in: { kind: "fade", durationMs: 700, delayMs: 200 }, out: { kind: "none", durationMs: 0, delayMs: 0 } } },
+        "s2-photo": { camera: { kind: "pan-up", amount: 0.12 } },
+      },
+      scenes: [
+        {
+          id: "s1",
+          name: "Opening",
+          durationMs: 3500,
+          enter: { kind: "fade", durationMs: 500 },
+          background: solid("#F9F6F0"),
+          photos: { "s1-photo": "wedding-couple" },
+          nodes: [
+            photo("s1-photo", "Couple photo", { x: 160, y: 120, w: 720, h: 840 }, "rect", 20),
+            text("s1-title", "Headline", "Save the date", { x: 960, y: 350, w: 800, h: 180 }, { family: "Dancing Script", weight: 700, size: 128, color: "#3A312A", align: "center", maxChars: 24 }),
+            text("s1-names", "Names", "ANANYA & KABIR", { x: 960, y: 560, w: 800, h: 60 }, { family: "Inter", weight: 600, size: 32, letterSpacing: 6, color: "#7B6B5B", align: "center", maxChars: 30 }),
+            sticker("s1-tulip", "Line tulip", "aesth-tulip", { x: 1260, y: 660, w: 200, h: 200 }),
+          ],
+        },
+        {
+          id: "s2",
+          name: "Details",
+          durationMs: 3500,
+          enter: { kind: "fade", durationMs: 500 },
+          background: solid("#EFE9DE"),
+          photos: { "s2-photo": "flowers-vase" },
+          nodes: [
+            photo("s2-photo", "Flowers photo", { x: 1080, y: 120, w: 680, h: 840 }, "arch"),
+            sticker("s2-inset", "Gold inset", "o/inset-gold-wide", { x: 0, y: 0, w: 1920, h: 1080 }),
+            text("s2-date", "Date", "November 14", { x: 160, y: 380, w: 820, h: 140 }, { family: "Playfair Display", weight: 700, size: 104, color: "#3A312A", align: "center", maxChars: 24 }),
+            text("s2-city", "City", "Udaipur · Formal invitation to follow", { x: 160, y: 540, w: 820, h: 80 }, { family: "Inter", size: 32, color: "#6E5F50", align: "center", maxChars: 52 }),
+          ],
+        },
+      ],
+    }),
+
+    videoTemplate({
+      id: "video-roadtrip-vlog",
+      title: "Weekend Vlog Intro",
+      format: "video-landscape",
+      category: "photo-posts",
+      tags: ["vlog", "road trip", "travel", "weekend"],
+      sfx: [
+        { id: "sfx-1", preset: "whoosh", name: "Whoosh", timeMs: 0, volume: 0.7 },
+      ],
+      layers: {
+        "s1-photo": { camera: { kind: "pan-right", amount: 0.15 } },
+        "s1-title": { animation: { in: { kind: "slide-up", durationMs: 550, delayMs: 200 }, out: { kind: "none", durationMs: 0, delayMs: 0 } } },
+        "s2-photo": { camera: { kind: "zoom-out", amount: 0.15 } },
+        "s2-title": { animation: { in: { kind: "typewriter", durationMs: 900, delayMs: 150 }, out: { kind: "none", durationMs: 0, delayMs: 0 } } },
+      },
+      scenes: [
+        {
+          id: "s1",
+          name: "Drive",
+          durationMs: 3500,
+          enter: { kind: "fade", durationMs: 400 },
+          background: solid("#111111"),
+          photos: { "s1-photo": "road-trip" },
+          nodes: [
+            photo("s1-photo", "Road trip", { x: 0, y: 0, w: 1920, h: 1080 }),
+            rect("s1-shade", "Shade", { x: 0, y: 560, w: 1920, h: 520 }, linear(180, "#00000000", "#000000CC")),
+            sticker("s1-film", "Black film strip", "o/film-black-wide", { x: 0, y: 0, w: 1920, h: 1080 }),
+            text("s1-title", "Headline", "FIVE DAYS ON THE COAST", { x: 220, y: 690, w: 1480, h: 160 }, { family: "Archivo Black", size: 96, color: "#FFFFFF", align: "center", maxChars: 36 }),
+          ],
+        },
+        {
+          id: "s2",
+          name: "Trail",
+          durationMs: 3000,
+          enter: { kind: "slide", direction: "left", durationMs: 400 },
+          background: solid("#141F19"),
+          photos: { "s2-photo": "forest-trail" },
+          nodes: [
+            photo("s2-photo", "Forest trail", { x: 160, y: 120, w: 860, h: 840 }, "rect", 24),
+            text("s2-title", "Caption", "Pack light.", { x: 1100, y: 380, w: 680, h: 140 }, { family: "DM Serif Display", size: 104, color: "#F2EFE9", maxChars: 24 }),
+            text("s2-sub", "Subhead", "Full weekend film · Episode 03", { x: 1100, y: 540, w: 680, h: 60 }, { family: "Inter", weight: 500, size: 32, color: "#A9C0B0", maxChars: 44 }),
+            sticker("s2-compass", "Celestial star", "aesth-compass", { x: 1100, y: 660, w: 180, h: 180 }),
+          ],
+        },
       ],
     }),
   ];

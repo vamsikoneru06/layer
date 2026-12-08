@@ -1,12 +1,13 @@
 "use client";
 
-import { CATEGORY_GROUPS, categoryLabel, FORMATS, type Doc } from "@vash/schema";
-import { ChevronDown, LayoutTemplate, Search } from "lucide-react";
+import { CATEGORY_GROUPS, categoryLabel, FORMATS, VIDEO_FORMATS, type Doc } from "@vash/schema";
+import { LayoutTemplate, Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Select } from "@/components/ui/select";
 import { getTemplate, listTemplates, type TemplateItem, type TemplateSort } from "@/lib/api";
 import { galleryQuery, readGalleryParams } from "@/lib/gallery-params";
 import { cn } from "@/lib/utils";
@@ -14,7 +15,8 @@ import { DocPreview } from "./doc-preview";
 
 const CARD_BOX = { width: 260, height: 260 };
 
-export const formatLabel = (f: string) => (f in FORMATS ? FORMATS[f as keyof typeof FORMATS].label : "Custom size");
+const ALL_FORMATS = { ...FORMATS, ...VIDEO_FORMATS };
+export const formatLabel = (f: string) => (f in ALL_FORMATS ? ALL_FORMATS[f as keyof typeof ALL_FORMATS].label : "Custom size");
 
 /** Template documents, fetched once per page load and shared by every card and the detail page. */
 const docs = new Map<string, Promise<Doc>>();
@@ -153,29 +155,14 @@ export function TemplatesView() {
             <Search aria-hidden className="size-4 flex-none" />
             <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search templates" placeholder="Search" className="min-w-0 flex-1 bg-transparent text-text outline-none placeholder:text-muted" />
           </label>
-          <label className="relative flex items-center text-sm text-muted">
-            <span className="sr-only">Size</span>
-            <select value={format} onChange={(e) => setFormat(e.target.value)} className="h-10 cursor-pointer appearance-none rounded-lg bg-transparent pr-6 pl-2 hover:text-text">
-              <option value="">All sizes</option>
-              {Object.entries(FORMATS).map(([key, f]) => (
-                <option key={key} value={key}>
-                  {f.label}
-                </option>
-              ))}
-            </select>
-            <ChevronDown aria-hidden className="pointer-events-none absolute right-1 size-3.5" />
-          </label>
-          <label className="relative flex items-center text-sm text-muted">
-            <span className="sr-only">Sort by</span>
-            <select value={sort} onChange={(e) => setSort(e.target.value as TemplateSort)} className="h-10 cursor-pointer appearance-none rounded-lg bg-transparent pr-6 pl-2 hover:text-text">
-              {SORTS.map((s) => (
-                <option key={s.value} value={s.value}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-            <ChevronDown aria-hidden className="pointer-events-none absolute right-1 size-3.5" />
-          </label>
+          <Select
+            plain
+            label="Size"
+            value={format}
+            onChange={setFormat}
+            options={[{ value: "", label: "All sizes" }, ...Object.entries(ALL_FORMATS).map(([key, f]) => ({ value: key, label: f.label }))]}
+          />
+          <Select plain label="Sort by" value={sort} onChange={(v) => setSort(v as TemplateSort)} options={SORTS} />
         </div>
       </div>
 

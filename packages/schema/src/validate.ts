@@ -256,15 +256,188 @@ function checkNode(c: Checker, key: string, v: unknown, path: string): void {
 }
 
 function checkAsset(c: Checker, key: string, v: unknown, path: string): void {
-  if (!c.object(v, path, ["id", "kind", "mime", "width", "height"])) return;
+  const video = typeof v === "object" && v !== null && (v as Obj).kind === "video";
+  if (!c.object(v, path, video ? ["id", "kind", "mime", "width", "height", "durationMs"] : ["id", "kind", "mime", "width", "height"])) return;
   if (c.id(v.id, join(path, "id")) && v.id !== key) c.fail(join(path, "id"), "must match its key in assets");
-  const kind = c.oneOf(v.kind, join(path, "kind"), ["photo", "sticker"] as const) ? v.kind : null;
-  const mimes = kind === "sticker"
-    ? (["image/png", "image/webp", "image/svg+xml"] as const)
-    : (["image/jpeg", "image/png", "image/webp"] as const);
+  const kind = c.oneOf(v.kind, join(path, "kind"), ["photo", "sticker", "video"] as const) ? v.kind : null;
+  const mimes =
+    kind === "video"
+      ? (["video/mp4", "video/webm"] as const)
+      : kind === "sticker"
+        ? (["image/png", "image/webp", "image/svg+xml"] as const)
+        : (["image/jpeg", "image/png", "image/webp"] as const);
   c.oneOf(v.mime, join(path, "mime"), mimes);
   c.integer(v.width, join(path, "width"), 1, 20_000);
   c.integer(v.height, join(path, "height"), 1, 20_000);
+  if (video) c.integer(v.durationMs, join(path, "durationMs"), 1, LIMITS.clipMsMax);
+}
+
+const DIRECTIONS = ["left", "right", "up", "down"] as const;
+
+function checkTransition(c: Checker, v: unknown, path: string): number {
+  const kind = typeof v === "object" && v !== null ? (v as Obj).kind : undefined;
+  if (kind === "none") {
+    c.object(v, path, ["kind"]);
+    return 0;
+  }
+  if (kind === "fade" || kind === "slide") {
+    if (!c.object(v, path, kind === "fade" ? ["kind", "durationMs"] : ["kind", "direction", "durationMs"])) return 0;
+    if (kind === "slide") c.oneOf(v.direction, join(path, "direction"), DIRECTIONS);
+    return c.integer(v.durationMs, join(path, "durationMs"), LIMITS.transitionMsMin, LIMITS.transitionMsMax) ? (v.durationMs as number) : 0;
+  }
+  c.fail(join(path, "kind"), "must be one of: none, fade, slide");
+  return 0;
+}
+
+/** The timeline's shape. Which scene holds which layers is checked with the rest of the structure. */
+const MOTIONS = ["none", "fade", "slide-up", "slide-down", "slide-left", "slide-right", "zoom-in", "zoom-out", "pop", "typewriter", "blur", "flip", "bounce", "wipe"] as const;
+const LOOPS = ["pulse", "float", "spin", "wiggle", "swing", "heartbeat"] as const;
+const CAMERAS = ["zoom-in", "zoom-out", "pan-left", "pan-right", "pan-up", "pan-down"] as const;
+const FX_KINDS = [
+  "none",
+  "glow",
+  "halation",
+  "streak",
+  "prism",
+  "rays",
+  "glitch",
+  "scanlines",
+  "kaleido",
+  "shake",
+  "film",
+  "duotone",
+  "mosaic",
+  "halftone",
+  "leak",
+  "vhs",
+  "vignette",
+  "zoomblur",
+  "neon",
+  "snow",
+  "rain",
+  "confetti",
+] as const;
+const SFX_PRESETS = [
+  "whoosh",
+  "pop",
+  "click",
+  "shutter",
+  "chime",
+  "ding",
+  "riser",
+  "impact",
+  "bass-drop",
+  "swipe",
+  "sparkle",
+  "glitch-zap",
+  "typewriter",
+  "notify",
+  "swoosh-out",
+  "drum-hit",
+  "heartbeat",
+  "coin",
+  "camera-flash",
+  "error",
+  "level-up",
+  "tick-tock",
+] as const;
+
+function checkMotion(c: Checker, v: unknown, path: string): void {
+  if (!c.object(v, path, ["kind", "durationMs", "delayMs"])) return;
+  c.oneOf(v.kind, join(path, "kind"), MOTIONS);
+  c.integer(v.durationMs, join(path, "durationMs"), 0, LIMITS.motionMsMax);
+  c.integer(v.delayMs, join(path, "delayMs"), 0, LIMITS.sceneMsMax);
+}
+
+function checkLayerSettings(c: Checker, v: unknown, path: string): void {
+  const keys = typeof v === "object" && v !== null && Object.hasOwn(v, "camera") ? ["animation", "clip", "camera"] : ["animation", "clip"];
+  if (!c.object(v, path, keys)) return;
+  c.nullable(v.camera ?? null, join(path, "camera"), (cam, p) => {
+    if (!c.object(cam, p, ["kind", "amount"])) return;
+    c.oneOf(cam.kind, join(p, "kind"), CAMERAS);
+    c.number(cam.amount, join(p, "amount"), LIMITS.cameraAmountMin, LIMITS.cameraAmountMax);
+  });
+  c.nullable(v.animation, join(path, "animation"), (a, p) => {
+    const loops = typeof a === "object" && a !== null && Object.hasOwn(a, "loop");
+    if (!c.object(a, p, loops ? ["in", "out", "loop"] : ["in", "out"])) return;
+    if (loops) c.oneOf(a.loop, join(p, "loop"), LOOPS);
+    checkMotion(c, a.in, join(p, "in"));
+    checkMotion(c, a.out, join(p, "out"));
+  });
+  c.nullable(v.clip, join(path, "clip"), (clip, p) => {
+    const clipKeys = typeof clip === "object" && clip !== null && Object.hasOwn(clip, "volume") ? ["trimStartMs", "trimEndMs", "speed", "loop", "volume"] : ["trimStartMs", "trimEndMs", "speed", "loop"];
+    if (!c.object(clip, p, clipKeys)) return;
+    const start = c.integer(clip.trimStartMs, join(p, "trimStartMs"), 0, LIMITS.clipMsMax);
+    c.nullable(clip.trimEndMs, join(p, "trimEndMs"), (end, ep) => {
+      if (c.integer(end, ep, 1, LIMITS.clipMsMax) && start && (end as number) <= (clip.trimStartMs as number)) c.fail(ep, "must be after trimStartMs");
+    });
+    c.number(clip.speed, join(p, "speed"), LIMITS.clipSpeedMin, LIMITS.clipSpeedMax);
+    c.boolean(clip.loop, join(p, "loop"));
+    if (clipKeys.length === 5) c.number(clip.volume, join(p, "volume"), 0, 1);
+  });
+}
+
+function checkVideo(c: Checker, v: unknown, maxNodes: number): void {
+  const keys = ["scenes", "current", "layers"];
+  if (typeof v === "object" && v !== null && !Array.isArray(v)) {
+    if (Object.hasOwn(v, "fx")) keys.push("fx");
+    if (Object.hasOwn(v, "sfx")) keys.push("sfx");
+  }
+  if (!c.object(v, "video", keys)) return;
+  if (c.object(v.layers, "video.layers", Object.keys((v.layers ?? {}) as object))) {
+    const entries = Object.entries(v.layers);
+    if (entries.length > maxNodes) c.fail("video.layers", `at most ${maxNodes} entries`);
+    for (const [id, settings] of entries) if (c.id(id, `video.layers.${id}`)) checkLayerSettings(c, settings, `video.layers.${id}`);
+  }
+  if (!c.array(v.scenes, "video.scenes", 1, LIMITS.scenes)) return;
+  c.integer(v.current, "video.current", 0, v.scenes.length - 1);
+  const ids = new Set<string>();
+  let total = 0;
+  v.scenes.forEach((scene, i) => {
+    const path = `video.scenes.${i}`;
+    if (!c.object(scene, path, ["id", "name", "durationMs", "root", "background", "enter", "exit"])) return;
+    if (c.id(scene.id, join(path, "id"))) {
+      if (ids.has(scene.id)) c.fail(join(path, "id"), "duplicate scene id");
+      ids.add(scene.id);
+    }
+    c.string(scene.name, join(path, "name"), 0, LIMITS.nameChars);
+    const duration = c.integer(scene.durationMs, join(path, "durationMs"), LIMITS.sceneMsMin, LIMITS.sceneMsMax) ? (scene.durationMs as number) : 0;
+    total += duration;
+    if (c.array(scene.root, join(path, "root"), 0, maxNodes)) scene.root.forEach((id, j) => c.id(id, join(join(path, "root"), j)));
+    c.nullable(scene.background, join(path, "background"), (f, p) => checkFill(c, f, p));
+    const enter = checkTransition(c, scene.enter, join(path, "enter"));
+    const exit = checkTransition(c, scene.exit, join(path, "exit"));
+    if (duration > 0 && enter + exit > duration) c.fail(path, "transitions must fit within the scene");
+  });
+  if (total > LIMITS.videoMsMax) c.fail("video.scenes", `the video must be at most ${LIMITS.videoMsMax / 1000} seconds long`);
+  if (Object.hasOwn(v, "fx") && c.object(v.fx, "video.fx", Object.keys((v.fx ?? {}) as object))) {
+    const entries = Object.entries(v.fx);
+    if (entries.length > maxNodes + LIMITS.scenes) c.fail("video.fx", `at most ${maxNodes + LIMITS.scenes} entries`);
+    for (const [key, effect] of entries) {
+      const fp = `video.fx.${key}`;
+      if (c.id(key, fp) && c.object(effect, fp, ["kind", "intensity", "secondary", "color"])) {
+        c.oneOf(effect.kind, join(fp, "kind"), FX_KINDS);
+        c.number(effect.intensity, join(fp, "intensity"), 0, 1);
+        c.number(effect.secondary, join(fp, "secondary"), 0, 1);
+        c.color(effect.color, join(fp, "color"));
+      }
+    }
+  }
+  if (Object.hasOwn(v, "sfx") && c.array(v.sfx, "video.sfx", 0, LIMITS.sfxCuesMax)) {
+    const sfxIds = new Set<string>();
+    v.sfx.forEach((cue, i) => {
+      const sp = `video.sfx.${i}`;
+      if (!c.object(cue, sp, ["id", "preset", "name", "timeMs", "volume"])) return;
+      if (c.id(cue.id, join(sp, "id"))) {
+        if (sfxIds.has(cue.id)) c.fail(join(sp, "id"), "duplicate sfx cue id");
+        sfxIds.add(cue.id);
+      }
+      c.oneOf(cue.preset, join(sp, "preset"), SFX_PRESETS);
+      c.string(cue.name, join(sp, "name"), 1, LIMITS.nameChars);
+      c.integer(cue.timeMs, join(sp, "timeMs"), 0, LIMITS.videoMsMax);
+      c.number(cue.volume, join(sp, "volume"), 0, 1);
+    });
+  }
 }
 
 /** Structural rules: references resolve, every node is reachable exactly once, no cycles, types match. */
@@ -284,6 +457,13 @@ function checkStructure(c: Checker, doc: Doc): void {
   };
 
   doc.root.forEach((id, i) => claim(id, "root", `root.${i}`));
+  // Scenes other than the one being edited own their layers; the edited one keeps them in `root`.
+  doc.video?.scenes.forEach((scene, i) => {
+    const current = i === doc.video!.current;
+    if (current && scene.root.length > 0) c.fail(`video.scenes.${i}.root`, "must be empty for the scene being edited (its layers are in root)");
+    if (current !== (scene.background === null)) c.fail(`video.scenes.${i}.background`, current ? "must be null for the scene being edited" : "is required");
+    if (!current) scene.root.forEach((id, j) => claim(id, "root", `video.scenes.${i}.root.${j}`));
+  });
   for (const node of Object.values(doc.nodes)) {
     if (node.type === "group") {
       node.children.forEach((id, i) => {
@@ -310,14 +490,24 @@ function checkStructure(c: Checker, doc: Doc): void {
     }
   }
 
-  const assetKind = (assetId: string, expected: "photo" | "sticker", path: string) => {
+  const assetKind = (assetId: string, expected: readonly string[], path: string) => {
     const asset = Object.hasOwn(doc.assets, assetId) ? doc.assets[assetId] : undefined;
     if (!asset) c.fail(path, `references missing asset '${assetId}'`);
-    else if (asset.kind !== expected) c.fail(path, `asset '${assetId}' must be a ${expected}`);
+    else if (!expected.includes(asset.kind)) c.fail(path, `asset '${assetId}' must be a ${expected.join(" or ")}`);
   };
+  // Clips play in frames only in video designs.
+  const frameKinds = doc.video ? ["photo", "video"] : ["photo"];
   for (const node of Object.values(doc.nodes)) {
-    if (node.type === "frame" && node.content) assetKind(node.content.assetId, "photo", `nodes.${node.id}.content.assetId`);
-    if (node.type === "sticker") assetKind(node.assetId, "sticker", `nodes.${node.id}.assetId`);
+    if (node.type === "frame" && node.content) assetKind(node.content.assetId, frameKinds, `nodes.${node.id}.content.assetId`);
+    if (node.type === "sticker") assetKind(node.assetId, ["sticker"], `nodes.${node.id}.assetId`);
+  }
+  if (doc.video?.fx) {
+    const sceneIds = new Set(doc.video.scenes.map((s) => s.id));
+    for (const id of Object.keys(doc.video.fx)) {
+      if (!Object.hasOwn(doc.nodes, id) && !sceneIds.has(id)) {
+        c.fail(`video.fx.${id}`, `references missing node or scene '${id}'`);
+      }
+    }
   }
 }
 
@@ -339,7 +529,7 @@ export function validateDoc(input: unknown, options: ValidateOptions = {}): Vali
     return { ok: false, issues: [{ path: "", message: `document exceeds ${LIMITS.docBytes} bytes` }] };
   }
 
-  const topKeys = ["schemaVersion", "id", "kind", "meta", "artboard", "root", "nodes", "assets"] as const;
+  const topKeys = ["schemaVersion", "id", "kind", "meta", "artboard", "root", "nodes", "assets", "video"] as const;
   if (!c.object(input, "", topKeys)) return { ok: false, issues: c.issues };
 
   if (input.schemaVersion !== CURRENT_SCHEMA_VERSION) {
@@ -386,6 +576,8 @@ export function validateDoc(input: unknown, options: ValidateOptions = {}): Vali
       if (c.id(key, `assets.${key}`)) checkAsset(c, key, asset, `assets.${key}`);
     }
   }
+
+  if (input.video !== null) checkVideo(c, input.video, maxNodes);
 
   if (c.issues.length > 0) return { ok: false, issues: c.issues };
 

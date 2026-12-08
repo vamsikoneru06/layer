@@ -19,6 +19,7 @@ export function checkPolicy(doc: Doc, cmd: Command, mode: EditMode): PolicyResul
     case "insert":
     case "meta":
     case "asset":
+    case "timeline":
       return OK;
     case "artboard": {
       // Resizing would pull a template's locked layout apart; the background is always the user's.

@@ -1,8 +1,9 @@
-import type { Doc, Fill, FrameNode, Node, ShapeNode, StickerNode, TextNode } from "@vash/schema";
+import type { Doc, Fill, FrameNode, LayerFx, Node, ShapeNode, StickerNode, TextNode } from "@vash/schema";
 import { isNeutral, type FilterFn } from "./filters";
+import { applyCanvasFx, fxShakeOffset } from "./fx";
 import { multiply, type Mat } from "./math";
 import { drawOrder, parentOf, worldMatrix } from "./scene";
-import { graphemeCount, layoutText, type Measure } from "./text";
+import { graphemeCount, graphemes, layoutText, type Measure } from "./text";
 import type { Viewport } from "./viewport";
 
 export type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
@@ -11,6 +12,23 @@ export interface LoadedImage {
   source: CanvasImageSource;
   width: number;
   height: number;
+  /** An animated sticker: `frames` pictures side by side in `source`, played at `fps` and looped. */
+  frames?: number;
+  fps?: number;
+}
+
+/** The size `drawImage` measures a source rectangle in. */
+function sourceSize(src: CanvasImageSource, fallbackW: number, fallbackH: number): [number, number] {
+  if (typeof HTMLImageElement !== "undefined" && src instanceof HTMLImageElement) return [src.naturalWidth || fallbackW, src.naturalHeight || fallbackH];
+  const sized = src as { width?: unknown; height?: unknown };
+  return typeof sized.width === "number" && typeof sized.height === "number" ? [sized.width, sized.height] : [fallbackW, fallbackH];
+}
+
+/** Which picture of an animated sticker shows at `timeMs`. */
+export function spriteFrame(frames: number, fps: number, timeMs: number): number {
+  if (frames <= 1) return 0;
+  const i = Math.floor((Math.max(0, timeMs) / 1000) * Math.max(1, fps));
+  return i % frames;
 }
 
 /** What the renderer knows about an asset: decoded, still loading, or unavailable. */
@@ -25,6 +43,19 @@ export interface RenderOptions {
   hidden?: string | null;
   /** Applies photo filters (WebGL2). Without it, photos are drawn unfiltered. */
   filter?: FilterFn;
+  /** Opacity for the whole artboard, background included (a video scene fading in or out). */
+  alpha?: number;
+  /**
+   * Typewriter text: for each listed text layer, the fraction of its letters drawn (from the start).
+   * The text is laid out in full, so lines don't move while it types.
+   */
+  reveal?: Readonly<Record<string, number>> | null;
+  /** Blur and wipe of animated layers (see `layerLooks`). Blur is a fraction of `blurMax` artboard pixels. */
+  looks?: Readonly<Record<string, { blur: number; wipe: number }>> | null;
+  blurMax?: number;
+  /** Optional per-layer optical/stylize FX at `fxTimeMs`. */
+  layerFx?: (nodeId: string) => LayerFx | null;
+  fxTimeMs?: number;
 }
 
 const PLACEHOLDER_FILL = "#ECECEE";
@@ -144,7 +175,7 @@ function frameSource(ctx: Ctx, n: FrameNode, img: LoadedImage, drawn: { x: numbe
   return o.filter(img.source, width, height, n.filters, visible) ?? img.source;
 }
 
-function drawFrame(ctx: Ctx, n: FrameNode, o: RenderOptions): void {
+function drawFrame(ctx: Ctx, n: FrameNode, o: RenderOptions, assets?: Doc["assets"]): void {
   const w = n.width;
   const h = n.height;
   ctx.save();
@@ -160,7 +191,7 @@ function drawFrame(ctx: Ctx, n: FrameNode, o: RenderOptions): void {
     const drawn = { x: n.content.offsetX - dw / 2, y: n.content.offsetY - dh / 2, w: dw, h: dh };
     ctx.drawImage(frameSource(ctx, n, state, drawn, o), drawn.x, drawn.y, dw, dh);
   } else if (state === "missing") {
-    drawPlaceholder(ctx, w, h, "Photo unavailable");
+    drawPlaceholder(ctx, w, h, assets?.[n.content!.assetId]?.kind === "video" ? "Clip unavailable" : "Photo unavailable");
   } else if (state === "loading") {
     ctx.fillStyle = PLACEHOLDER_FILL;
     ctx.fillRect(-w / 2, -h / 2, w, h);
@@ -179,15 +210,28 @@ function drawText(ctx: Ctx, n: TextNode, o: RenderOptions): void {
   if ("letterSpacing" in ctx) ctx.letterSpacing = `${n.letterSpacing}px`;
   const left = -n.width / 2;
   const top = -n.height / 2;
+  // Letters still to draw: all of them unless the layer is typing.
+  const shown = o.reveal?.[n.id];
+  let budget = shown === undefined ? Infinity : Math.round(Math.max(0, Math.min(1, shown)) * layout.lines.reduce((sum, l) => sum + graphemeCount(l.text), 0));
+  const take = (s: string): string => {
+    if (budget === Infinity) return s;
+    const g = graphemes(s);
+    const part = g.length <= budget ? s : g.slice(0, budget).join("");
+    budget = Math.max(0, budget - g.length);
+    return part;
+  };
   for (const line of layout.lines) {
+    if (budget <= 0) break;
     const y = top + line.y + layout.lineHeight / 2;
     if (line.wordSpacing === 0) {
-      ctx.fillText(line.text, left + line.x, y);
+      ctx.fillText(take(line.text), left + line.x, y);
       continue;
     }
     let x = left + line.x;
     for (const word of line.text.split(" ")) {
-      ctx.fillText(word, x, y);
+      if (budget <= 0) break;
+      ctx.fillText(take(word), x, y);
+      if (budget !== Infinity) budget = Math.max(0, budget - 1); // the space after the word
       x += o.measure(`${word} `, n.font, layout.size) + n.letterSpacing * (graphemeCount(word) + 1) + line.wordSpacing;
     }
   }
@@ -195,19 +239,26 @@ function drawText(ctx: Ctx, n: TextNode, o: RenderOptions): void {
 
 function drawSticker(ctx: Ctx, n: StickerNode, o: RenderOptions): void {
   const state = o.image(n.assetId);
-  if (typeof state === "object") ctx.drawImage(state.source, -n.width / 2, -n.height / 2, n.width, n.height);
+  if (typeof state === "object" && (state.frames ?? 1) > 1) {
+    const frames = state.frames!;
+    const [sheetW, sheetH] = sourceSize(state.source, state.width * frames, state.height);
+    const fw = sheetW / frames;
+    const i = spriteFrame(frames, state.fps ?? 12, o.fxTimeMs ?? 0);
+    ctx.drawImage(state.source, i * fw, 0, fw, sheetH, -n.width / 2, -n.height / 2, n.width, n.height);
+  } else if (typeof state === "object") ctx.drawImage(state.source, -n.width / 2, -n.height / 2, n.width, n.height);
   else {
     ctx.fillStyle = PLACEHOLDER_FILL;
     ctx.fillRect(-n.width / 2, -n.height / 2, n.width, n.height);
   }
 }
 
-export function drawNode(ctx: Ctx, n: Node, o: RenderOptions): void {
+/** Draws one layer. `assets` (the document's) lets a missing clip be labelled as a clip, not a photo. */
+export function drawNode(ctx: Ctx, n: Node, o: RenderOptions, assets?: Doc["assets"]): void {
   switch (n.type) {
     case "shape":
       return drawShape(ctx, n);
     case "frame":
-      return drawFrame(ctx, n, o);
+      return drawFrame(ctx, n, o, assets);
     case "text":
       return drawText(ctx, n, o);
     case "sticker":
@@ -224,15 +275,62 @@ function effectiveOpacity(doc: Doc, id: string): number {
   return alpha;
 }
 
+function makeScratch(width: number, height: number): { canvas: HTMLCanvasElement | OffscreenCanvas; ctx: Ctx } | null {
+  const w = Math.max(1, Math.round(width));
+  const h = Math.max(1, Math.round(height));
+  if (typeof OffscreenCanvas !== "undefined") {
+    const canvas = new OffscreenCanvas(w, h);
+    const ctx = canvas.getContext("2d");
+    if (ctx) return { canvas, ctx };
+  }
+  if (typeof document !== "undefined") {
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if (ctx) return { canvas, ctx };
+  }
+  return null;
+}
+
+function drawNodeWithFx(ctx: Ctx, node: Node, o: RenderOptions, fx: LayerFx | null, assets?: Doc["assets"]): void {
+  const needsFx = fx !== null && fx.kind !== "none" && fx.kind !== "shake" && fx.intensity > 0 && "width" in node;
+  if (!needsFx) {
+    drawNode(ctx, node, o, assets);
+    return;
+  }
+  const pad = fx.kind === "glow" || fx.kind === "halation" || fx.kind === "streak" || fx.kind === "rays" || fx.kind === "neon" || fx.kind === "zoomblur" ? 28 : 4;
+  const scaleFactor = Math.min(2, Math.max(1, o.dpr));
+  const lw = node.width + pad * 2;
+  const lh = node.height + pad * 2;
+  const scratch = makeScratch(lw * scaleFactor, lh * scaleFactor);
+  if (!scratch) {
+    drawNode(ctx, node, o, assets);
+    return;
+  }
+  scratch.ctx.save();
+  scratch.ctx.scale(scaleFactor, scaleFactor);
+  scratch.ctx.translate(lw / 2, lh / 2);
+  drawNode(scratch.ctx, node, o, assets);
+  scratch.ctx.restore();
+  ctx.save();
+  ctx.translate(-lw / 2, -lh / 2);
+  ctx.scale(1 / scaleFactor, 1 / scaleFactor);
+  applyCanvasFx(ctx, scratch.canvas, scratch.canvas.width, scratch.canvas.height, fx, o.fxTimeMs ?? 0);
+  ctx.restore();
+}
+
 /**
  * Paints the artboard and its layers. `base` maps artboard units to device pixels
  * (viewport × dpr on screen; a plain scale for export).
  */
 export function renderDoc(ctx: Ctx, doc: Doc, base: Mat, o: RenderOptions, opts: { shadow?: boolean; background?: boolean } = {}): void {
   const { width, height, background } = doc.artboard;
+  const alpha = o.alpha ?? 1;
   ctx.setTransform(...base);
   if (opts.background !== false) {
     ctx.save();
+    if (alpha !== 1) ctx.globalAlpha = alpha;
     if (opts.shadow) {
       ctx.shadowColor = "rgba(0,0,0,0.14)";
       ctx.shadowBlur = 24 * o.dpr;
@@ -252,9 +350,38 @@ export function renderDoc(ctx: Ctx, doc: Doc, base: Mat, o: RenderOptions, opts:
   for (const id of drawOrder(doc)) {
     const node = doc.nodes[id];
     if (!node || id === o.hidden) continue;
-    ctx.setTransform(...multiply(base, worldMatrix(doc, id)));
-    ctx.globalAlpha = effectiveOpacity(doc, id);
-    drawNode(ctx, node, o);
+    const fx = o.layerFx?.(id) ?? null;
+    const shake = fx ? fxShakeOffset(fx, o.fxTimeMs ?? 0, "width" in node ? node.width : width) : null;
+    let mat = worldMatrix(doc, id);
+    if (shake && (shake.dx !== 0 || shake.dy !== 0 || shake.scale !== 1 || shake.rotationDeg !== 0)) {
+      const shifted = shake.dx !== 0 || shake.dy !== 0 ? multiply([1, 0, 0, 1, shake.dx, shake.dy], mat) : mat;
+      if (shake.scale !== 1 || shake.rotationDeg !== 0) {
+        const r = (shake.rotationDeg * Math.PI) / 180;
+        const c = Math.cos(r) * shake.scale;
+        const s = Math.sin(r) * shake.scale;
+        mat = multiply(shifted, [c, s, -s, c, 0, 0]);
+      } else {
+        mat = shifted;
+      }
+    }
+    const full = multiply(base, mat);
+    ctx.setTransform(...full);
+    ctx.globalAlpha = effectiveOpacity(doc, id) * alpha;
+    const look = o.looks?.[id];
+    if (look) {
+      ctx.save();
+      if (look.wipe < 1 && "width" in node) {
+        ctx.beginPath();
+        ctx.rect(-node.width / 2, -node.height / 2, node.width * Math.max(0, look.wipe), node.height);
+        ctx.clip();
+      }
+      // Canvas blur is in device pixels, so it's scaled by how big an artboard pixel is drawn.
+      if (look.blur > 0 && "filter" in ctx) ctx.filter = `blur(${(look.blur * (o.blurMax ?? 36) * Math.hypot(full[0], full[1])).toFixed(1)}px)`;
+      drawNodeWithFx(ctx, node, o, fx, doc.assets);
+      ctx.restore();
+    } else {
+      drawNodeWithFx(ctx, node, o, fx, doc.assets);
+    }
   }
   ctx.restore();
   ctx.globalAlpha = 1;
@@ -265,5 +392,28 @@ export function renderScene(ctx: CanvasRenderingContext2D, doc: Doc, v: Viewport
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   const s = o.dpr * v.zoom;
+  const activeScene = doc.video?.scenes[doc.video.current];
+  const sceneFx = activeScene && doc.video?.fx ? doc.video.fx[activeScene.id] : undefined;
+  if (sceneFx && sceneFx.kind !== "none" && sceneFx.kind !== "shake" && sceneFx.intensity > 0) {
+    const pw = Math.max(1, Math.round(doc.artboard.width * s));
+    const ph = Math.max(1, Math.round(doc.artboard.height * s));
+    const scratch = makeScratch(pw, ph);
+    if (scratch) {
+      renderDoc(scratch.ctx, doc, [s, 0, 0, s, 0, 0], o);
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, o.dpr * v.panX, o.dpr * v.panY);
+      ctx.shadowColor = "rgba(0,0,0,0.14)";
+      ctx.shadowBlur = 24 * o.dpr;
+      ctx.shadowOffsetY = 6 * o.dpr;
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(0, 0, pw, ph);
+      ctx.shadowColor = "transparent";
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+      applyCanvasFx(ctx, scratch.canvas, pw, ph, sceneFx, o.fxTimeMs ?? 600);
+      ctx.restore();
+      return;
+    }
+  }
   renderDoc(ctx, doc, [s, 0, 0, s, o.dpr * v.panX, o.dpr * v.panY], o, { shadow: true });
 }

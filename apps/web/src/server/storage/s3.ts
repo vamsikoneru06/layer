@@ -47,6 +47,16 @@ export function s3Storage(
       const res = await client.send(new GetObjectCommand({ Bucket: bucketName(bucket), Key: key, Range: `bytes=0-${length - 1}` }));
       return (await res.Body?.transformToByteArray()) ?? new Uint8Array();
     },
+    async readRange(bucket, key, offset, length) {
+      try {
+        const res = await client.send(new GetObjectCommand({ Bucket: bucketName(bucket), Key: key, Range: `bytes=${offset}-${offset + length - 1}` }));
+        return (await res.Body?.transformToByteArray()) ?? new Uint8Array();
+      } catch (err) {
+        // 416: the range starts past the end of the object.
+        if ((err as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode === 416) return new Uint8Array();
+        throw err;
+      }
+    },
     async copy(from, to) {
       const CopySource = [bucketName(from.bucket), ...from.key.split("/")].map(encodeURIComponent).join("/");
       await client.send(new CopyObjectCommand({ Bucket: bucketName(to.bucket), Key: to.key, CopySource }));

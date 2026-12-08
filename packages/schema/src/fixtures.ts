@@ -39,7 +39,7 @@ export function sampleTemplate(): Doc {
     maxChars: 40,
   };
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     id: "doc1",
     kind: "template",
     meta: { title: "Birthday post", category: "celebrations", tags: ["party"], format: "ig-post" },
@@ -47,5 +47,6 @@ export function sampleTemplate(): Doc {
     root: ["photo1", "heading"],
     nodes: { photo1: frame, heading },
     assets: { asset1: { id: "asset1", kind: "photo", mime: "image/jpeg", width: 4000, height: 3000 } },
+    video: null,
   };
 }

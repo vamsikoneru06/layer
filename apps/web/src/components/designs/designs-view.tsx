@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Copy, Ellipsis, Folder as FolderIcon, FolderInput, FolderOpen, LayoutGrid, Layers, List, PenLine, Plus, Search, SearchX, Trash2, X } from "lucide-react";
+import { Copy, Ellipsis, Folder as FolderIcon, FolderInput, FolderOpen, LayoutGrid, Layers, List, PenLine, Plus, Search, SearchX, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from "react";
@@ -9,6 +9,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Menu } from "@/components/ui/menu";
+import { Select } from "@/components/ui/select";
 import { useDismissToast, useToast } from "@/components/ui/toast";
 import * as api from "@/lib/api";
 import type { DesignItem, Folder } from "@/lib/api";
@@ -377,15 +378,17 @@ export function DesignsView() {
           <Search aria-hidden className="size-4 flex-none" />
           <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search designs" placeholder="Search" className="min-w-0 flex-1 bg-transparent text-text outline-none placeholder:text-muted" />
         </label>
-        <label className="relative flex items-center text-sm text-muted">
-          <span className="sr-only">Sort by</span>
-          <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} className="h-10 cursor-pointer appearance-none rounded-lg bg-transparent pr-6 pl-2 hover:text-text">
-            <option value="edited">Last edited</option>
-            <option value="name">Name</option>
-            <option value="created">Created</option>
-          </select>
-          <ChevronDown aria-hidden className="pointer-events-none absolute right-1 size-3.5" />
-        </label>
+        <Select
+          plain
+          label="Sort by"
+          value={sort}
+          onChange={(v) => setSort(v as SortKey)}
+          options={[
+            { value: "edited", label: "Last edited" },
+            { value: "name", label: "Name" },
+            { value: "created", label: "Created" },
+          ]}
+        />
         <div role="radiogroup" aria-label="View" className="flex rounded-[10px] bg-field p-[3px]">
           {(["grid", "list"] as const).map((v) => (
             <button

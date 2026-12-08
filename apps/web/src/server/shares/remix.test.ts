@@ -3,7 +3,7 @@ import { hasLoneSurrogate } from "../text";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestDb, type TestDb } from "../../../tests/support/db";
 import { testDeps } from "../../../tests/support/deps";
-import { docWithPhoto, emptyDoc } from "../../../tests/support/docs";
+import { docWithClip, docWithPhoto, emptyDoc } from "../../../tests/support/docs";
 import { createAsset, createDesign, createUser } from "../../../tests/support/factories";
 import { call } from "../../../tests/support/invoke";
 import { memoryStorage } from "../../../tests/support/storage";
@@ -52,6 +52,23 @@ describe("POST /api/shared/:token/remix", () => {
     expect(storage.has("private", copy!.storageKey)).toBe(true);
     const saved = await call(designHandlers(testDeps(t.db)).save, { method: "PUT", as: bob, params: { id: res.body.id }, body: { doc: res.body.doc, version: 1 } });
     expect(saved.status).toBe(200);
+  });
+
+  it("copies the sharer's video clips too, as clips of the same length", async () => {
+    const owner = await createUser(t.db);
+    const clip = await createAsset(t.db, { ownerId: owner.id, kind: "video", mime: "video/mp4", width: 1280, height: 720, durationMs: 4000 });
+    storage.put("private", clip.storageKey, new Uint8Array(clip.bytes));
+    const design = await createDesign(t.db, owner.id, docWithClip(clip.id));
+    const { body } = await call(h.create, { method: "POST", as: owner, params: { id: design.id } });
+    const bob = await createUser(t.db);
+    const res = await remix(bob, body.token as string);
+    expect(res.status).toBe(201);
+    const copyId = res.body.doc.nodes.photo1.content.assetId;
+    expect(copyId).not.toBe(clip.id);
+    expect(res.body.doc.assets[copyId]).toMatchObject({ kind: "video", durationMs: 4000 });
+    const [copy] = await t.db.select().from(assets).where(eq(assets.id, copyId));
+    expect(copy).toMatchObject({ ownerId: bob.id, kind: "video", mime: "video/mp4", durationMs: 4000, status: "ready" });
+    expect(storage.has("private", copy!.storageKey)).toBe(true);
   });
 
   it("counts the copies toward the remixer's quota, copying nothing when it's full", async () => {

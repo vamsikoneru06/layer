@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { recordingContext } from "./recording-ctx";
-import { renderScene, type ImageState } from "./render";
+import { renderScene, spriteFrame, type ImageState } from "./render";
 import { docWith, frame, group, rect, text } from "./test-docs";
 
 const measure = (s: string, _f: unknown, size: number) => s.length * size * 0.5;
@@ -48,6 +48,16 @@ describe("renderScene", () => {
     const missing = recordingContext();
     renderScene(missing.ctx, docWith([f]), view, { measure, image: () => "missing", dpr: 1 });
     expect(missing.calls.some((c) => c.op === "fillText" && c.args[0] === "Photo unavailable")).toBe(true);
+  });
+
+  it("draws one picture of an animated sticker, chosen by the time", () => {
+    const st = { ...rect("s", {}), type: "sticker", assetId: "st1", width: 100, height: 100 } as unknown as Parameters<typeof docWith>[0][number];
+    const source = { width: 400, height: 100 } as unknown as CanvasImageSource;
+    const image = (): ImageState => ({ source, width: 100, height: 100, frames: 4, fps: 12 });
+    const { ctx, calls } = recordingContext();
+    renderScene(ctx, docWith([st]), view, { measure, image, dpr: 1, fxTimeMs: 250 });
+    expect(calls).toContainEqual({ op: "drawImage", args: [source, 300, 0, 100, 100, -50, -50, 100, 100] });
+    expect([0, 83, 84, 999, 1000].map((t) => spriteFrame(4, 12, t))).toEqual([0, 0, 1, 3, 0]);
   });
 
   it("draws each wrapped text line with the layer's font and colour", () => {

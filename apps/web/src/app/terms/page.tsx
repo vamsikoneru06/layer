@@ -5,10 +5,10 @@ export const metadata = { title: "Terms · VASH" };
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms and Conditions" updated="4 October 2026">
+    <LegalPage title="Terms and Conditions" updated="7 December 2026">
       <p>
         These terms are an agreement between you and the operator of VASH (&ldquo;we&rdquo;, &ldquo;us&rdquo;), an individual based in
-        India. They cover your use of VASH, a free photo design editor. By creating an account or using VASH, you agree to them and to
+        India. They cover your use of VASH, a free photo and video design editor. By creating an account or using VASH, you agree to them and to
         our <Link href="/privacy">Privacy Policy</Link>. If you don&apos;t agree, please don&apos;t use VASH.
       </p>
 
@@ -16,7 +16,7 @@ export default function TermsPage() {
       <ul>
         <li>You must be 18 or older.</li>
         <li>
-          You can make and export designs without an account. They&apos;re saved only in your browser, so we can&apos;t recover them if
+          You can make and export designs without an account, except videos: uploading video clips and exporting videos need one. Designs made without an account are saved only in your browser, so we can&apos;t recover them if
           that browser&apos;s data is cleared.
         </li>
         <li>To keep designs in an account you need an email address or a Google account. Keep it secure: anyone who can read your email can sign in as you.</li>
@@ -25,7 +25,7 @@ export default function TermsPage() {
 
       <h2>Your content</h2>
       <ul>
-        <li>The photos you upload and the designs you make are yours. We don&apos;t claim ownership of them.</li>
+        <li>The photos and video clips you upload and the designs and videos you make are yours. We don&apos;t claim ownership of them.</li>
         <li>
           While they&apos;re private, you let us store, process and display them only as needed to run VASH for you: saving them, showing
           them to you, and turning them into the files you export.
@@ -35,7 +35,7 @@ export default function TermsPage() {
           copy and adapt it (including any photos you chose to keep in it) to make their own designs. You can unpublish it at any
           time; designs people already made from it stay theirs.
         </li>
-        <li>Only upload or publish content you have the right to use. If a photo shows other people, make sure they agree to it.</li>
+        <li>Only upload or publish content you have the right to use. If a photo or video shows other people, make sure they agree to it. The same goes for music or other sound in your video clips.</li>
       </ul>
 
       <h2>What you can&apos;t upload, publish or share</h2>
@@ -97,7 +97,7 @@ export default function TermsPage() {
 
       <h2>Ending your use</h2>
       <p>
-        You can stop using VASH and delete your account at any time in Settings. Deleting it removes your designs and photos as
+        You can stop using VASH and delete your account at any time in Settings. Deleting it removes your designs, photos and video clips as
         described in our <Link href="/privacy">Privacy Policy</Link>. We may suspend or close accounts that break these terms.
       </p>
 

@@ -5,6 +5,7 @@ import type { Doc } from "@vash/schema";
 import { Check, ChevronDown, Download } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button, buttonClass } from "@/components/ui/button";
+import { GlassSurface } from "@/components/ui/glass-surface";
 import { exportFileName } from "@/lib/export-name";
 import { cn } from "@/lib/utils";
 import { Switch } from "./fields";
@@ -75,6 +76,7 @@ export function ExportPopover({ editor, doc, open, onOpenChange }: { editor: Edi
   return (
     <div ref={root} className="relative">
       <button type="button" className={buttonClass("primary", "sm")} aria-haspopup="dialog" aria-expanded={open} aria-controls={id} onClick={() => onOpenChange(!open)}>
+        <GlassSurface variant="primary" />
         <span className="glass-label">Export</span>
         <ChevronDown aria-hidden className="size-3.5" />
       </button>

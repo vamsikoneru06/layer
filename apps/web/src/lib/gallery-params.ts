@@ -1,4 +1,4 @@
-import { CATEGORIES, FORMATS } from "@vash/schema";
+import { CATEGORIES, FORMATS, VIDEO_FORMATS } from "@vash/schema";
 import type { TemplateSort } from "./api";
 
 /** The gallery's filters as they appear in its URL, so a filtered view can be linked and shared. */
@@ -19,7 +19,7 @@ export function readGalleryParams(params: URLSearchParams): GalleryFilters {
   return {
     q: (params.get("q") ?? "").slice(0, 100),
     category: category && CATEGORIES.includes(category) ? category : null,
-    format: format in FORMATS ? format : "",
+    format: format in FORMATS || format in VIDEO_FORMATS ? format : "",
     sort: sort && SORTS.includes(sort) ? sort : "popular",
   };
 }

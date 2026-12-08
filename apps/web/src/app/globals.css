@@ -1,5 +1,17 @@
 @import "tailwindcss";
 
+/* `dark:` follows the app's theme: the OS setting unless Settings › Appearance forces one (data-theme). */
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]) *) {
+      @slot;
+    }
+  }
+  &:where(:root[data-theme="dark"] *) {
+    @slot;
+  }
+}
+
 /* Liquid Glass tokens (handoff: "Layer All Pages", turns 3–5). Glass lives on buttons only. */
 :root {
   color-scheme: light;
@@ -16,26 +28,15 @@
   --bp: radial-gradient(120% 90% at 50% -20%, rgba(255, 255, 255, 0.3), transparent 55%), linear-gradient(180deg, rgba(48, 48, 52, 0.74), rgba(8, 8, 10, 0.86));
   --bpc: #fff;
   --bpsh: inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 -1px 1px rgba(255, 255, 255, 0.1), 0 1px 2px rgba(0, 0, 0, 0.2), 0 8px 22px rgba(0, 0, 0, 0.16);
-  --bpsh-h: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -1px 1px rgba(255, 255, 255, 0.14), 0 2px 4px rgba(0, 0, 0, 0.2), 0 14px 30px rgba(0, 0, 0, 0.22), 0 0 0 4px rgba(0, 0, 0, 0.05);
   --bs: radial-gradient(120% 90% at 50% -20%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0) 65%), rgba(255, 255, 255, 0.55);
   --bssh: inset 0 1px 0 #fff, inset 0 -1px 1px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.06), 0 6px 16px rgba(0, 0, 0, 0.06);
-  --bssh-h: inset 0 1px 0 #fff, inset 0 -1px 1px rgba(0, 0, 0, 0.05), 0 2px 5px rgba(0, 0, 0, 0.08), 0 12px 26px rgba(0, 0, 0, 0.12), 0 0 0 4px rgba(0, 0, 0, 0.04);
   --bd: radial-gradient(120% 90% at 50% -20%, rgba(255, 255, 255, 0.34), transparent 55%), linear-gradient(180deg, rgba(229, 72, 77, 0.9), rgba(170, 34, 39, 0.94));
-  --rim-p: linear-gradient(160deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.1) 35%, rgba(255, 255, 255, 0) 60%, rgba(255, 255, 255, 0.22));
-  --rim-s: linear-gradient(180deg, rgba(0, 0, 0, 0.06), rgba(0, 0, 0, 0.2));
-  --sheen-p: rgba(255, 255, 255, 0.3);
-  --sheen-s: rgba(255, 255, 255, 0.85);
-  --gc-p: radial-gradient(90% 70% at 25% 0%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 60%), linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.28)), rgba(29, 29, 31, 0.05);
   --glass-backdrop: blur(14px) saturate(160%) brightness(1.25);
-  --gc-s: radial-gradient(90% 70% at 25% 0%, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0) 60%), linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.22));
-  --gcsh-p: inset 1px 1px 0 rgba(255, 255, 255, 0.95), inset -1px -1px 0 rgba(0, 0, 0, 0.07), inset 0 -10px 14px -12px rgba(0, 0, 0, 0.16), 0 0 0 0.5px rgba(0, 0, 0, 0.16), 0 2px 6px rgba(0, 0, 0, 0.08), 0 10px 26px rgba(0, 0, 0, 0.1);
-  --gcsh-p-h: inset 1px 1px 0 #fff, inset -1px -1px 0 rgba(0, 0, 0, 0.08), inset 0 -10px 14px -12px rgba(0, 0, 0, 0.18), 0 0 0 0.5px rgba(0, 0, 0, 0.2), 0 4px 10px rgba(0, 0, 0, 0.1), 0 16px 34px rgba(0, 0, 0, 0.14), 0 0 0 4px rgba(0, 0, 0, 0.04);
-  --gcsh-s: inset 1px 1px 0 rgba(255, 255, 255, 0.9), inset -1px -1px 0 rgba(0, 0, 0, 0.05), inset 0 -10px 14px -12px rgba(0, 0, 0, 0.1), 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.05), 0 6px 18px rgba(0, 0, 0, 0.06);
-  --gcsh-s-h: inset 1px 1px 0 #fff, inset -1px -1px 0 rgba(0, 0, 0, 0.06), inset 0 -10px 14px -12px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.16), 0 3px 8px rgba(0, 0, 0, 0.08), 0 12px 28px rgba(0, 0, 0, 0.1), 0 0 0 4px rgba(0, 0, 0, 0.03);
-  --rim-c: linear-gradient(160deg, rgba(255, 255, 255, 1), rgba(255, 255, 255, 0.25) 40%, rgba(0, 0, 0, 0.04) 70%, rgba(0, 0, 0, 0.14));
-  --sheen-c: rgba(255, 255, 255, 0.95);
-  --lp: linear-gradient(180deg, #fff 0%, rgba(255, 255, 255, 0.7) 55%, #fff 100%);
-  --ls: linear-gradient(180deg, #1d1d1f 0%, rgba(29, 29, 31, 0.6) 55%, #1d1d1f 100%);
+  --clear: rgba(255, 255, 255, 0.1);
+  --clear-h: rgba(255, 255, 255, 0.3);
+  --clear-danger: rgba(217, 45, 32, 0.07);
+  --clear-sh: inset 1px 1px 0 rgba(255, 255, 255, 0.9), inset -1px -1px 0 rgba(0, 0, 0, 0.06), inset 0 0 0 0.5px rgba(0, 0, 0, 0.14), 0 4px 14px rgba(0, 0, 0, 0.07);
+  --clear-sh-p: inset 1px 1px 0 #fff, inset -1px -1px 0 rgba(0, 0, 0, 0.1), inset 0 0 0 0.5px rgba(0, 0, 0, 0.22), 0 6px 18px rgba(0, 0, 0, 0.1);
   --seg: #fff;
   --segsh: 0 1px 3px rgba(0, 0, 0, 0.12), inset 0 1px 0 #fff;
 
@@ -60,26 +61,15 @@
 
     --bp: radial-gradient(120% 90% at 50% -20%, rgba(255, 255, 255, 0.3), transparent 55%), linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.08));
     --bpsh: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 1px rgba(255, 255, 255, 0.08), 0 8px 24px rgba(0, 0, 0, 0.55);
-    --bpsh-h: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -1px 1px rgba(255, 255, 255, 0.12), 0 12px 30px rgba(0, 0, 0, 0.65), 0 0 0 4px rgba(255, 255, 255, 0.07);
     --bs: radial-gradient(120% 90% at 50% -20%, rgba(255, 255, 255, 0.14), transparent 65%), rgba(255, 255, 255, 0.05);
     --bssh: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 1px rgba(255, 255, 255, 0.04);
-    --bssh-h: inset 0 1px 0 rgba(255, 255, 255, 0.26), inset 0 -1px 1px rgba(255, 255, 255, 0.06), 0 8px 22px rgba(0, 0, 0, 0.5), 0 0 0 4px rgba(255, 255, 255, 0.05);
     --bd: radial-gradient(120% 90% at 50% -20%, rgba(255, 255, 255, 0.3), transparent 55%), linear-gradient(180deg, rgba(229, 72, 77, 0.88), rgba(150, 30, 34, 0.92));
-    --rim-p: linear-gradient(160deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.14) 35%, rgba(255, 255, 255, 0.02) 60%, rgba(255, 255, 255, 0.28));
-    --rim-s: linear-gradient(160deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.06) 40%, rgba(255, 255, 255, 0) 60%, rgba(255, 255, 255, 0.14));
-    --sheen-p: rgba(255, 255, 255, 0.34);
-    --sheen-s: rgba(255, 255, 255, 0.22);
-    --gc-p: radial-gradient(90% 70% at 25% 0%, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0) 60%), linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04)), rgba(255, 255, 255, 0.05);
     --glass-backdrop: blur(14px) saturate(160%) brightness(0.72);
-    --gc-s: radial-gradient(90% 70% at 25% 0%, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 60%), linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
-    --gcsh-p: inset 1px 1px 0 rgba(255, 255, 255, 0.4), inset -1px -1px 0 rgba(0, 0, 0, 0.45), inset 0 -10px 14px -12px rgba(255, 255, 255, 0.22), 0 0 0 0.5px rgba(255, 255, 255, 0.18), 0 8px 26px rgba(0, 0, 0, 0.55);
-    --gcsh-p-h: inset 1px 1px 0 rgba(255, 255, 255, 0.55), inset -1px -1px 0 rgba(0, 0, 0, 0.5), inset 0 -10px 14px -12px rgba(255, 255, 255, 0.3), 0 0 0 0.5px rgba(255, 255, 255, 0.26), 0 12px 32px rgba(0, 0, 0, 0.65), 0 0 0 4px rgba(255, 255, 255, 0.06);
-    --gcsh-s: inset 1px 1px 0 rgba(255, 255, 255, 0.28), inset -1px -1px 0 rgba(0, 0, 0, 0.4), inset 0 -10px 14px -12px rgba(255, 255, 255, 0.14), 0 0 0 0.5px rgba(255, 255, 255, 0.12);
-    --gcsh-s-h: inset 1px 1px 0 rgba(255, 255, 255, 0.4), inset -1px -1px 0 rgba(0, 0, 0, 0.45), inset 0 -10px 14px -12px rgba(255, 255, 255, 0.2), 0 0 0 0.5px rgba(255, 255, 255, 0.2), 0 8px 22px rgba(0, 0, 0, 0.5), 0 0 0 4px rgba(255, 255, 255, 0.05);
-    --rim-c: linear-gradient(160deg, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.14) 38%, rgba(255, 255, 255, 0.02) 62%, rgba(255, 255, 255, 0.3));
-    --sheen-c: rgba(255, 255, 255, 0.28);
-    --lp: linear-gradient(180deg, #fff 0%, rgba(255, 255, 255, 0.66) 55%, #fff 100%);
-    --ls: linear-gradient(180deg, #fff 0%, rgba(255, 255, 255, 0.62) 55%, #fff 100%);
+    --clear: rgba(255, 255, 255, 0.04);
+    --clear-h: rgba(255, 255, 255, 0.08);
+    --clear-danger: rgba(255, 107, 97, 0.14);
+    --clear-sh: inset 1px 1px 0 rgba(255, 255, 255, 0.3), inset -1px -1px 0 rgba(255, 255, 255, 0.1), inset 0 0 0 0.5px rgba(255, 255, 255, 0.14), 0 6px 18px rgba(0, 0, 0, 0.45);
+    --clear-sh-p: inset 1px 1px 0 rgba(255, 255, 255, 0.42), inset -1px -1px 0 rgba(255, 255, 255, 0.16), inset 0 0 0 0.5px rgba(255, 255, 255, 0.2), 0 8px 22px rgba(0, 0, 0, 0.5);
     --seg: rgba(255, 255, 255, 0.16);
     --segsh: inset 0 1px 0 rgba(255, 255, 255, 0.14);
 
@@ -100,26 +90,15 @@
 
   --bp: radial-gradient(120% 90% at 50% -20%, rgba(255, 255, 255, 0.3), transparent 55%), linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.08));
   --bpsh: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 1px rgba(255, 255, 255, 0.08), 0 8px 24px rgba(0, 0, 0, 0.55);
-  --bpsh-h: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -1px 1px rgba(255, 255, 255, 0.12), 0 12px 30px rgba(0, 0, 0, 0.65), 0 0 0 4px rgba(255, 255, 255, 0.07);
   --bs: radial-gradient(120% 90% at 50% -20%, rgba(255, 255, 255, 0.14), transparent 65%), rgba(255, 255, 255, 0.05);
   --bssh: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 1px rgba(255, 255, 255, 0.04);
-  --bssh-h: inset 0 1px 0 rgba(255, 255, 255, 0.26), inset 0 -1px 1px rgba(255, 255, 255, 0.06), 0 8px 22px rgba(0, 0, 0, 0.5), 0 0 0 4px rgba(255, 255, 255, 0.05);
   --bd: radial-gradient(120% 90% at 50% -20%, rgba(255, 255, 255, 0.3), transparent 55%), linear-gradient(180deg, rgba(229, 72, 77, 0.88), rgba(150, 30, 34, 0.92));
-  --rim-p: linear-gradient(160deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.14) 35%, rgba(255, 255, 255, 0.02) 60%, rgba(255, 255, 255, 0.28));
-  --rim-s: linear-gradient(160deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.06) 40%, rgba(255, 255, 255, 0) 60%, rgba(255, 255, 255, 0.14));
-  --sheen-p: rgba(255, 255, 255, 0.34);
-  --sheen-s: rgba(255, 255, 255, 0.22);
-  --gc-p: radial-gradient(90% 70% at 25% 0%, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0) 60%), linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04)), rgba(255, 255, 255, 0.05);
   --glass-backdrop: blur(14px) saturate(160%) brightness(0.72);
-  --gc-s: radial-gradient(90% 70% at 25% 0%, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 60%), linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
-  --gcsh-p: inset 1px 1px 0 rgba(255, 255, 255, 0.4), inset -1px -1px 0 rgba(0, 0, 0, 0.45), inset 0 -10px 14px -12px rgba(255, 255, 255, 0.22), 0 0 0 0.5px rgba(255, 255, 255, 0.18), 0 8px 26px rgba(0, 0, 0, 0.55);
-  --gcsh-p-h: inset 1px 1px 0 rgba(255, 255, 255, 0.55), inset -1px -1px 0 rgba(0, 0, 0, 0.5), inset 0 -10px 14px -12px rgba(255, 255, 255, 0.3), 0 0 0 0.5px rgba(255, 255, 255, 0.26), 0 12px 32px rgba(0, 0, 0, 0.65), 0 0 0 4px rgba(255, 255, 255, 0.06);
-  --gcsh-s: inset 1px 1px 0 rgba(255, 255, 255, 0.28), inset -1px -1px 0 rgba(0, 0, 0, 0.4), inset 0 -10px 14px -12px rgba(255, 255, 255, 0.14), 0 0 0 0.5px rgba(255, 255, 255, 0.12);
-  --gcsh-s-h: inset 1px 1px 0 rgba(255, 255, 255, 0.4), inset -1px -1px 0 rgba(0, 0, 0, 0.45), inset 0 -10px 14px -12px rgba(255, 255, 255, 0.2), 0 0 0 0.5px rgba(255, 255, 255, 0.2), 0 8px 22px rgba(0, 0, 0, 0.5), 0 0 0 4px rgba(255, 255, 255, 0.05);
-  --rim-c: linear-gradient(160deg, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.14) 38%, rgba(255, 255, 255, 0.02) 62%, rgba(255, 255, 255, 0.3));
-  --sheen-c: rgba(255, 255, 255, 0.28);
-  --lp: linear-gradient(180deg, #fff 0%, rgba(255, 255, 255, 0.66) 55%, #fff 100%);
-  --ls: linear-gradient(180deg, #fff 0%, rgba(255, 255, 255, 0.62) 55%, #fff 100%);
+  --clear: rgba(255, 255, 255, 0.04);
+  --clear-h: rgba(255, 255, 255, 0.08);
+  --clear-danger: rgba(255, 107, 97, 0.14);
+  --clear-sh: inset 1px 1px 0 rgba(255, 255, 255, 0.3), inset -1px -1px 0 rgba(255, 255, 255, 0.1), inset 0 0 0 0.5px rgba(255, 255, 255, 0.14), 0 6px 18px rgba(0, 0, 0, 0.45);
+  --clear-sh-p: inset 1px 1px 0 rgba(255, 255, 255, 0.42), inset -1px -1px 0 rgba(255, 255, 255, 0.16), inset 0 0 0 0.5px rgba(255, 255, 255, 0.2), 0 8px 22px rgba(0, 0, 0, 0.5);
   --seg: rgba(255, 255, 255, 0.16);
   --segsh: inset 0 1px 0 rgba(255, 255, 255, 0.14);
 
@@ -146,6 +125,11 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  select {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
   :focus-visible {
     outline: 2px solid var(--text);
     outline-offset: 2px;
@@ -166,9 +150,46 @@
 
 @layer components {
   /*
-   * Liquid glass. The material (tinted, frosted, with a top highlight) goes on any element: buttons,
-   * toasts, search fields. Buttons add a light-catching edge, a sheen that sweeps across once on hover,
-   * a lift, and a press. Nothing tracks the pointer, and motion is dropped for reduced-motion users.
+   * Floating panels (the editor's header, rails, side panel and zoom bar): frosted glass islands over the
+   * pasteboard, so the design stays the loudest thing on screen. A light rim on top, a hairline edge and a
+   * soft shadow give them depth; behind them the pasteboard carries a blurred copy of the design.
+   */
+  .glass-panel {
+    background: rgba(255, 255, 255, 0.72);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 0 0 0.5px rgba(0, 0, 0, 0.09),
+      0 1px 2px rgba(0, 0, 0, 0.04),
+      0 12px 32px rgba(0, 0, 0, 0.07);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .glass-panel {
+      background: rgba(28, 28, 30, 0.66);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+        0 0 0 0.5px rgba(255, 255, 255, 0.1),
+        0 12px 32px rgba(0, 0, 0, 0.5);
+    }
+  }
+  :root[data-theme="dark"] .glass-panel {
+    background: rgba(28, 28, 30, 0.66);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 0 0 0.5px rgba(255, 255, 255, 0.1),
+      0 12px 32px rgba(0, 0, 0, 0.5);
+  }
+  /* The editor's pasteboard: a soft neutral wash under the floating panels. */
+  .pasteboard {
+    background:
+      radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--bg) 70%, transparent), transparent 70%),
+      var(--bg2);
+  }
+
+  /*
+   * Liquid glass. The material (tinted, frosted, with a top highlight) goes on any element: toasts,
+   * notices, toolbars. Buttons (`.glass-btn`, below) draw their own.
    */
   .glass-primary,
   .glass-secondary,
@@ -180,49 +201,28 @@
     background: var(--bp);
     box-shadow: var(--bpsh);
     color: var(--bpc);
-    --rim: var(--rim-p);
-    --sheen: var(--sheen-p);
   }
   .glass-danger {
     background: var(--bd);
     box-shadow: var(--bpsh);
     color: #fff;
-    --rim: var(--rim-p);
-    --sheen: var(--sheen-p);
   }
   .glass-secondary {
     background: var(--bs);
     box-shadow: var(--bssh);
     color: var(--text);
-    --rim: var(--rim-s);
-    --sheen: var(--sheen-s);
   }
   /*
-   * Buttons are clear glass: a faint tint, so what's behind shows through, with depth from inner light
-   * (bright top-left edge, darker bottom-right edge, a glow along the bottom). Text takes the page's text
-   * colour. Primary keeps a little more body and a heavier shadow so the main action still leads.
-   * Toasts, notices and toolbars keep the tinted glass above so white text on them stays readable.
+   * Buttons are clear liquid glass. Where WebGL works, a canvas behind the label lights the glass
+   * (lib/glass) and `.glass-webgl` turns off the CSS below; in Chromium the button also bends the page
+   * behind it. Elsewhere the CSS is the button: the same clear body and lit edge, without the bending.
+   * Labels take the page's text colour; primary is the same glass with a stronger edge and a heavier label,
+   * and danger is faintly red. Hover only lights the glass and a press gives a little: no sheen sweep, no
+   * lift, no glow ring.
    */
-  .glass-btn:is(.glass-primary, .glass-secondary) {
-    color: var(--text);
-    --rim: var(--rim-c);
-    --sheen: var(--sheen-c);
-    backdrop-filter: var(--glass-backdrop);
-  }
-  .glass-btn.glass-primary {
-    background: var(--gc-p);
-    box-shadow: var(--gcsh-p);
-    font-weight: 600;
-  }
-  .glass-btn.glass-secondary {
-    background: var(--gc-s);
-    box-shadow: var(--gcsh-s);
-  }
-
   .glass-btn {
     position: relative;
     isolation: isolate;
-    overflow: hidden;
     display: inline-flex;
     flex: none;
     align-items: center;
@@ -233,111 +233,54 @@
     white-space: nowrap;
     cursor: pointer;
     user-select: none;
-    transition:
-      transform 0.2s var(--ease),
-      filter 0.2s,
-      box-shadow 0.25s var(--ease),
-      opacity 0.2s;
+    -webkit-tap-highlight-color: transparent;
+    color: var(--text);
+    background: var(--clear);
+    box-shadow: var(--clear-sh);
+    backdrop-filter: saturate(160%);
   }
-  /* The edge: a 1 px gradient ring that catches light at the top left. */
-  .glass-btn::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    padding: 1px;
-    background: var(--rim);
-    /* Standard properties only: the build writes the -webkit- versions (xor) for Safari. */
-    mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    mask-composite: exclude;
-    opacity: 0.75;
-    pointer-events: none;
-    transition: opacity 0.25s;
+  .glass-btn.glass-primary {
+    font-weight: 600;
+    box-shadow: var(--clear-sh-p);
   }
-  /* The sheen: a soft diagonal band of light, parked off to the right until hover. */
-  .glass-btn::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    background: linear-gradient(115deg, transparent 35%, var(--sheen) 50%, transparent 65%) no-repeat;
-    background-size: 250% 100%;
-    background-position: 130% 0;
-    opacity: 0;
-    pointer-events: none;
-    transition:
-      background-position 0.7s var(--ease),
-      opacity 0.3s;
+  .glass-btn.glass-danger {
+    color: var(--danger);
+    background: var(--clear-danger);
   }
-
+  /* The glass is clear, so the label carries a soft halo of the page colour to stay readable over busy content. */
+  .glass-btn .glass-label {
+    text-shadow:
+      0 0 2px color-mix(in srgb, var(--bg) 70%, transparent),
+      0 0 10px color-mix(in srgb, var(--bg) 80%, transparent);
+  }
   @media (hover: hover) {
-    .glass-btn:hover:not(:disabled, [aria-disabled="true"], :active) {
-      transform: translateY(-1px);
-    }
-    .glass-btn:hover:not(:disabled, [aria-disabled="true"])::before {
-      opacity: 1;
-      background-position: -30% 0;
-    }
-    .glass-btn:hover:not(:disabled, [aria-disabled="true"])::after {
-      opacity: 1;
-    }
-    .glass-btn:hover:not(:disabled, [aria-disabled="true"], :active) {
-      filter: brightness(1.05) saturate(1.1);
-    }
-    .glass-primary.glass-btn:hover:not(:disabled, [aria-disabled="true"], :active) {
-      box-shadow: var(--gcsh-p-h);
-    }
-    .glass-secondary.glass-btn:hover:not(:disabled, [aria-disabled="true"], :active) {
-      box-shadow: var(--gcsh-s-h);
-    }
-    .glass-danger.glass-btn:hover:not(:disabled, [aria-disabled="true"], :active) {
-      filter: brightness(1.1) saturate(1.05);
-      box-shadow: var(--bpsh-h);
+    .glass-btn:not(.glass-webgl):hover:not(:disabled, [aria-disabled="true"]) {
+      background: var(--clear-h);
     }
   }
-  .glass-btn:active:not(:disabled, [aria-disabled="true"]) {
-    transform: scale(0.97);
-    filter: brightness(0.94);
-    transition-duration: 0.08s;
+  /* The WebGL glass: the canvas reaches 12 px past the button for its shadow (PAD in lib/glass/surface.ts). */
+  .glass-btn.glass-webgl {
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
   }
-  .glass-btn:focus-visible::after {
-    opacity: 1;
+  .glass-gl {
+    position: absolute;
+    top: -12px;
+    left: -12px;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .glass-btn:not(.glass-webgl) > .glass-gl {
+    display: none;
   }
   .glass-btn:disabled,
   .glass-btn[aria-disabled="true"] {
-    opacity: 0.35;
+    opacity: 0.4;
     cursor: not-allowed;
   }
   .glass-btn[aria-busy="true"] {
     cursor: progress;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .glass-btn,
-    .glass-btn::before {
-      transition: none;
-    }
-    .glass-btn:hover,
-    .glass-btn:active {
-      transform: none !important;
-    }
-  }
-
-  /* Labels are "glass-filled": a vertical sheen clipped to the text. */
-  .glass-label {
-    background-clip: text;
-    -webkit-background-clip: text;
-    color: transparent;
-  }
-  :is(.glass-primary, .glass-danger) .glass-label {
-    background-image: var(--lp);
-  }
-  .glass-secondary .glass-label,
-  .glass-btn:is(.glass-primary, .glass-secondary) .glass-label {
-    background-image: var(--ls);
   }
 
   .field {
@@ -397,4 +340,18 @@
   *::after {
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Animated stickers in the Stickers panel: a sprite sheet stepped one picture at a time. */
+.sticker-sprite {
+  background-repeat: no-repeat;
+  background-size: calc(var(--frames) * 100%) 100%;
+  animation: sticker-sprite var(--loop) steps(var(--frames), jump-none) infinite;
+}
+@keyframes sticker-sprite {
+  from { background-position-x: 0%; }
+  to { background-position-x: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sticker-sprite { animation: none; }
 }

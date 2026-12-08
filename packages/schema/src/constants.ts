@@ -1,6 +1,6 @@
-import type { FormatKey } from "./types";
+import type { FormatKey, StaticFormatKey, VideoFormatKey } from "./types";
 
-export const CURRENT_SCHEMA_VERSION = 2 as const;
+export const CURRENT_SCHEMA_VERSION = 3 as const;
 
 export const LIMITS = {
   designNodes: 500,
@@ -25,9 +25,24 @@ export const LIMITS = {
   polygonSidesMin: 3,
   polygonSidesMax: 64,
   strokeWidthMax: 500,
+  /** Video designs (milliseconds unless noted). */
+  scenes: 30,
+  sceneMsMin: 500,
+  sceneMsMax: 60_000,
+  videoMsMax: 180_000,
+  transitionMsMin: 100,
+  transitionMsMax: 3_000,
+  clipMsMax: 60_000,
+  motionMsMax: 5_000,
+  clipSpeedMin: 0.25,
+  clipSpeedMax: 4,
+  /** A camera move's extra zoom, as a fraction. */
+  cameraAmountMin: 0.05,
+  cameraAmountMax: 0.5,
+  sfxCuesMax: 60,
 } as const;
 
-export const FORMATS: Record<Exclude<FormatKey, "custom">, { width: number; height: number; label: string }> = {
+export const FORMATS: Record<StaticFormatKey, { width: number; height: number; label: string }> = {
   "ig-post": { width: 1080, height: 1080, label: "Instagram post" },
   "ig-story": { width: 1080, height: 1920, label: "Instagram story" },
   "yt-thumbnail": { width: 1280, height: 720, label: "YouTube thumbnail" },
@@ -35,7 +50,15 @@ export const FORMATS: Record<Exclude<FormatKey, "custom">, { width: number; heig
   invitation: { width: 1500, height: 2100, label: "Invitation" },
 };
 
-export const FORMAT_KEYS: readonly FormatKey[] = [...(Object.keys(FORMATS) as FormatKey[]), "custom"];
+/** Sizes for video designs. Kept apart from FORMATS, which lists still designs (and template sizes). */
+export const VIDEO_FORMATS: Record<VideoFormatKey, { width: number; height: number; label: string }> = {
+  "video-vertical": { width: 1080, height: 1920, label: "Vertical video" },
+  "video-landscape": { width: 1920, height: 1080, label: "Landscape video" },
+};
+
+export const isVideoFormat = (format: string): format is VideoFormatKey => Object.hasOwn(VIDEO_FORMATS, format);
+
+export const FORMAT_KEYS: readonly FormatKey[] = [...(Object.keys(FORMATS) as FormatKey[]), ...(Object.keys(VIDEO_FORMATS) as FormatKey[]), "custom"];
 
 /** Google Fonts families users may pick. Anything else is rejected by the validator. */
 export const FONT_FAMILIES: readonly string[] = [

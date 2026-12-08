@@ -201,3 +201,64 @@ describe("POST /api/assets/:id/complete", () => {
     expect((await call(h.complete, { method: "POST", as: alice, params: { id: body.asset.id }, body: dims })).status).toBe(400);
   });
 });
+
+describe("video clips", () => {
+  const be32 = (n: number) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
+  /** A minimal MP4: ftyp, then moov with an mvhd of the given length (1000 units per second). */
+  function mp4(durationMs: number, brand = "isom"): Uint8Array {
+    const ascii = (s: string) => [...s].map((c) => c.charCodeAt(0));
+    const ftyp = [...be32(16), ...ascii("ftyp"), ...ascii(brand), ...be32(0)];
+    const mvhdBody = [0, 0, 0, 0, ...be32(0), ...be32(0), ...be32(1000), ...be32(durationMs), ...new Array(80).fill(0)];
+    const mvhd = [...be32(mvhdBody.length + 8), ...ascii("mvhd"), ...mvhdBody];
+    const moov = [...be32(mvhd.length + 8), ...ascii("moov"), ...mvhd];
+    return Uint8Array.from([...ftyp, ...moov]);
+  }
+  const uploadClip = async (owner: { id: string }, bytes: Uint8Array, mime = "video/mp4") => {
+    const { body } = await requestUpload(owner, { kind: "video", mime, bytes: bytes.length });
+    storage.put("private", stagingOf(owner.id, body.asset.id), bytes);
+    return { id: body.asset.id as string, res: await call(h.complete, { method: "POST", as: owner, params: { id: body.asset.id }, body: { width: 1080, height: 1920 } }) };
+  };
+
+  it("accepts an MP4 or WebM up to 50 MB and keeps its length, read from the file", async () => {
+    const alice = await createUser(t.db);
+    const { id, res } = await uploadClip(alice, mp4(12_345));
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ id, kind: "video", mime: "video/mp4", status: "ready", width: 1080, height: 1920, durationMs: 12_345 });
+    const list = await call(h.list, { as: alice, path: "/api/assets?kind=video" });
+    expect(list.body.items.map((a: { id: string }) => a.id)).toEqual([id]);
+    expect((await requestUpload(alice, { kind: "video", mime: "video/webm", bytes: 50 * MB })).status).toBe(201);
+  });
+
+  it.each([
+    { kind: "video", mime: "video/quicktime", bytes: 10 },
+    { kind: "video", mime: "image/png", bytes: 10 },
+    { kind: "photo", mime: "video/mp4", bytes: 10 },
+    { kind: "video", mime: "video/mp4", bytes: 50 * MB + 1 },
+  ])("rejects %j with 400", async (body) => {
+    const alice = await createUser(t.db);
+    expect((await requestUpload(alice, body)).status).toBe(400);
+  });
+
+  it.each([
+    ["longer than a minute", mp4(60_001), "at most 60 seconds"],
+    ["a QuickTime movie", mp4(1000, "qt  "), "isn't the MP4 or WebM"],
+    ["a PNG", file(200), "isn't the MP4 or WebM"],
+    ["missing its length", mp4(0), "couldn't read how long"],
+  ])("rejects a clip %s and removes it", async (_name, bytes, message) => {
+    const alice = await createUser(t.db);
+    const { id, res } = await uploadClip(alice, bytes);
+    expect(res.status).toBe(422);
+    expect(res.body.detail).toContain(message);
+    expect(await t.db.select().from(assets).where(eq(assets.id, id))).toEqual([]);
+    expect(storage.has("private", finalOf(alice.id, id))).toBe(false);
+  });
+
+  it("refuses clips larger than 4K", async () => {
+    const alice = await createUser(t.db);
+    const bytes = mp4(1000);
+    const { body } = await requestUpload(alice, { kind: "video", mime: "video/mp4", bytes: bytes.length });
+    storage.put("private", stagingOf(alice.id, body.asset.id), bytes);
+    const res = await call(h.complete, { method: "POST", as: alice, params: { id: body.asset.id }, body: { width: 4096, height: 2160 } });
+    expect(res.status).toBe(422);
+  });
+});

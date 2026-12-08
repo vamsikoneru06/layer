@@ -12,6 +12,8 @@ export interface ObjectStorage {
   publicUrl(key: string): string;
   head(bucket: Bucket, key: string): Promise<{ contentLength: number } | null>;
   readPrefix(bucket: Bucket, key: string, length: number): Promise<Uint8Array>;
+  /** Up to `length` bytes from `offset`; fewer (or none) past the end of the object. */
+  readRange(bucket: Bucket, key: string, offset: number, length: number): Promise<Uint8Array>;
   /** Server-side copy, within or across buckets, overwriting `to`. */
   copy(from: ObjectRef, to: ObjectRef): Promise<void>;
   /** Idempotent: removing a missing object succeeds. */

@@ -55,3 +55,6 @@ export function topLevelOf(doc: Doc, id: NodeId): NodeId {
   for (let parent = parents.get(current); parent; parent = parents.get(current)) current = parent;
   return current;
 }
+
+/** Whether `id` is a layer of the design being edited (for a video, of the current scene). */
+export const isPlaced = (doc: Doc, id: NodeId): boolean => index(doc).world.has(id);

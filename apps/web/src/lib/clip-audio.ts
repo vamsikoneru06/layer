@@ -1,0 +1,53 @@
+import { getSharedAudioContext } from "./sfx-synth";
+
+/**
+ * Clip sound runs through the shared AudioContext: each clip's video element feeds its own gain,
+ * and every gain feeds one bus that goes to the speakers. An export taps the same bus, so the file
+ * gets what you hear. A media element can only be connected once, so the nodes are kept per element.
+ */
+const gains = new WeakMap<HTMLVideoElement, GainNode>();
+let bus: GainNode | null = null;
+
+function clipBus(ctx: AudioContext): GainNode {
+  if (!bus || bus.context !== ctx) {
+    bus = ctx.createGain();
+    bus.connect(ctx.destination);
+  }
+  return bus;
+}
+
+/** Sets how loud a playing clip is (0 to 1). Does nothing where Web Audio isn't available. */
+export function setClipVolume(el: HTMLVideoElement, volume: number): void {
+  const v = Math.min(1, Math.max(0, volume));
+  let gain = gains.get(el);
+  if (!gain) {
+    // Silent clips need no audio graph, and the element stays muted.
+    if (v === 0) return;
+    const ctx = getSharedAudioContext();
+    if (!ctx) return;
+    try {
+      const source = ctx.createMediaElementSource(el);
+      gain = ctx.createGain();
+      source.connect(gain).connect(clipBus(ctx));
+      gains.set(el, gain);
+    } catch {
+      return;
+    }
+  }
+  gain.gain.value = v;
+  el.muted = false;
+}
+
+/** Sends all clip sound into `into` as well as the speakers. Returns a function that stops it. */
+export function tapClipAudio(ctx: AudioContext, into: AudioNode): () => void {
+  if (!bus || bus.context !== ctx) bus = clipBus(ctx);
+  const b = bus;
+  b.connect(into);
+  return () => {
+    try {
+      b.disconnect(into);
+    } catch {
+      // Already disconnected.
+    }
+  };
+}

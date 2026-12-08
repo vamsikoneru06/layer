@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lintTemplate, migrateDoc, replaceAssetIds, scanForPii, scrubForPublish, validateDoc, validatePathData } from "./index";
+import { createEmptyDoc, defaultFilters, lintTemplate, migrateDoc, referencedAssetIds, replaceAssetIds, scanForPii, scrubForPublish, validateDoc, validatePathData, type FrameNode, type TextNode } from "./index";
 import { sampleTemplate } from "./fixtures";
 
 describe("validatePathData", () => {
@@ -138,5 +138,72 @@ describe("replaceAssetIds", () => {
     expect(next.assets).toEqual({ copy1: { ...doc.assets.asset1, id: "copy1" } });
     expect(doc.assets.asset1).toBeDefined();
     expect(replaceAssetIds(doc, new Map())).toEqual(doc);
+  });
+
+  it("handles assets and text across inactive video scenes", () => {
+    const base = createEmptyDoc({ id: "v1", kind: "template", title: "Reel", format: "video-vertical" });
+    const p1: FrameNode = {
+      id: "f1",
+      type: "frame",
+      name: "Photo 1",
+      transform: { x: 540, y: 960, rotation: 0, scaleX: 1, scaleY: 1 },
+      width: 400,
+      height: 400,
+      opacity: 1,
+      visible: true,
+      lock: "content-only",
+      shape: { kind: "rect", cornerRadius: 0 },
+      content: { assetId: "a1", offsetX: 0, offsetY: 0, scale: 1 },
+      filters: defaultFilters(),
+      placeholder: true,
+    };
+    const p2: FrameNode = { ...p1, id: "f2", content: { assetId: "a2", offsetX: 0, offsetY: 0, scale: 1 } };
+    const t2: TextNode = {
+      id: "t2",
+      type: "text",
+      name: "Contact",
+      transform: { x: 540, y: 200, rotation: 0, scaleX: 1, scaleY: 1 },
+      width: 600,
+      height: 80,
+      opacity: 1,
+      visible: true,
+      lock: "free",
+      content: "hello@example.test",
+      font: { family: "Inter", weight: 400, style: "normal" },
+      size: 40,
+      color: "#111111",
+      align: "center",
+      lineHeight: 1.2,
+      letterSpacing: 0,
+      fit: "shrink",
+      maxChars: null,
+    };
+    const v = {
+      ...base,
+      root: ["f1"],
+      nodes: { f1: p1, f2: p2, t2 },
+      assets: {
+        a1: { id: "a1", kind: "photo" as const, mime: "image/jpeg" as const, width: 100, height: 100 },
+        a2: { id: "a2", kind: "photo" as const, mime: "image/jpeg" as const, width: 100, height: 100 },
+      },
+      video: {
+        current: 0,
+        scenes: [
+          base.video!.scenes[0]!,
+          { id: "s2", name: "Scene 2", durationMs: 3000, enter: { kind: "fade" as const, durationMs: 400 }, exit: { kind: "none" as const }, background: base.artboard.background, root: ["f2", "t2"] },
+        ],
+        layers: {},
+        fx: {},
+        sfx: [],
+      },
+    };
+    expect([...referencedAssetIds(v)].sort()).toEqual(["a1", "a2"]);
+    expect(scanForPii(v)).toHaveLength(1);
+    const scrubbed = scrubForPublish(v, new Set(["a1"]));
+    expect(Object.keys(scrubbed.assets)).toEqual(["a1"]);
+    expect(scrubbed.nodes.f2).toMatchObject({ content: null, placeholder: true });
+    const renamed = replaceAssetIds(v, new Map([["a2", "b2"]]));
+    expect(renamed.nodes.f2).toMatchObject({ content: { assetId: "b2" } });
+    expect(renamed.assets.b2?.id).toBe("b2");
   });
 });

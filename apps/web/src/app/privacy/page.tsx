@@ -5,7 +5,7 @@ export const metadata = { title: "Privacy · VASH" };
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="8 October 2026">
+    <LegalPage title="Privacy Policy" updated="7 December 2026">
       <p>
         VASH is a free photo design editor run by an individual based in India, who is responsible for your personal data here (the
         &ldquo;Data Fiduciary&rdquo; under India&apos;s Digital Personal Data Protection Act, 2023). This page explains what we collect,
@@ -20,7 +20,7 @@ export default function PrivacyPage() {
           Google, we receive your name, email address and profile picture link from Google. We never see your Google password.
         </li>
         <li>
-          <strong>Your work:</strong> the designs, folders and photos you create or upload, to save them and show them only to you.
+          <strong>Your work:</strong> the designs, folders, photos and video clips you create or upload, to save them and show them only to you. Videos you export, with their sound, are recorded in your browser and never sent to us. Sound effects are made in your browser, and stickers are files that come with VASH. Removing a photo&apos;s background also runs in your browser; the cutout is saved to your account as a new photo.
         </li>
         <li>
           <strong>Designs made without signing in:</strong> kept only in your browser&apos;s storage on your device. We don&apos;t
@@ -72,7 +72,7 @@ export default function PrivacyPage() {
       </ul>
       <p>
         If you make designs without signing in, they&apos;re kept in this site&apos;s storage in your browser (IndexedDB). That
-        storage isn&apos;t a cookie and isn&apos;t sent to us. There are no advertising or analytics cookies, so there&apos;s no cookie
+        storage isn&apos;t a cookie and isn&apos;t sent to us. Your editor preferences (snapping, nudge step, grid and safe area) are kept the same way, in this browser only. There are no advertising or analytics cookies, so there&apos;s no cookie
         banner. Each cookie&apos;s name and how long it lasts are in our <Link href="/cookies">Cookie Policy</Link>.
       </p>
 
@@ -80,8 +80,8 @@ export default function PrivacyPage() {
       <p>These service providers process data for us, only to provide VASH:</p>
       <ul>
         <li>Vercel hosts the website.</li>
-        <li>Neon hosts the database with your account and designs, and the photos you upload unless a separate photo store is set up.</li>
-        <li>Supabase stores the photos you upload, when it&apos;s set up as that photo store.</li>
+        <li>Neon hosts the database with your account and designs, and the photos and video clips you upload unless a separate file store is set up.</li>
+        <li>Supabase stores the photos and video clips you upload, when it&apos;s set up as that file store.</li>
         <li>Google handles &ldquo;Sign in with Google&rdquo; and sends our sign-in emails.</li>
         <li>Sentry receives the error reports described above.</li>
         <li>GitHub stores encrypted copies of the database, as backups.</li>
@@ -94,13 +94,13 @@ export default function PrivacyPage() {
 
       <h2>Who can see your designs</h2>
       <p>
-        Your designs and photos are private to your account. Uploaded photos are kept in private storage and are only shown to you
+        Your designs, photos and video clips are private to your account. Uploaded files are kept in private storage and are only shown to you
         through links that expire within an hour. A design becomes public only if you choose to publish it as a template.
       </p>
 
       <h2>How long we keep it</h2>
       <ul>
-        <li>Your account, designs and photos: until you delete them or your account.</li>
+        <li>Your account, designs, photos and video clips: until you delete them or your account.</li>
         <li>Sign-in sessions: until you sign out, or 30 days without use.</li>
         <li>Two-step verification key and backup codes: until you turn it off or delete your account.</li>
         <li>
@@ -111,7 +111,7 @@ export default function PrivacyPage() {
         <li>Error reports: up to 90 days, then Sentry deletes them.</li>
         <li>Encrypted database backups: 7 days.</li>
         <li>
-          After you delete your account: your data is removed at once and photo files are deleted from storage shortly after. We keep a
+          After you delete your account: your data is removed at once and photo and video files are deleted from storage shortly after. We keep a
           single record that an account with a given internal id was deleted, with no name or email, to show we acted on the request.
         </li>
         <li>Our providers&apos; backups and logs may hold copies for a short time before they expire under their own policies.</li>
@@ -119,8 +119,8 @@ export default function PrivacyPage() {
 
       <h2>How we protect it</h2>
       <p>
-        Everything is sent over HTTPS and stored with our providers&apos; encryption. Each account can only reach its own data, photos are
-        checked to be real images before they&apos;re accepted, requests are rate-limited, and admin tools need two-step verification. If a breach of personal data happens, we
+        Everything is sent over HTTPS and stored with our providers&apos; encryption. Each account can only reach its own data, photos and video clips are
+        checked to be real images or MP4 and WebM videos before they&apos;re accepted, requests are rate-limited, and admin tools need two-step verification. If a breach of personal data happens, we
         will inform the people affected and report it to the Data Protection Board of India and to CERT-In as the law requires.
       </p>
 

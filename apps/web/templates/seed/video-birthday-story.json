@@ -1,0 +1,377 @@
+{
+  "schemaVersion": 3,
+  "id": "video-birthday-story",
+  "kind": "template",
+  "meta": {
+    "title": "Birthday Wishes Reel",
+    "category": "celebrations",
+    "tags": [
+      "birthday",
+      "confetti",
+      "cute",
+      "celebration"
+    ],
+    "format": "video-vertical"
+  },
+  "artboard": {
+    "width": 1080,
+    "height": 1920,
+    "background": {
+      "type": "linear",
+      "angle": 135,
+      "stops": [
+        {
+          "offset": 0,
+          "color": "#FFE0EB"
+        },
+        {
+          "offset": 1,
+          "color": "#FFF1D6"
+        }
+      ]
+    }
+  },
+  "root": [
+    "s1-ring",
+    "s1-photo",
+    "s1-title",
+    "s1-confetti"
+  ],
+  "nodes": {
+    "s1-ring": {
+      "id": "s1-ring",
+      "name": "Ring",
+      "transform": {
+        "x": 540,
+        "y": 640,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 600,
+      "height": 600,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "ellipse"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#FFFFFF"
+      },
+      "stroke": null
+    },
+    "s1-photo": {
+      "id": "s1-photo",
+      "name": "Birthday photo",
+      "transform": {
+        "x": 540,
+        "y": 640,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 560,
+      "height": 560,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "ellipse"
+      },
+      "content": {
+        "assetId": "731c1c42-0c23-8ff7-a3df-075c00594d1b",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "s1-title": {
+      "id": "s1-title",
+      "name": "Headline",
+      "transform": {
+        "x": 540,
+        "y": 1150,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 920,
+      "height": 220,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Happy Birthday!",
+      "font": {
+        "family": "Pacifico",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 118,
+      "color": "#D9386B",
+      "align": "center",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "s1-confetti": {
+      "id": "s1-confetti",
+      "name": "Falling confetti",
+      "transform": {
+        "x": 540,
+        "y": 960,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1080,
+      "height": 1920,
+      "opacity": 1,
+      "visible": true,
+      "lock": "free",
+      "type": "sticker",
+      "assetId": "a571c4e0-0000-4000-8001-8d609b65b4d5"
+    },
+    "s2-photo": {
+      "id": "s2-photo",
+      "name": "Celebration photo",
+      "transform": {
+        "x": 540,
+        "y": 720,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 800,
+      "height": 960,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 32
+      },
+      "content": {
+        "assetId": "cff77111-6b41-8a9c-b11f-377acae6327f",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "s2-msg": {
+      "id": "s2-msg",
+      "name": "Message",
+      "transform": {
+        "x": 540,
+        "y": 1350,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 880,
+      "height": 140,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Make a wish! Tonight at 7 PM",
+      "font": {
+        "family": "Poppins",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 54,
+      "color": "#3D2B3D",
+      "align": "center",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 48
+    },
+    "s2-bunny": {
+      "id": "s2-bunny",
+      "name": "Sweet bunny",
+      "transform": {
+        "x": 540,
+        "y": 1580,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 200,
+      "height": 200,
+      "opacity": 1,
+      "visible": true,
+      "lock": "free",
+      "type": "sticker",
+      "assetId": "a571c4e0-0000-4000-8000-000000000028"
+    }
+  },
+  "assets": {
+    "731c1c42-0c23-8ff7-a3df-075c00594d1b": {
+      "id": "731c1c42-0c23-8ff7-a3df-075c00594d1b",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1400
+    },
+    "a571c4e0-0000-4000-8001-8d609b65b4d5": {
+      "id": "a571c4e0-0000-4000-8001-8d609b65b4d5",
+      "kind": "sticker",
+      "mime": "image/svg+xml",
+      "width": 540,
+      "height": 960
+    },
+    "cff77111-6b41-8a9c-b11f-377acae6327f": {
+      "id": "cff77111-6b41-8a9c-b11f-377acae6327f",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1400
+    },
+    "a571c4e0-0000-4000-8000-000000000028": {
+      "id": "a571c4e0-0000-4000-8000-000000000028",
+      "kind": "sticker",
+      "mime": "image/svg+xml",
+      "width": 200,
+      "height": 200
+    }
+  },
+  "video": {
+    "scenes": [
+      {
+        "id": "s1",
+        "name": "Wish",
+        "durationMs": 3500,
+        "root": [],
+        "background": null,
+        "enter": {
+          "kind": "fade",
+          "durationMs": 400
+        },
+        "exit": {
+          "kind": "none"
+        }
+      },
+      {
+        "id": "s2",
+        "name": "Party",
+        "durationMs": 3000,
+        "root": [
+          "s2-photo",
+          "s2-msg",
+          "s2-bunny"
+        ],
+        "background": {
+          "type": "linear",
+          "angle": 180,
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#FFF6E5"
+            },
+            {
+              "offset": 1,
+              "color": "#FCE7F3"
+            }
+          ]
+        },
+        "enter": {
+          "kind": "fade",
+          "durationMs": 400
+        },
+        "exit": {
+          "kind": "none"
+        }
+      }
+    ],
+    "current": 0,
+    "layers": {
+      "s1-photo": {
+        "animation": null,
+        "clip": null,
+        "camera": {
+          "kind": "zoom-in",
+          "amount": 0.15
+        }
+      },
+      "s1-title": {
+        "animation": {
+          "in": {
+            "kind": "pop",
+            "durationMs": 500,
+            "delayMs": 150
+          },
+          "out": {
+            "kind": "none",
+            "durationMs": 0,
+            "delayMs": 0
+          }
+        },
+        "clip": null
+      },
+      "s2-bunny": {
+        "animation": {
+          "in": {
+            "kind": "pop",
+            "durationMs": 450,
+            "delayMs": 150
+          },
+          "out": {
+            "kind": "none",
+            "durationMs": 0,
+            "delayMs": 0
+          },
+          "loop": "wiggle"
+        },
+        "clip": null
+      }
+    },
+    "fx": {},
+    "sfx": [
+      {
+        "id": "sfx-1",
+        "preset": "sparkle",
+        "name": "Sparkle",
+        "timeMs": 0,
+        "volume": 0.75
+      }
+    ]
+  }
+}

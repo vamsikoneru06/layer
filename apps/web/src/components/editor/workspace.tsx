@@ -4,25 +4,32 @@ import { createEditor, hitTest, toWorld, topLevelOf, type Editor, type EditorSta
 import { parseDoc, type Doc } from "@vash/schema";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEditorPrefs } from "@/lib/editor-prefs";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { GlassSurface } from "@/components/ui/glass-surface";
 import { useToast } from "@/components/ui/toast";
 import { duplicateDesign, getDesign, saveDesign, saveDesignAsCopy, type Design } from "@/lib/api";
 import { copyLocalDesign, localDesigns } from "@/lib/local-designs";
 import { createAutosaver, type Autosaver, type SaveStatus } from "@/lib/autosave";
 import { createImageLoader } from "@/lib/images";
+import { ArtboardGlow } from "./artboard-glow";
 import { BottomBar } from "./bottom-bar";
 import { DesignInfoDialog } from "./design-info-dialog";
 import { ContextMenu } from "./context-menu";
 import { buildActions, CONTEXT_LAYOUTS, toMenuItems, type ActionHost } from "./editor-actions";
 import { EditorHeader } from "./editor-header";
 import { Segmented } from "./fields";
-import { InsertRail } from "./insert-rail";
+import { InsertRail, type InsertTab } from "./insert-rail";
+import { SelectionToolbar } from "./selection-toolbar";
 import { SaveToAccount } from "./save-to-account";
+import { TimelineBar, type PlayerHandle } from "./timeline-bar";
+import { VideoExportPopover } from "./video-export-popover";
 import { usePhotoDrop } from "./use-photo-drop";
 import { LayersPanel } from "./layers-panel";
 import { MoveDialog } from "./move-dialog";
-import { PropertiesPanel } from "./properties-panel";
+import { PreferencesDialog } from "./preferences-dialog";
+import { FILTERS_SECTION_ID, PropertiesPanel } from "./properties-panel";
 import { ShortcutsDialog } from "./shortcuts-dialog";
 import { TextEditor } from "./text-editor";
 import { useClipboard } from "./use-clipboard";
@@ -47,12 +54,18 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
   const container = useRef<HTMLDivElement>(null);
   const scene = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
+  const player = useRef<HTMLCanvasElement>(null);
+  const playerHandle = useRef<PlayerHandle>(null);
   const saver = useRef<Autosaver<Doc> | null>(null);
+  const [media, setMedia] = useState<ReturnType<typeof createImageLoader> | null>(null);
+  // Counts media loads, so scene thumbnails redraw once their photos and clips arrive.
+  const [mediaLoaded, setMediaLoaded] = useState(0);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [status, setStatus] = useState<SaveStatus>("saved");
   // Written where the status is produced, so async code that resumes after `flush()` sees it before React re-renders.
   const statusRef = useRef<SaveStatus>("saved");
   const [panel, setPanel] = useState<"properties" | "layers">("properties");
+  const [rail, setRail] = useState<InsertTab | null>(null);
   const [conflictOpen, setConflictOpen] = useState(true);
   const [conflictBusy, setConflictBusy] = useState(false);
   const [conflictError, setConflictError] = useState<string | null>(null);
@@ -65,6 +78,8 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
   const [infoOpen, setInfoOpen] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [prefsOpen, setPrefsOpen] = useState(false);
+  const prefs = useEditorPrefs();
   const [menuAt, setMenuAt] = useState<{ x: number; y: number; onLayer: boolean } | null>(null);
   const [panelsHidden, setPanelsHidden] = useState(false);
   const [savedAt, setSavedAt] = useState(design.updatedAt);
@@ -74,9 +89,13 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
   useEffect(() => {
     // Photos load in the background; the canvas redraws as each arrives.
     let e: Editor | null = null;
-    const images = createImageLoader(() => e?.invalidate());
+    const images = createImageLoader(
+      () => e?.invalidate(),
+      () => setMediaLoaded((n) => n + 1),
+    );
     e = createEditor({ container: container.current!, scene: scene.current!, overlay: overlay.current!, doc: design.doc, image: images.image, imagesReady: images.ready });
     setEditor(e);
+    setMedia(images);
     const s = createAutosaver<Doc>({
       version: design.version,
       delayMs: 1500,
@@ -112,8 +131,14 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       // Leaving within the app: send whatever is pending, then stop.
       void s.flush().finally(() => s.dispose());
       e.destroy();
+      images.dispose();
     };
   }, [design, local]);
+
+  // Snapping, nudge step, grid and safe area come from this browser's editor preferences.
+  useEffect(() => {
+    editor?.setPrefs(prefs);
+  }, [editor, prefs]);
 
   const photoDrop = usePhotoDrop(editor);
 
@@ -278,14 +303,29 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
     fullscreen: () => void fullscreen.toggle().catch(() => toast({ message: "Fullscreen isn’t available right now." })),
     togglePanels: () => setPanelsHidden((hidden) => !hidden),
     shortcuts: () => setShortcutsOpen(true),
+    preferences: () => setPrefsOpen(true),
   };
   const actions = state && editor ? buildActions(state, editor.core, host) : null;
+
+  /** Opens Properties and brings the Filters section into view, with focus on its first control. */
+  function showFilters() {
+    setPanelsHidden(false);
+    setPanel("properties");
+    // After React has shown the Properties panel (a click's state update renders before timers run).
+    setTimeout(() => {
+      const section = document.getElementById(FILTERS_SECTION_ID);
+      if (!section) return;
+      // An instant jump: a smooth scroll is cut short by the focus change and by re-renders.
+      section.scrollIntoView({ block: "start" });
+      section.querySelector<HTMLElement>("button, input")?.focus({ preventScroll: true });
+    });
+  }
 
   const zoom = state?.viewport.zoom ?? 1;
   const artboard = state?.doc.artboard ?? design.doc.artboard;
 
   return (
-    <main className="flex h-svh flex-col overflow-hidden bg-bg text-text">
+    <main className="pasteboard flex h-svh flex-col gap-2 overflow-hidden p-2 text-text">
       <EditorHeader
         editor={editor}
         doc={state?.doc ?? design.doc}
@@ -302,25 +342,48 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
         actions={actions}
         mac={mac}
         saveToAccount={local ? <SaveToAccount id={design.id} saver={saver} /> : null}
+        exportControl={
+          (state?.doc ?? design.doc).video ? (
+            <VideoExportPopover editor={editor} doc={state?.doc ?? design.doc} media={media} player={playerHandle} open={exportOpen} onOpenChange={setExportOpen} />
+          ) : undefined
+        }
       />
 
-      <div className="flex min-h-0 flex-1">
-        {!panelsHidden && <InsertRail editor={editor} />}
+      <div className="flex min-h-0 flex-1 gap-2">
+        {!panelsHidden && <InsertRail editor={editor} video={!!state?.doc.video} getPlayheadMs={() => playerHandle.current?.timeMs() ?? 0} open={rail} onOpenChange={setRail} />}
         <div className="relative flex min-w-0 flex-1 flex-col">
-          <div ref={container} {...photoDrop} className="relative min-h-0 flex-1 overflow-hidden bg-bg2">
+          <div ref={container} {...photoDrop} className="relative min-h-0 flex-1 overflow-hidden rounded-[20px]">
+            {state && <ArtboardGlow scene={scene} viewport={state.viewport} size={artboard} version={state.doc} />}
             <canvas ref={scene} className="absolute inset-0" aria-hidden />
             <canvas ref={overlay} className="absolute inset-0 touch-none" aria-label="Design canvas. Use the Layers panel to select layers with the keyboard." />
+            {/* The video as it plays, with transitions; shown only while playing or scrubbing. */}
+            <canvas ref={player} className="pointer-events-none invisible absolute inset-0 size-full" aria-hidden />
             {state && editor && <TextEditor editor={editor} state={state} />}
+            {state && editor && actions && (
+              <SelectionToolbar
+                editor={editor}
+                state={state}
+                actions={actions}
+                onPhotos={() => {
+                  setPanelsHidden(false);
+                  setRail("photos");
+                }}
+                onFilters={showFilters}
+                onMore={(at) => setMenuAt({ ...at, onLayer: true })}
+              />
+            )}
             {panelsHidden && (
               <button type="button" onClick={() => setPanelsHidden(false)} className="glass-btn glass-secondary absolute top-3 right-3 h-8 rounded-lg px-3 text-[13px]">
+                <GlassSurface variant="secondary" />
                 <span className="glass-label">Show panels</span>
               </button>
             )}
           </div>
+          {state?.doc.video && editor && media && <TimelineBar editor={editor} doc={state.doc} media={media} player={player} view={container} handle={playerHandle} loaded={mediaLoaded} />}
           {!panelsHidden && <BottomBar editor={editor} zoom={zoom} size={artboard} actions={actions} />}
         </div>
         {!panelsHidden && (
-          <aside className="flex w-[288px] flex-none flex-col border-l-[.5px] border-line text-[13px]" aria-label="Design panel">
+          <aside className="glass-panel flex w-[288px] flex-none flex-col overflow-hidden rounded-[20px] text-[13px]" aria-label="Design panel">
             <div className="px-4 pt-3.5 pb-3">
               <Segmented
                 name="Panel"
@@ -334,7 +397,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
             </div>
             {state && editor && panel === "properties" && (
               <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-                <PropertiesPanel state={state} core={editor.core} />
+                <PropertiesPanel state={state} core={editor.core} image={media?.image} />
               </div>
             )}
             {state && editor && panel === "layers" && <LayersPanel state={state} core={editor.core} />}
@@ -372,6 +435,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
         />
       )}
       {actions && <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} actions={actions} mac={mac} />}
+      <PreferencesDialog open={prefsOpen} onClose={() => setPrefsOpen(false)} />
       <DesignInfoDialog open={infoOpen} onClose={() => setInfoOpen(false)} doc={state?.doc ?? design.doc} savedAt={savedAt} />
       <MoveDialog
         open={moveOpen}

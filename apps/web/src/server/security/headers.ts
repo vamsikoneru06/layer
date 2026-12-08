@@ -10,6 +10,8 @@ export function buildCsp({ nonce, isDevelopment, storageOrigins = [] }: { nonce:
     ["style-src", "'self'", "'unsafe-inline'"],
     ["img-src", "'self'", "blob:", "data:", ...storageOrigins],
     ["font-src", "'self'"],
+    // Video clips are fetched (connect-src) and played from blob: URLs, as is a finished video export.
+    ["media-src", "'self'", "blob:"],
     ["connect-src", "'self'", ...storageOrigins],
     ["object-src", "'none'"],
     // VASH embeds no frames and starts no workers; saying so stops injected code from adding either.

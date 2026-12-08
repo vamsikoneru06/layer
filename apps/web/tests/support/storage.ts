@@ -21,6 +21,9 @@ export function memoryStorage() {
     async readPrefix(bucket, key, length) {
       return objects.get(id(bucket, key))?.slice(0, length) ?? new Uint8Array();
     },
+    async readRange(bucket, key, offset, length) {
+      return objects.get(id(bucket, key))?.slice(offset, offset + length) ?? new Uint8Array();
+    },
     async copy(from, to) {
       if (failCopy.has(from.key)) throw new Error("storage unavailable");
       const bytes = objects.get(id(from.bucket, from.key));

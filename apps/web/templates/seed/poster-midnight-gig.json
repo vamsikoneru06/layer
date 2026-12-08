@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "poster-midnight-gig",
   "kind": "template",
   "meta": {
@@ -235,5 +235,6 @@
       "width": 1400,
       "height": 1400
     }
-  }
+  },
+  "video": null
 }

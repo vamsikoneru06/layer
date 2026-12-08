@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "story-countdown",
   "kind": "template",
   "meta": {
@@ -252,5 +252,6 @@
       "width": 1400,
       "height": 1400
     }
-  }
+  },
+  "video": null
 }

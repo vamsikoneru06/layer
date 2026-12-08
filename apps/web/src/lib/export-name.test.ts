@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { exportFileName } from "./export-name";
+import { exportFileName, exportVideoName } from "./export-name";
 
 describe("exportFileName", () => {
   it("slugs the title and marks the scale", () => {
@@ -13,5 +13,12 @@ describe("exportFileName", () => {
 
   it("keeps names short without a trailing dash", () => {
     expect(exportFileName(`${"a".repeat(59)} b`, 1)).toBe(`${"a".repeat(59)}.png`);
+  });
+});
+
+describe("exportVideoName", () => {
+  it("slugs the title and uses the recorded format's extension", () => {
+    expect(exportVideoName("Riya’s Reel", "mp4")).toBe("riyas-reel.mp4");
+    expect(exportVideoName("", "webm")).toBe("design.webm");
   });
 });

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { Menu } from "@/components/ui/menu";
+import { GlassSurface } from "@/components/ui/glass-surface";
 import { signOut } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { Avatar } from "./avatar";
@@ -123,6 +124,7 @@ export function SideNav() {
       <div aria-hidden className="h-[.5px] w-7 bg-line" />
 
       <Link href="/home#create" aria-label="New design" className="glass-btn glass-primary group relative size-11 rounded-xl">
+        <GlassSurface variant="primary" />
         <Plus aria-hidden className="size-5 transition-[rotate] duration-300 ease-(--ease) group-hover:rotate-90 motion-reduce:transition-none" />
         <Tip>New design</Tip>
       </Link>

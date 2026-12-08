@@ -12,17 +12,26 @@ import type { ObjectStorage } from "../storage/types";
 import { getOwnedAsset, listReadyAssets } from "./repository";
 import * as service from "./service";
 
-const UploadBody = z
-  .object({
-    kind: z.enum(["photo", "thumbnail"]),
-    mime: z.enum(service.UPLOAD_MIMES),
-    bytes: z.number().int().min(1).max(service.UPLOAD_LIMITS.maxBytes),
-  })
-  .strict();
+const UploadBody = z.discriminatedUnion("kind", [
+  z
+    .object({
+      kind: z.enum(["photo", "thumbnail"]),
+      mime: z.enum(service.UPLOAD_MIMES),
+      bytes: z.number().int().min(1).max(service.UPLOAD_LIMITS.maxBytes),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("video"),
+      mime: z.enum(service.VIDEO_MIMES),
+      bytes: z.number().int().min(1).max(service.VIDEO_LIMITS.maxBytes),
+    })
+    .strict(),
+]);
 
 const Dimension = z.number().int().min(1).max(service.UPLOAD_LIMITS.maxDimension);
 const CompleteBody = z.object({ width: Dimension, height: Dimension }).strict();
-const ListQuery = pageQuery.extend({ kind: z.enum(["photo", "thumbnail", "sticker"]).optional() });
+const ListQuery = pageQuery.extend({ kind: z.enum(["photo", "thumbnail", "sticker", "video"]).optional() });
 const writeLimit = { name: "userWrite", rule: RATE_LIMITS.userWrite, by: "user" } as const;
 const readLimit = { name: "userRead", rule: RATE_LIMITS.userRead, by: "user" } as const;
 const ResolveBody = z.object({ ids: z.array(z.uuid()).min(1).max(LIMITS.assets) }).strict();

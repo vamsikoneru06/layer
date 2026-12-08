@@ -1,0 +1,350 @@
+{
+  "schemaVersion": 3,
+  "id": "video-fitness-intro",
+  "kind": "template",
+  "meta": {
+    "title": "30-Day Challenge",
+    "category": "events",
+    "tags": [
+      "fitness",
+      "workout",
+      "challenge",
+      "sport"
+    ],
+    "format": "video-landscape"
+  },
+  "artboard": {
+    "width": 1920,
+    "height": 1080,
+    "background": {
+      "type": "solid",
+      "color": "#121417"
+    }
+  },
+  "root": [
+    "s1-photo",
+    "s1-shade",
+    "s1-title",
+    "s1-bolt"
+  ],
+  "nodes": {
+    "s1-photo": {
+      "id": "s1-photo",
+      "name": "Workout photo",
+      "transform": {
+        "x": 960,
+        "y": 540,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1920,
+      "height": 1080,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "17c924b8-4b59-8f41-ab61-238c0a9b72c1",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "s1-shade": {
+      "id": "s1-shade",
+      "name": "Shade",
+      "transform": {
+        "x": 960,
+        "y": 540,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1920,
+      "height": 1080,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "linear",
+        "angle": 90,
+        "stops": [
+          {
+            "offset": 0,
+            "color": "#000000CC"
+          },
+          {
+            "offset": 1,
+            "color": "#00000033"
+          }
+        ]
+      },
+      "stroke": null
+    },
+    "s1-title": {
+      "id": "s1-title",
+      "name": "Headline",
+      "transform": {
+        "x": 610,
+        "y": 490,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 980,
+      "height": 360,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "DAY 01\nSHOW UP",
+      "font": {
+        "family": "Bebas Neue",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 172,
+      "color": "#FFFFFF",
+      "align": "left",
+      "lineHeight": 1,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "s1-bolt": {
+      "id": "s1-bolt",
+      "name": "Bolt",
+      "transform": {
+        "x": 210,
+        "y": 800,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 180,
+      "height": 180,
+      "opacity": 1,
+      "visible": true,
+      "lock": "free",
+      "type": "sticker",
+      "assetId": "a571c4e0-0000-4000-8000-000000000010"
+    },
+    "s2-bars": {
+      "id": "s2-bars",
+      "name": "Cinema bars",
+      "transform": {
+        "x": 960,
+        "y": 540,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1920,
+      "height": 1080,
+      "opacity": 1,
+      "visible": true,
+      "lock": "free",
+      "type": "sticker",
+      "assetId": "a571c4e0-0000-4000-8001-6b04807375c3"
+    },
+    "s2-title": {
+      "id": "s2-title",
+      "name": "Goal",
+      "transform": {
+        "x": 960,
+        "y": 465,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1520,
+      "height": 170,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "20 MINUTES A DAY",
+      "font": {
+        "family": "Archivo Black",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 108,
+      "color": "#FFFFFF",
+      "align": "center",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 28
+    },
+    "s2-sub": {
+      "id": "s2-sub",
+      "name": "Subtitle",
+      "transform": {
+        "x": 960,
+        "y": 610,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1520,
+      "height": 60,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "30-DAY MOVEMENT CHALLENGE",
+      "font": {
+        "family": "Inter",
+        "weight": 600,
+        "style": "normal"
+      },
+      "size": 34,
+      "color": "#A3E635",
+      "align": "center",
+      "lineHeight": 1.2,
+      "letterSpacing": 6,
+      "fit": "shrink",
+      "maxChars": 40
+    }
+  },
+  "assets": {
+    "17c924b8-4b59-8f41-ab61-238c0a9b72c1": {
+      "id": "17c924b8-4b59-8f41-ab61-238c0a9b72c1",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1120,
+      "height": 1400
+    },
+    "a571c4e0-0000-4000-8000-000000000010": {
+      "id": "a571c4e0-0000-4000-8000-000000000010",
+      "kind": "sticker",
+      "mime": "image/svg+xml",
+      "width": 200,
+      "height": 200
+    },
+    "a571c4e0-0000-4000-8001-6b04807375c3": {
+      "id": "a571c4e0-0000-4000-8001-6b04807375c3",
+      "kind": "sticker",
+      "mime": "image/svg+xml",
+      "width": 1920,
+      "height": 1080
+    }
+  },
+  "video": {
+    "scenes": [
+      {
+        "id": "s1",
+        "name": "Start",
+        "durationMs": 3000,
+        "root": [],
+        "background": null,
+        "enter": {
+          "kind": "fade",
+          "durationMs": 250
+        },
+        "exit": {
+          "kind": "none"
+        }
+      },
+      {
+        "id": "s2",
+        "name": "Goal",
+        "durationMs": 3000,
+        "root": [
+          "s2-bars",
+          "s2-title",
+          "s2-sub"
+        ],
+        "background": {
+          "type": "solid",
+          "color": "#181A1F"
+        },
+        "enter": {
+          "kind": "slide",
+          "direction": "left",
+          "durationMs": 350
+        },
+        "exit": {
+          "kind": "none"
+        }
+      }
+    ],
+    "current": 0,
+    "layers": {
+      "s1-photo": {
+        "animation": null,
+        "clip": null,
+        "camera": {
+          "kind": "zoom-in",
+          "amount": 0.2
+        }
+      },
+      "s1-title": {
+        "animation": {
+          "in": {
+            "kind": "bounce",
+            "durationMs": 500,
+            "delayMs": 150
+          },
+          "out": {
+            "kind": "none",
+            "durationMs": 0,
+            "delayMs": 0
+          }
+        },
+        "clip": null
+      },
+      "s2-title": {
+        "animation": {
+          "in": {
+            "kind": "pop",
+            "durationMs": 450,
+            "delayMs": 150
+          },
+          "out": {
+            "kind": "none",
+            "durationMs": 0,
+            "delayMs": 0
+          }
+        },
+        "clip": null
+      }
+    },
+    "fx": {},
+    "sfx": [
+      {
+        "id": "sfx-1",
+        "preset": "whoosh",
+        "name": "Whoosh",
+        "timeMs": 0,
+        "volume": 0.75
+      }
+    ]
+  }
+}

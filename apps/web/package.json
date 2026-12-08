@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "tsx scripts/build-stickers.ts && next dev",
+    "build": "tsx scripts/build-stickers.ts && next build",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json",
@@ -16,7 +16,8 @@
     "admin:grant": "tsx scripts/grant-admin.ts",
     "templates:build": "tsx templates/build-seed.ts",
     "templates:preview": "tsx templates/preview-seed.ts",
-    "fonts:sync": "tsx scripts/sync-fonts.ts"
+    "fonts:sync": "tsx scripts/sync-fonts.ts",
+    "stickers:build": "tsx scripts/build-stickers.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1143.0",
@@ -29,7 +30,7 @@
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.3",
     "gsap": "^3.15.0",
-    "lucide-react": "^1.49.0",
+    "lucide-react": "1.49.0",
     "next": "^16.4.6",
     "nodemailer": "^10.1.7",
     "pg": "^8.23.0",

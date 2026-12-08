@@ -1,0 +1,501 @@
+{
+  "schemaVersion": 3,
+  "id": "video-product-reveal",
+  "kind": "template",
+  "meta": {
+    "title": "Studio Launch",
+    "category": "announcements",
+    "tags": [
+      "launch",
+      "product",
+      "promo",
+      "studio"
+    ],
+    "format": "video-landscape"
+  },
+  "artboard": {
+    "width": 1920,
+    "height": 1080,
+    "background": {
+      "type": "solid",
+      "color": "#F5F3EE"
+    }
+  },
+  "root": [
+    "s1-eyebrow",
+    "s1-title",
+    "s1-sub",
+    "s1-photo"
+  ],
+  "nodes": {
+    "s1-eyebrow": {
+      "id": "s1-eyebrow",
+      "name": "Eyebrow",
+      "transform": {
+        "x": 480,
+        "y": 315,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 720,
+      "height": 50,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "INTRODUCING",
+      "font": {
+        "family": "Inter",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 28,
+      "color": "#6E685F",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 8,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "s1-title": {
+      "id": "s1-title",
+      "name": "Headline",
+      "transform": {
+        "x": 510,
+        "y": 490,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 780,
+      "height": 260,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Studio Edition 01",
+      "font": {
+        "family": "DM Serif Display",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 116,
+      "color": "#1C1B19",
+      "align": "left",
+      "lineHeight": 1.05,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 36
+    },
+    "s1-sub": {
+      "id": "s1-sub",
+      "name": "Subtitle",
+      "transform": {
+        "x": 500,
+        "y": 695,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 760,
+      "height": 90,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Designed for quiet focus and clear sound.",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 32,
+      "color": "#524E48",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 72
+    },
+    "s1-photo": {
+      "id": "s1-photo",
+      "name": "Speaker photo",
+      "transform": {
+        "x": 1380,
+        "y": 540,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 800,
+      "height": 800,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 24
+      },
+      "content": {
+        "assetId": "4de62209-ae9f-8c33-a66c-3aaea4ed1f6f",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "s2-photo": {
+      "id": "s2-photo",
+      "name": "Architecture photo",
+      "transform": {
+        "x": 570,
+        "y": 540,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 900,
+      "height": 840,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 20
+      },
+      "content": {
+        "assetId": "3a252ac4-c51a-8f5a-867b-0ef6836a0b09",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "s2-title": {
+      "id": "s2-title",
+      "name": "Statement",
+      "transform": {
+        "x": 1450,
+        "y": 490,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 700,
+      "height": 200,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Built for speed.",
+      "font": {
+        "family": "Archivo Black",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 96,
+      "color": "#FFFFFF",
+      "align": "left",
+      "lineHeight": 1.05,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 30
+    },
+    "s2-note": {
+      "id": "s2-note",
+      "name": "Note",
+      "transform": {
+        "x": 1440,
+        "y": 660,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 680,
+      "height": 100,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Precision milled enclosure in matte stone.",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 30,
+      "color": "#A1A1AA",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 64
+    },
+    "s3-title": {
+      "id": "s3-title",
+      "name": "Launch date",
+      "transform": {
+        "x": 960,
+        "y": 470,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1400,
+      "height": 140,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Available this Friday",
+      "font": {
+        "family": "Poppins",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 92,
+      "color": "#FFFFFF",
+      "align": "center",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 36
+    },
+    "s3-sub": {
+      "id": "s3-sub",
+      "name": "Where",
+      "transform": {
+        "x": 960,
+        "y": 590,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1400,
+      "height": 60,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Online and in select studios",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 34,
+      "color": "#A1A1AA",
+      "align": "center",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 48
+    },
+    "s3-badge": {
+      "id": "s3-badge",
+      "name": "Verified",
+      "transform": {
+        "x": 960,
+        "y": 750,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 180,
+      "height": 180,
+      "opacity": 1,
+      "visible": true,
+      "lock": "free",
+      "type": "sticker",
+      "assetId": "a571c4e0-0000-4000-8000-000000000007"
+    }
+  },
+  "assets": {
+    "4de62209-ae9f-8c33-a66c-3aaea4ed1f6f": {
+      "id": "4de62209-ae9f-8c33-a66c-3aaea4ed1f6f",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1400
+    },
+    "3a252ac4-c51a-8f5a-867b-0ef6836a0b09": {
+      "id": "3a252ac4-c51a-8f5a-867b-0ef6836a0b09",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1400
+    },
+    "a571c4e0-0000-4000-8000-000000000007": {
+      "id": "a571c4e0-0000-4000-8000-000000000007",
+      "kind": "sticker",
+      "mime": "image/svg+xml",
+      "width": 200,
+      "height": 200
+    }
+  },
+  "video": {
+    "scenes": [
+      {
+        "id": "s1",
+        "name": "Reveal",
+        "durationMs": 2500,
+        "root": [],
+        "background": null,
+        "enter": {
+          "kind": "fade",
+          "durationMs": 350
+        },
+        "exit": {
+          "kind": "none"
+        }
+      },
+      {
+        "id": "s2",
+        "name": "Detail",
+        "durationMs": 3000,
+        "root": [
+          "s2-photo",
+          "s2-title",
+          "s2-note"
+        ],
+        "background": {
+          "type": "solid",
+          "color": "#141416"
+        },
+        "enter": {
+          "kind": "slide",
+          "direction": "left",
+          "durationMs": 400
+        },
+        "exit": {
+          "kind": "none"
+        }
+      },
+      {
+        "id": "s3",
+        "name": "Date",
+        "durationMs": 3000,
+        "root": [
+          "s3-title",
+          "s3-sub",
+          "s3-badge"
+        ],
+        "background": {
+          "type": "solid",
+          "color": "#18181B"
+        },
+        "enter": {
+          "kind": "fade",
+          "durationMs": 400
+        },
+        "exit": {
+          "kind": "none"
+        }
+      }
+    ],
+    "current": 0,
+    "layers": {
+      "s1-photo": {
+        "animation": null,
+        "clip": null,
+        "camera": {
+          "kind": "zoom-in",
+          "amount": 0.15
+        }
+      },
+      "s1-title": {
+        "animation": {
+          "in": {
+            "kind": "slide-up",
+            "durationMs": 550,
+            "delayMs": 150
+          },
+          "out": {
+            "kind": "none",
+            "durationMs": 0,
+            "delayMs": 0
+          }
+        },
+        "clip": null
+      },
+      "s2-photo": {
+        "animation": null,
+        "clip": null,
+        "camera": {
+          "kind": "pan-right",
+          "amount": 0.15
+        }
+      },
+      "s2-title": {
+        "animation": {
+          "in": {
+            "kind": "typewriter",
+            "durationMs": 900,
+            "delayMs": 200
+          },
+          "out": {
+            "kind": "none",
+            "durationMs": 0,
+            "delayMs": 0
+          }
+        },
+        "clip": null
+      }
+    },
+    "fx": {
+      "s2": {
+        "kind": "prism",
+        "intensity": 0.3,
+        "secondary": 0.4,
+        "color": "#93C5FD"
+      }
+    },
+    "sfx": [
+      {
+        "id": "sfx-1",
+        "preset": "whoosh",
+        "name": "Whoosh",
+        "timeMs": 0,
+        "volume": 0.7
+      },
+      {
+        "id": "sfx-2",
+        "preset": "sparkle",
+        "name": "Sparkle",
+        "timeMs": 5500,
+        "volume": 0.7
+      }
+    ]
+  }
+}

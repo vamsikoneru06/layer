@@ -92,6 +92,7 @@ corepack pnpm lint
 corepack pnpm --filter @vash/web dev     # http://localhost:3000
 corepack pnpm --filter @vash/web fonts:sync        # after changing the font allowlist
 corepack pnpm --filter @vash/web templates:build   # after editing seed templates
+corepack pnpm --filter @vash/web stickers:build    # after editing bundled stickers or overlays
 ```
 
 Local database without installing Postgres (in-memory, wiped when it stops):

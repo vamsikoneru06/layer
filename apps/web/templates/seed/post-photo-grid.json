@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "post-photo-grid",
   "kind": "template",
   "meta": {
@@ -283,5 +283,6 @@
       "width": 1400,
       "height": 1400
     }
-  }
+  },
+  "video": null
 }

@@ -78,6 +78,17 @@ describe("moving", () => {
     expect(core.getState().guides).toEqual([]);
   });
 
+  it("does not snap, or show guides, when snapping is off", () => {
+    const { core, ui, p, node } = setup();
+    core.setPrefs({ snapping: false });
+    ui.pointerDown(p(200, 200));
+    ui.pointerMove(p(400, 300));
+    ui.pointerMove(p(597, 300)); // would snap to b's centre at 600
+    expect(node("a").transform.x).toBe(597);
+    expect(core.getState().guides).toEqual([]);
+    ui.pointerUp(p(597, 300));
+  });
+
   it("refuses to move layout-locked layers and says why", () => {
     const { core, drag, node } = setup([{ ...rect("co", { x: 200, y: 200 }), lock: "content-only" }]);
     drag([200, 200], [300, 300]);

@@ -3,12 +3,15 @@ import { assets, storageDeletions, templates } from "../db/schema";
 import type { Db } from "../db/types";
 import type { Cursor } from "../http/cursor";
 import { isUuid } from "../http/ids";
+import { bundledStickerById } from "../../lib/stickers";
 
 /**
  * Returns the ids from `refs` the owner may NOT place in a document: anything that isn't a ready
- * asset of the claimed kind that the owner owns, the system owns, or that is public.
+ * asset of the claimed kind that the owner owns, the system owns, or that is public. The stickers that
+ * come with VASH (files of the app, not uploads) are always usable.
  */
-export async function findUnusableAssets(db: Db, ownerId: string, refs: { id: string; kind: "photo" | "sticker" }[]): Promise<string[]> {
+export async function findUnusableAssets(db: Db, ownerId: string, all: { id: string; kind: "photo" | "sticker" | "video" }[]): Promise<string[]> {
+  const refs = all.filter((r) => !(r.kind === "sticker" && bundledStickerById(r.id)));
   const candidates = refs.map((r) => r.id).filter(isUuid).map((id) => id.toLowerCase());
   const rows =
     candidates.length === 0
@@ -58,7 +61,7 @@ export const objectDeletion = (a: Pick<AssetRow, "id" | "ownerId" | "visibility"
 
 export async function insertPendingAsset(
   db: Db,
-  v: { id: string; ownerId: string; kind: "photo" | "thumbnail"; mime: AssetRow["mime"]; bytes: number; now: Date },
+  v: { id: string; ownerId: string; kind: "photo" | "thumbnail" | "video"; mime: AssetRow["mime"]; bytes: number; now: Date },
 ): Promise<AssetRow> {
   const [row] = await db
     .insert(assets)
@@ -72,10 +75,16 @@ export async function getOwnedAsset(db: Db, ownerId: string, id: string): Promis
   return row;
 }
 
-export async function markAssetReady(db: Db, ownerId: string, id: string, dims: { width: number; height: number }, now: Date): Promise<AssetRow | undefined> {
+export async function markAssetReady(
+  db: Db,
+  ownerId: string,
+  id: string,
+  dims: { width: number; height: number; durationMs?: number },
+  now: Date,
+): Promise<AssetRow | undefined> {
   const [row] = await db
     .update(assets)
-    .set({ status: "ready", width: dims.width, height: dims.height, updatedAt: now })
+    .set({ status: "ready", width: dims.width, height: dims.height, durationMs: dims.durationMs ?? null, updatedAt: now })
     .where(and(eq(assets.id, id), eq(assets.ownerId, ownerId), eq(assets.status, "pending")))
     .returning();
   return row;

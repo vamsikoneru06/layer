@@ -288,7 +288,9 @@ export function createFilterRenderer(o: { onRestored?: () => void } = {}): { app
     if (lost || !state || width < 1 || height < 1) return null;
     // Where the frame sits only matters with a vignette; leaving it out otherwise keeps panning a photo cheap.
     const box = f.vignette > 0 ? `:${visible.map((v) => v.toFixed(3)).join(",")}` : "";
-    const key = `${width}x${height}:${filterHash(f)}${box}`;
+    // A playing clip is the same element with a new picture each frame: key on its playback time too.
+    const frame = typeof HTMLVideoElement !== "undefined" && source instanceof HTMLVideoElement ? `@${source.currentTime}` : "";
+    const key = `${width}x${height}:${filterHash(f)}${box}${frame}`;
     const entries = cache.get(source as object) ?? [];
     const hit = entries.find((e) => e.key === key);
     if (hit) return hit.out;

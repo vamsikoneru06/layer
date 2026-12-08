@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { GlassSurface } from "./glass-surface";
 
 type Variant = "primary" | "secondary" | "danger";
 type Size = "sm" | "md" | "lg";
@@ -24,7 +25,7 @@ function Spinner() {
   );
 }
 
-/** Glass-filled label; icons sit beside it in currentColor. */
+/** The label in the button's text colour; icons sit beside it in currentColor. */
 function Label({ icon, children }: { icon?: ReactNode; children: ReactNode }) {
   return (
     <>
@@ -53,6 +54,7 @@ export function Button({ variant, size, icon, loading = false, className, childr
       {...props}
       onClick={loading ? (e) => e.preventDefault() : props.onClick}
     >
+      <GlassSurface variant={variant ?? "primary"} />
       <Label icon={loading ? <Spinner /> : icon}>{children}</Label>
     </button>
   );
@@ -63,6 +65,7 @@ type ButtonLinkProps = ComponentProps<typeof Link> & { variant?: Variant; size?:
 export function ButtonLink({ variant, size, icon, className, children, ...props }: ButtonLinkProps) {
   return (
     <Link className={buttonClass(variant, size, className)} {...props}>
+      <GlassSurface variant={variant ?? "primary"} />
       <Label icon={icon}>{children}</Label>
     </Link>
   );

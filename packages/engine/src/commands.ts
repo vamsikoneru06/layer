@@ -18,6 +18,11 @@ export type Command =
   | { type: "meta"; patch: Partial<Pick<Doc["meta"], "title">> }
   /** Adds or replaces (`ref`) or removes (`null`) an entry in the document's asset list. */
   | { type: "asset"; id: AssetId; ref: AssetRef | null }
+  /**
+   * Replaces a video's timeline together with the edited scene's layer list and background, so
+   * switching scenes (which swaps those) is one step. Built by the helpers in timeline.ts.
+   */
+  | { type: "timeline"; video: Doc["video"]; root: NodeId[]; background: Doc["artboard"]["background"] }
   | { type: "batch"; commands: Command[] };
 
 export interface Applied {
@@ -88,9 +93,21 @@ export function applyCommand(doc: Doc, cmd: Command): Applied {
       const removed = subtree(doc, cmd.id);
       const nodes = { ...doc.nodes };
       for (const n of removed) delete nodes[n.id];
+      let nextDoc = withSiblings(doc, parent, list.filter((x) => x !== cmd.id), nodes);
+      const removedIds = new Set(removed.map((n) => n.id));
+      let prunedFx = false;
+      if (nextDoc.video?.fx && Object.keys(nextDoc.video.fx).some((id) => removedIds.has(id))) {
+        prunedFx = true;
+        const fx = { ...nextDoc.video.fx };
+        for (const id of removedIds) delete fx[id];
+        nextDoc = { ...nextDoc, video: { ...nextDoc.video, fx } };
+      }
+      const insertInv: Command = { type: "insert", nodes: removed, parent, index };
       return {
-        doc: withSiblings(doc, parent, list.filter((x) => x !== cmd.id), nodes),
-        inverse: { type: "insert", nodes: removed, parent, index },
+        doc: nextDoc,
+        inverse: prunedFx
+          ? { type: "batch", commands: [insertInv, { type: "timeline", video: doc.video, root: doc.root, background: doc.artboard.background }] }
+          : insertInv,
       };
     }
 
@@ -122,6 +139,11 @@ export function applyCommand(doc: Doc, cmd: Command): Applied {
       if (cmd.ref) assets[cmd.id] = cmd.ref;
       else delete assets[cmd.id];
       return { doc: { ...doc, assets }, inverse: { type: "asset", id: cmd.id, ref: previous } };
+    }
+
+    case "timeline": {
+      const inverse: Command = { type: "timeline", video: doc.video, root: doc.root, background: doc.artboard.background };
+      return { doc: { ...doc, video: cmd.video, root: cmd.root, artboard: { ...doc.artboard, background: cmd.background } }, inverse };
     }
 
     case "batch": {

@@ -41,6 +41,7 @@ export const ACTION_IDS = [
   "fullscreen",
   "togglePanels",
   "shortcuts",
+  "preferences",
 ] as const;
 
 export type ActionId = (typeof ACTION_IDS)[number];
@@ -80,6 +81,7 @@ export interface ActionHost {
   fullscreen(): void;
   togglePanels(): void;
   shortcuts(): void;
+  preferences(): void;
 }
 
 const DELETE_KEY = { key: "Delete", mod: false, shift: false, alt: false } as const;
@@ -121,6 +123,7 @@ export function buildActions(state: EditorState, core: EditorCore, host: ActionH
     { id: "fullscreen", label: "Fullscreen", hidden: !host.canFullscreen, run: host.fullscreen },
     { id: "togglePanels", label: host.panelsHidden ? "Show panels" : "Hide panels", run: host.togglePanels },
     { id: "shortcuts", label: "Keyboard shortcuts", run: host.shortcuts },
+    { id: "preferences", label: "Editor preferences", run: host.preferences },
   ];
   return Object.fromEntries(list.map((a) => [a.id, a])) as Record<ActionId, Action>;
 }
@@ -130,7 +133,7 @@ type Layout = readonly (ActionId | "separator")[];
 export const MENUS = {
   file: ["newDesign", "open", "makeCopy", "separator", "rename", "moveToFolder", "designInfo", "separator", "save", "download"],
   edit: ["undo", "redo", "separator", "cut", "copy", "paste", "duplicate", "delete", "separator", "selectAll", "group", "ungroup"],
-  view: ["zoomIn", "zoomOut", "fit", "separator", "fullscreen", "togglePanels"],
+  view: ["zoomIn", "zoomOut", "fit", "separator", "fullscreen", "togglePanels", "separator", "preferences"],
   help: ["shortcuts"],
 } as const satisfies Record<string, Layout>;
 
@@ -178,4 +181,11 @@ export const OTHER_SHORTCUTS: readonly { spec: string; does: string }[] = [
   { spec: "escape", does: "Deselect, or show the panels again" },
   { spec: "space", does: "Hold and drag to move around" },
   { spec: "mod+scroll", does: "Zoom in and out" },
+  { spec: "k", does: "Video: play or pause" },
+  { spec: "j", does: "Video: back 1 second" },
+  { spec: "l", does: "Video: forward 1 second" },
+  { spec: "s", does: "Video: split the scene at the playhead" },
+  { spec: "q", does: "Video: trim the scene's start to the playhead" },
+  { spec: "w", does: "Video: trim the scene's end to the playhead" },
+  { spec: "shift+arrows", does: "Video, nothing selected: previous or next scene" },
 ];

@@ -1,12 +1,14 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { CATEGORIES, FORMATS, lintTemplate, parseDoc, scanForPii, type Doc } from "@vash/schema";
+import { CATEGORIES, FORMATS, lintTemplate, parseDoc, referencedAssetIds, scanForPii, VIDEO_FORMATS, type Doc } from "@vash/schema";
 import { describe, expect, it } from "vitest";
+import { bundledStickerById } from "../src/lib/stickers";
 import { SAMPLE_PHOTOS, sampleAssetId } from "./samples";
 import { seedTemplates } from "./seed-templates";
 
 const dir = new URL("./seed/", import.meta.url);
 const files = readdirSync(dir).filter((f) => f.endsWith(".json")).sort();
 const load = (file: string): unknown => JSON.parse(readFileSync(new URL(file, dir), "utf8"));
+const ALL_FORMATS = { ...FORMATS, ...VIDEO_FORMATS };
 
 function parsed(file: string): Doc {
   const result = parseDoc(load(file), { kind: "template" });
@@ -15,14 +17,14 @@ function parsed(file: string): Doc {
 }
 
 describe("seed templates", () => {
-  it("ships 36 templates, at least 6 per format", () => {
-    expect(files).toHaveLength(36);
+  it("ships 48 templates, at least 6 per format", () => {
+    expect(files).toHaveLength(48);
     const perFormat = new Map<string, number>();
     for (const file of files) {
       const format = parsed(file).meta.format;
       perFormat.set(format, (perFormat.get(format) ?? 0) + 1);
     }
-    expect([...perFormat.keys()].sort()).toEqual(Object.keys(FORMATS).sort());
+    expect([...perFormat.keys()].sort()).toEqual(Object.keys(ALL_FORMATS).sort());
     for (const [format, n] of perFormat) expect(n, format).toBeGreaterThanOrEqual(6);
   });
 
@@ -35,12 +37,14 @@ describe("seed templates", () => {
     expect(`${doc.id}.json`).toBe(file);
     expect(lintTemplate(doc)).toEqual([]);
     expect(scanForPii(doc)).toEqual([]);
-    // Every photo frame starts with a bundled sample photo, and the document lists exactly those.
+    // Every photo frame starts with a bundled sample photo, every sticker is bundled, and assets lists exactly those.
     const samples = new Set([...SAMPLE_PHOTOS.keys()].map(sampleAssetId));
-    const used = Object.values(doc.nodes).flatMap((n) => (n.type === "frame" ? [n.content?.assetId] : []));
-    expect(used.every((id) => id !== undefined && samples.has(id)), "frames use sample photos").toBe(true);
-    expect(Object.keys(doc.assets).sort()).toEqual([...new Set(used)].sort());
-    const size = FORMATS[doc.meta.format as keyof typeof FORMATS];
+    const frameAssets = Object.values(doc.nodes).flatMap((n) => (n.type === "frame" ? [n.content?.assetId] : []));
+    expect(frameAssets.every((id) => id !== undefined && samples.has(id)), "frames use sample photos").toBe(true);
+    const stickerAssets = Object.values(doc.nodes).flatMap((n) => (n.type === "sticker" ? [n.assetId] : []));
+    expect(stickerAssets.every((id) => bundledStickerById(id) !== undefined), "stickers use bundled stickers").toBe(true);
+    expect(Object.keys(doc.assets).sort()).toEqual([...referencedAssetIds(doc)].sort());
+    const size = ALL_FORMATS[doc.meta.format as keyof typeof ALL_FORMATS];
     expect({ width: doc.artboard.width, height: doc.artboard.height }).toEqual({ width: size.width, height: size.height });
   });
 

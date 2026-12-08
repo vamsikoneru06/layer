@@ -1,5 +1,6 @@
 import type { ImageState } from "@vash/engine";
 import { resolveAssets } from "./api";
+import { bundledStickerById } from "./stickers";
 
 /** Photos are decoded once into a working copy no larger than this on its long side (spec §7). */
 export const WORKING_MAX_SIDE = 2048;
@@ -15,12 +16,46 @@ async function decode(blob: Blob): Promise<ImageBitmap> {
 }
 
 /**
+ * A clip as a muted video element on a blob: URL (fetched like photos, so canvases stay readable for
+ * export and no storage host is needed in media-src). Resolves once its first frame can be drawn.
+ */
+function loadVideo(blob: Blob, onFrame: () => void): Promise<HTMLVideoElement> {
+  return new Promise((resolve, reject) => {
+    const video = document.createElement("video");
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = "auto";
+    video.addEventListener("loadeddata", () => resolve(video), { once: true });
+    video.addEventListener("error", () => reject(new Error("unplayable")), { once: true });
+    // A paused clip moved to a new time shows its new frame once the seek lands.
+    video.addEventListener("seeked", onFrame);
+    video.src = URL.createObjectURL(blob);
+  });
+}
+
+function loadSvgImage(url: string, width: number, height: number): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.width = width;
+    img.height = height;
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("unreadable sticker"));
+    img.src = url;
+  });
+}
+
+/**
  * Images by asset id for the renderer. Ids asked for in the same tick are resolved in one request,
  * each photo is fetched and decoded once, and `onChange` runs whenever photos arrive so the caller
  * can redraw. Unknown or unreachable assets become "missing"; `ready` retries those once.
+ * Video clips load as video elements (see `video`), which the renderer draws like photos.
+ * Bundled self-hosted stickers load directly from `/stickers/<slug>.svg` without an API round trip.
+ * `onLoaded` runs only when a batch of assets has arrived (not on every clip frame), for stills that
+ * draw once, like scene thumbnails.
  */
-export function createImageLoader(onChange: () => void) {
+export function createImageLoader(onChange: () => void, onLoaded?: () => void) {
   const states = new Map<string, ImageState>();
+  const videos = new Map<string, HTMLVideoElement>();
   const waiters: { ids: string[]; done: () => void }[] = [];
   let queued = new Set<string>();
   let scheduled = false;
@@ -38,26 +73,51 @@ export function createImageLoader(onChange: () => void) {
     const ids = [...queued];
     queued = new Set();
     const found = new Set<string>();
-    try {
-      const { assets } = await resolveAssets(ids);
-      await Promise.all(
-        assets.map(async (a) => {
-          found.add(a.id);
-          try {
-            const res = await fetch(a.url);
-            if (!res.ok) throw new Error(String(res.status));
-            const bitmap = await decode(await res.blob());
-            states.set(a.id, { source: bitmap, width: bitmap.width, height: bitmap.height });
-          } catch {
-            states.set(a.id, "missing");
-          }
-        }),
-      );
-    } catch {
-      // The lookup itself failed (offline, or no storage for these photos).
+    const remoteIds: string[] = [];
+    for (const id of ids) {
+      const sticker = bundledStickerById(id);
+      if (sticker) {
+        found.add(id);
+        try {
+          const img = await loadSvgImage(`/stickers/${sticker.slug}.svg`, sticker.width * sticker.frames, sticker.height);
+          states.set(id, sticker.frames > 1 ? { source: img, width: sticker.width, height: sticker.height, frames: sticker.frames, fps: sticker.fps } : { source: img, width: sticker.width, height: sticker.height });
+        } catch {
+          states.set(id, "missing");
+        }
+      } else {
+        remoteIds.push(id);
+      }
+    }
+    if (remoteIds.length > 0) {
+      try {
+        const { assets } = await resolveAssets(remoteIds);
+        await Promise.all(
+          assets.map(async (a) => {
+            found.add(a.id);
+            try {
+              const res = await fetch(a.url);
+              if (!res.ok) throw new Error(String(res.status));
+              const blob = await res.blob();
+              if (blob.type.startsWith("video/")) {
+                const video = await loadVideo(blob, onChange);
+                videos.set(a.id, video);
+                states.set(a.id, { source: video, width: video.videoWidth, height: video.videoHeight });
+                return;
+              }
+              const bitmap = await decode(blob);
+              states.set(a.id, { source: bitmap, width: bitmap.width, height: bitmap.height });
+            } catch {
+              states.set(a.id, "missing");
+            }
+          }),
+        );
+      } catch {
+        // The lookup itself failed (offline, or no storage for these photos).
+      }
     }
     for (const id of ids) if (!found.has(id)) states.set(id, "missing");
     onChange();
+    onLoaded?.();
     settle();
   }
 
@@ -75,6 +135,18 @@ export function createImageLoader(onChange: () => void) {
 
   return {
     image,
+    /** The element playing a loaded clip, for playback to start, stop and seek. */
+    video: (assetId: string): HTMLVideoElement | undefined => videos.get(assetId),
+    /** Stops every clip and frees its memory. */
+    dispose() {
+      for (const v of videos.values()) {
+        v.pause();
+        URL.revokeObjectURL(v.src);
+        v.removeAttribute("src");
+        v.load();
+      }
+      videos.clear();
+    },
     /** Resolves once every id has loaded or failed; ids that failed before are tried once more. */
     ready(ids: string[]): Promise<void> {
       for (const id of ids) {

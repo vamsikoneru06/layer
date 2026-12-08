@@ -1,15 +1,18 @@
 "use client";
 
 import { LIMITS } from "@vash/schema";
-import { Download, Monitor, Moon, Sun, Trash2 } from "lucide-react";
+import { CircleOff, Download, Flower2, Monitor, Moon, Sun, Trash2, Waves } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 import { useSession, useSetMe } from "@/components/app/session";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
 import { deleteMe, updateMe, type Me } from "@/lib/api";
+import { getClickEffect, setClickEffect, type ClickEffect } from "@/lib/click-effect";
+import { bloom } from "@/lib/glass/bloom";
 import { currentTheme, setTheme, type Theme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+import { EditorSection } from "./editor-section";
 import { TwoFactorSection } from "./two-factor-section";
 
 function ProfileSection({ me }: { me: Me }) {
@@ -81,9 +84,16 @@ const THEMES = [
   { value: "dark", label: "Dark", icon: <Moon aria-hidden className="size-4" /> },
 ] as const;
 
+const CLICK_EFFECTS = [
+  { value: "ripples", label: "Ripples", icon: <Waves aria-hidden className="size-4" /> },
+  { value: "flowers", label: "Flowers", icon: <Flower2 aria-hidden className="size-4" /> },
+  { value: "none", label: "None", icon: <CircleOff aria-hidden className="size-4" /> },
+] as const;
+
 function AppearanceSection() {
   // The page is rendered with the saved choice, so read it once on the client.
   const [theme, setChoice] = useState<Theme>(() => (typeof document === "undefined" ? "system" : currentTheme()));
+  const [effect, setEffect] = useState<ClickEffect>(() => (typeof document === "undefined" ? "ripples" : getClickEffect()));
 
   return (
     <section className="flex flex-col gap-4">
@@ -109,6 +119,36 @@ function AppearanceSection() {
           >
             {t.icon}
             {t.label}
+          </button>
+        ))}
+      </div>
+      <div className="flex flex-col gap-1">
+        <h3 className="text-[15px] font-semibold tracking-[-0.01em]">Click effect</h3>
+        <p className="text-sm text-muted">
+          What appears around a button when you press it. Kept in this browser. Off when your device asks for
+          reduced motion.
+        </p>
+      </div>
+      <div role="radiogroup" aria-label="Click effect" className="flex w-fit rounded-[10px] bg-field p-[3px]">
+        {CLICK_EFFECTS.map((c) => (
+          <button
+            key={c.value}
+            type="button"
+            role="radio"
+            aria-checked={effect === c.value}
+            onClick={(e) => {
+              setClickEffect(c.value);
+              setEffect(c.value);
+              const rect = e.currentTarget.getBoundingClientRect();
+              bloom(c.value, rect.left + rect.width / 2, rect.top + rect.height / 2, rect, 7);
+            }}
+            className={cn(
+              "flex h-8 items-center gap-1.5 rounded-[7px] px-3.5 text-[13px] text-muted hover:text-text",
+              effect === c.value && "bg-(--seg) font-medium text-text shadow-(--segsh)",
+            )}
+          >
+            {c.icon}
+            {c.label}
           </button>
         ))}
       </div>
@@ -266,6 +306,8 @@ export function SettingsView() {
         <div className="flex max-w-[560px] flex-col gap-8">
           <AppearanceSection />
           <Divider />
+          <EditorSection />
+          <Divider />
           <p className="text-sm text-muted">Sign in to manage your account.</p>
         </div>
       </div>
@@ -280,6 +322,8 @@ export function SettingsView() {
         <ProfileSection me={me} />
         <Divider />
         <AppearanceSection />
+        <Divider />
+        <EditorSection />
         <Divider />
         {me.role === "admin" && (
           <>

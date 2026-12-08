@@ -3,6 +3,7 @@ import type { Command } from "./commands";
 import { History } from "./history";
 import type { Box } from "./math";
 import { checkPolicy, type EditMode } from "./policy";
+import { isPlaced } from "./scene";
 import type { Guide } from "./snapping";
 import { limitText } from "./text";
 import type { Viewport } from "./viewport";
@@ -27,9 +28,26 @@ export interface EditorState {
   editing: NodeId | null;
   /** The frame whose photo is being moved and zoomed (after a double-click), if any. */
   cropping: NodeId | null;
+  prefs: EditorPrefs;
 }
 
 type Chrome = Pick<EditorState, "hover" | "guides" | "marquee" | "dragging" | "viewport" | "notice" | "editing" | "cropping">;
+
+/** Editor display and editing options the app sets (from its preferences). Not part of the document. */
+export interface EditorPrefs {
+  /** Snap moves and resizes to other layers and the artboard edges and centre. */
+  snapping: boolean;
+  /** Arrow-key nudge in artboard units; Shift multiplies it by 10. */
+  nudgeStep: number;
+  /** Light grid over the artboard. */
+  showGrid: boolean;
+  /** Grid spacing in artboard units. */
+  gridSize: number;
+  /** A 5% inset guide on the artboard, for video and social crops. */
+  showSafeArea: boolean;
+}
+
+export const DEFAULT_EDITOR_PREFS: EditorPrefs = { snapping: true, nudgeStep: 1, showGrid: false, gridSize: 40, showSafeArea: false };
 
 /** The editor's state and its only write path: every document change passes the lock policy and the history. */
 export class EditorCore {
@@ -37,15 +55,39 @@ export class EditorCore {
   readonly mode: EditMode;
   #selection: readonly NodeId[] = [];
   #chrome: Chrome = { hover: null, guides: [], marquee: null, dragging: false, viewport: { zoom: 1, panX: 0, panY: 0 }, notice: null, editing: null, cropping: null };
+  #prefs: EditorPrefs;
   #state: EditorState;
   #listeners = new Set<() => void>();
   #txRefused = false;
 
-  constructor(doc: Doc, o: { mode?: EditMode } = {}) {
+  constructor(doc: Doc, o: { mode?: EditMode; prefs?: Partial<EditorPrefs> } = {}) {
     this.mode = o.mode ?? "design";
+    this.#prefs = { ...DEFAULT_EDITOR_PREFS, ...o.prefs };
     this.history = new History(doc);
     this.#state = this.#snapshot();
     this.history.subscribe(() => this.#publish());
+  }
+
+  /** Changes display and editing options. Only the keys given are changed; listeners are told once. */
+  setPrefs(patch: Partial<EditorPrefs>): void {
+    const next = { ...this.#prefs, ...patch };
+    if (Object.keys(next).every((k) => next[k as keyof EditorPrefs] === this.#prefs[k as keyof EditorPrefs])) return;
+    this.#prefs = next;
+    this.#publish();
+  }
+
+  /**
+   * Moves the selection one nudge step (`nudgeStep`, ×10 when `big`) in direction `dir`, as one undo step.
+   * Returns false when nothing is selected.
+   */
+  nudgeSelection(dir: readonly [number, number], big: boolean): boolean {
+    const step = this.#prefs.nudgeStep * (big ? 10 : 1);
+    const commands = this.#selection.flatMap((id): Command[] => {
+      const t = this.doc.nodes[id]?.transform;
+      return t ? [{ type: "update", id, patch: { transform: { ...t, x: t.x + dir[0] * step, y: t.y + dir[1] * step } } }] : [];
+    });
+    if (commands.length === 0) return false;
+    return this.dispatch({ type: "batch", commands });
   }
 
   getState = (): EditorState => this.#state;
@@ -157,7 +199,7 @@ export class EditorCore {
   }
 
   select(ids: readonly NodeId[]): void {
-    const next = [...new Set(ids)].filter((id) => this.doc.nodes[id]);
+    const next = [...new Set(ids)].filter((id) => isPlaced(this.doc, id));
     if (next.length === this.#selection.length && next.every((id, i) => id === this.#selection[i])) return;
     this.#selection = next;
     this.#publish();
@@ -170,14 +212,15 @@ export class EditorCore {
 
   #snapshot(): EditorState {
     const doc = this.history.doc;
-    const selection = this.#selection.filter((id) => doc.nodes[id]);
+    // A video's other scenes keep their layers in `nodes` too; only the edited scene's can be selected.
+    const selection = this.#selection.filter((id) => isPlaced(doc, id));
     this.#selection = selection;
     const layoutLocked = this.mode === "design" && selection.some((id) => doc.nodes[id]?.lock !== "free");
     // Crop mode ends by itself when its frame is deselected, deleted or emptied (including by undo).
     const c = this.#chrome.cropping;
     const frame = c ? doc.nodes[c] : undefined;
     if (c && !(selection.length === 1 && selection[0] === c && frame?.type === "frame" && frame.content)) this.#chrome = { ...this.#chrome, cropping: null };
-    return { ...this.#chrome, doc, mode: this.mode, selection, layoutLocked, canUndo: this.history.canUndo, canRedo: this.history.canRedo };
+    return { ...this.#chrome, doc, mode: this.mode, selection, layoutLocked, canUndo: this.history.canUndo, canRedo: this.history.canRedo, prefs: this.#prefs };
   }
 
   #publish(): void {

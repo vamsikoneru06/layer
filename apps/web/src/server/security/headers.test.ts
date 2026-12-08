@@ -13,6 +13,7 @@ describe("buildCsp", () => {
   it("allows images from and uploads to the storage origins only", () => {
     const csp = buildCsp({ nonce: "n", isDevelopment: false, storageOrigins: ["https://proj.supabase.co", "https://proj.storage.supabase.co"] });
     expect(csp).toContain("img-src 'self' blob: data: https://proj.supabase.co https://proj.storage.supabase.co");
+    expect(csp).toContain("media-src 'self' blob:;");
     expect(csp).toContain("connect-src 'self' https://proj.supabase.co https://proj.storage.supabase.co");
   });
 

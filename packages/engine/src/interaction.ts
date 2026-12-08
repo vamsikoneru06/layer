@@ -42,6 +42,7 @@ export interface Interaction {
 /** Screen px a press must travel before it becomes a move. */
 const DRAG_THRESHOLD = 3;
 const SNAP_PX = 6;
+const NO_SNAP = { dx: 0, dy: 0, guides: [] as Guide[] };
 const MIN_SIZE = 1;
 
 interface Start {
@@ -134,7 +135,7 @@ export function createInteraction(core: EditorCore): Interaction {
     const p = world(e);
     let dx = p.x - d.at.x;
     let dy = p.y - d.at.y;
-    const snap = d.snapper.snapBox({ minX: d.box.minX + dx, minY: d.box.minY + dy, maxX: d.box.maxX + dx, maxY: d.box.maxY + dy }, SNAP_PX / view().zoom);
+    const snap = core.getState().prefs.snapping ? d.snapper.snapBox({ minX: d.box.minX + dx, minY: d.box.minY + dy, maxX: d.box.maxX + dx, maxY: d.box.maxY + dy }, SNAP_PX / view().zoom) : NO_SNAP;
     dx += snap.dx;
     dy += snap.dy;
     const commands: Command[] = [];
@@ -151,7 +152,7 @@ export function createInteraction(core: EditorCore): Interaction {
     const dir = HANDLE_DIRECTIONS[handle];
     let pointer = world(e);
     let guides: Guide[] = [];
-    if (d.snapper) {
+    if (d.snapper && core.getState().prefs.snapping) {
       // Axis-aligned layers snap the dragged edge(s).
       const threshold = SNAP_PX / view().zoom;
       const sx = dir.x !== 0 ? d.snapper.snapValue("x", pointer.x, threshold) : null;

@@ -42,7 +42,13 @@ export function DocPreview({ doc, box, className }: { doc: Doc; box: { width: nu
       const s = (size.width / doc.artboard.width) * dpr;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, el.width, el.height);
-      renderDoc(ctx, doc, [s, 0, 0, s, 0, 0], { measure: canvasMeasure(), image: images().image, dpr });
+      renderDoc(ctx, doc, [s, 0, 0, s, 0, 0], {
+        measure: canvasMeasure(),
+        image: images().image,
+        dpr,
+        layerFx: doc.video?.fx ? (id) => doc.video!.fx![id] ?? null : undefined,
+        fxTimeMs: 600,
+      });
     };
     draw();
     redraws.add(draw);

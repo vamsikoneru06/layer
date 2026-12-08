@@ -1,5 +1,6 @@
 "use client";
 
+import { timelineDuration } from "@vash/engine";
 import { categoryLabel } from "@vash/schema";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
@@ -82,6 +83,14 @@ export function TemplateDetail({ id, initial = null }: { id: string; initial?: T
             <dd>
               {formatLabel(template.format)}, {template.width} × {template.height}
             </dd>
+            {template.doc.video && (
+              <>
+                <dt className="text-muted">Video</dt>
+                <dd className="tabular-nums">
+                  {template.doc.video.scenes.length} {template.doc.video.scenes.length === 1 ? "scene" : "scenes"} · {(timelineDuration(template.doc.video) / 1000).toFixed(1)} s
+                </dd>
+              </>
+            )}
             <dt className="text-muted">Category</dt>
             <dd>{categoryLabel(template.category)}</dd>
             {template.author && (

@@ -1,0 +1,332 @@
+{
+  "schemaVersion": 3,
+  "id": "video-quote-calm",
+  "kind": "template",
+  "meta": {
+    "title": "Slow Reminder",
+    "category": "quotes-tips",
+    "tags": [
+      "quote",
+      "calm",
+      "aesthetic",
+      "mindful"
+    ],
+    "format": "video-vertical"
+  },
+  "artboard": {
+    "width": 1080,
+    "height": 1920,
+    "background": {
+      "type": "solid",
+      "color": "#EBF0E8"
+    }
+  },
+  "root": [
+    "s1-photo",
+    "s1-quote",
+    "s1-sprout"
+  ],
+  "nodes": {
+    "s1-photo": {
+      "id": "s1-photo",
+      "name": "Plants photo",
+      "transform": {
+        "x": 540,
+        "y": 670,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 720,
+      "height": 860,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "path",
+        "d": "M0 1 L0 0.5 A0.5 0.5 0 0 1 1 0.5 L1 1 Z"
+      },
+      "content": {
+        "assetId": "87b04c2e-b48c-8ab6-9f25-11ce1d2a6859",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "s1-quote": {
+      "id": "s1-quote",
+      "name": "Quote",
+      "transform": {
+        "x": 540,
+        "y": 1300,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 840,
+      "height": 240,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Take a breath before the rush.",
+      "font": {
+        "family": "Playfair Display",
+        "weight": 600,
+        "style": "italic"
+      },
+      "size": 78,
+      "color": "#273828",
+      "align": "center",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 56
+    },
+    "s1-sprout": {
+      "id": "s1-sprout",
+      "name": "Happy sprout",
+      "transform": {
+        "x": 540,
+        "y": 1570,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 180,
+      "height": 180,
+      "opacity": 1,
+      "visible": true,
+      "lock": "free",
+      "type": "sticker",
+      "assetId": "a571c4e0-0000-4000-8000-000000000029"
+    },
+    "s2-photo": {
+      "id": "s2-photo",
+      "name": "Tea photo",
+      "transform": {
+        "x": 540,
+        "y": 770,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 800,
+      "height": 980,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 20
+      },
+      "content": {
+        "assetId": "54aa1b02-905a-88c7-87a9-884187ceec48",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "s2-line": {
+      "id": "s2-line",
+      "name": "Closing line",
+      "transform": {
+        "x": 540,
+        "y": 1430,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 840,
+      "height": 140,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Small steps still count.",
+      "font": {
+        "family": "DM Serif Display",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 72,
+      "color": "#312B25",
+      "align": "center",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 40
+    },
+    "s2-frame": {
+      "id": "s2-frame",
+      "name": "Cream inset",
+      "transform": {
+        "x": 540,
+        "y": 960,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1080,
+      "height": 1920,
+      "opacity": 1,
+      "visible": true,
+      "lock": "free",
+      "type": "sticker",
+      "assetId": "a571c4e0-0000-4000-8001-14779499d3a9"
+    }
+  },
+  "assets": {
+    "87b04c2e-b48c-8ab6-9f25-11ce1d2a6859": {
+      "id": "87b04c2e-b48c-8ab6-9f25-11ce1d2a6859",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 933,
+      "height": 1400
+    },
+    "a571c4e0-0000-4000-8000-000000000029": {
+      "id": "a571c4e0-0000-4000-8000-000000000029",
+      "kind": "sticker",
+      "mime": "image/svg+xml",
+      "width": 200,
+      "height": 200
+    },
+    "54aa1b02-905a-88c7-87a9-884187ceec48": {
+      "id": "54aa1b02-905a-88c7-87a9-884187ceec48",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 934,
+      "height": 1400
+    },
+    "a571c4e0-0000-4000-8001-14779499d3a9": {
+      "id": "a571c4e0-0000-4000-8001-14779499d3a9",
+      "kind": "sticker",
+      "mime": "image/svg+xml",
+      "width": 1080,
+      "height": 1920
+    }
+  },
+  "video": {
+    "scenes": [
+      {
+        "id": "s1",
+        "name": "Pause",
+        "durationMs": 3000,
+        "root": [],
+        "background": null,
+        "enter": {
+          "kind": "fade",
+          "durationMs": 450
+        },
+        "exit": {
+          "kind": "none"
+        }
+      },
+      {
+        "id": "s2",
+        "name": "Note",
+        "durationMs": 3000,
+        "root": [
+          "s2-photo",
+          "s2-line",
+          "s2-frame"
+        ],
+        "background": {
+          "type": "solid",
+          "color": "#F5EFE6"
+        },
+        "enter": {
+          "kind": "fade",
+          "durationMs": 450
+        },
+        "exit": {
+          "kind": "none"
+        }
+      }
+    ],
+    "current": 0,
+    "layers": {
+      "s1-photo": {
+        "animation": null,
+        "clip": null,
+        "camera": {
+          "kind": "pan-down",
+          "amount": 0.12
+        }
+      },
+      "s1-quote": {
+        "animation": {
+          "in": {
+            "kind": "typewriter",
+            "durationMs": 1200,
+            "delayMs": 250
+          },
+          "out": {
+            "kind": "none",
+            "durationMs": 0,
+            "delayMs": 0
+          }
+        },
+        "clip": null
+      },
+      "s1-sprout": {
+        "animation": {
+          "in": {
+            "kind": "pop",
+            "durationMs": 400,
+            "delayMs": 300
+          },
+          "out": {
+            "kind": "none",
+            "durationMs": 0,
+            "delayMs": 0
+          },
+          "loop": "float"
+        },
+        "clip": null
+      },
+      "s2-photo": {
+        "animation": null,
+        "clip": null,
+        "camera": {
+          "kind": "zoom-in",
+          "amount": 0.15
+        }
+      }
+    },
+    "fx": {},
+    "sfx": []
+  }
+}

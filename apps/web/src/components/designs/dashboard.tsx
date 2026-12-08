@@ -1,15 +1,17 @@
 "use client";
 
-import { FORMATS, LIMITS, type FormatKey } from "@vash/schema";
+import { categoryLabel, FORMATS, LIMITS, VIDEO_FORMATS, type Doc, type StaticFormatKey, type VideoFormatKey } from "@vash/schema";
 import { Search, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useSession } from "@/components/app/session";
+import { DocPreview } from "@/components/templates/doc-preview";
+import { formatLabel, loadTemplateDoc } from "@/components/templates/templates-view";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
-import { listDesigns, type DesignItem } from "@/lib/api";
+import { listDesigns, listTemplates, type DesignItem, type TemplateItem } from "@/lib/api";
 import { editedLabel, firstName, greeting } from "@/lib/designs";
 import { cn } from "@/lib/utils";
 import { DesignThumb } from "./design-thumb";
@@ -17,12 +19,16 @@ import { LocalDesignsGrid, useLocalDesigns } from "./local-designs-grid";
 import { useCreateDesign } from "./use-create-design";
 
 // Outline sizes are the handoff's, drawn to read at a glance rather than to scale.
-const PRESETS: { format: Exclude<FormatKey, "custom">; name: string; w: number; h: number }[] = [
+const SIZES = { ...FORMATS, ...VIDEO_FORMATS };
+
+const PRESETS: { format: StaticFormatKey | VideoFormatKey; name: string; w: number; h: number }[] = [
   { format: "ig-post", name: "Instagram post", w: 40, h: 40 },
   { format: "ig-story", name: "Story", w: 30, h: 52 },
   { format: "yt-thumbnail", name: "YouTube thumbnail", w: 60, h: 34 },
   { format: "poster", name: "Poster", w: 38, h: 52 },
   { format: "invitation", name: "Invitation", w: 38, h: 54 },
+  { format: "video-vertical", name: "Vertical video", w: 30, h: 53 },
+  { format: "video-landscape", name: "Landscape video", w: 60, h: 34 },
 ];
 
 function SectionHead({ title, link }: { title: string; link?: { href: string; label: string } }) {
@@ -102,6 +108,75 @@ function CustomSizeDialog({ open, onClose, onCreate }: { open: boolean; onClose:
         </div>
       </form>
     </Dialog>
+  );
+}
+
+function HomeTemplateCard({ t }: { t: TemplateItem }) {
+  const [doc, setDoc] = useState<Doc | null>(null);
+  useEffect(() => {
+    let live = true;
+    void loadTemplateDoc(t.id).then((d) => live && setDoc(d), () => {});
+    return () => {
+      live = false;
+    };
+  }, [t.id]);
+  return (
+    <Link href={`/templates/${t.id}`} className="group flex flex-col gap-2.5 rounded-[14px]">
+      <div className="flex h-[180px] items-center justify-center rounded-[14px] bg-bg2 p-4 transition-[transform,box-shadow] duration-200 ease-(--ease) group-hover:-translate-y-[3px] group-hover:shadow-[0_14px_30px_rgba(0,0,0,.12),inset_0_0_0_.5px_var(--line)]">
+        {doc ? (
+          <DocPreview doc={doc} box={{ width: 190, height: 150 }} />
+        ) : (
+          <div aria-hidden className="h-full max-w-full rounded-[3px] bg-field" style={{ aspectRatio: `${t.width} / ${t.height}` }} />
+        )}
+      </div>
+      <span className="flex flex-col gap-0.5 px-0.5">
+        <span className="truncate text-sm font-medium">{t.title}</span>
+        <span className="text-xs text-muted">
+          {formatLabel(t.format)} · {categoryLabel(t.category)}
+        </span>
+      </span>
+    </Link>
+  );
+}
+
+function FeaturedTemplates() {
+  const [items, setItems] = useState<TemplateItem[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    listTemplates({ limit: 4 })
+      .then((page) => live && setItems(page.items))
+      .catch(() => live && setItems([]));
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (items !== null && items.length === 0) return null;
+  return (
+    <section className="flex flex-col gap-3.5">
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 className="text-lg font-semibold tracking-[-0.02em]">Start from a template</h2>
+        <div className="flex items-center gap-4 text-sm text-muted">
+          <Link href="/templates?format=video-vertical" className="hover:text-text">
+            Video reels
+          </Link>
+          <Link href="/templates" className="hover:text-text">
+            All templates
+          </Link>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {(items ?? Array.from({ length: 4 }, () => null)).map((t, i) =>
+          t ? (
+            <HomeTemplateCard key={t.id} t={t} />
+          ) : (
+            <div key={i} className="flex flex-col gap-2.5">
+              <div className="h-[180px] animate-[shimmer_1.4s_ease-in-out_infinite] rounded-[14px] bg-bg2" />
+              <div className="h-4 w-2/3 rounded bg-field" />
+            </div>
+          ),
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -218,7 +293,7 @@ export function Dashboard() {
             <PresetCard
               key={p.format}
               name={p.name}
-              size={`${FORMATS[p.format].width} × ${FORMATS[p.format].height}`}
+              size={`${SIZES[p.format].width} × ${SIZES[p.format].height}`}
               w={p.w}
               h={p.h}
               busy={busy === p.format}
@@ -241,6 +316,8 @@ export function Dashboard() {
         <SectionHead title="Continue editing" link={session.status === "user" ? { href: "/designs", label: "All designs" } : undefined} />
         <RecentDesigns />
       </section>
+
+      <FeaturedTemplates />
 
       <CustomSizeDialog
         open={customOpen}

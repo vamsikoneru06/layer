@@ -31,7 +31,8 @@ export function usePhotoDrop(editor: Editor | null) {
       const dragged = e.dataTransfer.getData(PHOTO_DRAG_TYPE);
       if (dragged) {
         const photo = parseDraggedPhoto(dragged);
-        if (photo) placePhotos(editor, [photo], target);
+        // Clips belong only in videos; a clip dragged into a still design is ignored.
+        if (photo && (photo.kind === "photo" || editor.core.doc.video)) placePhotos(editor, [photo], target);
         return;
       }
       const files = [...e.dataTransfer.files].filter((f) => f.type.startsWith("image/"));

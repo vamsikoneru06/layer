@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "post-minimal-portrait",
   "kind": "template",
   "meta": {
@@ -196,5 +196,6 @@
       "width": 937,
       "height": 1400
     }
-  }
+  },
+  "video": null
 }

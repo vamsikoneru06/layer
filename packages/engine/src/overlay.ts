@@ -18,12 +18,19 @@ export interface OverlayState {
   dragging: boolean;
   /** Crop mode: no handles; the whole photo is outlined, dashed. */
   cropping?: NodeId | null;
+  /** Grid spacing in artboard units, or null for no grid. */
+  grid?: number | null;
+  /** A dashed guide 5% in from each artboard edge. */
+  safeArea?: boolean;
 }
 
 export const GUIDE_COLOR = "#FF3EA5";
 const INK = "#1D1D1F";
 const HALO = "#FFFFFF";
 const HANDLE_SIZE = 8;
+const GRID_COLOR = "rgba(29,29,31,0.12)";
+/** The safe-area guide sits this fraction in from each artboard edge. */
+const SAFE_INSET = 0.05;
 
 /** A line or closed outline drawn twice (halo, then ink) so it reads on any photo. */
 function haloStroke(ctx: CanvasRenderingContext2D, points: Point[], closed: boolean, ink: string, dashed = false): void {
@@ -54,6 +61,37 @@ export function renderOverlay(ctx: CanvasRenderingContext2D, doc: Doc, v: Viewpo
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const { width, height } = doc.artboard;
+  if (s.grid) {
+    ctx.setLineDash([]);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = GRID_COLOR;
+    ctx.beginPath();
+    for (let x = s.grid; x < width; x += s.grid) {
+      const a = toScreen(v, { x, y: 0 });
+      const b = toScreen(v, { x, y: height });
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+    }
+    for (let y = s.grid; y < height; y += s.grid) {
+      const a = toScreen(v, { x: 0, y });
+      const b = toScreen(v, { x: width, y });
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+    }
+    ctx.stroke();
+  }
+  if (s.safeArea) {
+    const [mx, my] = [width * SAFE_INSET, height * SAFE_INSET];
+    const box = [
+      { x: mx, y: my },
+      { x: width - mx, y: my },
+      { x: width - mx, y: height - my },
+      { x: mx, y: height - my },
+    ].map((p) => toScreen(v, p));
+    haloStroke(ctx, box, true, INK, true);
+  }
 
   if (s.hover && !s.selection.includes(s.hover) && !s.dragging) {
     const pts = outline(doc, s.hover, v);

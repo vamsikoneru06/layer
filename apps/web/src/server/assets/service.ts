@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { LIMITS } from "@vash/schema";
 import { eq } from "drizzle-orm";
 import { assets, storageDeletions, user } from "../db/schema";
 import type { Db } from "../db/types";
@@ -17,6 +18,7 @@ import {
 } from "./repository";
 import { bundledUrl, isBundled } from "./bundled";
 import { SNIFF_BYTES, sniffImageMime } from "./sniff";
+import { probeVideoDuration, sniffVideoMime, VIDEO_SNIFF_BYTES } from "./video-probe";
 
 const MB = 1024 * 1024;
 
@@ -36,7 +38,16 @@ export const UPLOAD_LIMITS = {
 const STAGING_LINGER_MS = (UPLOAD_LIMITS.uploadUrlSeconds + 3600) * 1000;
 
 export const UPLOAD_MIMES = ["image/jpeg", "image/png", "image/webp"] as const;
-export type UploadMime = (typeof UPLOAD_MIMES)[number];
+export const VIDEO_MIMES = ["video/mp4", "video/webm"] as const;
+export type UploadMime = (typeof UPLOAD_MIMES)[number] | (typeof VIDEO_MIMES)[number];
+
+/** Short clips for video designs. The length is read from the file itself when the upload completes. */
+export const VIDEO_LIMITS = {
+  maxBytes: 50 * MB,
+  maxDurationMs: LIMITS.clipMsMax,
+  /** 4K on the long side. */
+  maxDimension: 3840,
+} as const;
 
 /** The per-user allowance: the spec's 500 MB, or less on a storage backend with little room. */
 export const quotaFor = (storage: ObjectStorage) => Math.min(UPLOAD_LIMITS.storageQuotaBytes, storage.quotaBytes ?? Infinity);
@@ -56,12 +67,13 @@ export const toAssetJson = (a: AssetRow) => ({
   bytes: a.bytes,
   width: a.width,
   height: a.height,
+  durationMs: a.durationMs,
   status: a.status,
   visibility: a.visibility,
   createdAt: a.createdAt.toISOString(),
 });
 
-export async function requestUpload(ctx: AssetContext, ownerId: string, input: { kind: "photo" | "thumbnail"; mime: UploadMime; bytes: number }) {
+export async function requestUpload(ctx: AssetContext, ownerId: string, input: { kind: "photo" | "thumbnail" | "video"; mime: UploadMime; bytes: number }) {
   const now = ctx.now();
   const asset = await ctx.db.transaction(async (tx) => {
     // Same row lock as quotas.ts, so two concurrent requests can't both fit under the quota.
@@ -138,12 +150,18 @@ export async function completeUpload(ctx: AssetContext, ownerId: string, id: str
     await discardAsset(ctx, asset);
     throw unprocessable(sizeMismatch);
   }
-  const sniffed = sniffImageMime(await ctx.storage.readPrefix("private", asset.storageKey, SNIFF_BYTES));
-  if (sniffed !== asset.mime) {
-    await discardAsset(ctx, asset);
-    throw unprocessable("That file isn't the JPEG, PNG or WebP image it claimed to be.");
+  let ready: AssetRow | undefined;
+  if (asset.kind === "video") {
+    const durationMs = await checkVideo(ctx, asset, dims);
+    ready = await markAssetReady(ctx.db, ownerId, id, { ...dims, durationMs }, ctx.now());
+  } else {
+    const sniffed = sniffImageMime(await ctx.storage.readPrefix("private", asset.storageKey, SNIFF_BYTES));
+    if (sniffed !== asset.mime) {
+      await discardAsset(ctx, asset);
+      throw unprocessable("That file isn't the JPEG, PNG or WebP image it claimed to be.");
+    }
+    ready = await markAssetReady(ctx.db, ownerId, id, dims, ctx.now());
   }
-  const ready = await markAssetReady(ctx.db, ownerId, id, dims, ctx.now());
   if (ready) return ready;
   // A concurrent complete may have won the update; the asset is ready either way.
   const current = await getOwnedAsset(ctx.db, ownerId, id);
@@ -151,6 +169,25 @@ export async function completeUpload(ctx: AssetContext, ownerId: string, id: str
   // Deleted while we copied: nothing else would remove the copy.
   await discardAsset(ctx, asset);
   throw notFound();
+}
+
+/**
+ * A clip must be the MP4 or WebM it claimed to be, small enough on screen, and at most a minute long
+ * by its own headers. Returns its length; discards the asset and throws otherwise.
+ */
+async function checkVideo(ctx: AssetContext, asset: AssetRow, dims: { width: number; height: number }): Promise<number> {
+  const refuse = async (message: string): Promise<never> => {
+    await discardAsset(ctx, asset);
+    throw unprocessable(message);
+  };
+  if (Math.max(dims.width, dims.height) > VIDEO_LIMITS.maxDimension) await refuse("Videos can be at most 3840 pixels on their longest side (4K).");
+  const sniffed = sniffVideoMime(await ctx.storage.readPrefix("private", asset.storageKey, VIDEO_SNIFF_BYTES));
+  if (sniffed !== asset.mime) await refuse("That file isn't the MP4 or WebM video it claimed to be.");
+  const read = (offset: number, length: number) => ctx.storage.readRange("private", asset.storageKey, offset, length);
+  const durationMs = await probeVideoDuration(sniffed!, read, asset.bytes);
+  if (durationMs === null) return refuse("We couldn't read how long this video is. Try saving it again as an MP4.");
+  if (durationMs > VIDEO_LIMITS.maxDurationMs) await refuse(`Videos can be at most ${VIDEO_LIMITS.maxDurationMs / 1000} seconds long. Trim it and try again.`);
+  return durationMs;
 }
 
 /**

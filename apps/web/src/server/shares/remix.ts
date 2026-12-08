@@ -17,9 +17,9 @@ import type { ObjectStorage } from "../storage/types";
 import { openShare } from "./service";
 
 /**
- * Journey 4. The remixer gets their own design with copies of the sharer's photos (counted toward
- * the remixer's quota), so nothing the sharer does later can change it. Photos that no longer
- * exist, or that the remixer couldn't use, become empty placeholders.
+ * Journey 4. The remixer gets their own design with copies of the sharer's photos and video clips
+ * (counted toward the remixer's quota), so nothing the sharer does later can change it. Photos and
+ * clips that no longer exist, or that the remixer couldn't use, become empty placeholders.
  */
 export async function remixShare(ctx: { db: Db; now: () => Date; storage: ObjectStorage | null }, remixer: CurrentUser, token: string): Promise<DesignRow> {
   // The share token grants these two reads of the sharer's rows, which row-level security would otherwise hide.
@@ -32,7 +32,7 @@ export async function remixShare(ctx: { db: Db; now: () => Date; storage: Object
         : await ctx.db
             .select()
             .from(assets)
-            .where(and(inArray(assets.id, ids), eq(assets.ownerId, design.ownerId), eq(assets.status, "ready"), eq(assets.kind, "photo")));
+            .where(and(inArray(assets.id, ids), eq(assets.ownerId, design.ownerId), eq(assets.status, "ready"), inArray(assets.kind, ["photo", "video"])));
     return { design, owned };
   });
   const ownedIds = new Set(owned.map((a) => a.id));
@@ -73,7 +73,7 @@ export async function remixShare(ctx: { db: Db; now: () => Date; storage: Object
           copies.map((c) => ({
             id: c.id,
             ownerId: remixer.id,
-            kind: "photo" as const,
+            kind: c.source.kind,
             visibility: "private" as const,
             status: "ready" as const,
             storageKey: assetKey(remixer.id, c.id),
@@ -81,6 +81,7 @@ export async function remixShare(ctx: { db: Db; now: () => Date; storage: Object
             bytes: c.source.bytes,
             width: c.source.width,
             height: c.source.height,
+            durationMs: c.source.durationMs,
             createdAt: now,
             updatedAt: now,
           })),

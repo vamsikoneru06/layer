@@ -1,13 +1,41 @@
 "use client";
 
-import { apply, checkPolicy, FILTER_PRESETS, isNeutral, presetFilters, removePhoto, rotation, zoomPhoto, type Command, type EditorCore, type EditorState, type FilterValues } from "@vash/engine";
-import { defaultFilters, FONT_FAMILIES, LIMITS, type FrameNode, type Node, type ShapeNode, type TextNode } from "@vash/schema";
-import { AlignCenter, AlignJustify, AlignLeft, AlignRight, Lock } from "lucide-react";
-import { useMemo } from "react";
+import {
+  apply,
+  applyCommand,
+  autoEnhanceFromImageData,
+  checkPolicy,
+  ENHANCER_PRESETS,
+  FILTER_PRESETS,
+  FX_PRESETS,
+  fxPresetMeta,
+  isNeutral,
+  placePhoto,
+  presetFilters,
+  removePhoto,
+  rotation,
+  updateFx,
+  zoomPhoto,
+  type Command,
+  type EditorCore,
+  type EditorState,
+  type FilterValues,
+  type ImageState,
+} from "@vash/engine";
+import { defaultFilters, defaultLayerFx, FONT_FAMILIES, LIMITS, type FrameNode, type FxKind, type Node, type ShapeNode, type TextNode } from "@vash/schema";
+import { AlignCenter, AlignJustify, AlignLeft, AlignRight, Lock, Sparkles, Wand2 } from "lucide-react";
+import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { GlassSurface } from "@/components/ui/glass-surface";
 import { docColors } from "@/lib/color";
 import { DocColorsContext } from "./color-picker";
 import { ColorField, NumberField, Row, Section, Segmented, SelectField, Slider, Switch } from "./fields";
+import { AnimationSection } from "./animation-section";
+import { ArrangeSection } from "./arrange-section";
+import { CameraSection } from "./camera-section";
+import { ClipSection } from "./clip-section";
+import { CutoutBox } from "./cutout-box";
+import { SceneSection } from "./scene-section";
 import { FillField } from "./fill-field";
 import { FONT_FACES } from "./font-faces";
 import { changeCase, presetPatch, TEXT_PRESETS, type Case } from "./text-tools";
@@ -35,28 +63,67 @@ function nearestWeight(family: string, weight: number): number {
 
 const WEIGHT_NAMES: Record<number, string> = { 100: "Thin", 200: "Extra light", 300: "Light", 400: "Regular", 500: "Medium", 600: "Semibold", 700: "Bold", 800: "Extra bold", 900: "Black" };
 
-export function PropertiesPanel({ state, core }: { state: EditorState; core: EditorCore }) {
+export function PropertiesPanel({
+  state,
+  core,
+  image,
+}: {
+  state: EditorState;
+  core: EditorCore;
+  image?: (assetId: string) => ImageState;
+}) {
   const colors = useMemo(() => docColors(state.doc), [state.doc]);
   return (
     <DocColorsContext value={colors}>
-      <PanelBody state={state} core={core} />
+      <PanelBody state={state} core={core} image={image} />
     </DocColorsContext>
   );
 }
 
-function PanelBody({ state, core }: { state: EditorState; core: EditorCore }) {
+function PanelBody({
+  state,
+  core,
+  image,
+}: {
+  state: EditorState;
+  core: EditorCore;
+  image?: (assetId: string) => ImageState;
+}) {
   const { doc, selection, mode } = state;
   const change = changer(core);
   const allowed = (cmd: Command) => checkPolicy(doc, cmd, mode).ok;
 
   if (selection.length > 1) {
-    return <p className="text-muted">{selection.length} layers selected. Select one layer to edit its properties.</p>;
+    return (
+      <div className="flex flex-col gap-3.5">
+        <p className="text-muted">{selection.length} layers selected. Select one layer to edit its other properties.</p>
+        <ArrangeSection state={state} core={core} />
+      </div>
+    );
   }
 
   const node = selection.length === 1 ? doc.nodes[selection[0]!] : undefined;
   if (!node) {
     const art = doc.artboard;
     const resizable = allowed({ type: "artboard", patch: { width: art.width } });
+    if (doc.video) {
+      return (
+        <div className="flex flex-col gap-3.5">
+          <SceneSection doc={doc} core={core} />
+          {doc.video.scenes[doc.video.current] && (
+            <OpticalFxSection doc={doc} targetId={doc.video.scenes[doc.video.current]!.id} label="Scene effect" core={core} />
+          )}
+          <Section title="Scene background">
+            <FillField name="Scene background" value={art.background} onChange={(background, final) => change({ type: "artboard", patch: { background } }, final)} />
+          </Section>
+          <Section title="Video">
+            <p className="text-muted tabular-nums">
+              {art.width} × {art.height} pixels
+            </p>
+          </Section>
+        </div>
+      );
+    }
     return (
       <div className="flex flex-col gap-3.5">
         <Section title="Design">
@@ -113,8 +180,8 @@ function PanelBody({ state, core }: { state: EditorState; core: EditorCore }) {
 
       {node.type === "text" && <TextSection node={node} disabled={locked} update={update} artboard={doc.artboard} authoring={mode === "template"} />}
       {node.type === "shape" && <ShapeSection node={node} disabled={locked} update={update} />}
-      {node.type === "frame" && <PhotoSection node={node} disabled={locked} doc={doc} change={change} />}
-      {node.type === "frame" && <FiltersSection node={node} disabled={locked} update={update} />}
+      {node.type === "frame" && <PhotoSection node={node} disabled={locked} doc={doc} change={change} image={image} />}
+      {node.type === "frame" && <FiltersSection node={node} disabled={locked} image={image} update={update} />}
 
       <Section title="Position & size">
         <div className="grid grid-cols-2 gap-2">
@@ -140,6 +207,11 @@ function PanelBody({ state, core }: { state: EditorState; core: EditorCore }) {
           <Switch label="Lock layer" checked={node.lock !== "free"} onChange={(on) => update({ lock: on ? "locked" : "free" })} />
         </Row>
       )}
+      <ArrangeSection state={state} core={core} />
+      <ClipSection state={state} core={core} />
+      <CameraSection state={state} core={core} />
+      <AnimationSection state={state} core={core} />
+      {doc.video && <OpticalFxSection doc={doc} targetId={node.id} label="Layer effect" core={core} disabled={locked} />}
     </div>
   );
 }
@@ -198,7 +270,7 @@ function TextSection({
           </button>
         ))}
       </div>
-      <SelectField name="Font" value={node.font.family} disabled={disabled} onChange={(family) => setFont({ family })} style={{ fontFamily: `"${node.font.family}"` }}>
+      <SelectField name="Font" searchable value={node.font.family} disabled={disabled} onChange={(family) => setFont({ family })} style={{ fontFamily: `"${node.font.family}"` }}>
         {FONT_FAMILIES.map((f) => (
           <option key={f} value={f} style={{ fontFamily: `"${f}"` }}>
             {f}
@@ -344,7 +416,23 @@ const SLIDERS: readonly { key: keyof FilterValues; label: string; signed: boolea
   { key: "sharpen", label: "Sharpen", signed: false },
 ];
 
-function PhotoSection({ node, disabled, doc, change }: { node: FrameNode; disabled: boolean; doc: EditorState["doc"]; change: (cmd: Command, final?: boolean) => void }) {
+/** The Filters section, which the selection toolbar scrolls to. */
+export const FILTERS_SECTION_ID = "editor-filters";
+
+function PhotoSection({
+  node,
+  disabled,
+  doc,
+  change,
+  image,
+}: {
+  node: FrameNode;
+  disabled: boolean;
+  doc: EditorState["doc"];
+  change: (cmd: Command, final?: boolean) => void;
+  image?: (assetId: string) => ImageState;
+}) {
+  const [cutting, setCutting] = useState(false);
   if (!node.content) {
     return (
       <Section title="Photo">
@@ -352,6 +440,8 @@ function PhotoSection({ node, disabled, doc, change }: { node: FrameNode; disabl
       </Section>
     );
   }
+  const content = node.content;
+  const isPhoto = doc.assets[content.assetId]?.kind === "photo";
   const zoom = (patch: Parameters<typeof zoomPhoto>[2], final = true) => {
     const cmd = zoomPhoto(doc, node.id, patch);
     if (cmd) change(cmd, final);
@@ -368,18 +458,173 @@ function PhotoSection({ node, disabled, doc, change }: { node: FrameNode; disabl
           Remove photo
         </Button>
       </div>
+      {isPhoto && !cutting && (
+        <Button variant="secondary" size="sm" disabled={disabled || !image} onClick={() => setCutting(true)}>
+          Remove background
+        </Button>
+      )}
+      {isPhoto && cutting && image && (
+        <CutoutBox
+          image={image(content.assetId)}
+          onClose={() => setCutting(false)}
+          onApply={(asset) => {
+            // Swap the photo for its cutout, keeping where it sits in the frame.
+            const placed = placePhoto(doc, node.id, asset);
+            const moved = zoomPhoto(applyCommand(doc, placed).doc, node.id, { offsetX: content.offsetX, offsetY: content.offsetY, scale: content.scale });
+            change(moved ? { type: "batch", commands: [placed, moved] } : placed);
+            setCutting(false);
+          }}
+        />
+      )}
     </Section>
   );
 }
 
-function FiltersSection({ node, disabled, update }: { node: FrameNode; disabled: boolean; update: Update }) {
+function OpticalFxSection({
+  doc,
+  targetId,
+  label,
+  core,
+  disabled = false,
+}: {
+  doc: EditorState["doc"];
+  targetId: string;
+  label: string;
+  core: EditorCore;
+  disabled?: boolean;
+}) {
+  const fx = doc.video?.fx?.[targetId] ?? defaultLayerFx();
+  const meta = fx.kind !== "none" ? fxPresetMeta(fx.kind) : undefined;
+  const setFx = (patch: Partial<typeof fx>) => {
+    const cmd = updateFx(doc, targetId, patch);
+    if (cmd) core.dispatch(cmd);
+  };
+  return (
+    <Section title={label}>
+      <SelectField
+        name={label}
+        value={fx.kind}
+        disabled={disabled}
+        onChange={(v) => {
+          const kind = v as FxKind;
+          if (kind === "none") return setFx({ kind: "none" });
+          const m = fxPresetMeta(kind);
+          setFx({
+            kind,
+            intensity: m?.defaultIntensity ?? 0.55,
+            secondary: m?.defaultSecondary ?? 0.45,
+            color: m?.defaultColor ?? "#FFFFFF",
+          });
+        }}
+      >
+        <option value="none">None</option>
+        {FX_PRESETS.map((p) => (
+          <option key={p.kind} value={p.kind}>
+            {p.label}
+          </option>
+        ))}
+      </SelectField>
+      {fx.kind !== "none" && meta && (
+        <>
+          <Slider label="Intensity" value={fx.intensity} min={0} max={1} step={0.02} disabled={disabled} onChange={(intensity) => setFx({ intensity })} />
+          <Slider label={meta.secondaryLabel} value={fx.secondary} min={0} max={1} step={0.02} disabled={disabled} onChange={(secondary) => setFx({ secondary })} />
+          <Row label="Tint">
+            <div className="w-[120px]">
+              <ColorField name="Effect tint" value={fx.color} disabled={disabled} onChange={(color) => setFx({ color })} />
+            </div>
+          </Row>
+          <button type="button" disabled={disabled} onClick={() => setFx({ kind: "none" })} className="self-start text-[12px] text-muted hover:text-text disabled:opacity-45">
+            Clear effect
+          </button>
+        </>
+      )}
+    </Section>
+  );
+}
+
+function sampleImageAutoEnhance(source: CanvasImageSource, width: number, height: number): Partial<FilterValues> | null {
+  if (typeof document === "undefined" || width <= 0 || height <= 0) return null;
+  const size = 256;
+  const scale = Math.min(1, size / Math.max(width, height));
+  const w = Math.max(1, Math.round(width * scale));
+  const h = Math.max(1, Math.round(height * scale));
+  const c = Object.assign(document.createElement("canvas"), { width: w, height: h });
+  const ctx = c.getContext("2d");
+  if (!ctx) return null;
+  ctx.drawImage(source, 0, 0, w, h);
+  const img = ctx.getImageData(0, 0, w, h);
+  return autoEnhanceFromImageData(img.data, w, h);
+}
+
+function FiltersSection({
+  node,
+  disabled,
+  image,
+  update,
+}: {
+  node: FrameNode;
+  disabled: boolean;
+  image?: (assetId: string) => ImageState;
+  update: Update;
+}) {
   const f = node.filters;
   const chip = (selected: boolean) =>
     `h-8 rounded-lg px-2 text-[12px] font-medium disabled:opacity-45 ${selected ? "bg-text text-bg" : "bg-field text-text hover:bg-line"}`;
 
+  const applyAutoEnhance = () => {
+    if (!node.content || !image) return;
+    const loaded = image(node.content.assetId);
+    if (loaded === "loading" || loaded === "missing") return;
+    const patch = sampleImageAutoEnhance(loaded.source, loaded.width, loaded.height);
+    if (patch) update({ filters: { ...defaultFilters(), ...patch, preset: null } });
+  };
+
   return (
-    <Section title="Filters">
-      {!node.content && <p className="text-[12px] text-muted">Add a photo to this frame to see its filters.</p>}
+    <Section title="Filters & enhancers" id={FILTERS_SECTION_ID}>
+      {!node.content && <p className="text-[12px] text-muted">Add a photo or clip to this frame to use enhancers and filters.</p>}
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          disabled={disabled || !node.content || !image}
+          onClick={applyAutoEnhance}
+          className="glass-btn glass-secondary flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 text-[12px] font-medium disabled:opacity-45"
+        >
+          <GlassSurface variant="secondary" />
+          <Wand2 aria-hidden className="size-3.5" />
+          <span className="glass-label">Auto enhance</span>
+        </button>
+        <button
+          type="button"
+          disabled={disabled || (f.preset === null && isNeutral(f))}
+          onClick={() => update({ filters: defaultFilters() })}
+          className="h-8 rounded-lg bg-field px-2.5 text-[12px] font-medium text-text hover:bg-line disabled:opacity-45"
+        >
+          Reset
+        </button>
+      </div>
+      <div className="flex flex-col gap-1">
+        <span className="flex items-center gap-1 text-[11px] font-medium text-muted">
+          <Sparkles aria-hidden className="size-3" />
+          Enhancers
+        </span>
+        <div role="group" aria-label="Enhancer presets" className="grid grid-cols-2 gap-1.5">
+          {ENHANCER_PRESETS.map((e) => {
+            const active = f.preset === e.filters.preset && SLIDERS.every(({ key }) => Math.abs(f[key] - e.filters[key]) < 1e-4);
+            return (
+              <button
+                key={e.id}
+                type="button"
+                aria-pressed={active}
+                disabled={disabled}
+                onClick={() => update({ filters: { ...e.filters } })}
+                className={chip(active) + " flex items-center justify-start text-left"}
+              >
+                <span className="truncate">{e.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
       <div role="group" aria-label="Filter presets" className="grid grid-cols-4 gap-1.5">
         <button type="button" aria-pressed={f.preset === null && isNeutral(f)} disabled={disabled} onClick={() => update({ filters: defaultFilters() })} className={chip(f.preset === null && isNeutral(f))}>
           None

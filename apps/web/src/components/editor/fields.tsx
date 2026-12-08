@@ -1,9 +1,9 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Children, Fragment, isValidElement, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
+import { Select, type SelectOption } from "../ui/select";
 import { ColorPicker } from "./color-picker";
 
 const FIELD = "flex h-8 min-w-0 items-center gap-2 rounded-lg bg-field px-2.5 focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-text";
@@ -302,33 +302,38 @@ export function SelectField({
   children,
   disabled,
   style,
+  searchable,
 }: {
   name: string;
   value: string;
   onChange: (v: string) => void;
+  /** `<option>` elements, as for a native select. */
   children: ReactNode;
   disabled?: boolean;
   style?: React.CSSProperties;
+  /** A search box in the open list, for long lists such as fonts. */
+  searchable?: boolean;
 }) {
-  const id = useId();
   return (
     <div className={cn(FIELD, "relative p-0", disabled && "opacity-45")}>
-      <label htmlFor={id} className="sr-only">
-        {name}
-      </label>
-      <select
-        id={id}
-        value={value}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.value)}
-        style={style}
-        className="h-full min-w-0 flex-1 cursor-pointer appearance-none bg-transparent pr-7 pl-2.5 text-[13px] font-medium outline-none disabled:cursor-not-allowed"
-      >
-        {children}
-      </select>
-      <ChevronDown aria-hidden className="pointer-events-none absolute right-2 size-3.5 text-muted" />
+      <Select label={name} value={value} onChange={onChange} options={optionsOf(children)} disabled={disabled} style={style} searchable={searchable} />
     </div>
   );
+}
+
+/** Reads `<option value style disabled>label</option>` children into the list `Select` takes. */
+function optionsOf(children: ReactNode): SelectOption[] {
+  const out: SelectOption[] = [];
+  Children.forEach(children, (child) => {
+    if (!isValidElement<{ value?: string | number; children?: ReactNode; style?: React.CSSProperties; disabled?: boolean }>(child)) return;
+    if (child.type === Fragment) {
+      out.push(...optionsOf(child.props.children));
+      return;
+    }
+    const label = Children.toArray(child.props.children).join("");
+    out.push({ value: String(child.props.value ?? label), label, style: child.props.style, disabled: child.props.disabled });
+  });
+  return out;
 }
 
 /**
@@ -397,9 +402,9 @@ export function Row({ label, children }: { label: string; children: ReactNode })
   );
 }
 
-export function Section({ title, children }: { title: string; children: ReactNode }) {
+export function Section({ title, id, children }: { title: string; id?: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-2.5 border-t-[.5px] border-line pt-3.5 first:border-t-0 first:pt-0">
+    <section id={id} className="scroll-mt-3 flex flex-col gap-2.5 border-t-[.5px] border-line pt-3.5 first:border-t-0 first:pt-0">
       <h3 className="font-semibold">{title}</h3>
       {children}
     </section>

@@ -6,7 +6,7 @@ export const metadata = { title: "Cookies · VASH" };
 
 export default function CookiesPage() {
   return (
-    <LegalPage title="Cookie Policy" updated="7 October 2026">
+    <LegalPage title="Cookie Policy" updated="7 December 2026">
       <p>
         A cookie is a small piece of text a website asks your browser to keep and send back on later visits. VASH sets the{" "}
         {COOKIES.length} cookies below. Each one is needed for something you asked for, like staying signed in. None of them follow you
@@ -48,10 +48,16 @@ export default function CookiesPage() {
           to your account and deletes them from the browser.
         </li>
         <li>Whether you view your Designs as a grid or a list is kept in your browser&apos;s local storage.</li>
+        <li>Your click effect (ripples, flowers or none, from Settings) is kept in your browser&apos;s local storage.</li>
+        <li>Your editor preferences (snapping, nudge step, grid and safe area) are kept in your browser&apos;s local storage.</li>
+        <li>
+          The last 12 stickers you added (shown under Recent in the Stickers panel) and the stickers you star as favourites are kept
+          in your browser&apos;s local storage.
+        </li>
       </ul>
       <p>
-        Neither is a cookie, and neither is sent to us with your requests. The grid or list choice never leaves your device; designs
-        leave it only when you sign in.
+        None of these is a cookie, and none is sent to us with your requests. The grid or list choice, the click effect, editor
+        preferences, recent stickers and favourites never leave your device; designs leave it only when you sign in.
       </p>
 
       <h2>Removing or blocking cookies</h2>

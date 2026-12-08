@@ -173,7 +173,7 @@ export const getTemplate = (id: string) => request<TemplateDetail>(`/api/templat
 /** Copies the template's current version into a new design of the signed-in user's. */
 export const copyTemplate = (id: string) => request<{ id: string }>(`/api/templates/${id}/use`, { method: "POST", json: {} });
 
-export type Photo = { id: string; kind: string; mime: string; bytes: number; width: number | null; height: number | null; createdAt: string };
+export type Photo = { id: string; kind: string; mime: string; bytes: number; width: number | null; height: number | null; durationMs?: number | null; createdAt: string };
 
 export function listPhotos(cursor?: string | null): Promise<Page<Photo>> {
   // The API pages at most 50 items.
@@ -250,4 +250,74 @@ export async function uploadPhoto(file: File): Promise<Photo> {
   }
   if (!put.ok) throw new ApiError(put.status, `${file.name} couldn't be uploaded (storage answered ${put.status}).`);
   return request<Photo>(`/api/assets/${ticket.asset.id}/complete`, { method: "POST", json: { width, height } });
+}
+
+export const VIDEO_TYPES = ["video/mp4", "video/webm"] as const;
+export const VIDEO_MAX_BYTES = 50 * 1024 * 1024;
+export const VIDEO_MAX_MS = 60_000;
+export const VIDEO_MAX_SIDE = 3840;
+
+export function listClips(cursor?: string | null): Promise<Page<Photo>> {
+  const params = new URLSearchParams({ kind: "video", limit: "48" });
+  if (cursor) params.set("cursor", cursor);
+  return request(`/api/assets?${params}`);
+}
+
+/** The clip's pixel size and length, read by the browser (the server reads the length again from the file). */
+function readVideoInfo(file: File): Promise<{ width: number; height: number; durationMs: number }> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const video = document.createElement("video");
+    video.preload = "metadata";
+    video.muted = true;
+    const done = () => URL.revokeObjectURL(url);
+    const finish = () => {
+      done();
+      if (!video.videoWidth) reject(new Error("no picture"));
+      else if (!Number.isFinite(video.duration)) reject(new Error("no length"));
+      else resolve({ width: video.videoWidth, height: video.videoHeight, durationMs: Math.round(video.duration * 1000) });
+    };
+    video.onloadedmetadata = () => {
+      if (Number.isFinite(video.duration)) return finish();
+      // Some recorders (browsers' own included) leave the length out of WebM files. Seeking past the
+      // end makes the browser find it; the server still has to read it from the file.
+      video.ondurationchange = () => Number.isFinite(video.duration) && finish();
+      video.onseeked = finish;
+      video.currentTime = Number.MAX_SAFE_INTEGER;
+    };
+    video.onerror = () => {
+      done();
+      reject(new Error("unreadable"));
+    };
+    video.src = url;
+  });
+}
+
+/**
+ * Uploads one video clip: checked in the browser first (type, size, length, resolution), then the
+ * same ticket, direct upload and confirm as photos. The server reads the length from the file again.
+ */
+export async function uploadVideo(file: File): Promise<Photo> {
+  if (!(VIDEO_TYPES as readonly string[]).includes(file.type)) throw new ApiError(415, `${file.name}: use an MP4 or WebM video.`);
+  if (file.size > VIDEO_MAX_BYTES) throw new ApiError(413, `${file.name} is larger than 50 MB.`);
+  let info: { width: number; height: number; durationMs: number };
+  try {
+    info = await readVideoInfo(file);
+  } catch (err) {
+    throw new ApiError(
+      422,
+      err instanceof Error && err.message === "no length" ? `We couldn't read how long ${file.name} is. Try saving it again as an MP4.` : `${file.name} couldn't be played in this browser.`,
+    );
+  }
+  if (info.durationMs > VIDEO_MAX_MS) throw new ApiError(422, `${file.name} is longer than 60 seconds. Trim it and try again.`);
+  if (Math.max(info.width, info.height) > VIDEO_MAX_SIDE) throw new ApiError(422, `${file.name} is larger than 4K.`);
+  const ticket = await request<UploadTicket>("/api/assets/uploads", { method: "POST", json: { kind: "video", mime: file.type, bytes: file.size } });
+  let put: Response;
+  try {
+    put = await fetch(ticket.upload.url, { method: ticket.upload.method, headers: ticket.upload.headers, body: file });
+  } catch {
+    throw new ApiError(0, `${file.name} couldn't be uploaded. Check your connection and try again.`);
+  }
+  if (!put.ok) throw new ApiError(put.status, `${file.name} couldn't be uploaded (storage answered ${put.status}).`);
+  return request<Photo>(`/api/assets/${ticket.asset.id}/complete`, { method: "POST", json: { width: info.width, height: info.height } });
 }

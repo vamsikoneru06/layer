@@ -1,17 +1,25 @@
 "use client";
 
 import { insertLayer, type Editor, type InsertKind } from "@vash/engine";
-import { Image as ImageIcon, Shapes, Type, type LucideIcon } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { Film, Image as ImageIcon, Shapes, Sparkles, Sticker, Type, Volume2, type LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { ClipsPanel } from "./clips-panel";
+import { FxPanel } from "./fx-panel";
 import { PhotosPanel } from "./photos-panel";
+import { SfxPanel } from "./sfx-panel";
+import { StickersPanel } from "./stickers-panel";
 
-type Tab = "text" | "shapes" | "photos";
+export type InsertTab = "text" | "shapes" | "stickers" | "photos" | "videos" | "fx" | "sfx";
 
-const TABS: readonly { key: Tab; label: string; Icon: LucideIcon }[] = [
+const TABS: readonly { key: InsertTab; label: string; Icon: LucideIcon }[] = [
   { key: "text", label: "Text", Icon: Type },
   { key: "shapes", label: "Shapes", Icon: Shapes },
+  { key: "stickers", label: "Stickers", Icon: Sticker },
   { key: "photos", label: "Photos", Icon: ImageIcon },
+  { key: "videos", label: "Videos", Icon: Film },
+  { key: "fx", label: "Effects", Icon: Sparkles },
+  { key: "sfx", label: "Sounds", Icon: Volume2 },
 ];
 
 const TILE = "flex flex-col items-center gap-2 rounded-xl bg-field p-3 text-[12px] text-muted hover:bg-line hover:text-text";
@@ -27,7 +35,17 @@ function Tile({ label, onClick, children }: { label: string; onClick: () => void
   );
 }
 
-function Panel({ tab, add, editor }: { tab: Tab; add: (kind: InsertKind) => void; editor: Editor | null }) {
+function Panel({
+  tab,
+  add,
+  editor,
+  getPlayheadMs,
+}: {
+  tab: InsertTab;
+  add: (kind: InsertKind) => void;
+  editor: Editor | null;
+  getPlayheadMs?: () => number;
+}) {
   if (tab === "text") {
     return (
       <>
@@ -67,6 +85,10 @@ function Panel({ tab, add, editor }: { tab: Tab; add: (kind: InsertKind) => void
       </>
     );
   }
+  if (tab === "stickers") return <StickersPanel editor={editor} />;
+  if (tab === "videos") return <ClipsPanel editor={editor} />;
+  if (tab === "fx") return <FxPanel editor={editor} />;
+  if (tab === "sfx") return <SfxPanel editor={editor} getPlayheadMs={getPlayheadMs} />;
   return (
     <PhotosPanel
       editor={editor}
@@ -84,19 +106,31 @@ function Panel({ tab, add, editor }: { tab: Tab; add: (kind: InsertKind) => void
   );
 }
 
-/** The editor's left rail: pick Text, Shapes or Photos to open a panel of things to add to the design. */
-export function InsertRail({ editor }: { editor: Editor | null }) {
-  const [open, setOpen] = useState<Tab | null>(null);
+/** The editor's left rail: pick Text, Shapes, Stickers, Photos (plus Videos, Effects and Sounds in a video) to open a panel. */
+export function InsertRail({
+  editor,
+  video = false,
+  getPlayheadMs,
+  open,
+  onOpenChange,
+}: {
+  editor: Editor | null;
+  video?: boolean;
+  getPlayheadMs?: () => number;
+  /** The open panel; the workspace owns it so the selection toolbar can open Photos. */
+  open: InsertTab | null;
+  onOpenChange: (tab: InsertTab | null) => void;
+}) {
 
   return (
     <>
-      <nav aria-label="Add to design" className="flex w-[68px] flex-none flex-col gap-0.5 border-r-[.5px] border-line p-1.5">
-        {TABS.map(({ key, label, Icon }) => (
+      <nav aria-label="Add to design" className="glass-panel flex w-[72px] flex-none flex-col gap-0.5 self-start rounded-[20px] p-1.5">
+        {TABS.filter((t) => video || (t.key !== "videos" && t.key !== "fx" && t.key !== "sfx")).map(({ key, label, Icon }) => (
           <button
             key={key}
             type="button"
             aria-expanded={open === key}
-            onClick={() => setOpen((o) => (o === key ? null : key))}
+            onClick={() => onOpenChange(open === key ? null : key)}
             className={cn(
               "group flex h-[54px] flex-col items-center justify-center gap-1 rounded-xl text-muted hover:bg-field hover:text-text",
               open === key && "bg-field text-text",
@@ -108,8 +142,8 @@ export function InsertRail({ editor }: { editor: Editor | null }) {
         ))}
       </nav>
       {open && (
-        <div className="flex w-[240px] flex-none flex-col gap-3 overflow-y-auto border-r-[.5px] border-line p-4">
-          <Panel tab={open} editor={editor} add={(kind) => editor && insertLayer(editor.core, kind)} />
+        <div className="glass-panel flex w-[260px] flex-none flex-col gap-3 overflow-y-auto rounded-[20px] p-4">
+          <Panel tab={open} editor={editor} add={(kind) => editor && insertLayer(editor.core, kind)} getPlayheadMs={getPlayheadMs} />
         </div>
       )}
     </>
