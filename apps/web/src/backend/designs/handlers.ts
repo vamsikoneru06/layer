@@ -40,6 +40,8 @@ const listItem = (d: repo.DesignSummary) => ({ ...summary(d), format: d.format, 
 export const toDesignJson = (d: repo.DesignRow) => ({ ...summary(d), doc: d.doc, sourceTemplateId: d.sourceTemplateId, sourceTemplateVersion: d.sourceTemplateVersion });
 const versionMeta = (v: Pick<repo.VersionRow, "id" | "version" | "title" | "createdAt">) => ({ id: v.id, version: v.version, title: v.title, createdAt: v.createdAt.toISOString() });
 
+const prefersMinimal = (req: Request) => /(^|[,;\s])return=minimal($|[,;\s])/i.test(req.headers.get("prefer") ?? "");
+
 export function designHandlers(deps: Deps) {
   const ctx = { db: deps.db, now: deps.now };
   /** The owner's id and the caller's role on a design they own or edit, plus a service context acting as the caller. */
@@ -73,7 +75,10 @@ export function designHandlers(deps: Deps) {
       const id = parseId(params.id);
       const body = await readJson(req, SaveBody, DOC_BODY_LIMIT);
       const a = await asEditor(user.id, id);
-      return Response.json(toDesignJson(await service.saveDesignDoc(a.ctx, a.ownerId, id, body)));
+      const saved = await service.saveDesignDoc(a.ctx, a.ownerId, id, body);
+      // RFC 7240: autosave only needs the new version, so it asks not to get the whole document back.
+      if (prefersMinimal(req)) return Response.json(summary(saved), { headers: { "preference-applied": "return=minimal" } });
+      return Response.json(toDesignJson(saved));
     }),
 
     listVersions: endpoint(deps, { auth: "user", rateLimit: readLimit }, async ({ user, params }) => {
@@ -104,7 +109,11 @@ export function designHandlers(deps: Deps) {
       const a = await asEditor(user.id, id);
       // Folders are the owner's own; an editor may rename the design but not file it.
       if (a.role === "editor" && body.folderId !== undefined) throw forbidden("Only the design's owner can move it to a folder.");
-      return Response.json(toDesignJson(await service.updateDesignMeta(a.ctx, a.ownerId, id, body)));
+      if (prefersMinimal(req)) {
+        const row = await service.updateDesignMeta(a.ctx, a.ownerId, id, body, { withDoc: false });
+        return Response.json(summary(row), { headers: { "preference-applied": "return=minimal" } });
+      }
+      return Response.json(toDesignJson((await service.updateDesignMeta(a.ctx, a.ownerId, id, body)) as repo.DesignRow));
     }),
 
     remove: endpoint(deps, { auth: "user", rateLimit: writeLimit }, async ({ user, params }) => {
