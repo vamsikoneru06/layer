@@ -1,0 +1,1052 @@
+{
+  "schemaVersion": 3,
+  "id": "s-resume-sidebar-cobalt",
+  "kind": "template",
+  "meta": {
+    "title": "Resume with sidebar, cobalt",
+    "category": "resumes",
+    "tags": [
+      "resume",
+      "cv",
+      "job",
+      "sidebar"
+    ],
+    "format": "document"
+  },
+  "artboard": {
+    "width": 794,
+    "height": 1123,
+    "background": {
+      "type": "solid",
+      "color": "#FFFFFF"
+    }
+  },
+  "root": [
+    "sidebar",
+    "photo",
+    "h-contact",
+    "contact",
+    "h-skills",
+    "skills",
+    "h-languages",
+    "languages",
+    "name",
+    "role",
+    "h-profile",
+    "h-profile-rule",
+    "profile",
+    "h-work",
+    "h-work-rule",
+    "job1-title",
+    "job1-where",
+    "job1-what",
+    "job2-title",
+    "job2-where",
+    "job2-what",
+    "job3-title",
+    "job3-where",
+    "job3-what",
+    "h-projects",
+    "h-projects-rule",
+    "project1-title",
+    "project1-what",
+    "project2-title",
+    "project2-what",
+    "h-edu",
+    "h-edu-rule",
+    "education"
+  ],
+  "nodes": {
+    "sidebar": {
+      "id": "sidebar",
+      "name": "Sidebar",
+      "transform": {
+        "x": 125,
+        "y": 561.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 250,
+      "height": 1123,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#2443B8"
+      },
+      "stroke": null
+    },
+    "photo": {
+      "id": "photo",
+      "name": "Photo",
+      "transform": {
+        "x": 125,
+        "y": 139,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 182,
+      "height": 182,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "ellipse"
+      },
+      "content": {
+        "assetId": "db4a5c9d-9de9-889b-824a-70df57b1a67e",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.08,
+        "saturation": -0.12,
+        "warmth": 0.1,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "h-contact": {
+      "id": "h-contact",
+      "name": "Section heading",
+      "transform": {
+        "x": 125,
+        "y": 279.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 182,
+      "height": 19,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "CONTACT",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 11,
+      "color": "#F2F4FA",
+      "align": "left",
+      "lineHeight": 1.45,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "contact": {
+      "id": "contact",
+      "name": "Contact",
+      "transform": {
+        "x": 125,
+        "y": 326.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 182,
+      "height": 61,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Hyderabad, India\nrohanmehta.dev\ngithub.com/yourname",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 11.5,
+      "color": "#F2F4FA",
+      "align": "left",
+      "lineHeight": 1.7,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 102
+    },
+    "h-skills": {
+      "id": "h-skills",
+      "name": "Section heading",
+      "transform": {
+        "x": 125,
+        "y": 419.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 182,
+      "height": 19,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "SKILLS",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 11,
+      "color": "#F2F4FA",
+      "align": "left",
+      "lineHeight": 1.45,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "skills": {
+      "id": "skills",
+      "name": "Skills",
+      "transform": {
+        "x": 125,
+        "y": 493.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 182,
+      "height": 115,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "TypeScript\nGo\nPostgreSQL\nSystem design\nTesting",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 12.5,
+      "color": "#F2F4FA",
+      "align": "left",
+      "lineHeight": 1.8,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 92
+    },
+    "h-languages": {
+      "id": "h-languages",
+      "name": "Section heading",
+      "transform": {
+        "x": 125,
+        "y": 589.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 182,
+      "height": 19,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "LANGUAGES",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 11,
+      "color": "#F2F4FA",
+      "align": "left",
+      "lineHeight": 1.45,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "languages": {
+      "id": "languages",
+      "name": "Languages",
+      "transform": {
+        "x": 125,
+        "y": 641,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 182,
+      "height": 70,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "English\nTelugu\nHindi",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 12.5,
+      "color": "#F2F4FA",
+      "align": "left",
+      "lineHeight": 1.8,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 40
+    },
+    "name": {
+      "id": "name",
+      "name": "Name",
+      "transform": {
+        "x": 522,
+        "y": 84.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 456,
+      "height": 57,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Rohan Mehta",
+      "font": {
+        "family": "Playfair Display",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 46,
+      "color": "#141414",
+      "align": "left",
+      "lineHeight": 1.02,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "role": {
+      "id": "role",
+      "name": "Role",
+      "transform": {
+        "x": 522,
+        "y": 131,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 456,
+      "height": 22,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "SOFTWARE ENGINEER",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 13,
+      "color": "#2443B8",
+      "align": "left",
+      "lineHeight": 1.45,
+      "letterSpacing": 3,
+      "fit": "shrink",
+      "maxChars": 34
+    },
+    "h-profile": {
+      "id": "h-profile",
+      "name": "Section heading",
+      "transform": {
+        "x": 522,
+        "y": 200,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 456,
+      "height": 20,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "PROFILE",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 12,
+      "color": "#2443B8",
+      "align": "left",
+      "lineHeight": 1.45,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "h-profile-rule": {
+      "id": "h-profile-rule",
+      "name": "Rule",
+      "transform": {
+        "x": 522,
+        "y": 214.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 456,
+      "height": 1,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#1A1A1A"
+      },
+      "stroke": null
+    },
+    "profile": {
+      "id": "profile",
+      "name": "Profile",
+      "transform": {
+        "x": 522,
+        "y": 270,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 456,
+      "height": 84,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Backend engineer who likes boring, reliable systems. I build APIs, data pipelines and the tests that keep them honest.",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 13,
+      "color": "#1A1A1A",
+      "align": "left",
+      "lineHeight": 1.55,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 236
+    },
+    "h-work": {
+      "id": "h-work",
+      "name": "Section heading",
+      "transform": {
+        "x": 522,
+        "y": 342,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 456,
+      "height": 20,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "EXPERIENCE",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 12,
+      "color": "#2443B8",
+      "align": "left",
+      "lineHeight": 1.45,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "h-work-rule": {
+      "id": "h-work-rule",
+      "name": "Rule",
+      "transform": {
+        "x": 522,
+        "y": 356.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 456,
+      "height": 1,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#1A1A1A"
+      },
+      "stroke": null
+    },
+    "job1-title": {
+      "id": "job1-title",
+      "name": "Job title",
+      "transform": {
+        "x": 522,
+        "y": 385.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 456,
+      "height": 23,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Software Engineer II",
+      "font": {
+        "family": "Inter",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 16,
+      "color": "#1A1A1A",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 40
+    },
+    "job1-where": {
+      "id": "job1-where",
+      "name": "Company and years",
+      "transform": {
+        "x": 522,
+        "y": 408.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 456,
+      "height": 19,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Ledgerly  ·  2023 to now",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 11.5,
+      "color": "#5E5E5E",
+      "align": "left",
+      "lineHeight": 1.45,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 48
+    },
+    "job1-what": {
+      "id": "job1-what",
+      "name": "What you did",
+      "transform": {
+        "x": 522,
+        "y": 444,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 456,
+      "height": 44,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Owns the invoicing service; cut report times from minutes to seconds.",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 12.5,
+      "color": "#1A1A1A",
+      "align": "left",
+      "lineHeight": 1.5,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 138
+    },
+    "job2-title": {
+      "id": "job2-title",
+      "name": "Job title",
+      "transform": {
+        "x": 522,
+        "y": 499.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 456,
+      "height": 23,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Software Engineer",
+      "font": {
+        "family": "Inter",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 16,
+      "color": "#1A1A1A",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 34
+    },
+    "job2-where": {
+      "id": "job2-where",
+      "name": "Company and years",
+      "transform": {
+        "x": 522,
+        "y": 522.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 456,
+      "height": 19,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Cartwheel Retail  ·  2021 to 2023",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 11.5,
+      "color": "#5E5E5E",
+      "align": "left",
+      "lineHeight": 1.45,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 66
+    },
+    "job2-what": {
+      "id": "job2-what",
+      "name": "What you did",
+      "transform": {
+        "x": 522,
+        "y": 558,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 456,
+      "height": 44,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Built the order pipeline and its monitoring for a grocery delivery app.",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 12.5,
+      "color": "#1A1A1A",
+      "align": "left",
+      "lineHeight": 1.5,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 142
+    },
+    "job3-title": {
+      "id": "job3-title",
+      "name": "Job title",
+      "transform": {
+        "x": 522,
+        "y": 613.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 456,
+      "height": 23,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Engineering Intern",
+      "font": {
+        "family": "Inter",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 16,
+      "color": "#1A1A1A",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 36
+    },
+    "job3-where": {
+      "id": "job3-where",
+      "name": "Company and years",
+      "transform": {
+        "x": 522,
+        "y": 636.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 456,
+      "height": 19,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "OpenMaps Lab  ·  2020",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 11.5,
+      "color": "#5E5E5E",
+      "align": "left",
+      "lineHeight": 1.45,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 42
+    },
+    "job3-what": {
+      "id": "job3-what",
+      "name": "What you did",
+      "transform": {
+        "x": 522,
+        "y": 672,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 456,
+      "height": 44,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Wrote tile caching for an open-source maps project.",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 12.5,
+      "color": "#1A1A1A",
+      "align": "left",
+      "lineHeight": 1.5,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 102
+    },
+    "h-projects": {
+      "id": "h-projects",
+      "name": "Section heading",
+      "transform": {
+        "x": 522,
+        "y": 732,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 456,
+      "height": 20,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "PROJECTS",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 12,
+      "color": "#2443B8",
+      "align": "left",
+      "lineHeight": 1.45,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "h-projects-rule": {
+      "id": "h-projects-rule",
+      "name": "Rule",
+      "transform": {
+        "x": 522,
+        "y": 746.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 456,
+      "height": 1,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#1A1A1A"
+      },
+      "stroke": null
+    },
+    "project1-title": {
+      "id": "project1-title",
+      "name": "Project",
+      "transform": {
+        "x": 522,
+        "y": 774,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 456,
+      "height": 20,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Bus times bot",
+      "font": {
+        "family": "Inter",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 14,
+      "color": "#1A1A1A",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 26
+    },
+    "project1-what": {
+      "id": "project1-what",
+      "name": "About the project",
+      "transform": {
+        "x": 522,
+        "y": 808,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 456,
+      "height": 40,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "A chat bot that answers city bus arrival times from the open transit feed.",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 12.5,
+      "color": "#1A1A1A",
+      "align": "left",
+      "lineHeight": 1.5,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 148
+    },
+    "project2-title": {
+      "id": "project2-title",
+      "name": "Project",
+      "transform": {
+        "x": 522,
+        "y": 852,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 456,
+      "height": 20,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Postgres talk",
+      "font": {
+        "family": "Inter",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 14,
+      "color": "#1A1A1A",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 26
+    },
+    "project2-what": {
+      "id": "project2-what",
+      "name": "About the project",
+      "transform": {
+        "x": 522,
+        "y": 886,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 456,
+      "height": 40,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Spoke at a local meetup about safe schema migrations.",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 12.5,
+      "color": "#1A1A1A",
+      "align": "left",
+      "lineHeight": 1.5,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 106
+    },
+    "h-edu": {
+      "id": "h-edu",
+      "name": "Section heading",
+      "transform": {
+        "x": 522,
+        "y": 936,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 456,
+      "height": 20,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "EDUCATION",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 12,
+      "color": "#2443B8",
+      "align": "left",
+      "lineHeight": 1.45,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "h-edu-rule": {
+      "id": "h-edu-rule",
+      "name": "Rule",
+      "transform": {
+        "x": 522,
+        "y": 950.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 456,
+      "height": 1,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#1A1A1A"
+      },
+      "stroke": null
+    },
+    "education": {
+      "id": "education",
+      "name": "Education",
+      "transform": {
+        "x": 522,
+        "y": 984,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 456,
+      "height": 40,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "B.Tech, Computer Science\nState Engineering College, 2021",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 12.5,
+      "color": "#1A1A1A",
+      "align": "left",
+      "lineHeight": 1.5,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 112
+    }
+  },
+  "assets": {
+    "db4a5c9d-9de9-889b-824a-70df57b1a67e": {
+      "id": "db4a5c9d-9de9-889b-824a-70df57b1a67e",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 933,
+      "height": 1400
+    }
+  },
+  "video": null
+}

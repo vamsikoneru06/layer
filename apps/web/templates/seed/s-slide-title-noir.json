@@ -1,0 +1,290 @@
+{
+  "schemaVersion": 3,
+  "id": "s-slide-title-noir",
+  "kind": "template",
+  "meta": {
+    "title": "Project title slide, noir",
+    "category": "presentations",
+    "tags": [
+      "presentation",
+      "slides",
+      "title",
+      "project"
+    ],
+    "format": "presentation"
+  },
+  "artboard": {
+    "width": 1920,
+    "height": 1080,
+    "background": {
+      "type": "solid",
+      "color": "#121212"
+    }
+  },
+  "root": [
+    "offset",
+    "photo",
+    "eyebrow",
+    "title",
+    "sub",
+    "rule",
+    "who",
+    "when"
+  ],
+  "nodes": {
+    "offset": {
+      "id": "offset",
+      "name": "Colour block",
+      "transform": {
+        "x": 1456,
+        "y": 560,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 768,
+      "height": 800,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 28
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#E6D3B8"
+      },
+      "stroke": null
+    },
+    "photo": {
+      "id": "photo",
+      "name": "Photo",
+      "transform": {
+        "x": 1416,
+        "y": 520,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 768,
+      "height": 800,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 28
+      },
+      "content": {
+        "assetId": "b176ed2d-5877-88ec-a024-c10083442da2",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.12,
+        "saturation": -1,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "eyebrow": {
+      "id": "eyebrow",
+      "name": "Eyebrow",
+      "transform": {
+        "x": 536,
+        "y": 241.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 832,
+      "height": 43,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "THESIS DEFENCE",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 26,
+      "color": "#E6D3B8",
+      "align": "left",
+      "lineHeight": 1.45,
+      "letterSpacing": 4,
+      "fit": "shrink",
+      "maxChars": 28
+    },
+    "title": {
+      "id": "title",
+      "name": "Title",
+      "transform": {
+        "x": 536,
+        "y": 431.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 832,
+      "height": 263,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Light, stone\nand shadow",
+      "font": {
+        "family": "Playfair Display",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 117,
+      "color": "#F2EFEA",
+      "align": "left",
+      "lineHeight": 1.02,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 46
+    },
+    "sub": {
+      "id": "sub",
+      "name": "Subtitle",
+      "transform": {
+        "x": 494.5,
+        "y": 654,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 749,
+      "height": 110,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "A study of shade, seating and walking routes in four neighbourhoods",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 30,
+      "color": "#A19C95",
+      "align": "left",
+      "lineHeight": 1.45,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 134
+    },
+    "rule": {
+      "id": "rule",
+      "name": "Rule",
+      "transform": {
+        "x": 536,
+        "y": 851,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 832,
+      "height": 2,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F2EFEA"
+      },
+      "stroke": null
+    },
+    "who": {
+      "id": "who",
+      "name": "Presenter",
+      "transform": {
+        "x": 536,
+        "y": 901,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 832,
+      "height": 42,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Presented by Meera Rao",
+      "font": {
+        "family": "Inter",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 30,
+      "color": "#F2EFEA",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 44
+    },
+    "when": {
+      "id": "when",
+      "name": "Course and date",
+      "transform": {
+        "x": 536,
+        "y": 946,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 832,
+      "height": 40,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Urban Design 302  ·  May 2027",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 24,
+      "color": "#A19C95",
+      "align": "left",
+      "lineHeight": 1.45,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 58
+    }
+  },
+  "assets": {
+    "b176ed2d-5877-88ec-a024-c10083442da2": {
+      "id": "b176ed2d-5877-88ec-a024-c10083442da2",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 933,
+      "height": 1400
+    }
+  },
+  "video": null
+}

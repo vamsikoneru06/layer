@@ -11,6 +11,13 @@ export interface ShapeSpec {
   height: number;
   fill: ShapeNode["fill"];
   stroke: ShapeNode["stroke"];
+  /** Optional extras for collage pieces: a texture, a starting opacity, a blend mode and a tilt. */
+  texture?: ShapeNode["texture"];
+  opacity?: number;
+  blend?: ShapeNode["blend"];
+  rotation?: number;
+  /** Cover the whole artboard (for texture and wash layers) instead of fitting the spec's size. */
+  fullBleed?: boolean;
 }
 
 /** A random node id in the schema's id alphabet. */
@@ -134,15 +141,20 @@ export function insertLayer(core: EditorCore, kind: InsertKind): boolean {
 export function insertShape(core: EditorCore, spec: ShapeSpec): boolean {
   const { width: W, height: H } = core.doc.artboard;
   const fit = Math.min(1, W / spec.width, H / spec.height);
+  const base = baseNode(core.doc, newNodeId());
   const node: ShapeNode = {
-    ...baseNode(core.doc, newNodeId()),
+    ...base,
+    transform: { ...base.transform, rotation: spec.rotation ?? 0 },
+    opacity: spec.opacity ?? 1,
     type: "shape",
     name: spec.name,
-    width: Math.max(1, spec.width * fit),
-    height: Math.max(1, spec.height * fit),
+    width: spec.fullBleed ? W : Math.max(1, spec.width * fit),
+    height: spec.fullBleed ? H : Math.max(1, spec.height * fit),
     geometry: spec.geometry,
     fill: spec.fill,
     stroke: spec.stroke,
+    ...(spec.texture ? { texture: spec.texture } : {}),
+    ...(spec.blend && spec.blend !== "normal" ? { blend: spec.blend } : {}),
   };
   return addOnTop(core, node);
 }

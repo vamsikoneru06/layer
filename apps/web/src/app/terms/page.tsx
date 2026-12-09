@@ -5,7 +5,7 @@ export const metadata = { title: "Terms · VASH" };
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms and Conditions" updated="8 December 2026">
+    <LegalPage title="Terms and Conditions" updated="9 December 2026">
       <p>
         These terms are an agreement between you and the operator of VASH (&ldquo;we&rdquo;, &ldquo;us&rdquo;), an individual based in
         India. They cover your use of VASH, a free photo and video design editor. By creating an account or using VASH, you agree to them and to
@@ -16,8 +16,9 @@ export default function TermsPage() {
       <ul>
         <li>You must be 18 or older.</li>
         <li>
-          You can make and export designs without an account, except videos: uploading video clips and exporting videos need one. Designs made without an account are saved only in your browser, so we can&apos;t recover them if
-          that browser&apos;s data is cleared.
+          You can make and edit designs without an account. They&apos;re saved only in your browser, so we can&apos;t recover them if
+          that browser&apos;s data is cleared. Downloading a design (PNG, JPG or PDF), uploading video clips and exporting videos need a
+          free account.
         </li>
         <li>To keep designs in an account you need an email address or a Google account. Keep it secure: anyone who can read your email can sign in as you.</li>
         <li>One person per account. Don&apos;t sign in as someone else or create accounts with automated tools.</li>

@@ -31,7 +31,7 @@ export default function Landing() {
           Templates for posts, stories, posters and invitations.
         </h1>
         <p className="max-w-[440px] text-[19px] leading-normal text-muted">
-          Pick a template, make it yours, export a PNG. Free, and you can start without an account. Sign in with an email address to keep your designs.
+          Pick a template, make it yours, export a PNG. Free. You can start designing without an account; sign in with an email address to download and keep your designs.
         </p>
         <div className="flex flex-wrap justify-center gap-3">
           {/* The editor needs 1024 px; narrower screens start from Home instead. */}
