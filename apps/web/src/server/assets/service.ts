@@ -39,7 +39,7 @@ export const UPLOAD_LIMITS = {
  */
 const STAGING_LINGER_MS = (UPLOAD_LIMITS.uploadUrlSeconds + 3600) * 1000;
 
-export const UPLOAD_MIMES = ["image/jpeg", "image/png", "image/webp"] as const;
+export const UPLOAD_MIMES = ["image/jpeg", "image/png", "image/webp", "image/gif"] as const;
 export const VIDEO_MIMES = ["video/mp4", "video/webm"] as const;
 export const AUDIO_MIMES = ["audio/mpeg", "audio/mp4", "audio/wav", "audio/ogg"] as const;
 export type UploadMime = (typeof UPLOAD_MIMES)[number] | (typeof VIDEO_MIMES)[number] | (typeof AUDIO_MIMES)[number];

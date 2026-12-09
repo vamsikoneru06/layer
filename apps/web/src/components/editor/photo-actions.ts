@@ -8,7 +8,7 @@ export const PHOTOS_UPLOADED = "vash:photos-uploaded";
 /** Drag data for a photo dragged from the Photos panel onto the canvas. */
 export const PHOTO_DRAG_TYPE = "application/x-vash-photo";
 
-const MIMES: readonly string[] = ["image/jpeg", "image/png", "image/webp"];
+const MIMES: readonly string[] = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const VIDEO_MIMES: readonly string[] = ["video/mp4", "video/webm"];
 
 /** The document's record of an uploaded photo, or null while its size isn't known yet. */

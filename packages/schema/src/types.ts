@@ -173,7 +173,7 @@ export interface GroupNode extends BaseNode {
 export type Node = FrameNode | TextNode | ShapeNode | StickerNode | GroupNode;
 export type NodeType = Node["type"];
 
-export type ImageMime = "image/jpeg" | "image/png" | "image/webp" | "image/svg+xml";
+export type ImageMime = "image/jpeg" | "image/png" | "image/webp" | "image/gif" | "image/svg+xml";
 export type VideoMime = "video/mp4" | "video/webm";
 /** MP3, M4A (AAC), WAV and Ogg (Vorbis or Opus). */
 export type AudioMime = "audio/mpeg" | "audio/mp4" | "audio/wav" | "audio/ogg";

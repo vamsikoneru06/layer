@@ -1,0 +1,2 @@
+ALTER TABLE "assets" DROP CONSTRAINT "assets_mime_check";--> statement-breakpoint
+ALTER TABLE "assets" ADD CONSTRAINT "assets_mime_check" CHECK ("assets"."mime" in ('image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml', 'video/mp4', 'video/webm', 'audio/mpeg', 'audio/mp4', 'audio/wav', 'audio/ogg'));

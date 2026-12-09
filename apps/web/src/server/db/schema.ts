@@ -120,7 +120,7 @@ export const assets = pgTable(
     visibility: text("visibility", { enum: ["private", "public"] }).notNull().default("private"),
     status: text("status", { enum: ["pending", "ready"] }).notNull().default("pending"),
     storageKey: text("storage_key").notNull().unique(),
-    mime: text("mime", { enum: ["image/jpeg", "image/png", "image/webp", "image/svg+xml", "video/mp4", "video/webm", "audio/mpeg", "audio/mp4", "audio/wav", "audio/ogg"] }).notNull(),
+    mime: text("mime", { enum: ["image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml", "video/mp4", "video/webm", "audio/mpeg", "audio/mp4", "audio/wav", "audio/ogg"] }).notNull(),
     bytes: integer("bytes").notNull(),
     width: integer("width"),
     height: integer("height"),
@@ -145,7 +145,7 @@ export const assets = pgTable(
     check("assets_status_check", sql`${t.status} in ('pending', 'ready')`),
     check(
       "assets_mime_check",
-      sql`${t.mime} in ('image/jpeg', 'image/png', 'image/webp', 'image/svg+xml', 'video/mp4', 'video/webm', 'audio/mpeg', 'audio/mp4', 'audio/wav', 'audio/ogg')`,
+      sql`${t.mime} in ('image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml', 'video/mp4', 'video/webm', 'audio/mpeg', 'audio/mp4', 'audio/wav', 'audio/ogg')`,
     ),
     check("assets_video_check", sql`(${t.kind} = 'video') = (${t.mime} in ('video/mp4', 'video/webm')) and (${t.durationMs} is null or ${t.kind} in ('video', 'audio'))`),
     check(

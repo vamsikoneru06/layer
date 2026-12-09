@@ -233,7 +233,7 @@ export const deleteAsset = (id: string) => request<void>(`/api/assets/${id}`, { 
 
 type UploadTicket = { asset: Photo; upload: { url: string; method: "PUT"; headers: Record<string, string> } };
 
-export const UPLOAD_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+export const UPLOAD_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"] as const;
 export const UPLOAD_MAX_BYTES = 15 * 1024 * 1024;
 
 /** Photos are sent at most this large; bigger ones are resized in the browser first. */

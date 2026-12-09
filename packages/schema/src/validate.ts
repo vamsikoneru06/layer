@@ -343,7 +343,7 @@ function checkAsset(c: Checker, key: string, v: unknown, path: string): void {
       ? (["video/mp4", "video/webm"] as const)
       : kind === "sticker"
         ? (["image/png", "image/webp", "image/svg+xml"] as const)
-        : (["image/jpeg", "image/png", "image/webp"] as const);
+        : (["image/jpeg", "image/png", "image/webp", "image/gif"] as const);
   c.oneOf(v.mime, join(path, "mime"), mimes);
   c.integer(v.width, join(path, "width"), 1, 20_000);
   c.integer(v.height, join(path, "height"), 1, 20_000);

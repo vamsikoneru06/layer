@@ -57,7 +57,6 @@ describe("POST /api/assets/uploads", () => {
 
   it.each([
     { kind: "photo", mime: "image/svg+xml", bytes: 10 },
-    { kind: "photo", mime: "image/gif", bytes: 10 },
     { kind: "sticker", mime: "image/svg+xml", bytes: 10 },
     { kind: "sticker", mime: "video/mp4", bytes: 10 },
     { kind: "photo", mime: "image/png", bytes: 0 },
@@ -328,5 +327,16 @@ describe("sound files", () => {
     storage.put("private", stagingOf(alice.id, body.asset.id), file(64));
     const res = await call(h.complete, { method: "POST", as: alice, params: { id: body.asset.id }, body: {} });
     expect(res.status).toBe(422);
+  });
+});
+
+describe("GIF photos", () => {
+  it("accepts a GIF photo, checked by its header, and marks it ready", async () => {
+    const alice = await createUser(t.db);
+    const { body } = await requestUpload(alice, { kind: "photo", mime: "image/gif", bytes: 64 });
+    storage.put("private", stagingOf(alice.id, body.asset.id), file(64, [0x47, 0x49, 0x46, 0x38, 0x39, 0x61]));
+    const res = await complete(alice, body.asset.id);
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ kind: "photo", mime: "image/gif", status: "ready" });
   });
 });
