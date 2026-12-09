@@ -1,4 +1,5 @@
 import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
+import { getBrandKit } from "../brand-kit/service";
 import { assets, auditLog, designComments, designMembers, designPages, designs, designVersions, folders, storageDeletions, templates, user } from "../../database/schema";
 import { isUniqueViolation } from "../../database/errors";
 import type { Db } from "../../database/types";
@@ -92,7 +93,8 @@ export const VERSION_EXPORT_PAGE_SIZE = 1;
  */
 export async function* exportAccount(db: Db, userId: string, now: Date): AsyncGenerator<string> {
   const profile = await getProfile(db, userId);
-  const [folderRows, assetRows, templateRows, editingRows] = await Promise.all([
+  const [brandKit, folderRows, assetRows, templateRows, editingRows] = await Promise.all([
+    getBrandKit(db, userId),
     db.select({ id: folders.id, name: folders.name, createdAt: folders.createdAt }).from(folders).where(eq(folders.ownerId, userId)).orderBy(asc(folders.createdAt)),
     db
       .select({ id: assets.id, kind: assets.kind, visibility: assets.visibility, mime: assets.mime, bytes: assets.bytes, width: assets.width, height: assets.height, createdAt: assets.createdAt })
@@ -113,6 +115,7 @@ export async function* exportAccount(db: Db, userId: string, now: Date): AsyncGe
   const head = {
     exportedAt: now.toISOString(),
     profile: toProfile(profile),
+    brandKit,
     folders: folderRows,
     assets: assetRows,
     templates: templateRows,
