@@ -54,6 +54,7 @@ describe("GET /robots.txt", () => {
     expect(res.status).toBe(200);
     expect(res.body).toContain("Disallow: /api/");
     expect(res.body).toContain("Disallow: /edit/");
+    expect(res.body).toContain("Disallow: /s/");
     expect(res.body).toContain(`Sitemap: ${origin}/sitemap.xml`);
     expect(robotsTxt("https://vash.test")).toContain("Sitemap: https://vash.test/sitemap.xml");
   });

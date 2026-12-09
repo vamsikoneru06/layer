@@ -80,7 +80,7 @@ pnpm monorepo (pnpm 12 via corepack, Node 24+), TypeScript everywhere.
 - The lock policy (`policy.ts`) is enforced in the engine, not just hidden in the UI.
 - Rendering is Canvas2D (scene canvas + overlay canvas); photo filters are WebGL2 (`filters.ts`).
 - The editor redraws on `requestAnimationFrame`, so a hidden browser tab or pane draws nothing. For automated
-  checks, use `editor.exportPng()` or DOM state rather than screenshots.
+  checks, use `editor.exportImage()` or DOM state rather than screenshots.
 
 ## Commands
 

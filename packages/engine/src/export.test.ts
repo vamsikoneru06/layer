@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkExport, exportPng, PHOTOS_NOT_READY, referencedImages } from "./export";
+import { checkExport, exportEncoding, exportImage, PHOTOS_NOT_READY, referencedImages } from "./export";
 import { recordingContext } from "./recording-ctx";
 import { renderDoc } from "./render";
 import { docWith, frame } from "./test-docs";
@@ -17,6 +17,18 @@ describe("checkExport", () => {
   });
 });
 
+describe("exportEncoding", () => {
+  it("writes PNG by default and honours a transparent background", () => {
+    expect(exportEncoding({ transparent: false })).toEqual({ type: "image/png", quality: undefined, background: true });
+    expect(exportEncoding({ transparent: true, format: "png" })).toEqual({ type: "image/png", quality: undefined, background: false });
+  });
+
+  it("always draws the background for JPEG, which has no transparency, and passes the quality through", () => {
+    expect(exportEncoding({ transparent: true, format: "jpeg", quality: 0.8 })).toEqual({ type: "image/jpeg", quality: 0.8, background: true });
+    expect(exportEncoding({ transparent: false, format: "jpeg" }).quality).toBe(0.92);
+  });
+});
+
 describe("renderDoc background option", () => {
   it("skips the background fill for a transparent export", () => {
     const withBg = recordingContext();
@@ -28,7 +40,7 @@ describe("renderDoc background option", () => {
   });
 });
 
-describe("exportPng with photos", () => {
+describe("exportImage with photos", () => {
   const withPhoto = () => docWith([{ ...frame("f", { x: 500, y: 500 }), content: { assetId: "p1", offsetX: 0, offsetY: 0, scale: 1 } }, frame("empty", { x: 100, y: 100 })]);
 
   it("lists the photos the design draws", () => {
@@ -38,7 +50,7 @@ describe("exportPng with photos", () => {
   it("waits for the design's photos, and refuses rather than export an empty box", async () => {
     const waited: string[][] = [];
     const run = (state: "loading" | "missing") =>
-      exportPng(withPhoto(), { scale: 1, transparent: false, measure: () => 0, image: () => state, imagesReady: async (ids) => void waited.push(ids) });
+      exportImage(withPhoto(), { scale: 1, transparent: false, measure: () => 0, image: () => state, imagesReady: async (ids) => void waited.push(ids) });
     await expect(run("loading")).rejects.toThrow(PHOTOS_NOT_READY);
     await expect(run("missing")).rejects.toThrow(PHOTOS_NOT_READY);
     expect(waited).toEqual([["p1"], ["p1"]]);

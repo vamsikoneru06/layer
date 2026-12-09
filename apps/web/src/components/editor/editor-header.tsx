@@ -30,6 +30,7 @@ export function EditorHeader({
   actions,
   mac,
   saveToAccount,
+  share,
 }: {
   editor: Editor | null;
   doc: Doc;
@@ -48,6 +49,8 @@ export function EditorHeader({
   mac: boolean;
   /** The "Save to account" button, for a design kept in this browser. */
   saveToAccount: ReactNode;
+  /** The Share button, for a design saved to an account. */
+  share: ReactNode;
 }) {
   return (
     <header className="flex h-14 flex-none items-center gap-3 px-3">
@@ -65,6 +68,7 @@ export function EditorHeader({
         <Redo2 aria-hidden />
       </IconButton>
       {saveToAccount}
+      {share}
       <ExportPopover editor={editor} doc={doc} open={exportOpen} onOpenChange={onExportOpenChange} />
     </header>
   );

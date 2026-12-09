@@ -116,6 +116,20 @@ export const createDesignCopy = async (doc: Doc, folderId: string | null) =>
 export const duplicateDesign = async (id: string) => toItem(await request<FullDesign>(`/api/designs/${id}/duplicate`, { method: "POST" }));
 export const deleteDesign = (id: string, keepalive = false) => request<void>(`/api/designs/${id}`, { method: "DELETE", keepalive });
 
+/** Only a hash of the token is stored, so a link's URL is known once: when it's created. */
+export type ShareLink = { id: string; createdAt: string };
+export const listShareLinks = (designId: string) => request<{ items: ShareLink[] }>(`/api/designs/${designId}/share`);
+export const createShareLink = (designId: string) => request<ShareLink & { url: string }>(`/api/designs/${designId}/share`, { method: "POST" });
+export const turnOffShareLink = (designId: string, linkId: string) => request<void>(`/api/designs/${designId}/share/${linkId}`, { method: "DELETE" });
+
+export type SharedDesign = {
+  design: { title: string; width: number; height: number; doc: Doc; updatedAt: string };
+  owner: { name: string; handle: string | null };
+  assets: { id: string; url: string; expiresAt: string | null }[];
+};
+export const getSharedDesign = (token: string) => request<SharedDesign>(`/api/shared/${encodeURIComponent(token)}`);
+export const copySharedDesign = (token: string) => request<{ id: string }>(`/api/shared/${encodeURIComponent(token)}/remix`, { method: "POST" });
+
 export async function listAllFolders(): Promise<Folder[]> {
   const all: Folder[] = [];
   let cursor: string | null = null;

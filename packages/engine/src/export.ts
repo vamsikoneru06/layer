@@ -18,9 +18,15 @@ export function checkExport(doc: Doc, scale: number): ExportCheck {
   return { ok: false, reason: `That's larger than ${EXPORT_MAX_SIDE} px on a side. Try ${maxScale}×.`, maxScale };
 }
 
+export type ExportFormat = "png" | "jpeg";
+
 export interface ExportOptions {
   scale: number;
   transparent: boolean;
+  /** PNG unless set. */
+  format?: ExportFormat;
+  /** JPEG quality from 0 to 1. */
+  quality?: number;
   measure: Measure;
   /** Full-resolution images for export (not the on-screen working copies). */
   image: (assetId: string) => ImageState;
@@ -40,13 +46,19 @@ export function referencedImages(doc: Doc): string[] {
   return [...ids];
 }
 
+/** JPEG has no transparency, so it always draws the background. */
+export function exportEncoding(o: Pick<ExportOptions, "transparent" | "format" | "quality">) {
+  const jpeg = o.format === "jpeg";
+  return { type: jpeg ? "image/jpeg" : "image/png", quality: jpeg ? (o.quality ?? 0.92) : undefined, background: jpeg || !o.transparent };
+}
+
 export const PHOTOS_NOT_READY = "Some photos haven't loaded, so the image would have empty spaces. Check your connection and try again.";
 
 /**
- * Renders the artboard at `scale` to a PNG once the design's fonts and photos have loaded. Refuses
+ * Renders the artboard at `scale` to a PNG or JPEG once the design's fonts and photos have loaded. Refuses
  * rather than export a photo as an empty box.
  */
-export async function exportPng(doc: Doc, o: ExportOptions): Promise<Blob> {
+export async function exportImage(doc: Doc, o: ExportOptions): Promise<Blob> {
   const size = checkExport(doc, o.scale);
   if (!size.ok) throw new Error(size.reason);
   const photos = referencedImages(doc);
@@ -59,9 +71,10 @@ export async function exportPng(doc: Doc, o: ExportOptions): Promise<Blob> {
   const canvas = offscreen ? new OffscreenCanvas(size.width, size.height) : Object.assign(document.createElement("canvas"), size);
   const ctx = canvas.getContext("2d") as Ctx | null;
   if (!ctx) throw new Error("Your browser couldn't create an image this size.");
-  renderDoc(ctx, doc, [o.scale, 0, 0, o.scale, 0, 0], { measure: o.measure, image: o.image, filter: o.filter, dpr: o.scale }, { background: !o.transparent });
+  const { type, quality, background } = exportEncoding(o);
+  renderDoc(ctx, doc, [o.scale, 0, 0, o.scale, 0, 0], { measure: o.measure, image: o.image, filter: o.filter, dpr: o.scale }, { background });
   if (canvas instanceof HTMLCanvasElement) {
-    return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Export failed."))), "image/png"));
+    return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Export failed."))), type, quality));
   }
-  return canvas.convertToBlob({ type: "image/png" });
+  return canvas.convertToBlob({ type, quality });
 }

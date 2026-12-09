@@ -5,7 +5,7 @@ export const metadata = { title: "Privacy · VASH" };
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="8 October 2026">
+    <LegalPage title="Privacy Policy" updated="9 October 2026">
       <p>
         VASH is a free photo design editor run by an individual based in India, who is responsible for your personal data here (the
         &ldquo;Data Fiduciary&rdquo; under India&apos;s Digital Personal Data Protection Act, 2023). This page explains what we collect,
@@ -104,6 +104,12 @@ export default function PrivacyPage() {
       <p>
         Your designs and photos are private to your account. Uploaded photos are kept in private storage and are only shown to you
         through links that expire within an hour. A design becomes public only if you choose to publish it as a template.
+      </p>
+      <p>
+        If you create a share link for a design, anyone who has that link can see the design as you last saved it, its photos, its
+        title and your name, and can copy it into their own account. Search engines are asked not to list these pages. We store only a
+        fingerprint of each link, not the link itself. Turn a link off in the editor&apos;s Share menu and it stops working straight
+        away; copies people already made stay in their accounts.
       </p>
 
       <h2>How long we keep it</h2>

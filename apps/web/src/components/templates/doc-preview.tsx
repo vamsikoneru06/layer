@@ -19,15 +19,27 @@ function canvasMeasure(): Measure {
 
 /** One loader for every preview on the page, so a photo used by several templates loads once. */
 const redraws = new Set<() => void>();
+export const redrawPreviews = () => redraws.forEach((r) => r());
 let shared: ReturnType<typeof createImageLoader> | null = null;
-const images = () => (shared ??= createImageLoader(() => redraws.forEach((r) => r())));
+const images = () => (shared ??= createImageLoader(redrawPreviews));
 
 /**
  * A design drawn by the editor's own renderer. It fills its parent's width or height (whichever the
  * design's shape reaches first); `box` sets the drawing resolution. Empty photo frames show their
  * placeholder. Redraws once the design's fonts have loaded, so the text matches the editor.
  */
-export function DocPreview({ doc, box, className }: { doc: Doc; box: { width: number; height: number }; className?: string }) {
+export function DocPreview({
+  doc,
+  box,
+  className,
+  loader,
+}: {
+  doc: Doc;
+  box: { width: number; height: number };
+  className?: string;
+  /** Photos from somewhere other than the signed-in user's own (a shared design); the page's shared loader otherwise. */
+  loader?: ReturnType<typeof createImageLoader>;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const size = fitBox(doc.artboard.width, doc.artboard.height, box.width, box.height);
 
@@ -42,7 +54,7 @@ export function DocPreview({ doc, box, className }: { doc: Doc; box: { width: nu
       const s = (size.width / doc.artboard.width) * dpr;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, el.width, el.height);
-      renderDoc(ctx, doc, [s, 0, 0, s, 0, 0], { measure: canvasMeasure(), image: images().image, dpr });
+      renderDoc(ctx, doc, [s, 0, 0, s, 0, 0], { measure: canvasMeasure(), image: (loader ?? images()).image, dpr });
     };
     draw();
     redraws.add(draw);
@@ -52,7 +64,7 @@ export function DocPreview({ doc, box, className }: { doc: Doc; box: { width: nu
       live = false;
       redraws.delete(draw);
     };
-  }, [doc, size.width, size.height]);
+  }, [doc, size.width, size.height, loader]);
 
   const { width, height } = doc.artboard;
   const fill = height >= width ? { height: "100%" } : { width: "100%" };

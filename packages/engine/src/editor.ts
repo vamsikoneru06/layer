@@ -1,6 +1,6 @@
 import type { Doc, NodeId } from "@vash/schema";
 import { EditorCore, type EditorState } from "./editor-core";
-import { exportPng } from "./export";
+import { exportImage, type ExportFormat } from "./export";
 import { createFilterRenderer, type FilterFn } from "./filters";
 import { fontRequests } from "./fonts";
 import { createInteraction, type PointerInput } from "./interaction";
@@ -37,7 +37,7 @@ export interface Editor {
   /** Redraw on the next frame (e.g. after fonts or images load). */
   invalidate(): void;
   /** The current document as a PNG at 1×/2×/3×. */
-  exportPng(o: { scale: number; transparent: boolean }): Promise<Blob>;
+  exportImage(o: { scale: number; transparent: boolean; format?: ExportFormat; quality?: number }): Promise<Blob>;
   /** Placement of the on-canvas text box while a text layer is being edited. */
   textEditBox(): TextEditBox | null;
   /**
@@ -285,7 +285,7 @@ export function createEditor(o: EditorOptions): Editor {
     fit,
     zoomTo: (zoom) => core.setChrome({ viewport: zoomAt(core.getState().viewport, { x: size.width / 2, y: size.height / 2 }, zoom) }),
     invalidate,
-    exportPng: (e) => exportPng(core.doc, { ...e, measure, image, imagesReady: o.imagesReady, filter }),
+    exportImage: (e) => exportImage(core.doc, { ...e, measure, image, imagesReady: o.imagesReady, filter }),
     dropTarget: (at) => {
       let id: NodeId | null = null;
       if (at) {

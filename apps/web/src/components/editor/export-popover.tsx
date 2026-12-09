@@ -5,11 +5,19 @@ import type { Doc } from "@vash/schema";
 import { Check, ChevronDown, Download } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button, buttonClass } from "@/components/ui/button";
-import { exportFileName } from "@/lib/export-name";
+import { exportFileName, fileSizeLabel } from "@/lib/export-name";
+import { jpegPdf } from "@/lib/pdf";
 import { cn } from "@/lib/utils";
-import { Switch } from "./fields";
+import { Segmented, Slider, Switch } from "./fields";
 
 const SCALES = [1, 2, 3] as const;
+
+type FileType = "png" | "jpg" | "pdf";
+const FILE_TYPES = [
+  { value: "png", label: "PNG" },
+  { value: "jpg", label: "JPG" },
+  { value: "pdf", label: "PDF" },
+] as const satisfies readonly { value: FileType; label: string }[];
 
 type Phase = "idle" | "rendering" | "done";
 
@@ -23,8 +31,11 @@ function save(blob: Blob, name: string) {
 
 export function ExportPopover({ editor, doc, open, onOpenChange }: { editor: Editor | null; doc: Doc; open: boolean; onOpenChange: (open: boolean) => void }) {
   const [scale, setScale] = useState<number>(2);
+  const [fileType, setFileType] = useState<FileType>("png");
   const [transparent, setTransparent] = useState(false);
+  const [quality, setQuality] = useState(0.9);
   const [phase, setPhase] = useState<Phase>("idle");
+  const [savedSize, setSavedSize] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
@@ -52,7 +63,7 @@ export function ExportPopover({ editor, doc, open, onOpenChange }: { editor: Edi
 
   useEffect(() => {
     if (phase !== "done") return;
-    const t = setTimeout(() => setPhase("idle"), 2000);
+    const t = setTimeout(() => setPhase("idle"), 4000);
     return () => clearTimeout(t);
   }, [phase]);
 
@@ -63,8 +74,15 @@ export function ExportPopover({ editor, doc, open, onOpenChange }: { editor: Edi
     setPhase("rendering");
     setError(null);
     try {
-      const blob = await editor.exportPng({ scale, transparent });
-      save(blob, exportFileName(doc.meta.title, scale));
+      const image = await editor.exportImage({ scale, transparent: fileType === "png" && transparent, format: fileType === "png" ? "png" : "jpeg", quality });
+      const blob =
+        fileType === "pdf"
+          ? new Blob([jpegPdf(new Uint8Array(await image.arrayBuffer()), { pixelWidth: check.width, pixelHeight: check.height, pageWidth: doc.artboard.width, pageHeight: doc.artboard.height })], {
+              type: "application/pdf",
+            })
+          : image;
+      save(blob, exportFileName(doc.meta.title, scale, fileType));
+      setSavedSize(blob.size);
       setPhase("done");
     } catch (e) {
       setPhase("idle");
@@ -85,9 +103,11 @@ export function ExportPopover({ editor, doc, open, onOpenChange }: { editor: Edi
           aria-label="Export"
           className="absolute top-full right-0 z-40 mt-1.5 flex w-[300px] flex-col gap-4 rounded-2xl bg-bg p-4 shadow-[0_0_0_.5px_var(--line),0_12px_32px_rgba(0,0,0,.16)]"
         >
-          <div className="flex items-baseline justify-between">
-            <h2 className="text-sm font-semibold">Export</h2>
-            <span className="text-[13px] text-muted">PNG</span>
+          <h2 className="text-sm font-semibold">Export</h2>
+
+          <div className="flex flex-col gap-2">
+            <span className="text-[13px] font-medium">File type</span>
+            <Segmented name="File type" value={fileType} options={FILE_TYPES} onChange={setFileType} />
           </div>
 
           <div className="flex flex-col gap-2">
@@ -117,10 +137,14 @@ export function ExportPopover({ editor, doc, open, onOpenChange }: { editor: Edi
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-[13px] font-medium">
-            Transparent background
-            <Switch label="Transparent background" checked={transparent} onChange={setTransparent} />
-          </div>
+          {fileType === "png" ? (
+            <div className="flex items-center justify-between text-[13px] font-medium">
+              Transparent background
+              <Switch label="Transparent background" checked={transparent} onChange={setTransparent} />
+            </div>
+          ) : (
+            <Slider label="Quality" value={quality} min={0.5} max={1} step={0.05} onChange={(v) => setQuality(v)} />
+          )}
 
           {(error ?? (!check.ok && check.reason)) && (
             <p role="alert" className="text-[13px] text-danger">
@@ -134,7 +158,7 @@ export function ExportPopover({ editor, doc, open, onOpenChange }: { editor: Edi
             disabled={!editor || !check.ok}
             icon={phase === "done" ? <Check aria-hidden className="size-4" /> : phase === "idle" ? <Download aria-hidden className="size-4" /> : undefined}
           >
-            {phase === "rendering" ? "Rendering…" : phase === "done" ? "Downloaded" : "Download"}
+            {phase === "rendering" ? "Rendering…" : phase === "done" ? `Downloaded, ${fileSizeLabel(savedSize ?? 0)}` : "Download"}
           </Button>
         </div>
       )}

@@ -20,6 +20,7 @@ import { FloatingToolbar } from "./floating-toolbar";
 import { Segmented } from "./fields";
 import { InsertRail } from "./insert-rail";
 import { SaveToAccount } from "./save-to-account";
+import { SharePopover } from "./share-popover";
 import { usePhotoDrop } from "./use-photo-drop";
 import { LayersPanel } from "./layers-panel";
 import { MoveDialog } from "./move-dialog";
@@ -342,6 +343,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
         actions={actions}
         mac={mac}
         saveToAccount={local ? <SaveToAccount id={design.id} saver={saver} /> : null}
+        share={local ? null : <SharePopover designId={design.id} />}
       />
 
       <div className="flex min-h-0 flex-1 gap-2 px-2 pb-2">

@@ -17,9 +17,10 @@ async function decode(blob: Blob): Promise<ImageBitmap> {
 /**
  * Images by asset id for the renderer. Ids asked for in the same tick are resolved in one request,
  * each photo is fetched and decoded once, and `onChange` runs whenever photos arrive so the caller
- * can redraw. Unknown or unreachable assets become "missing"; `ready` retries those once.
+ * can redraw. Unknown or unreachable assets become "missing"; `ready` retries those once. `resolve` turns ids
+ * into URLs; a shared design's page passes the URLs it was given instead of asking the API.
  */
-export function createImageLoader(onChange: () => void) {
+export function createImageLoader(onChange: () => void, resolve: typeof resolveAssets = resolveAssets) {
   const states = new Map<string, ImageState>();
   const waiters: { ids: string[]; done: () => void }[] = [];
   let queued = new Set<string>();
@@ -39,7 +40,7 @@ export function createImageLoader(onChange: () => void) {
     queued = new Set();
     const found = new Set<string>();
     try {
-      const { assets } = await resolveAssets(ids);
+      const { assets } = await resolve(ids);
       await Promise.all(
         assets.map(async (a) => {
           found.add(a.id);
