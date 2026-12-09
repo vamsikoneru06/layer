@@ -39,7 +39,7 @@ describe("GET /api/assets", () => {
     const sound = await createAsset(t.db, { ownerId: alice.id, kind: "audio", mime: "audio/mpeg", width: null, height: null, durationMs: 9000 });
     const sounds = await call(h.list, { as: alice, path: "/api/assets?kind=audio" });
     expect(sounds.body.items.map((a: { id: string }) => a.id)).toEqual([sound.id]);
-    expect((await call(h.list, { as: alice, path: "/api/assets?kind=font" })).status).toBe(400);
+    expect((await call(h.list, { as: alice, path: "/api/assets?kind=document" })).status).toBe(400);
     expect((await call(h.list)).status).toBe(401);
   });
 });

@@ -120,6 +120,13 @@
       "when": 1796837035324,
       "tag": "0016_gif_images",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796837572197,
+      "tag": "0017_font_assets",
+      "breakpoints": true
     }
   ]
 }

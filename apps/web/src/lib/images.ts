@@ -1,3 +1,4 @@
+import { registerCustomFont } from "./custom-fonts";
 import type { ImageState } from "@vash/engine";
 import { resolveAssets } from "./api";
 import { bundledStickerById } from "./stickers";
@@ -71,7 +72,7 @@ export type PhotoLookup = (ids: string[]) => Promise<{ assets: { id: string; url
 
 export function createImageLoader(onChange: () => void, onLoaded?: () => void, lookup: PhotoLookup = resolveAssets) {
   // "audio": a sound file, loaded into `audios`.
-  const states = new Map<string, ImageState | "audio">();
+  const states = new Map<string, ImageState | "audio" | "font">();
   const videos = new Map<string, HTMLVideoElement>();
   const audios = new Map<string, HTMLAudioElement>();
   const waiters: { ids: string[]; done: () => void }[] = [];
@@ -116,6 +117,11 @@ export function createImageLoader(onChange: () => void, onLoaded?: () => void, l
               const res = await fetch(a.url);
               if (!res.ok) throw new Error(String(res.status));
               const blob = await res.blob();
+              if (blob.type.startsWith("font/")) {
+                await registerCustomFont(a.id, blob);
+                states.set(a.id, "font");
+                return;
+              }
               if (blob.type.startsWith("audio/")) {
                 audios.set(a.id, await loadAudio(blob));
                 states.set(a.id, "audio");
@@ -146,7 +152,7 @@ export function createImageLoader(onChange: () => void, onLoaded?: () => void, l
 
   function image(assetId: string): ImageState {
     const state = states.get(assetId);
-    if (state === "audio") return "missing";
+    if (state === "audio" || state === "font") return "missing";
     if (state) return state;
     states.set(assetId, "loading");
     queued.add(assetId);

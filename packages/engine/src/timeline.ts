@@ -27,6 +27,7 @@ import type { Command } from "./commands";
 import { applyCommand } from "./commands";
 import { multiply, type Mat } from "./math";
 import { renderDoc, type Ctx, type RenderOptions } from "./render";
+import { fontAssetIds } from "./font-assets";
 import { drawOrder } from "./scene";
 
 /**
@@ -188,6 +189,7 @@ export function timelineMedia(doc: Doc): string[] {
       if (n?.type === "sticker") ids.add(n.assetId);
     }
   }
+  for (const id of fontAssetIds(doc)) ids.add(id);
   return [...ids];
 }
 

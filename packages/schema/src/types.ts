@@ -119,6 +119,8 @@ export interface FontSpec {
   family: string;
   weight: number;
   style: "normal" | "italic";
+  /** Optional: a font file the owner uploaded (an asset of kind "font"), used instead of the built-in family. */
+  assetId?: AssetId;
 }
 
 export type TextList = "none" | "bullet" | "number";
@@ -177,7 +179,9 @@ export type ImageMime = "image/jpeg" | "image/png" | "image/webp" | "image/gif" 
 export type VideoMime = "video/mp4" | "video/webm";
 /** MP3, M4A (AAC), WAV and Ogg (Vorbis or Opus). */
 export type AudioMime = "audio/mpeg" | "audio/mp4" | "audio/wav" | "audio/ogg";
-export type AssetMime = ImageMime | VideoMime | AudioMime;
+/** A font file: TrueType, OpenType or WOFF2. */
+export type FontMime = "font/ttf" | "font/otf" | "font/woff2";
+export type AssetMime = ImageMime | VideoMime | AudioMime | FontMime;
 
 export interface ImageAssetRef {
   id: AssetId;
@@ -207,7 +211,14 @@ export interface AudioAssetRef {
   durationMs: number;
 }
 
-export type AssetRef = ImageAssetRef | VideoAssetRef | AudioAssetRef;
+/** An uploaded font file. It has no picture or length; a text layer uses it by id. */
+export interface FontAssetRef {
+  id: AssetId;
+  kind: "font";
+  mime: FontMime;
+}
+
+export type AssetRef = ImageAssetRef | VideoAssetRef | AudioAssetRef | FontAssetRef;
 /** An asset with a picture: what frames, stickers and backgrounds show. */
 export type VisualAssetRef = ImageAssetRef | VideoAssetRef;
 

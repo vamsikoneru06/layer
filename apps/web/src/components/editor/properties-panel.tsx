@@ -62,6 +62,7 @@ import { FillField } from "./fill-field";
 import { FONT_FACES } from "./font-faces";
 import { IconButton } from "./icon-button";
 import { AltTextSection } from "./alt-text-section";
+import { CustomFontControls } from "./custom-font-section";
 import { ShadowSection } from "./shadow-section";
 import { changeCase, presetPatch, TEXT_PRESETS, type Case } from "./text-tools";
 import { TextEffectsSection } from "./text-effects-section";
@@ -272,7 +273,7 @@ function PanelBody({
         </div>
       )}
 
-      {node.type === "text" && <TextSection node={node} disabled={locked} update={update} artboard={doc.artboard} authoring={mode === "template"} />}
+      {node.type === "text" && <TextSection node={node} core={core} disabled={locked} update={update} artboard={doc.artboard} authoring={mode === "template"} />}
       {node.type === "text" && (
         <TextEffectsSection
           node={node}
@@ -347,6 +348,7 @@ const CASES: readonly { value: Case; label: string; name: string }[] = [
 ];
 
 function TextSection({
+  core,
   node,
   disabled,
   update,
@@ -359,6 +361,7 @@ function TextSection({
   artboard: { width: number; height: number };
   /** Author Mode: the character limit is the author's to set. */
   authoring: boolean;
+  core: EditorCore;
 }) {
   const limit = node.maxChars ?? LIMITS.textChars;
   const face = FONT_FACES[node.font.family] ?? { weights: [400], italic: false };
@@ -385,13 +388,15 @@ function TextSection({
           </button>
         ))}
       </div>
-      <SelectField name="Font" searchable value={node.font.family} disabled={disabled} onChange={(family) => setFont({ family })} style={{ fontFamily: `"${node.font.family}"` }}>
+      <SelectField name="Font" searchable value={node.font.family} disabled={disabled} onChange={(family) => setFont({ family, assetId: undefined })} style={{ fontFamily: `"${node.font.family}"` }}>
+        {node.font.assetId && <option value={node.font.family}>{node.font.family}</option>}
         {FONT_FAMILIES.map((f) => (
           <option key={f} value={f} style={{ fontFamily: `"${f}"` }}>
             {f}
           </option>
         ))}
       </SelectField>
+      <CustomFontControls core={core} node={node} disabled={disabled} update={update} />
       <div className="grid grid-cols-[1fr_auto] gap-2">
         <SelectField name="Weight" value={String(node.font.weight)} disabled={disabled || face.weights.length < 2} onChange={(v) => setFont({ weight: Number(v) })}>
           {face.weights.map((wt) => (
@@ -636,7 +641,7 @@ function PhotoSection({
   const content = node.content;
   const asset = content ? doc.assets[content.assetId] : undefined;
   const isPhoto = asset?.kind === "photo";
-  const originalRatio = asset && asset.kind !== "audio" && asset.width && asset.height ? asset.width / asset.height : null;
+  const originalRatio = asset && asset.kind !== "audio" && asset.kind !== "font" && asset.width && asset.height ? asset.width / asset.height : null;
   const currentRatio = node.width / node.height;
   const shapeValue: FrameShapeChoice | "" =
     node.shape.kind === "rect" ? "rect" : node.shape.kind === "ellipse" ? "ellipse" : node.shape.d === ARCH_PATH ? "arch" : "";

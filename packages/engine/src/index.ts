@@ -77,3 +77,4 @@ export { DEFAULT_TRACK_VOLUME, addAudioTrack, audioTimeFor, removeAudioTrack, ti
 export { applyCanvasFx, FX_PRESETS, fxPresetMeta, fxShakeOffset, type FxPresetMeta } from "./fx";
 export { autoEnhanceFromImageData, ENHANCER_PRESETS, type EnhancerPreset } from "./enhance";
 export { removeBackgroundFromImageData, type BgRemoveOptions } from "./bg-remove";
+export { customFontFamily, fontAssetIds } from "./font-assets";

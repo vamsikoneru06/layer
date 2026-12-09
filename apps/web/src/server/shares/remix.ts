@@ -32,7 +32,7 @@ export async function remixShare(ctx: { db: Db; now: () => Date; storage: Object
         : await ctx.db
             .select()
             .from(assets)
-            .where(and(inArray(assets.id, ids), eq(assets.ownerId, design.ownerId), eq(assets.status, "ready"), inArray(assets.kind, ["photo", "sticker", "video", "audio"])));
+            .where(and(inArray(assets.id, ids), eq(assets.ownerId, design.ownerId), eq(assets.status, "ready"), inArray(assets.kind, ["photo", "sticker", "video", "audio", "font"])));
     return { design, owned };
   });
   const ownedIds = new Set(owned.map((a) => a.id));

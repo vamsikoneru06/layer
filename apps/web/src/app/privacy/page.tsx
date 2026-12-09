@@ -20,7 +20,7 @@ export default function PrivacyPage() {
           Google, we receive your name, email address and profile picture link from Google. We never see your Google password.
         </li>
         <li>
-          <strong>Your work:</strong> the designs, folders, photos, graphics, video clips and sound files you create or upload, to save them and show them only to you. For
+          <strong>Your work:</strong> the designs, folders, photos, graphics, video clips, sound files and fonts you create or upload, to save them and show them only to you. For
           each design we keep up to 30 earlier versions so you can restore them. They are deleted when you delete the design or your
           account, and they are included when you download your data. Videos you export, with their sound, are recorded in your browser and never sent to us. Sound effects are made in your browser, and stickers are files that come with VASH. Removing a photo&apos;s background also runs in your browser; the cutout is saved to your account as a new photo. A sound file you upload keeps its file name, which the editor shows and your data download includes.
         </li>
@@ -93,8 +93,8 @@ export default function PrivacyPage() {
       <p>These service providers process data for us, only to provide VASH:</p>
       <ul>
         <li>Vercel hosts the website.</li>
-        <li>Neon hosts the database with your account and designs, and the photos, graphics, video clips and sound files you upload unless a separate file store is set up.</li>
-        <li>Supabase stores the photos, graphics, video clips and sound files you upload, when it&apos;s set up as that file store.</li>
+        <li>Neon hosts the database with your account and designs, and the photos, graphics, video clips, sound files and fonts you upload unless a separate file store is set up.</li>
+        <li>Supabase stores the photos, graphics, video clips, sound files and fonts you upload, when it&apos;s set up as that file store.</li>
         <li>Google handles &ldquo;Sign in with Google&rdquo; and sends our sign-in emails.</li>
         <li>Sentry receives the error reports described above.</li>
         <li>GitHub stores encrypted copies of the database, as backups.</li>
@@ -111,7 +111,7 @@ export default function PrivacyPage() {
 
       <h2>Who can see your designs</h2>
       <p>
-        Your designs, photos, graphics, video clips and sound files are private to your account. Uploaded files are kept in private storage and are only shown to you
+        Your designs, photos, graphics, video clips, sound files and fonts are private to your account. Uploaded files are kept in private storage and are only shown to you
         through links that expire within an hour. A design becomes public only if you choose to publish it as a template. Comments left on a shared design are shown to its owner and to anyone with the link.
       </p>
       <p>
@@ -123,7 +123,7 @@ export default function PrivacyPage() {
 
       <h2>How long we keep it</h2>
       <ul>
-        <li>Your account, designs, photos, graphics, video clips and sound files: until you delete them or your account.</li>
+        <li>Your account, designs, photos, graphics, video clips, sound files and fonts: until you delete them or your account.</li>
         <li>Comments on shared designs: until the owner deletes them, or the design or the account is deleted.</li>
         <li>
           Who can edit a design: until the editor leaves, the owner removes them, or the design or either account is deleted. Invite
@@ -149,7 +149,7 @@ export default function PrivacyPage() {
       <h2>How we protect it</h2>
       <p>
         Everything is sent over HTTPS and stored with our providers&apos; encryption. Each account can only reach its own data and the designs it was invited to edit, photos, graphics, video clips and sound files are
-        checked to be real images, MP4 or WebM videos, or MP3, M4A, WAV or Ogg sound files before they&apos;re accepted, requests are rate-limited, and admin tools need two-step verification. If a breach of personal data happens, we
+        checked to be real images, MP4 or WebM videos, or MP3, M4A, WAV or Ogg sound files, or TTF, OTF or WOFF2 fonts, before they&apos;re accepted, requests are rate-limited, and admin tools need two-step verification. If a breach of personal data happens, we
         will inform the people affected and report it to the Data Protection Board of India and to CERT-In as the law requires.
       </p>
 

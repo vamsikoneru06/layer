@@ -63,7 +63,7 @@ export function planFrameAspect(doc: Doc, frameId: NodeId, ratio: number, mode: 
   if (nextHeight === node.height) return refuse("Already that shape.");
   const asset = node.content ? doc.assets[node.content.assetId] : undefined;
   const content =
-    node.content && asset && asset.kind !== "audio" && asset.width && asset.height
+    node.content && asset && asset.kind !== "audio" && asset.kind !== "font" && asset.width && asset.height
       ? { ...node.content, ...clampContent({ width: node.width, height: nextHeight }, { width: asset.width, height: asset.height }, node.content) }
       : node.content;
   const patch = content === node.content ? { height: nextHeight } : { height: nextHeight, content };

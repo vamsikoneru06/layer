@@ -18,7 +18,7 @@ import {
   type AssetRow,
 } from "./repository";
 import { bundledUrl, isBundled } from "./bundled";
-import { SNIFF_BYTES, sniffImageMime } from "./sniff";
+import { SNIFF_BYTES, sniffFontMime, sniffImageMime } from "./sniff";
 import { AUDIO_SNIFF_BYTES, probeAudioDuration, sniffAudioMime } from "./audio-probe";
 import { probeVideoDuration, sniffVideoMime, VIDEO_SNIFF_BYTES } from "./video-probe";
 
@@ -42,8 +42,9 @@ const STAGING_LINGER_MS = (UPLOAD_LIMITS.uploadUrlSeconds + 3600) * 1000;
 export const UPLOAD_MIMES = ["image/jpeg", "image/png", "image/webp", "image/gif"] as const;
 export const VIDEO_MIMES = ["video/mp4", "video/webm"] as const;
 export const AUDIO_MIMES = ["audio/mpeg", "audio/mp4", "audio/wav", "audio/ogg"] as const;
-export type UploadMime = (typeof UPLOAD_MIMES)[number] | (typeof VIDEO_MIMES)[number] | (typeof AUDIO_MIMES)[number];
-export type UploadKind = "photo" | "thumbnail" | "sticker" | "video" | "audio";
+export const FONT_MIMES = ["font/ttf", "font/otf", "font/woff2"] as const;
+export type UploadMime = (typeof UPLOAD_MIMES)[number] | (typeof VIDEO_MIMES)[number] | (typeof AUDIO_MIMES)[number] | (typeof FONT_MIMES)[number];
+export type UploadKind = "photo" | "thumbnail" | "sticker" | "video" | "audio" | "font";
 
 /** Short clips for video designs. The length is read from the file itself when the upload completes. */
 export const VIDEO_LIMITS = {
@@ -57,6 +58,12 @@ export const VIDEO_LIMITS = {
 export const AUDIO_LIMITS = {
   maxBytes: 20 * MB,
   maxDurationMs: LIMITS.audioMsMax,
+  nameChars: 120,
+} as const;
+
+/** Custom fonts for text layers. Only the file's header is checked here; the browser parses the rest when a design uses it. */
+export const FONT_LIMITS = {
+  maxBytes: 2 * MB,
   nameChars: 120,
 } as const;
 
@@ -144,7 +151,7 @@ export async function discardAsset(ctx: AssetContext, asset: AssetRow): Promise<
 /** A photo still on any page of the owner's designs can't be deleted: that would leave an empty frame. */
 export async function removeAsset(ctx: AssetContext, ownerId: string, asset: AssetRow): Promise<void> {
   if (await isAssetInDesigns(ctx.db, ownerId, asset.id)) {
-    const noun = asset.kind === "sticker" ? "graphic" : asset.kind === "video" ? "video" : asset.kind === "audio" ? "sound file" : "photo";
+    const noun = asset.kind === "sticker" ? "graphic" : asset.kind === "video" ? "video" : asset.kind === "audio" ? "sound file" : asset.kind === "font" ? "font" : "photo";
     throw conflict(`This ${noun} is used in a design you own or edit. Remove it from every page first, then delete it.`);
   }
   await discardAsset(ctx, asset);
@@ -176,6 +183,9 @@ export async function completeUpload(ctx: AssetContext, ownerId: string, id: str
   if (asset.kind === "audio") {
     const durationMs = await checkAudio(ctx, asset);
     ready = await markAssetReady(ctx.db, ownerId, id, { width: null, height: null, durationMs }, ctx.now());
+  } else if (asset.kind === "font") {
+    await checkFont(ctx, asset);
+    ready = await markAssetReady(ctx.db, ownerId, id, { width: null, height: null }, ctx.now());
   } else if (!dims) {
     await discardAsset(ctx, asset);
     throw unprocessable("A photo or video needs its width and height.");
@@ -263,4 +273,13 @@ export async function signAssets(ctx: Omit<AssetContext, "storage" | "db"> & { s
     }),
   );
   return resolved.filter((r) => r !== null);
+}
+
+/** The font's format must match what was declared. */
+async function checkFont(ctx: AssetContext, asset: AssetRow): Promise<void> {
+  const sniffed = sniffFontMime(await ctx.storage.readPrefix("private", asset.storageKey, SNIFF_BYTES));
+  if (sniffed !== asset.mime) {
+    await discardAsset(ctx, asset);
+    throw unprocessable("That file isn't the TTF, OTF or WOFF2 font it claimed to be.");
+  }
 }

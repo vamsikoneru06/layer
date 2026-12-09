@@ -340,3 +340,29 @@ describe("GIF photos", () => {
     expect(res.body).toMatchObject({ kind: "photo", mime: "image/gif", status: "ready" });
   });
 });
+
+describe("custom fonts", () => {
+  it("accepts a TrueType font, checked by its header, and marks it ready without a picture size", async () => {
+    const alice = await createUser(t.db);
+    const { body } = await requestUpload(alice, { kind: "font", mime: "font/ttf", bytes: 64, name: "Brand Sans.ttf" });
+    storage.put("private", stagingOf(alice.id, body.asset.id), file(64, [0x00, 0x01, 0x00, 0x00]));
+    const res = await complete(alice, body.asset.id);
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ kind: "font", mime: "font/ttf", status: "ready", width: null, height: null, name: "Brand Sans.ttf" });
+  });
+
+  it("removes a file whose header isn't the font it claimed to be", async () => {
+    const alice = await createUser(t.db);
+    const { body } = await requestUpload(alice, { kind: "font", mime: "font/woff2", bytes: 64 });
+    storage.put("private", stagingOf(alice.id, body.asset.id), file(64));
+    const res = await complete(alice, body.asset.id);
+    expect(res.status).toBe(422);
+    expect(res.body.detail).toContain("font it claimed to be");
+    expect(await t.db.select().from(assets).where(eq(assets.id, body.asset.id))).toEqual([]);
+  });
+
+  it("refuses a font over 2 MB", async () => {
+    const alice = await createUser(t.db);
+    expect((await requestUpload(alice, { kind: "font", mime: "font/otf", bytes: 2 * MB + 1 })).status).toBe(400);
+  });
+});

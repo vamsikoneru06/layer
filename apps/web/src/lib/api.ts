@@ -469,3 +469,32 @@ export async function importStockPhoto(photo: StockPhoto): Promise<Photo> {
   const blob = await res.blob();
   return uploadPhoto(new File([blob], `pexels-${photo.id}.${blob.type === "image/png" ? "png" : "jpg"}`, { type: blob.type }));
 }
+
+export const FONT_MAX_BYTES = 2 * 1024 * 1024;
+export const FONT_ACCEPT = ".ttf,.otf,.woff2";
+
+type FontMime = "font/ttf" | "font/otf" | "font/woff2";
+const FONT_EXTENSIONS: Record<string, FontMime> = { ttf: "font/ttf", otf: "font/otf", woff2: "font/woff2" };
+
+/** The account's font files, newest first. */
+export function listFonts(cursor?: string | null): Promise<Page<Photo>> {
+  const params = new URLSearchParams({ kind: "font", limit: "48" });
+  if (cursor) params.set("cursor", cursor);
+  return request(`/api/assets?${params}`);
+}
+
+/** Uploads one font file (TrueType, OpenType or WOFF2, up to 2 MB). The server checks the file's header. */
+export async function uploadFont(file: File): Promise<Photo> {
+  const mime = FONT_EXTENSIONS[file.name.split(".").pop()?.toLowerCase() ?? ""];
+  if (!mime) throw new ApiError(415, `${file.name}: use a TTF, OTF or WOFF2 font.`);
+  if (file.size > FONT_MAX_BYTES) throw new ApiError(413, `${file.name} is larger than 2 MB. Use a smaller font file.`);
+  const ticket = await request<UploadTicket>("/api/assets/uploads", { method: "POST", json: { kind: "font", mime, bytes: file.size, name: file.name } });
+  let put: Response;
+  try {
+    put = await fetch(ticket.upload.url, { method: ticket.upload.method, headers: ticket.upload.headers, body: file });
+  } catch {
+    throw new ApiError(0, `${file.name} couldn't be uploaded. Check your connection and try again.`);
+  }
+  if (!put.ok) throw new ApiError(put.status, `${file.name} couldn't be uploaded (storage answered ${put.status}).`);
+  return request<Photo>(`/api/assets/${ticket.asset.id}/complete`, { method: "POST", json: {} });
+}

@@ -45,12 +45,29 @@ const UploadBody = z.discriminatedUnion("kind", [
         .optional(),
     })
     .strict(),
+  z
+    .object({
+      kind: z.literal("font"),
+      mime: z.enum(service.FONT_MIMES),
+      bytes: z.number().int().min(1).max(service.FONT_LIMITS.maxBytes),
+      name: z
+        .string()
+        .transform((n) =>
+          Array.from(n)
+            .filter((ch) => ch.charCodeAt(0) >= 32 && ch.charCodeAt(0) !== 127)
+            .join("")
+            .trim()
+            .slice(0, service.FONT_LIMITS.nameChars),
+        )
+        .optional(),
+    })
+    .strict(),
 ]);
 
 const Dimension = z.number().int().min(1).max(service.UPLOAD_LIMITS.maxDimension);
 // A sound file has no picture, so it completes with an empty body.
 const CompleteBody = z.union([z.object({ width: Dimension, height: Dimension }).strict(), z.object({}).strict()]);
-const ListQuery = pageQuery.extend({ kind: z.enum(["photo", "thumbnail", "sticker", "video", "audio"]).optional() });
+const ListQuery = pageQuery.extend({ kind: z.enum(["photo", "thumbnail", "sticker", "video", "audio", "font"]).optional() });
 const writeLimit = { name: "userWrite", rule: RATE_LIMITS.userWrite, by: "user" } as const;
 const readLimit = { name: "userRead", rule: RATE_LIMITS.userRead, by: "user" } as const;
 const ResolveBody = z.object({ ids: z.array(z.uuid()).min(1).max(LIMITS.assets) }).strict();

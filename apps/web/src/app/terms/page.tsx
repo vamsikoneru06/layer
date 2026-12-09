@@ -25,7 +25,7 @@ export default function TermsPage() {
 
       <h2>Your content</h2>
       <ul>
-        <li>The photos, graphics, video clips and sound files you upload and the designs and videos you make are yours. We don&apos;t claim ownership of them.</li>
+        <li>The photos, graphics, video clips, sound files and fonts you upload and the designs and videos you make are yours. We don&apos;t claim ownership of them.</li>
         <li>
           While they&apos;re private, you let us store, process and display them only as needed to run VASH for you: saving them, showing
           them to you, and turning them into the files you export.
@@ -41,7 +41,7 @@ export default function TermsPage() {
           part of your design while they remain editors. When you edit someone else&apos;s design, you let its owner and the other
           editors use what you add there in that design.
         </li>
-        <li>Only upload or publish content you have the right to use. If a photo or video shows other people, make sure they agree to it. The same goes for music, voice-overs and other sound files you add to a video, and for logos and other graphics: only upload ones you own or may use.</li>
+        <li>Only upload or publish content you have the right to use. If a photo or video shows other people, make sure they agree to it. The same goes for music, voice-overs and other sound files you add to a video, and for logos and other graphics: only upload ones you own or may use. Fonts are the same: only upload a font that your licence lets you embed in designs.</li>
         <li>
           Stock photos from Pexels are covered by the <a href="https://www.pexels.com/license/">Pexels license</a>: free to use and
           change, but not to sell unaltered or to imply the people in them endorse you.
@@ -117,7 +117,7 @@ export default function TermsPage() {
 
       <h2>Ending your use</h2>
       <p>
-        You can stop using VASH and delete your account at any time in Settings. Deleting it removes your designs, photos, graphics, video clips and sound files as
+        You can stop using VASH and delete your account at any time in Settings. Deleting it removes your designs, photos, graphics, video clips, sound files and fonts as
         described in our <Link href="/privacy">Privacy Policy</Link>. We may suspend or close accounts that break these terms.
       </p>
 

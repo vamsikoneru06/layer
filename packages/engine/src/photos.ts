@@ -87,7 +87,7 @@ export function zoomPhoto(doc: Doc, frameId: NodeId, change: Partial<Omit<FrameC
   const node = doc.nodes[frameId];
   if (node?.type !== "frame" || !node.content) return null;
   const asset = doc.assets[node.content.assetId];
-  if (!asset || asset.kind === "audio") return null;
+  if (!asset || (asset.kind === "audio" || asset.kind === "font")) return null;
   const next = clampContent(node, asset, { ...node.content, ...change });
   return { type: "update", id: frameId, patch: { content: { ...node.content, ...next } } };
 }
@@ -165,7 +165,7 @@ export function photoExtent(doc: Doc, id: NodeId): Point[] | null {
   const node = doc.nodes[id];
   if (node?.type !== "frame" || !node.content) return null;
   const asset = doc.assets[node.content.assetId];
-  if (!asset || asset.kind === "audio") return null;
+  if (!asset || (asset.kind === "audio" || asset.kind === "font")) return null;
   const k = Math.max(node.width / asset.width, node.height / asset.height) * node.content.scale;
   return boxCorners(asset.width * k, asset.height * k, multiply(worldMatrix(doc, id), translation(node.content.offsetX, node.content.offsetY)));
 }

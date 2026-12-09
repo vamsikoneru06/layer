@@ -10,7 +10,7 @@ import { bundledStickerById } from "../../lib/stickers";
  * asset of the claimed kind that the owner owns, the system owns, or that is public. The stickers that
  * come with VASH (files of the app, not uploads) are always usable.
  */
-export async function findUnusableAssets(db: Db, ownerId: string, all: { id: string; kind: "photo" | "sticker" | "video" | "audio" }[]): Promise<string[]> {
+export async function findUnusableAssets(db: Db, ownerId: string, all: { id: string; kind: "photo" | "sticker" | "video" | "audio" | "font" }[]): Promise<string[]> {
   const refs = all.filter((r) => !(r.kind === "sticker" && bundledStickerById(r.id)));
   const candidates = refs.map((r) => r.id).filter(isUuid).map((id) => id.toLowerCase());
   const rows =

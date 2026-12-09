@@ -1,5 +1,6 @@
 import type { Doc, Fill, FrameNode, LayerFx, Node, Shadow, ShapeNode, StickerNode, TextNode } from "@vash/schema";
 import { isNeutral, type FilterFn } from "./filters";
+import { customFontFamily } from "./font-assets";
 import { applyCanvasFx, fxShakeOffset } from "./fx";
 import { multiply, type Mat } from "./math";
 import { drawOrder, parentOf, worldMatrix } from "./scene";
@@ -61,7 +62,10 @@ export interface RenderOptions {
 const PLACEHOLDER_FILL = "#ECECEE";
 const PLACEHOLDER_INK = "#8E8E93";
 
-export const fontString = (n: TextNode, size: number) => `${n.font.style} ${n.font.weight} ${size}px "${n.font.family}", system-ui, sans-serif`;
+export const fontString = (n: TextNode, size: number) => {
+  const family = n.font.assetId ? customFontFamily(n.font.assetId) : n.font.family;
+  return `${n.font.style} ${n.font.weight} ${size}px "${family}", system-ui, sans-serif`;
+};
 
 function paint(ctx: Ctx, fill: Fill, w: number, h: number): string | CanvasGradient {
   if (fill.type === "solid") return fill.color;
@@ -348,6 +352,8 @@ function drawCurvedText(ctx: Ctx, n: TextNode, layout: TextLayout, o: RenderOpti
  * Wrapped in save/restore so the outline's line settings never reach the next node. A curved layer is drawn on an arc.
  */
 function drawText(ctx: Ctx, n: TextNode, o: RenderOptions): void {
+  // Asking for an uploaded font starts loading it; the canvas redraws once it is registered.
+  if (n.font.assetId) o.image(n.font.assetId);
   const layout = layoutText(n, o.measure);
   if (n.curve) return drawCurvedText(ctx, n, layout, o);
   const size = layout.size;
