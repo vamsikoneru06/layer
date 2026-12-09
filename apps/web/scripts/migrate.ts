@@ -11,7 +11,7 @@ if (!url) {
 
 const pool = new Pool({ connectionString: url, max: 1 });
 try {
-  await migrate(drizzle(pool), { migrationsFolder: fileURLToPath(new URL("../drizzle", import.meta.url)) });
+  await migrate(drizzle(pool), { migrationsFolder: fileURLToPath(new URL("../src/database/migrations", import.meta.url)) });
   console.log("migrations applied");
 } finally {
   await pool.end();

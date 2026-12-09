@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { COOKIES } from "@/components/legal/cookie-list";
-import { Contact, LegalPage } from "@/components/legal/legal-page";
+import { COOKIES } from "@/frontend/components/legal/cookie-list";
+import { Contact, LegalPage } from "@/frontend/components/legal/legal-page";
 
 export const metadata = { title: "Cookies · VASH" };
 

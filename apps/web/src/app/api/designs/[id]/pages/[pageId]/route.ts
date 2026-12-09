@@ -1,4 +1,4 @@
-import { route } from "@/server/context";
+import { route } from "@/backend/context";
 
 export const GET = route((app) => app.designPages.get);
 export const PUT = route((app) => app.designPages.save);

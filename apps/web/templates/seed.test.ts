@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { CATEGORIES, FORMATS, lintTemplate, parseDoc, referencedAssetIds, scanForPii, VIDEO_FORMATS, type Doc } from "@vash/schema";
 import { describe, expect, it } from "vitest";
-import { bundledStickerById } from "../src/lib/stickers";
+import { bundledStickerById } from "../src/shared/stickers";
 import { SAMPLE_PHOTOS, sampleAssetId } from "./samples";
 import { seedTemplates } from "./seed-templates";
 

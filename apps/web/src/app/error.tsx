@@ -2,9 +2,9 @@
 
 import { RotateCcw, TriangleAlert } from "lucide-react";
 import { useEffect } from "react";
-import { Button, ButtonLink } from "@/components/ui/button";
-import { StatusScreen } from "@/components/ui/status-screen";
-import { reportClientError } from "@/lib/monitoring/client";
+import { Button, ButtonLink } from "@/frontend/components/ui/button";
+import { StatusScreen } from "@/frontend/components/ui/status-screen";
+import { reportClientError } from "@/shared/monitoring/client";
 
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => reportClientError(error), [error]);

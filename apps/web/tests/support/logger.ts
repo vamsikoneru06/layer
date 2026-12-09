@@ -1,4 +1,4 @@
-import type { LogFields, Logger } from "@/server/logging";
+import type { LogFields, Logger } from "@/backend/logging";
 
 export interface LogEntry {
   level: "info" | "warn" | "error";

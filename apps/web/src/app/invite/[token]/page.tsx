@@ -1,4 +1,4 @@
-import { InviteView } from "@/components/invite/invite-view";
+import { InviteView } from "@/frontend/components/invite/invite-view";
 
 export const metadata = { title: "Invite to edit · VASH", robots: { index: false, follow: false } };
 

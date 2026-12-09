@@ -3,7 +3,7 @@
 import { CircleAlert, Mail, RotateCw } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/frontend/components/ui/button";
 import { formatCountdown, isEmail, requestErrorMessage, RESEND_COOLDOWN_SECONDS } from "./messages";
 
 // Where Better Auth sends people after they click the emailed link (or return from Google).

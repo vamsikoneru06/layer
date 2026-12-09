@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
-import { user } from "@/server/db/schema";
-import type { Db } from "@/server/db/types";
-import type { Deps } from "@/server/deps";
-import { silentLogger } from "@/server/logging";
+import { user } from "@/database/schema";
+import type { Db } from "@/database/types";
+import type { Deps } from "@/backend/deps";
+import { silentLogger } from "@/backend/logging";
 import { testConfig } from "./config";
 
 /**

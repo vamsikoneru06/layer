@@ -1,4 +1,4 @@
-import type { Bucket, ObjectStorage } from "@/server/storage/types";
+import type { Bucket, ObjectStorage } from "@/backend/storage/types";
 
 /** In-memory ObjectStorage. `put` plays the browser's presigned PUT; keys in `failRemove` make `remove` throw, source keys in `failCopy` make `copy` throw. */
 export function memoryStorage() {

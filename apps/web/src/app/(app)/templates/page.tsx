@@ -1,4 +1,4 @@
-import { TemplatesView } from "@/components/templates/templates-view";
+import { TemplatesView } from "@/frontend/components/templates/templates-view";
 
 export const metadata = { title: "Templates · VASH" };
 

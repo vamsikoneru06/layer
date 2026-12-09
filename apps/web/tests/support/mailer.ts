@@ -1,4 +1,4 @@
-import type { MailMessage, Mailer } from "@/server/auth/mailer";
+import type { MailMessage, Mailer } from "@/backend/auth/mailer";
 
 export function captureMailer(): Mailer & { sent: MailMessage[] } {
   const sent: MailMessage[] = [];

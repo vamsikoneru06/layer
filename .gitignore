@@ -18,3 +18,5 @@ apps/web/templates/preview.html
 apps/web/public/stickers/s/
 apps/web/public/stickers/a/
 apps/web/public/stickers/o/
+# Editor settings stay on each machine
+.idea/

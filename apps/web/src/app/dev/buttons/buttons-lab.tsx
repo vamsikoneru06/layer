@@ -2,9 +2,9 @@
 
 import { Download, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { Button, ButtonLink } from "@/components/ui/button";
-import { getClickEffect, setClickEffect, type ClickEffect } from "@/lib/click-effect";
-import { cn } from "@/lib/utils";
+import { Button, ButtonLink } from "@/frontend/components/ui/button";
+import { getClickEffect, setClickEffect, type ClickEffect } from "@/frontend/lib/click-effect";
+import { cn } from "@/frontend/lib/utils";
 
 const VARIANTS = ["primary", "secondary", "danger"] as const;
 const SIZES = ["sm", "md", "lg"] as const;

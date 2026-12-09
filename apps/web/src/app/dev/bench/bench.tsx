@@ -3,7 +3,7 @@
 import { createFilterRenderer, createInteraction, EditorCore, fitViewport, presetFilters, renderOverlay, renderScene, type LoadedImage, type Measure } from "@vash/engine";
 import { createEmptyDoc, defaultFilters, type Doc, type Node } from "@vash/schema";
 import { useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/frontend/components/ui/button";
 
 const LAYERS = 150;
 /** Spec §11.1: the drag budget holds with 10 filtered photos among the 150 layers. */

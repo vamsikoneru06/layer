@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { buildCsp, createNonce, securityHeaders } from "./server/security/headers";
+import { buildCsp, createNonce, securityHeaders } from "./backend/security/headers";
 
 /** Next 16 "proxy" (formerly middleware): a per-request CSP nonce that Next applies to its own scripts. */
 export function proxy(request: NextRequest): NextResponse {

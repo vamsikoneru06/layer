@@ -1,4 +1,4 @@
-import { SharedDesignView } from "@/components/shared/shared-design-view";
+import { SharedDesignView } from "@/frontend/components/shared/shared-design-view";
 
 export const metadata = { title: "Shared design · VASH", robots: { index: false, follow: false } };
 

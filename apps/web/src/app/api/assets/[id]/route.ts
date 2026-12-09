@@ -1,3 +1,3 @@
-import { route } from "@/server/context";
+import { route } from "@/backend/context";
 
 export const DELETE = route((app) => app.assets.remove);

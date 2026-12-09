@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { Logo } from "@/components/brand/logo";
-import { ImageStreamHero } from "@/components/ui/image-stream-hero";
+import { Logo } from "@/frontend/components/brand/logo";
+import { ImageStreamHero } from "@/frontend/components/ui/image-stream-hero";
 import { linkErrorMessage, returnPath } from "./messages";
 import { SignInForm } from "./sign-in-form";
 

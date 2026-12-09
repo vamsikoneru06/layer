@@ -1,4 +1,4 @@
-import type { AppConfig } from "@/server/config";
+import type { AppConfig } from "@/backend/config";
 
 export const testConfig: AppConfig = {
   nodeEnv: "test",

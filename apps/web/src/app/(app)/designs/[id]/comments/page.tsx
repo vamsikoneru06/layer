@@ -1,4 +1,4 @@
-import { DesignComments } from "@/components/designs/design-comments";
+import { DesignComments } from "@/frontend/components/designs/design-comments";
 
 export const metadata = { title: "Comments · VASH" };
 

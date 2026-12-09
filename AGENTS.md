@@ -35,18 +35,18 @@ Do NOT use:
 Do use: the site favicon (`apps/web/src/app/icon.png`), and keep the Terms (`/terms`) and Privacy (`/privacy`)
 pages accurate when data handling changes.
 
-Copy must be true. Example: guests can create, edit and export designs (kept in the browser, `lib/local-designs.ts`), but uploading photos and keeping designs across devices need an account, so never claim "everything works without an account".
+Copy must be true. Example: guests can create, edit and export designs (kept in the browser, `frontend/lib/local-designs.ts`), but uploading photos and keeping designs across devices need an account, so never claim "everything works without an account".
 
 The look is "Liquid Glass" and monochrome: colour tokens in `apps/web/src/app/globals.css` (`--bg`, `--text`,
 `--muted`, `--line`, `--field`, `--seg`...), light and dark mode, glass classes (`glass-btn`, `glass-primary`,
-`glass-secondary`). Reuse `components/ui/*` and `components/editor/fields.tsx` before writing new controls.
+`glass-secondary`). Reuse `frontend/components/ui/*` and `frontend/components/editor/fields.tsx` before writing new controls.
 
 ### Security
-- Every API resource is owner-scoped; keep the cross-user tests passing (`apps/web/src/server/**`).
-- Row-level security backs that up: a signed-in request's queries run as `vash_app` (`server/db/user-scope.ts`,
+- Every API resource is owner-scoped; keep the cross-user tests passing (`apps/web/src/backend/**`).
+- Row-level security backs that up: a signed-in request's queries run as `vash_app` (`database/user-scope.ts`,
   migration 0007), and the tests run that way too. A new table holding user data needs a policy; a read of another
   user's rows that a request is entitled to (a share link) goes in `outsideUserScope` and still filters itself.
-- CSP is strict (`apps/web/src/proxy.ts`, `server/security/headers.ts`): scripts need the per-request nonce,
+- CSP is strict (`apps/web/src/proxy.ts`, `backend/security/headers.ts`): scripts need the per-request nonce,
   `img-src 'self' blob: data:` plus the storage origins, `font-src 'self'`. Self-host fonts and images; don't
   add third-party script, font or image hosts.
 - Documents never contain URLs: assets are referenced by id and resolved to short-lived signed URLs by the API.
@@ -65,10 +65,14 @@ pnpm monorepo (pnpm 12 via corepack, Node 24+), TypeScript everywhere.
 | Path | What |
 |---|---|
 | `apps/web` | Next.js 16 (App Router, Turbopack), React 19, Tailwind v4, Better Auth (magic link + Google), Drizzle + Postgres |
-| `apps/web/src/app` | Routes. `(app)/` = signed-in shell (Home, Designs); `edit/[id]` = editor; `dev/*` = development-only pages |
-| `apps/web/src/components` | UI: `app/` (shell, side bar), `designs/`, `editor/` (workspace, panels, fields), `ui/`, `legal/` |
-| `apps/web/src/server` | API handlers, services, repositories, auth, storage (S3 API), rate limits, cron |
-| `apps/web/templates` | The 20 seed templates (`seed-templates.ts` is the source; run `templates:build` to regenerate the JSON) |
+| `apps/web/src/app` | Routes (Next.js needs this folder). `(app)/` = signed-in shell (Home, Designs); `edit/[id]` = editor; `dev/*` = development-only pages; `api/*` = thin route files that call `backend/` |
+| `apps/web/src/frontend` | Browser side. `components/`: UI (`app/` shell and side bar, `designs/`, `editor/` workspace, panels, fields, `ui/`, `legal/`); `lib/`: client helpers (API client, local designs, export, playback) |
+| `apps/web/src/backend` | Server side: API handlers, services, repositories, auth, storage (S3 API), rate limits, cron |
+| `apps/web/src/database` | Drizzle schema, client, row-level security scope; `migrations/` holds the SQL migrations (`db:generate` writes there) |
+| `apps/web/src/shared` | Code both sides import: Sentry scrubbing (`monitoring/`) and the sticker registry |
+| `apps/web/src/proxy.ts`, `instrumentation*.ts` | Next.js entry points (CSP nonce, Sentry); they stay at the top of `src` |
+| `apps/web/templates` | The seed templates (`seed-templates.ts` is the source; run `templates:build` to regenerate the JSON) |
+| `docs/handoffs` | Progress notes handed between Claude and Antigravity sessions |
 | `packages/schema` (`@vash/schema`) | Document format, validator, migrations, limits, font allowlist |
 | `packages/engine` (`@vash/engine`) | The editor engine: pure TypeScript, zero runtime dependencies |
 
@@ -109,7 +113,7 @@ In development, sign-in links are printed in the server log when no mail keys ar
 Production: `docs/deploy.md` (one-time setup, how deploys work, rollback); restores: `docs/runbooks/restore.md`.
 Deploys run from `.github/workflows/deploy.yml` after CI on `main`, so every migration must work with the code
 already serving (add first, remove in a later release). Errors go to Sentry only when `NEXT_PUBLIC_SENTRY_DSN` is set;
-never log or report tokens, signed URLs or emails (`src/lib/monitoring/scrub.ts` does this for Sentry).
+never log or report tokens, signed URLs or emails (`src/shared/monitoring/scrub.ts` does this for Sentry).
 
 ## Workflow
 
@@ -124,14 +128,14 @@ never log or report tokens, signed URLs or emails (`src/lib/monitoring/scrub.ts`
 
 1. **Photos in the editor**: uploading, the Photos panel, dropping onto frames and filling empty frames in
    reading order, double-click to move and zoom a photo, and swapping by dragging onto another frame all work
-   (`packages/engine/src/photos.ts`, `interaction.ts`, `components/editor/photos-panel.tsx`). Pexels search works
-   when `PEXELS_API_KEY` is set (`server/stock`): the key stays on the server, Pexels files pass through
-   `/api/stock/image` (only from images.pexels.com), and a picked photo is copied in as an ordinary upload. The storage backend exists (`apps/web/src/server/storage`, `server/assets`,
+   (`packages/engine/src/photos.ts`, `interaction.ts`, `frontend/components/editor/photos-panel.tsx`). Pexels search works
+   when `PEXELS_API_KEY` is set (`backend/stock`): the key stays on the server, Pexels files pass through
+   `/api/stock/image` (only from images.pexels.com), and a picked photo is copied in as an ordinary upload. The storage backend exists (`apps/web/src/backend/storage`, `backend/assets`,
    `docs/superpowers/plans/2026-09-26-storage-and-uploads.md`). In development uploads work without setup: with no `STORAGE_*` keys, photos are
-   stored in the database (`src/server/storage/database.ts`, 50 MB per user). Production requires the Supabase keys
+   stored in the database (`src/backend/storage/database.ts`, 50 MB per user). Production requires the Supabase keys
    (Vercel caps request bodies near 4.5 MB and the free database is 0.5 GB in total).
 2. **Missing pages** linked from the side bar: `/media`, `/templates`, `/settings`. Account export and deletion
-   already exist as API endpoints (`apps/web/src/server/me`); Settings needs the UI.
+   already exist as API endpoints (`apps/web/src/backend/me`); Settings needs the UI.
 3. **Later phases** (spec §2.3): Author Mode, publishing, share links, creator profiles, moderation.
 4. **Owner decisions pending:** the public `CONTACT_EMAIL` for the legal pages, and a custom domain (costs money
    unless a free source is found; the free fallback is a `vercel.app` address).

@@ -1,6 +1,6 @@
 import { Compass } from "lucide-react";
-import { ButtonLink } from "@/components/ui/button";
-import { StatusScreen } from "@/components/ui/status-screen";
+import { ButtonLink } from "@/frontend/components/ui/button";
+import { StatusScreen } from "@/frontend/components/ui/status-screen";
 
 export const metadata = { title: "Page not found · VASH" };
 

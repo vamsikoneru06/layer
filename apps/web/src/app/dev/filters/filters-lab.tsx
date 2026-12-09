@@ -3,8 +3,8 @@
 import { createEditor, type Editor, type EditorState, type LoadedImage } from "@vash/engine";
 import { createEmptyDoc, defaultFilters, type Doc } from "@vash/schema";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { PropertiesPanel } from "@/components/editor/properties-panel";
-import { Button } from "@/components/ui/button";
+import { PropertiesPanel } from "@/frontend/components/editor/properties-panel";
+import { Button } from "@/frontend/components/ui/button";
 
 const PHOTO = "/images/stream/5.jpg";
 const STEPS = 90;

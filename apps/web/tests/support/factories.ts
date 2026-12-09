@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Doc } from "@vash/schema";
-import { assets, designs, folders, templates, templateVersions, user } from "@/server/db/schema";
-import type { Db } from "@/server/db/types";
+import { assets, designs, folders, templates, templateVersions, user } from "@/database/schema";
+import type { Db } from "@/database/types";
 import { templateDoc } from "./docs";
 
 export async function createUser(db: Db, overrides: Partial<typeof user.$inferInsert> = {}) {

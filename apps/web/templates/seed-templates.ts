@@ -28,7 +28,7 @@ import {
   type Transition,
   type VideoFormatKey,
 } from "@vash/schema";
-import { BUNDLED_STICKERS, toStickerRef } from "../src/lib/stickers";
+import { BUNDLED_STICKERS, toStickerRef } from "../src/shared/stickers";
 import { sampleAssetRef } from "./samples";
 
 interface Box {

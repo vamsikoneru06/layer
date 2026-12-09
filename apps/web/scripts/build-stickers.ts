@@ -1,7 +1,7 @@
 /**
  * Builds the sticker library: static and animated icon stickers made from the Lucide icon set
  * (ISC licence, already a dependency) and overlays drawn here. Writes the SVG files under
- * `public/stickers/{s,a,o}/` and the registry `src/lib/sticker-library.ts`.
+ * `public/stickers/{s,a,o}/` and the registry `src/shared/sticker-library.ts`.
  *
  *   corepack pnpm --filter @vash/web stickers:build
  *
@@ -10,7 +10,7 @@
  */
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { libraryStickerId } from "../src/lib/sticker-ids";
+import { libraryStickerId } from "../src/shared/sticker-ids";
 
 const WEB = join(import.meta.dirname, "..");
 const OUT = join(WEB, "public", "stickers");
@@ -1175,6 +1175,6 @@ const ts =
 ` +
   `export const OVERLAYS = ${JSON.stringify(overlays.map((o) => `${o.slug}|${o.name}|${ci(o.category)}|${o.animated ? 1 : 0}`).join(";"))};
 `;
-writeFileSync(join(WEB, "src", "lib", "sticker-library.ts"), ts);
+writeFileSync(join(WEB, "src", "shared", "sticker-library.ts"), ts);
 
 console.log(`static ${staticList.length}, animated ${animatedList.length}, overlays ${overlays.length} (${overlays.filter((o) => o.animated).length} animated)`);

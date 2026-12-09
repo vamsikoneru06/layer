@@ -1,5 +1,5 @@
-import { loadSentry, SENTRY_TUNNEL } from "./lib/monitoring/client";
-import { baseSentryOptions } from "./lib/monitoring/options";
+import { loadSentry, SENTRY_TUNNEL } from "./shared/monitoring/client";
+import { baseSentryOptions } from "./shared/monitoring/options";
 
 const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
 if (dsn) {

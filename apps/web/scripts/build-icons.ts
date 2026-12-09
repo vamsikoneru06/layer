@@ -6,7 +6,7 @@
  */
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { type IconNode, iconNodeToPathData } from "../src/lib/svg-to-path";
+import { type IconNode, iconNodeToPathData } from "../src/frontend/lib/svg-to-path";
 
 const ICON_NAMES = [
   "heart", "star", "check", "x", "plus", "minus", "arrow-right", "arrow-up-right", "phone", "mail", "map-pin",
@@ -32,7 +32,7 @@ function labelFor(name: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-const outFile = fileURLToPath(new URL("../src/lib/icon-paths.ts", import.meta.url));
+const outFile = fileURLToPath(new URL("../src/frontend/lib/icon-paths.ts", import.meta.url));
 
 interface LucideModule {
   __iconData: { name: string; node: IconNode };

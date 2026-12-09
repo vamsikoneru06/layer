@@ -2,9 +2,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { parseDoc, type Doc } from "@vash/schema";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
-import * as schema from "../src/server/db/schema";
-import { upsertSystemAssets } from "../src/server/assets/repository";
-import { loadSeedTemplates } from "../src/server/templates/seed";
+import * as schema from "../src/database/schema";
+import { upsertSystemAssets } from "../src/backend/assets/repository";
+import { loadSeedTemplates } from "../src/backend/templates/seed";
 import { sampleAssetRows } from "../templates/samples";
 
 const url = process.env.DATABASE_URL;

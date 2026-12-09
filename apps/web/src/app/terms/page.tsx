@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { GrievanceOfficer, LegalPage } from "@/components/legal/legal-page";
+import { GrievanceOfficer, LegalPage } from "@/frontend/components/legal/legal-page";
 
 export const metadata = { title: "Terms · VASH" };
 

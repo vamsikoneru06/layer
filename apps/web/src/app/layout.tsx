@@ -2,7 +2,7 @@ import localFont from "next/font/local";
 import { cookies, headers } from "next/headers";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
-import { THEME_COOKIE, themeAttribute } from "@/lib/theme";
+import { THEME_COOKIE, themeAttribute } from "@/frontend/lib/theme";
 import "./globals.css";
 
 export const metadata = {

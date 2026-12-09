@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { DesignsView } from "@/components/designs/designs-view";
+import { DesignsView } from "@/frontend/components/designs/designs-view";
 
 export const metadata = { title: "Designs · VASH" };
 

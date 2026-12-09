@@ -6,7 +6,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { AssetRef } from "@vash/schema";
-import { BUNDLED_PREFIX } from "../src/server/assets/bundled";
+import { BUNDLED_PREFIX } from "../src/backend/assets/bundled";
 
 export interface SamplePhoto {
   key: string;
