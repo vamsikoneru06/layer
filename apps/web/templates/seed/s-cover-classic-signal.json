@@ -1,0 +1,847 @@
+{
+  "schemaVersion": 3,
+  "id": "s-cover-classic-signal",
+  "kind": "template",
+  "meta": {
+    "title": "Magazine cover, signal red",
+    "category": "covers",
+    "tags": [
+      "magazine",
+      "cover",
+      "fashion",
+      "editorial"
+    ],
+    "format": "ig-portrait"
+  },
+  "artboard": {
+    "width": 1080,
+    "height": 1350,
+    "background": {
+      "type": "solid",
+      "color": "#ECE5DA"
+    }
+  },
+  "root": [
+    "photo",
+    "shade",
+    "masthead",
+    "issue",
+    "line1",
+    "rule1",
+    "line2",
+    "lead",
+    "line3",
+    "barcode-bg",
+    "barcode-bar0",
+    "barcode-bar1",
+    "barcode-bar2",
+    "barcode-bar3",
+    "barcode-bar4",
+    "barcode-bar5",
+    "barcode-bar6",
+    "barcode-bar7",
+    "barcode-bar8",
+    "barcode-bar9",
+    "barcode-bar10",
+    "barcode-bar11",
+    "barcode-bar12",
+    "barcode-bar13",
+    "barcode-bar14",
+    "barcode-bar15",
+    "barcode-bar16",
+    "texture"
+  ],
+  "nodes": {
+    "photo": {
+      "id": "photo",
+      "name": "Photo",
+      "transform": {
+        "x": 540,
+        "y": 675,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1080,
+      "height": 1350,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "efd42f98-3e89-8ca9-aa2b-6ba23e4978ae",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.08,
+        "saturation": -0.12,
+        "warmth": 0.1,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "shade": {
+      "id": "shade",
+      "name": "Shade",
+      "transform": {
+        "x": 540,
+        "y": 1047,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1080,
+      "height": 608,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "linear",
+        "angle": 180,
+        "stops": [
+          {
+            "offset": 0,
+            "color": "#00000000"
+          },
+          {
+            "offset": 1,
+            "color": "#000000B3"
+          }
+        ]
+      },
+      "stroke": null
+    },
+    "masthead": {
+      "id": "masthead",
+      "name": "Masthead",
+      "transform": {
+        "x": 540,
+        "y": 199.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 950,
+      "height": 295,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "NORTE",
+      "font": {
+        "family": "Abril Fatface",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 256,
+      "color": "#D4291F",
+      "align": "center",
+      "lineHeight": 0.95,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "issue": {
+      "id": "issue",
+      "name": "Issue line",
+      "transform": {
+        "x": 540,
+        "y": 365.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 950,
+      "height": 37,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "ISSUE 04  ·  AUTUMN EDITION",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 22,
+      "color": "#FFFFFF",
+      "align": "center",
+      "lineHeight": 1.45,
+      "letterSpacing": 3,
+      "fit": "shrink",
+      "maxChars": 54
+    },
+    "line1": {
+      "id": "line1",
+      "name": "Cover line",
+      "transform": {
+        "x": 259.5,
+        "y": 496.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 389,
+      "height": 75,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Ten pieces worth\nkeeping for years",
+      "font": {
+        "family": "Inter",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 30,
+      "color": "#FFFFFF",
+      "align": "left",
+      "lineHeight": 1.15,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 68
+    },
+    "rule1": {
+      "id": "rule1",
+      "name": "Rule",
+      "transform": {
+        "x": 95,
+        "y": 551,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 60,
+      "height": 4,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#D4291F"
+      },
+      "stroke": null
+    },
+    "line2": {
+      "id": "line2",
+      "name": "Cover line",
+      "transform": {
+        "x": 259.5,
+        "y": 616.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 389,
+      "height": 75,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Inside the studio of\na young tailor",
+      "font": {
+        "family": "Inter",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 30,
+      "color": "#FFFFFF",
+      "align": "left",
+      "lineHeight": 1.15,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 70
+    },
+    "lead": {
+      "id": "lead",
+      "name": "Lead story",
+      "transform": {
+        "x": 443,
+        "y": 1162,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 756,
+      "height": 166,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "The quiet\nconfidence issue",
+      "font": {
+        "family": "Playfair Display",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 74,
+      "color": "#FFFFFF",
+      "align": "left",
+      "lineHeight": 1.02,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 52
+    },
+    "line3": {
+      "id": "line3",
+      "name": "Cover line",
+      "transform": {
+        "x": 335,
+        "y": 1276.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 540,
+      "height": 63,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "How to dress for\nslow weekends",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 24,
+      "color": "#FFFFFFCC",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 60
+    },
+    "barcode-bg": {
+      "id": "barcode-bg",
+      "name": "Barcode card",
+      "transform": {
+        "x": 940,
+        "y": 1238.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 150,
+      "height": 93,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#FFFFFF"
+      },
+      "stroke": null
+    },
+    "barcode-bar0": {
+      "id": "barcode-bar0",
+      "name": "Barcode bar",
+      "transform": {
+        "x": 875,
+        "y": 1238.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 4,
+      "height": 77,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#111111"
+      },
+      "stroke": null
+    },
+    "barcode-bar1": {
+      "id": "barcode-bar1",
+      "name": "Barcode bar",
+      "transform": {
+        "x": 883,
+        "y": 1238.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 2,
+      "height": 77,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#111111"
+      },
+      "stroke": null
+    },
+    "barcode-bar2": {
+      "id": "barcode-bar2",
+      "name": "Barcode bar",
+      "transform": {
+        "x": 889,
+        "y": 1238.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 6,
+      "height": 77,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#111111"
+      },
+      "stroke": null
+    },
+    "barcode-bar3": {
+      "id": "barcode-bar3",
+      "name": "Barcode bar",
+      "transform": {
+        "x": 900,
+        "y": 1238.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 2,
+      "height": 77,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#111111"
+      },
+      "stroke": null
+    },
+    "barcode-bar4": {
+      "id": "barcode-bar4",
+      "name": "Barcode bar",
+      "transform": {
+        "x": 904,
+        "y": 1238.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 2,
+      "height": 77,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#111111"
+      },
+      "stroke": null
+    },
+    "barcode-bar5": {
+      "id": "barcode-bar5",
+      "name": "Barcode bar",
+      "transform": {
+        "x": 910,
+        "y": 1238.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 4,
+      "height": 77,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#111111"
+      },
+      "stroke": null
+    },
+    "barcode-bar6": {
+      "id": "barcode-bar6",
+      "name": "Barcode bar",
+      "transform": {
+        "x": 920.5,
+        "y": 1238.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 9,
+      "height": 77,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#111111"
+      },
+      "stroke": null
+    },
+    "barcode-bar7": {
+      "id": "barcode-bar7",
+      "name": "Barcode bar",
+      "transform": {
+        "x": 935,
+        "y": 1238.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 2,
+      "height": 77,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#111111"
+      },
+      "stroke": null
+    },
+    "barcode-bar8": {
+      "id": "barcode-bar8",
+      "name": "Barcode bar",
+      "transform": {
+        "x": 940,
+        "y": 1238.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 4,
+      "height": 77,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#111111"
+      },
+      "stroke": null
+    },
+    "barcode-bar9": {
+      "id": "barcode-bar9",
+      "name": "Barcode bar",
+      "transform": {
+        "x": 947,
+        "y": 1238.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 2,
+      "height": 77,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#111111"
+      },
+      "stroke": null
+    },
+    "barcode-bar10": {
+      "id": "barcode-bar10",
+      "name": "Barcode bar",
+      "transform": {
+        "x": 954,
+        "y": 1238.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 6,
+      "height": 77,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#111111"
+      },
+      "stroke": null
+    },
+    "barcode-bar11": {
+      "id": "barcode-bar11",
+      "name": "Barcode bar",
+      "transform": {
+        "x": 966,
+        "y": 1238.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 4,
+      "height": 77,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#111111"
+      },
+      "stroke": null
+    },
+    "barcode-bar12": {
+      "id": "barcode-bar12",
+      "name": "Barcode bar",
+      "transform": {
+        "x": 973,
+        "y": 1238.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 2,
+      "height": 77,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#111111"
+      },
+      "stroke": null
+    },
+    "barcode-bar13": {
+      "id": "barcode-bar13",
+      "name": "Barcode bar",
+      "transform": {
+        "x": 978,
+        "y": 1238.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 2,
+      "height": 77,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#111111"
+      },
+      "stroke": null
+    },
+    "barcode-bar14": {
+      "id": "barcode-bar14",
+      "name": "Barcode bar",
+      "transform": {
+        "x": 984,
+        "y": 1238.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 6,
+      "height": 77,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#111111"
+      },
+      "stroke": null
+    },
+    "barcode-bar15": {
+      "id": "barcode-bar15",
+      "name": "Barcode bar",
+      "transform": {
+        "x": 995,
+        "y": 1238.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 2,
+      "height": 77,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#111111"
+      },
+      "stroke": null
+    },
+    "barcode-bar16": {
+      "id": "barcode-bar16",
+      "name": "Barcode bar",
+      "transform": {
+        "x": 1000,
+        "y": 1238.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 4,
+      "height": 77,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#111111"
+      },
+      "stroke": null
+    },
+    "texture": {
+      "id": "texture",
+      "name": "Texture",
+      "transform": {
+        "x": 540,
+        "y": 675,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1080,
+      "height": 1350,
+      "opacity": 0.06,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": null,
+      "stroke": null,
+      "blend": "screen",
+      "texture": {
+        "kind": "grain",
+        "color": "#F2EFEA",
+        "scale": 1
+      }
+    }
+  },
+  "assets": {
+    "efd42f98-3e89-8ca9-aa2b-6ba23e4978ae": {
+      "id": "efd42f98-3e89-8ca9-aa2b-6ba23e4978ae",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 937,
+      "height": 1400
+    }
+  },
+  "video": null
+}

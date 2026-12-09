@@ -476,3 +476,55 @@ describe("artboard background image fill", () => {
     expect(issues).toEqual([{ path: "nodes.box.fill.type", message: "must be one of: solid, linear" }]);
   });
 });
+
+describe("optional blend mode and shape texture", () => {
+  const texture = { kind: "grain", color: "#1A1A1A", scale: 1 };
+  function withShape(fn?: (d: any) => void): Doc {
+    return mutate((d) => {
+      d.nodes.box = {
+        id: "box", type: "shape", name: "Texture", transform: { x: 200, y: 200, rotation: 0, scaleX: 1, scaleY: 1 },
+        width: 200, height: 100, opacity: 0.15, visible: true, lock: "free",
+        geometry: { kind: "rect", cornerRadius: 0 }, fill: null, stroke: null,
+      };
+      d.root.push("box");
+      fn?.(d);
+    });
+  }
+
+  it("accepts every blend mode on every node and every texture kind on a shape", () => {
+    for (const blend of ["normal", "multiply", "screen", "overlay", "darken", "lighten"]) {
+      expect(issuesOf(withShape((d) => { for (const id of Object.keys(d.nodes)) d.nodes[id].blend = blend; }))).toEqual([]);
+    }
+    for (const kind of ["grain", "halftone", "paper", "scanlines"]) {
+      expect(issuesOf(withShape((d) => { d.nodes.box.texture = { ...texture, kind }; }))).toEqual([]);
+    }
+    expect(issuesOf(withShape((d) => { d.nodes.box.texture = null; }))).toEqual([]);
+  });
+
+  it("rejects an unknown blend mode", () => {
+    expect(issuesOf(withShape((d) => { d.nodes.box.blend = "difference"; })))
+      .toEqual([{ path: "nodes.box.blend", message: "must be one of: normal, multiply, screen, overlay, darken, lighten" }]);
+  });
+
+  it("rejects a texture on anything but a shape", () => {
+    expect(issuesOf(withShape((d) => { d.nodes.heading.texture = texture; })))
+      .toEqual([{ path: "nodes.heading.texture", message: "is not allowed" }]);
+  });
+
+  it("rejects a bad texture kind, colour, scale or extra key", () => {
+    expect(issuesOf(withShape((d) => { d.nodes.box.texture = { ...texture, kind: "noise" }; })))
+      .toEqual([{ path: "nodes.box.texture.kind", message: "must be one of: grain, halftone, paper, scanlines" }]);
+    expect(issuesOf(withShape((d) => { d.nodes.box.texture = { ...texture, color: "black" }; })))
+      .toEqual([{ path: "nodes.box.texture.color", message: "expected #RRGGBB or #RRGGBBAA" }]);
+    expect(issuesOf(withShape((d) => { d.nodes.box.texture = { ...texture, scale: 5 }; })))
+      .toEqual([{ path: "nodes.box.texture.scale", message: "must be between 0.5 and 4" }]);
+    expect(issuesOf(withShape((d) => { d.nodes.box.texture = { ...texture, url: "x" }; })))
+      .toEqual([{ path: "nodes.box.texture.url", message: "is not allowed" }]);
+  });
+
+  it("accepts the 4:5 portrait post format", () => {
+    const doc = createEmptyDoc({ id: "d1", kind: "design", title: "Untitled", format: "ig-portrait" });
+    expect(validateDoc(doc).ok).toBe(true);
+    expect(doc.artboard).toMatchObject({ width: 1080, height: 1350 });
+  });
+});

@@ -1,0 +1,262 @@
+{
+  "schemaVersion": 3,
+  "id": "s-thumb-podcast-citrus",
+  "kind": "template",
+  "meta": {
+    "title": "Podcast thumbnail, citrus",
+    "category": "thumbnails",
+    "tags": [
+      "podcast",
+      "youtube",
+      "thumbnail",
+      "episode"
+    ],
+    "format": "yt-thumbnail"
+  },
+  "artboard": {
+    "width": 1280,
+    "height": 720,
+    "background": {
+      "type": "solid",
+      "color": "#F4E8C6"
+    }
+  },
+  "root": [
+    "word",
+    "photo",
+    "ep-card",
+    "ep",
+    "topic",
+    "guest",
+    "texture"
+  ],
+  "nodes": {
+    "word": {
+      "id": "word",
+      "name": "Big word",
+      "transform": {
+        "x": 640,
+        "y": 248.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1184,
+      "height": 417,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "ON AIR",
+      "font": {
+        "family": "Anton",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 372,
+      "color": "#E0A21B",
+      "align": "center",
+      "lineHeight": 0.92,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "photo": {
+      "id": "photo",
+      "name": "Photo",
+      "transform": {
+        "x": 640,
+        "y": 435,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 420,
+      "height": 570,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "path",
+        "d": "M0 1 L0 0.5 A0.5 0.5 0 0 1 1 0.5 L1 1 Z"
+      },
+      "content": {
+        "assetId": "db4a5c9d-9de9-889b-824a-70df57b1a67e",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.08,
+        "saturation": -0.12,
+        "warmth": 0.1,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "ep-card": {
+      "id": "ep-card",
+      "name": "Episode card",
+      "transform": {
+        "x": 133,
+        "y": 637,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 170,
+      "height": 70,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 12
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#1D1A12"
+      },
+      "stroke": null
+    },
+    "ep": {
+      "id": "ep",
+      "name": "Episode",
+      "transform": {
+        "x": 133,
+        "y": 637,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 150,
+      "height": 50,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "EP. 42",
+      "font": {
+        "family": "Anton",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 44,
+      "color": "#F4E8C6",
+      "align": "center",
+      "lineHeight": 0.92,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "topic": {
+      "id": "topic",
+      "name": "Topic",
+      "transform": {
+        "x": 1067,
+        "y": 566.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 330,
+      "height": 89,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Starting a studio\nwith no savings",
+      "font": {
+        "family": "Inter",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 34,
+      "color": "#1D1A12",
+      "align": "right",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 66
+    },
+    "guest": {
+      "id": "guest",
+      "name": "Guest",
+      "transform": {
+        "x": 1067,
+        "y": 646,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 330,
+      "height": 40,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "With Dev Malhotra",
+      "font": {
+        "family": "Instrument Serif",
+        "weight": 400,
+        "style": "italic"
+      },
+      "size": 34,
+      "color": "#E0A21B",
+      "align": "right",
+      "lineHeight": 0.95,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 34
+    },
+    "texture": {
+      "id": "texture",
+      "name": "Texture",
+      "transform": {
+        "x": 640,
+        "y": 360,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1280,
+      "height": 720,
+      "opacity": 0.1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": null,
+      "stroke": null,
+      "blend": "multiply",
+      "texture": {
+        "kind": "grain",
+        "color": "#1D1A12",
+        "scale": 1
+      }
+    }
+  },
+  "assets": {
+    "db4a5c9d-9de9-889b-824a-70df57b1a67e": {
+      "id": "db4a5c9d-9de9-889b-824a-70df57b1a67e",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 933,
+      "height": 1400
+    }
+  },
+  "video": null
+}

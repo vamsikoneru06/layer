@@ -1,0 +1,685 @@
+{
+  "schemaVersion": 3,
+  "id": "c-baby-shower-notes-chrome",
+  "kind": "template",
+  "meta": {
+    "title": "Baby Shower, silver and oxblood",
+    "category": "invitations",
+    "tags": [
+      "baby shower",
+      "invitation",
+      "collage"
+    ],
+    "format": "invitation"
+  },
+  "artboard": {
+    "width": 1500,
+    "height": 2100,
+    "background": {
+      "type": "solid",
+      "color": "#E4E1DC"
+    }
+  },
+  "root": [
+    "block",
+    "photo",
+    "tape-1",
+    "tape-2",
+    "eyebrow",
+    "handle",
+    "note-1-number",
+    "note-1",
+    "note-2-number",
+    "note-2",
+    "note-3-number",
+    "note-3",
+    "arrow",
+    "aside",
+    "strip",
+    "headline",
+    "sub",
+    "details",
+    "ticket",
+    "sticker",
+    "texture"
+  ],
+  "nodes": {
+    "block": {
+      "id": "block",
+      "name": "Colour block",
+      "transform": {
+        "x": 572,
+        "y": 888,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 856,
+      "height": 1310,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#6B1E23"
+      },
+      "stroke": null
+    },
+    "photo": {
+      "id": "photo",
+      "name": "Photo",
+      "transform": {
+        "x": 528,
+        "y": 844,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 856,
+      "height": 1310,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "4ca41ba9-dfcf-8ba5-bb85-7d6d9b959f84",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.2,
+        "saturation": -0.6,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0.3,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "tape-1": {
+      "id": "tape-1",
+      "name": "Tape",
+      "transform": {
+        "x": 142,
+        "y": 200.5,
+        "rotation": -38,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 278,
+      "height": 67,
+      "opacity": 0.88,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.04 0 L0.96 0 L1 0.1 L0.96 0.2 L1 0.3 L0.96 0.4 L1 0.5 L0.96 0.6 L1 0.7 L0.96 0.8 L1 0.9 L0.96 1 L0.04 1 L0 0.9 L0.04 0.8 L0 0.7 L0.04 0.6 L0 0.5 L0.04 0.4 L0 0.3 L0.04 0.2 L0 0.1Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#B9B6B0"
+      },
+      "stroke": null
+    },
+    "tape-2": {
+      "id": "tape-2",
+      "name": "Tape",
+      "transform": {
+        "x": 922,
+        "y": 194.5,
+        "rotation": 32,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 236,
+      "height": 57,
+      "opacity": 0.88,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.04 0 L0.96 0 L1 0.1 L0.96 0.2 L1 0.3 L0.96 0.4 L1 0.5 L0.96 0.6 L1 0.7 L0.96 0.8 L1 0.9 L0.96 1 L0.04 1 L0 0.9 L0.04 0.8 L0 0.7 L0.04 0.6 L0 0.5 L0.04 0.4 L0 0.3 L0.04 0.2 L0 0.1Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#B9B6B0"
+      },
+      "stroke": null
+    },
+    "eyebrow": {
+      "id": "eyebrow",
+      "name": "Eyebrow",
+      "transform": {
+        "x": 528,
+        "y": 121,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 856,
+      "height": 42,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "A LITTLE ONE IS COMING",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 25,
+      "color": "#1B1B1B",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 3,
+      "fit": "shrink",
+      "maxChars": 44
+    },
+    "handle": {
+      "id": "handle",
+      "name": "Handle",
+      "transform": {
+        "x": 1194.5,
+        "y": 121,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 411,
+      "height": 42,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "RSVP to Leela",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 25,
+      "color": "#1B1B1B",
+      "align": "right",
+      "lineHeight": 1.4,
+      "letterSpacing": 3,
+      "fit": "shrink",
+      "maxChars": 26
+    },
+    "note-1-number": {
+      "id": "note-1-number",
+      "name": "Note number",
+      "transform": {
+        "x": 1250,
+        "y": 262,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 300,
+      "height": 36,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "01",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 22,
+      "color": "#6B1E23",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 3,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "note-1": {
+      "id": "note-1",
+      "name": "Note",
+      "transform": {
+        "x": 1250,
+        "y": 344.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 300,
+      "height": 117,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Tea and cake",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 26,
+      "color": "#1B1B1B",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 3,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "note-2-number": {
+      "id": "note-2-number",
+      "name": "Note number",
+      "transform": {
+        "x": 1250,
+        "y": 457,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 300,
+      "height": 36,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "02",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 22,
+      "color": "#6B1E23",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 3,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "note-2": {
+      "id": "note-2",
+      "name": "Note",
+      "transform": {
+        "x": 1250,
+        "y": 539.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 300,
+      "height": 117,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Games at 3",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 26,
+      "color": "#1B1B1B",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 3,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "note-3-number": {
+      "id": "note-3-number",
+      "name": "Note number",
+      "transform": {
+        "x": 1250,
+        "y": 651,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 300,
+      "height": 36,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "03",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 22,
+      "color": "#6B1E23",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 3,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "note-3": {
+      "id": "note-3",
+      "name": "Note",
+      "transform": {
+        "x": 1250,
+        "y": 733.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 300,
+      "height": 117,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "No gifts needed",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 26,
+      "color": "#1B1B1B",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 3,
+      "fit": "shrink",
+      "maxChars": 30
+    },
+    "arrow": {
+      "id": "arrow",
+      "name": "Pen arrow",
+      "transform": {
+        "x": 1009.5,
+        "y": 913.5,
+        "rotation": 0,
+        "scaleX": -1,
+        "scaleY": 1
+      },
+      "width": 153,
+      "height": 111,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.04 0.9C0.2 0.4 0.55 0.15 0.92 0.22M0.92 0.22L0.7 0.06M0.92 0.22L0.76 0.42"
+      },
+      "fill": null,
+      "stroke": {
+        "color": "#1B1B1B",
+        "width": 6.94
+      }
+    },
+    "aside": {
+      "id": "aside",
+      "name": "Hand note",
+      "transform": {
+        "x": 1208.5,
+        "y": 1044.5,
+        "rotation": -5,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 411,
+      "height": 139,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "comfy shoes",
+      "font": {
+        "family": "Caveat",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 64,
+      "color": "#6B1E23",
+      "align": "left",
+      "lineHeight": 1.05,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "strip": {
+      "id": "strip",
+      "name": "Torn paper",
+      "transform": {
+        "x": 750,
+        "y": 1660,
+        "rotation": -1.2,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1400,
+      "height": 318,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0 0.052 L0.036 0.035 L0.071 0.085 L0.107 0.027 L0.143 0.074 L0.179 0.057 L0.214 0.026 L0.25 0.071 L0.286 0.024 L0.321 0.063 L0.357 0.027 L0.393 0.029 L0.429 0.062 L0.464 0.103 L0.5 0.032 L0.536 0.042 L0.571 0.083 L0.607 0.115 L0.643 0.078 L0.679 0.06 L0.714 0.118 L0.75 0.025 L0.786 0.106 L0.821 0.049 L0.857 0.034 L0.893 0.032 L0.929 0.051 L0.964 0.102 L1 0.038 L1 0.938 L0.964 0.944 L0.929 0.917 L0.893 0.935 L0.857 0.886 L0.821 0.886 L0.786 0.901 L0.75 0.948 L0.714 0.923 L0.679 0.911 L0.643 0.939 L0.607 0.925 L0.571 0.91 L0.536 0.959 L0.5 0.95 L0.464 0.904 L0.429 0.937 L0.393 0.933 L0.357 0.968 L0.321 0.953 L0.286 0.909 L0.25 0.978 L0.214 0.892 L0.179 0.922 L0.143 0.956 L0.107 0.895 L0.071 0.929 L0.036 0.884 L0 0.947Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F4F2EE"
+      },
+      "stroke": null,
+      "texture": {
+        "kind": "paper",
+        "color": "#9D9C9A",
+        "scale": 1
+      }
+    },
+    "headline": {
+      "id": "headline",
+      "name": "Headline",
+      "transform": {
+        "x": 750,
+        "y": 1660,
+        "rotation": -1.2,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1300,
+      "height": 246,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "BABY SHOWER",
+      "font": {
+        "family": "Bebas Neue",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 236,
+      "color": "#1B1B1B",
+      "align": "left",
+      "lineHeight": 0.92,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "sub": {
+      "id": "sub",
+      "name": "Subhead",
+      "transform": {
+        "x": 583.5,
+        "y": 1845.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 967,
+      "height": 75,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "for Maya, with tea and cake",
+      "font": {
+        "family": "DM Serif Display",
+        "weight": 400,
+        "style": "italic"
+      },
+      "size": 56,
+      "color": "#1B1B1B",
+      "align": "left",
+      "lineHeight": 1.15,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 54
+    },
+    "details": {
+      "id": "details",
+      "name": "Details",
+      "transform": {
+        "x": 472,
+        "y": 1955.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 744,
+      "height": 89,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Sunday 3 March at 2 pm\nAt our place",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 26,
+      "color": "#1B1B1B",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 3,
+      "fit": "shrink",
+      "maxChars": 70
+    },
+    "ticket": {
+      "id": "ticket",
+      "name": "Ticket stub",
+      "transform": {
+        "x": 1400.5,
+        "y": 1919.5,
+        "rotation": -7,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 417,
+      "height": 183,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0 0L1 0L1 0.36Q0.9 0.36 0.9 0.5Q0.9 0.64 1 0.64L1 1L0 1L0 0.64Q0.1 0.64 0.1 0.5Q0.1 0.36 0 0.36Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#6B1E23"
+      },
+      "stroke": null,
+      "texture": {
+        "kind": "grain",
+        "color": "#B08889",
+        "scale": 1
+      }
+    },
+    "sticker": {
+      "id": "sticker",
+      "name": "Sticker text",
+      "transform": {
+        "x": 1365,
+        "y": 1919,
+        "rotation": -7,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 236,
+      "height": 68,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "OH BABY",
+      "font": {
+        "family": "Bebas Neue",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 65,
+      "color": "#F4F2EE",
+      "align": "center",
+      "lineHeight": 0.92,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "texture": {
+      "id": "texture",
+      "name": "Texture",
+      "transform": {
+        "x": 750,
+        "y": 1050,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1500,
+      "height": 2100,
+      "opacity": 0.16,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": null,
+      "stroke": null,
+      "blend": "multiply",
+      "texture": {
+        "kind": "grain",
+        "color": "#1B1B1B",
+        "scale": 1
+      }
+    }
+  },
+  "assets": {
+    "4ca41ba9-dfcf-8ba5-bb85-7d6d9b959f84": {
+      "id": "4ca41ba9-dfcf-8ba5-bb85-7d6d9b959f84",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1400
+    }
+  },
+  "video": null
+}

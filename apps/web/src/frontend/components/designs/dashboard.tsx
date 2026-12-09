@@ -23,11 +23,13 @@ const SIZES = { ...FORMATS, ...VIDEO_FORMATS };
 
 const PRESETS: { format: StaticFormatKey | VideoFormatKey; name: string; w: number; h: number }[] = [
   { format: "ig-post", name: "Instagram post", w: 40, h: 40 },
+  { format: "ig-portrait", name: "Portrait post", w: 40, h: 50 },
   { format: "ig-story", name: "Story", w: 30, h: 52 },
   { format: "yt-thumbnail", name: "YouTube thumbnail", w: 60, h: 34 },
   { format: "poster", name: "Poster", w: 38, h: 52 },
   { format: "invitation", name: "Invitation", w: 38, h: 54 },
   { format: "presentation", name: "Presentation", w: 60, h: 34 },
+  { format: "document", name: "A4 document", w: 37, h: 52 },
   { format: "yt-banner", name: "YouTube banner", w: 60, h: 34 },
   { format: "linkedin-banner", name: "LinkedIn banner", w: 64, h: 16 },
   { format: "x-header", name: "X header", w: 60, h: 20 },

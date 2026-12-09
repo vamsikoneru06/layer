@@ -1,0 +1,487 @@
+{
+  "schemaVersion": 3,
+  "id": "portrait-night-market",
+  "kind": "template",
+  "meta": {
+    "title": "Night Market",
+    "category": "events",
+    "tags": [
+      "collage",
+      "market",
+      "night",
+      "poster",
+      "navy"
+    ],
+    "format": "ig-portrait"
+  },
+  "artboard": {
+    "width": 1080,
+    "height": 1350,
+    "background": {
+      "type": "solid",
+      "color": "#10223B"
+    }
+  },
+  "root": [
+    "night",
+    "block",
+    "photo-1",
+    "photo-2",
+    "tape",
+    "ring",
+    "free",
+    "sparkle",
+    "market",
+    "when",
+    "where",
+    "list",
+    "handle",
+    "texture"
+  ],
+  "nodes": {
+    "night": {
+      "id": "night",
+      "name": "Display type",
+      "transform": {
+        "x": 540,
+        "y": 218,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1000,
+      "height": 340,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "NIGHT",
+      "font": {
+        "family": "Anton",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 380,
+      "color": "#F7B32B",
+      "align": "left",
+      "lineHeight": 0.88,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 10
+    },
+    "block": {
+      "id": "block",
+      "name": "Colour block",
+      "transform": {
+        "x": 380,
+        "y": 586,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 536,
+      "height": 620,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#E9572B"
+      },
+      "stroke": null
+    },
+    "photo-1": {
+      "id": "photo-1",
+      "name": "Photo",
+      "transform": {
+        "x": 340,
+        "y": 550,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 536,
+      "height": 620,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "41aee311-73a1-8cfb-bb6c-a25b3f3c6ac9",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.15,
+        "saturation": -0.1,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0.25,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "photo-2": {
+      "id": "photo-2",
+      "name": "Photo",
+      "transform": {
+        "x": 902,
+        "y": 790,
+        "rotation": 3,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 300,
+      "height": 380,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "445cbb8b-9c2c-8b42-ba22-720d7d61fb34",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.1,
+        "saturation": 0,
+        "warmth": 0.1,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "tape": {
+      "id": "tape",
+      "name": "Washi tape",
+      "transform": {
+        "x": 905,
+        "y": 597,
+        "rotation": -8,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 170,
+      "height": 50,
+      "opacity": 0.9,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.04 0 L0.96 0 L1 0.1 L0.96 0.2 L1 0.3 L0.96 0.4 L1 0.5 L0.96 0.6 L1 0.7 L0.96 0.8 L1 0.9 L0.96 1 L0.04 1 L0 0.9 L0.04 0.8 L0 0.7 L0.04 0.6 L0 0.5 L0.04 0.4 L0 0.3 L0.04 0.2 L0 0.1Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F7B32B"
+      },
+      "stroke": null
+    },
+    "ring": {
+      "id": "ring",
+      "name": "Stamp ring",
+      "transform": {
+        "x": 920,
+        "y": 420,
+        "rotation": -12,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 180,
+      "height": 180,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "ellipse"
+      },
+      "fill": null,
+      "stroke": {
+        "color": "#F7B32B",
+        "width": 6,
+        "dash": "dashed"
+      }
+    },
+    "free": {
+      "id": "free",
+      "name": "Stamp text",
+      "transform": {
+        "x": 920,
+        "y": 420,
+        "rotation": -12,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 140,
+      "height": 76,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "FREE\nENTRY",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 800,
+        "style": "normal"
+      },
+      "size": 28,
+      "color": "#F7B32B",
+      "align": "center",
+      "lineHeight": 1.1,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 16
+    },
+    "sparkle": {
+      "id": "sparkle",
+      "name": "Sparkle",
+      "transform": {
+        "x": 748,
+        "y": 288,
+        "rotation": 12,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 96,
+      "height": 96,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.5 0Q0.56 0.44 1 0.5Q0.56 0.56 0.5 1Q0.44 0.56 0 0.5Q0.44 0.44 0.5 0Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F3EEE3"
+      },
+      "stroke": null
+    },
+    "market": {
+      "id": "market",
+      "name": "Display type",
+      "transform": {
+        "x": 380,
+        "y": 1010,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 616,
+      "height": 160,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "MARKET",
+      "font": {
+        "family": "Anton",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 168,
+      "color": "#F3EEE3",
+      "align": "left",
+      "lineHeight": 0.95,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 12
+    },
+    "when": {
+      "id": "when",
+      "name": "When",
+      "transform": {
+        "x": 380,
+        "y": 1120,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 616,
+      "height": 32,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "FRI + SAT / 6 PM TO MIDNIGHT",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 600,
+        "style": "normal"
+      },
+      "size": 22,
+      "color": "#F7B32B",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 40
+    },
+    "where": {
+      "id": "where",
+      "name": "Where",
+      "transform": {
+        "x": 380,
+        "y": 1177,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 616,
+      "height": 62,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Old Mill Yard, gate three",
+      "font": {
+        "family": "Instrument Serif",
+        "weight": 400,
+        "style": "italic"
+      },
+      "size": 48,
+      "color": "#F3EEE3",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 40
+    },
+    "list": {
+      "id": "list",
+      "name": "List",
+      "transform": {
+        "x": 900,
+        "y": 1156,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 216,
+      "height": 104,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "STREET FOOD\nLIVE SETS\nLATE TRAMS",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 18,
+      "color": "#F3EEE3",
+      "align": "right",
+      "lineHeight": 1.6,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 40
+    },
+    "handle": {
+      "id": "handle",
+      "name": "Handle",
+      "transform": {
+        "x": 300,
+        "y": 1255,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 456,
+      "height": 30,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "@yourmarket",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 18,
+      "color": "#F7B32B",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 30
+    },
+    "texture": {
+      "id": "texture",
+      "name": "Texture",
+      "transform": {
+        "x": 540,
+        "y": 675,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1080,
+      "height": 1350,
+      "opacity": 0.08,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": null,
+      "stroke": null,
+      "blend": "screen",
+      "texture": {
+        "kind": "halftone",
+        "color": "#F3EEE3",
+        "scale": 1
+      }
+    }
+  },
+  "assets": {
+    "41aee311-73a1-8cfb-bb6c-a25b3f3c6ac9": {
+      "id": "41aee311-73a1-8cfb-bb6c-a25b3f3c6ac9",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1400
+    },
+    "445cbb8b-9c2c-8b42-ba22-720d7d61fb34": {
+      "id": "445cbb8b-9c2c-8b42-ba22-720d7d61fb34",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1400
+    }
+  },
+  "video": null
+}

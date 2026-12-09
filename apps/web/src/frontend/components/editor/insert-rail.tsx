@@ -1,25 +1,27 @@
 "use client";
 
 import { insertGrid, insertLayer, insertShape, type Editor, type GridOptions, type InsertKind, type ShapeSpec } from "@vash/engine";
-import { Film, Image as ImageIcon, Shapes, Sparkles, Sticker, Type, Volume2, type LucideIcon } from "lucide-react";
+import { Film, Image as ImageIcon, Scissors, Shapes, Sparkles, Sticker, Type, Volume2, type LucideIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { ICONS } from "@/frontend/lib/icon-paths";
 import { filterByName } from "@/frontend/lib/element-helpers";
 import { LINES, SHAPES, type CatalogShape } from "@/frontend/lib/shape-catalog";
 import { cn } from "@/frontend/lib/utils";
 import { ClipsPanel } from "./clips-panel";
+import { CollagePanel } from "./collage-panel";
 import { FxPanel } from "./fx-panel";
 import { GeometryPreview } from "./geometry-preview";
 import { PhotosPanel } from "./photos-panel";
 import { SfxPanel } from "./sfx-panel";
 import { StickersPanel } from "./stickers-panel";
 
-export type InsertTab = "text" | "shapes" | "stickers" | "photos" | "videos" | "fx" | "sfx";
+export type InsertTab = "text" | "shapes" | "stickers" | "collage" | "photos" | "videos" | "fx" | "sfx";
 
 const TABS: readonly { key: InsertTab; label: string; Icon: LucideIcon }[] = [
   { key: "text", label: "Text", Icon: Type },
   { key: "shapes", label: "Shapes", Icon: Shapes },
   { key: "stickers", label: "Stickers", Icon: Sticker },
+  { key: "collage", label: "Collage", Icon: Scissors },
   { key: "photos", label: "Photos", Icon: ImageIcon },
   { key: "videos", label: "Videos", Icon: Film },
   { key: "fx", label: "Effects", Icon: Sparkles },
@@ -210,6 +212,7 @@ function Panel({
   if (tab === "videos") return <ClipsPanel editor={editor} />;
   if (tab === "fx") return <FxPanel editor={editor} />;
   if (tab === "sfx") return <SfxPanel editor={editor} getPlayheadMs={getPlayheadMs} />;
+  if (tab === "collage") return <CollagePanel add={addShape} />;
   return (
     <PhotosPanel
       editor={editor}
