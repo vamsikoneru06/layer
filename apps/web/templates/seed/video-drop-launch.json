@@ -1,0 +1,521 @@
+{
+  "schemaVersion": 3,
+  "id": "video-drop-launch",
+  "kind": "template",
+  "meta": {
+    "title": "Weekend Drop",
+    "category": "sales",
+    "tags": [
+      "drop",
+      "sneakers",
+      "streetwear",
+      "sale"
+    ],
+    "format": "video-vertical"
+  },
+  "artboard": {
+    "width": 1080,
+    "height": 1920,
+    "background": {
+      "type": "solid",
+      "color": "#0F0F12"
+    }
+  },
+  "root": [
+    "s1-photo",
+    "s1-shade",
+    "s1-title",
+    "s1-sub",
+    "s1-star"
+  ],
+  "nodes": {
+    "s1-photo": {
+      "id": "s1-photo",
+      "name": "Product photo",
+      "transform": {
+        "x": 540,
+        "y": 960,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1080,
+      "height": 1920,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "df02f526-6d93-81c5-8e3b-8bfb798ffab9",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "s1-shade": {
+      "id": "s1-shade",
+      "name": "Shade",
+      "transform": {
+        "x": 540,
+        "y": 1520,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1080,
+      "height": 800,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "linear",
+        "angle": 180,
+        "stops": [
+          {
+            "offset": 0,
+            "color": "#00000000"
+          },
+          {
+            "offset": 1,
+            "color": "#000000DD"
+          }
+        ]
+      },
+      "stroke": null
+    },
+    "s1-title": {
+      "id": "s1-title",
+      "name": "Headline",
+      "transform": {
+        "x": 540,
+        "y": 1425,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 920,
+      "height": 170,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "NEW DROP",
+      "font": {
+        "family": "Archivo Black",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 136,
+      "color": "#FFFFFF",
+      "align": "center",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 20
+    },
+    "s1-sub": {
+      "id": "s1-sub",
+      "name": "Subhead",
+      "transform": {
+        "x": 540,
+        "y": 1570,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 920,
+      "height": 60,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "LIMITED BATCH · FRIDAY 12 PM",
+      "font": {
+        "family": "Inter",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 34,
+      "color": "#FFE14D",
+      "align": "center",
+      "lineHeight": 1.2,
+      "letterSpacing": 4,
+      "fit": "shrink",
+      "maxChars": 40
+    },
+    "s1-star": {
+      "id": "s1-star",
+      "name": "Starburst",
+      "transform": {
+        "x": 890,
+        "y": 310,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 180,
+      "height": 180,
+      "opacity": 1,
+      "visible": true,
+      "lock": "free",
+      "type": "sticker",
+      "assetId": "a571c4e0-0000-4000-8000-000000000005"
+    },
+    "s2-photo": {
+      "id": "s2-photo",
+      "name": "Rack photo",
+      "transform": {
+        "x": 540,
+        "y": 820,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 920,
+      "height": 1280,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 24
+      },
+      "content": {
+        "assetId": "0195baba-d3a9-8fda-ba9c-5cbcc3adea26",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "s2-pill": {
+      "id": "s2-pill",
+      "name": "Tag",
+      "transform": {
+        "x": 540,
+        "y": 1588,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 480,
+      "height": 96,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 16
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#FFFFFF"
+      },
+      "stroke": null
+    },
+    "s2-label": {
+      "id": "s2-label",
+      "name": "Price",
+      "transform": {
+        "x": 540,
+        "y": 1588,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 480,
+      "height": 56,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "ONLY 120 PAIRS",
+      "font": {
+        "family": "Poppins",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 38,
+      "color": "#111111",
+      "align": "center",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "s3-cta": {
+      "id": "s3-cta",
+      "name": "Call to action",
+      "transform": {
+        "x": 540,
+        "y": 860,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 920,
+      "height": 160,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "SHOP THE DROP",
+      "font": {
+        "family": "Archivo Black",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 96,
+      "color": "#FFFFFF",
+      "align": "center",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "s3-link": {
+      "id": "s3-link",
+      "name": "Link sticker",
+      "transform": {
+        "x": 540,
+        "y": 1070,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 260,
+      "height": 100,
+      "opacity": 1,
+      "visible": true,
+      "lock": "free",
+      "type": "sticker",
+      "assetId": "a571c4e0-0000-4000-8000-000000000055"
+    }
+  },
+  "assets": {
+    "df02f526-6d93-81c5-8e3b-8bfb798ffab9": {
+      "id": "df02f526-6d93-81c5-8e3b-8bfb798ffab9",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 933,
+      "height": 1400
+    },
+    "a571c4e0-0000-4000-8000-000000000005": {
+      "id": "a571c4e0-0000-4000-8000-000000000005",
+      "kind": "sticker",
+      "mime": "image/svg+xml",
+      "width": 200,
+      "height": 200
+    },
+    "0195baba-d3a9-8fda-ba9c-5cbcc3adea26": {
+      "id": "0195baba-d3a9-8fda-ba9c-5cbcc3adea26",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 933,
+      "height": 1400
+    },
+    "a571c4e0-0000-4000-8000-000000000055": {
+      "id": "a571c4e0-0000-4000-8000-000000000055",
+      "kind": "sticker",
+      "mime": "image/svg+xml",
+      "width": 260,
+      "height": 100
+    }
+  },
+  "video": {
+    "scenes": [
+      {
+        "id": "s1",
+        "name": "Teaser",
+        "durationMs": 2500,
+        "root": [],
+        "background": null,
+        "enter": {
+          "kind": "fade",
+          "durationMs": 300
+        },
+        "exit": {
+          "kind": "none"
+        }
+      },
+      {
+        "id": "s2",
+        "name": "Lookbook",
+        "durationMs": 3000,
+        "root": [
+          "s2-photo",
+          "s2-pill",
+          "s2-label"
+        ],
+        "background": {
+          "type": "solid",
+          "color": "#16161A"
+        },
+        "enter": {
+          "kind": "slide",
+          "direction": "up",
+          "durationMs": 400
+        },
+        "exit": {
+          "kind": "none"
+        }
+      },
+      {
+        "id": "s3",
+        "name": "Shop",
+        "durationMs": 3000,
+        "root": [
+          "s3-cta",
+          "s3-link"
+        ],
+        "background": {
+          "type": "solid",
+          "color": "#111111"
+        },
+        "enter": {
+          "kind": "fade",
+          "durationMs": 350
+        },
+        "exit": {
+          "kind": "none"
+        }
+      }
+    ],
+    "current": 0,
+    "layers": {
+      "s1-photo": {
+        "animation": null,
+        "clip": null,
+        "camera": {
+          "kind": "pan-up",
+          "amount": 0.15
+        }
+      },
+      "s1-title": {
+        "animation": {
+          "in": {
+            "kind": "pop",
+            "durationMs": 450,
+            "delayMs": 100
+          },
+          "out": {
+            "kind": "none",
+            "durationMs": 0,
+            "delayMs": 0
+          }
+        },
+        "clip": null
+      },
+      "s1-star": {
+        "animation": {
+          "in": {
+            "kind": "fade",
+            "durationMs": 300,
+            "delayMs": 250
+          },
+          "out": {
+            "kind": "none",
+            "durationMs": 0,
+            "delayMs": 0
+          },
+          "loop": "spin"
+        },
+        "clip": null
+      },
+      "s2-photo": {
+        "animation": null,
+        "clip": null,
+        "camera": {
+          "kind": "zoom-out",
+          "amount": 0.15
+        }
+      },
+      "s3-cta": {
+        "animation": {
+          "in": {
+            "kind": "bounce",
+            "durationMs": 550,
+            "delayMs": 150
+          },
+          "out": {
+            "kind": "none",
+            "durationMs": 0,
+            "delayMs": 0
+          }
+        },
+        "clip": null
+      }
+    },
+    "fx": {
+      "s2": {
+        "kind": "halation",
+        "intensity": 0.4,
+        "secondary": 0.5,
+        "color": "#FF6B4A"
+      }
+    },
+    "sfx": [
+      {
+        "id": "sfx-1",
+        "preset": "impact",
+        "name": "Impact",
+        "timeMs": 0,
+        "volume": 0.8
+      },
+      {
+        "id": "sfx-2",
+        "preset": "whoosh",
+        "name": "Whoosh",
+        "timeMs": 2500,
+        "volume": 0.7
+      },
+      {
+        "id": "sfx-3",
+        "preset": "chime",
+        "name": "Chime",
+        "timeMs": 5500,
+        "volume": 0.75
+      }
+    ]
+  }
+}

@@ -1,4 +1,4 @@
-import { EditorScreen } from "@/components/editor/editor-screen";
+import { EditorScreen } from "@/frontend/components/editor/editor-screen";
 
 export const metadata = { title: "Editor · VASH" };
 

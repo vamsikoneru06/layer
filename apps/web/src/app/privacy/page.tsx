@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { Contact, GrievanceOfficer, LegalPage } from "@/components/legal/legal-page";
+import { Contact, GrievanceOfficer, LegalPage } from "@/frontend/components/legal/legal-page";
 
 export const metadata = { title: "Privacy · VASH" };
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="8 October 2026">
+    <LegalPage title="Privacy Policy" updated="8 December 2026">
       <p>
         VASH is a free photo design editor run by an individual based in India, who is responsible for your personal data here (the
         &ldquo;Data Fiduciary&rdquo; under India&apos;s Digital Personal Data Protection Act, 2023). This page explains what we collect,
@@ -20,7 +20,9 @@ export default function PrivacyPage() {
           Google, we receive your name, email address and profile picture link from Google. We never see your Google password.
         </li>
         <li>
-          <strong>Your work:</strong> the designs, folders and photos you create or upload, to save them and show them only to you.
+          <strong>Your work:</strong> the designs, folders, photos, graphics and video clips you create or upload, to save them and show them only to you. For
+          each design we keep up to 30 earlier versions so you can restore them. They are deleted when you delete the design or your
+          account, and they are included when you download your data. Videos you export, with their sound, are recorded in your browser and never sent to us. Sound effects are made in your browser, and stickers are files that come with VASH. Removing a photo&apos;s background also runs in your browser; the cutout is saved to your account as a new photo.
         </li>
         <li>
           <strong>Designs made without signing in:</strong> kept only in your browser&apos;s storage on your device. We don&apos;t
@@ -43,11 +45,22 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Error reports:</strong> when something breaks, a report of the error so we can fix it: the page path, the error
-          message, your browser and operating system, and the app&apos;s last few steps before the error. Email addresses, share codes
+          message, your browser and operating system, and the app&apos;s last few steps before the error. Email addresses, share and invite codes
           and the query part of links are removed before it&apos;s sent. It never includes your photos, designs or cookies.
         </li>
         <li>
           <strong>Reports:</strong> if you report a template, we keep the report and your account id so we can review it.
+        </li>
+        <li>
+          <strong>Comments on shared designs:</strong> the name a visitor types and the text of their comment, shown on the shared
+          design to its owner and to anyone with the link. Visitors don&apos;t need an account. If someone reports a comment, we keep
+          the report and the comment is hidden from visitors at once.
+        </li>
+        <li>
+          <strong>Editing together:</strong> when an owner makes an invite link and someone joins with it, we keep who can edit the
+          design and when they joined. The link itself is stored only as a scrambled code (a hash). While a design is open, we keep
+          which page each person has open and when they were last there, so the others can see it. That record is overwritten every
+          few seconds and counts as gone after 30 seconds.
         </li>
       </ul>
       <p>
@@ -72,7 +85,7 @@ export default function PrivacyPage() {
       </ul>
       <p>
         If you make designs without signing in, they&apos;re kept in this site&apos;s storage in your browser (IndexedDB). That
-        storage isn&apos;t a cookie and isn&apos;t sent to us. There are no advertising or analytics cookies, so there&apos;s no cookie
+        storage isn&apos;t a cookie and isn&apos;t sent to us. Your editor preferences (snapping, nudge step, grid and safe area) are kept the same way, in this browser only. There are no advertising or analytics cookies, so there&apos;s no cookie
         banner. Each cookie&apos;s name and how long it lasts are in our <Link href="/cookies">Cookie Policy</Link>.
       </p>
 
@@ -80,11 +93,15 @@ export default function PrivacyPage() {
       <p>These service providers process data for us, only to provide VASH:</p>
       <ul>
         <li>Vercel hosts the website.</li>
-        <li>Neon hosts the database with your account and designs, and the photos you upload unless a separate photo store is set up.</li>
-        <li>Supabase stores the photos you upload, when it&apos;s set up as that photo store.</li>
+        <li>Neon hosts the database with your account and designs, and the photos, graphics and video clips you upload unless a separate file store is set up.</li>
+        <li>Supabase stores the photos, graphics and video clips you upload, when it&apos;s set up as that file store.</li>
         <li>Google handles &ldquo;Sign in with Google&rdquo; and sends our sign-in emails.</li>
         <li>Sentry receives the error reports described above.</li>
         <li>GitHub stores encrypted copies of the database, as backups.</li>
+        <li>
+          Pexels provides the free stock photos in the editor. When you search, our server sends Pexels your search words, never
+          your name, email or IP address. Photos you pick are copied into your account like your own uploads.
+        </li>
       </ul>
       <p>
         Their servers may be outside India, for example in the United States. We only use providers that protect data with security
@@ -94,13 +111,25 @@ export default function PrivacyPage() {
 
       <h2>Who can see your designs</h2>
       <p>
-        Your designs and photos are private to your account. Uploaded photos are kept in private storage and are only shown to you
-        through links that expire within an hour. A design becomes public only if you choose to publish it as a template.
+        Your designs, photos, graphics and video clips are private to your account. Uploaded files are kept in private storage and are only shown to you
+        through links that expire within an hour. A design becomes public only if you choose to publish it as a template. Comments left on a shared design are shown to its owner and to anyone with the link.
+      </p>
+      <p>
+        If you invite people to edit a design, they can see and change every page of it and its version history, and see the photos, graphics and video clips in
+        it. Everyone editing a design sees the names of the others and which page each of them has open. Nobody sees another
+        person&apos;s email address, other designs or other photos. Photos and clips an editor adds to your design are shown to you, the other
+        editors and anyone with a share link to the design, until that editor leaves or you remove them.
       </p>
 
       <h2>How long we keep it</h2>
       <ul>
-        <li>Your account, designs and photos: until you delete them or your account.</li>
+        <li>Your account, designs, photos, graphics and video clips: until you delete them or your account.</li>
+        <li>Comments on shared designs: until the owner deletes them, or the design or the account is deleted.</li>
+        <li>
+          Who can edit a design: until the editor leaves, the owner removes them, or the design or either account is deleted. Invite
+          links: until the design is deleted (a turned-off link stops working at once).
+        </li>
+        <li>Which page someone has open: overwritten every few seconds while they edit, and ignored after 30 seconds.</li>
         <li>Sign-in sessions: until you sign out, or 30 days without use.</li>
         <li>Two-step verification key and backup codes: until you turn it off or delete your account.</li>
         <li>
@@ -111,7 +140,7 @@ export default function PrivacyPage() {
         <li>Error reports: up to 90 days, then Sentry deletes them.</li>
         <li>Encrypted database backups: 7 days.</li>
         <li>
-          After you delete your account: your data is removed at once and photo files are deleted from storage shortly after. We keep a
+          After you delete your account: your data is removed at once and photo and video files are deleted from storage shortly after. We keep a
           single record that an account with a given internal id was deleted, with no name or email, to show we acted on the request.
         </li>
         <li>Our providers&apos; backups and logs may hold copies for a short time before they expire under their own policies.</li>
@@ -119,8 +148,8 @@ export default function PrivacyPage() {
 
       <h2>How we protect it</h2>
       <p>
-        Everything is sent over HTTPS and stored with our providers&apos; encryption. Each account can only reach its own data, photos are
-        checked to be real images before they&apos;re accepted, requests are rate-limited, and admin tools need two-step verification. If a breach of personal data happens, we
+        Everything is sent over HTTPS and stored with our providers&apos; encryption. Each account can only reach its own data and the designs it was invited to edit, photos, graphics and video clips are
+        checked to be real images or MP4 and WebM videos before they&apos;re accepted, requests are rate-limited, and admin tools need two-step verification. If a breach of personal data happens, we
         will inform the people affected and report it to the Data Protection Board of India and to CERT-In as the law requires.
       </p>
 

@@ -1,4 +1,4 @@
-import { Dashboard } from "@/components/designs/dashboard";
+import { Dashboard } from "@/frontend/components/designs/dashboard";
 
 export const metadata = { title: "Home · VASH" };
 

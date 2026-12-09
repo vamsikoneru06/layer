@@ -1,4 +1,4 @@
-import type { Handler } from "@/server/http/types";
+import type { Handler } from "@/backend/http/types";
 import { testConfig } from "./config";
 
 export interface CallOptions {

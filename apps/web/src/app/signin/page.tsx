@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Logo } from "@/components/brand/logo";
-import { ImageStreamHero } from "@/components/ui/image-stream-hero";
-import { linkErrorMessage } from "./messages";
+import { Logo } from "@/frontend/components/brand/logo";
+import { ImageStreamHero } from "@/frontend/components/ui/image-stream-hero";
+import { linkErrorMessage, returnPath } from "./messages";
 import { SignInForm } from "./sign-in-form";
 
 export const metadata = { title: "Sign in · VASH" };
@@ -10,7 +10,7 @@ export const metadata = { title: "Sign in · VASH" };
 const STREAM = Array.from({ length: 18 }, (_, i) => `/images/stream/${i + 1}.jpg`);
 
 export default async function SignInPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const { error } = await searchParams;
+  const { error, next } = await searchParams;
   // Mirrors loadConfig, which only enables the provider when both are set.
   const googleEnabled = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 
@@ -19,7 +19,11 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
       <section className="flex flex-col px-6 py-8 sm:px-14">
         <Logo />
         <div className="mx-auto flex w-full max-w-[380px] flex-1 flex-col justify-center py-12">
-          <SignInForm googleEnabled={googleEnabled} initialError={linkErrorMessage(typeof error === "string" ? error : undefined)} />
+          <SignInForm
+            googleEnabled={googleEnabled}
+            initialError={linkErrorMessage(typeof error === "string" ? error : undefined)}
+            returnTo={returnPath(typeof next === "string" ? next : undefined)}
+          />
         </div>
         <p className="flex gap-3 text-xs text-muted">
           <Link href="/terms" className="hover:text-text">

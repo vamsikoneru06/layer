@@ -1,0 +1,124 @@
+"use client";
+
+import { updateScene, type EditorCore, type ScenePatch } from "@vash/engine";
+import { LIMITS, type Doc, type Transition } from "@vash/schema";
+import { NumberField, Row, Section, SelectField } from "./fields";
+
+const KINDS = ["none", "fade", "slide-left", "slide-right", "slide-up", "slide-down"] as const;
+type Kind = (typeof KINDS)[number];
+
+const KIND_LABEL: Record<Kind, string> = {
+  none: "None",
+  fade: "Fade",
+  "slide-left": "Slide left",
+  "slide-right": "Slide right",
+  "slide-up": "Slide up",
+  "slide-down": "Slide down",
+};
+
+const DEFAULT_MS = 500;
+
+const kindOf = (t: Transition): Kind => (t.kind === "slide" ? `slide-${t.direction}` : t.kind);
+
+function toTransition(kind: Kind, durationMs: number): Transition {
+  if (kind === "none") return { kind: "none" };
+  if (kind === "fade") return { kind: "fade", durationMs };
+  return { kind: "slide", direction: kind.slice("slide-".length) as "left" | "right" | "up" | "down", durationMs };
+}
+
+function TransitionRows({ label, value, onChange }: { label: string; value: Transition; onChange: (t: Transition) => void }) {
+  return (
+    <>
+      <Row label={label}>
+        <div className="w-[132px]">
+          <SelectField name={`${label} transition`} value={kindOf(value)} onChange={(k) => onChange(toTransition(k as Kind, value.kind === "none" ? DEFAULT_MS : value.durationMs))}>
+            {KINDS.map((k) => (
+              <option key={k} value={k}>
+                {KIND_LABEL[k]}
+              </option>
+            ))}
+          </SelectField>
+        </div>
+      </Row>
+      {value.kind !== "none" && (
+        <Row label={`${label} length`}>
+          <div className="w-[132px]">
+            <NumberField
+              label=""
+              suffix="s"
+              name={`${label} transition length in seconds`}
+              value={value.durationMs / 1000}
+              min={LIMITS.transitionMsMin / 1000}
+              max={LIMITS.transitionMsMax / 1000}
+              step={0.1}
+              digits={1}
+              onCommit={(s) => onChange({ ...value, durationMs: Math.round(s * 1000) })}
+            />
+          </div>
+        </Row>
+      )}
+    </>
+  );
+}
+
+/** A scene's name. Saved on Enter or when leaving the field; Escape puts the old name back. */
+function SceneName({ name, placeholder, onCommit }: { name: string; placeholder: string; onCommit: (name: string) => void }) {
+  return (
+    <input
+      aria-label="Scene name"
+      defaultValue={name}
+      placeholder={placeholder}
+      maxLength={LIMITS.nameChars}
+      onBlur={(e) => {
+        const next = e.currentTarget.value.trim();
+        if (next !== name) onCommit(next);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") e.currentTarget.blur();
+        if (e.key === "Escape") {
+          e.currentTarget.value = name;
+          e.currentTarget.blur();
+        }
+      }}
+      className="h-8 w-[132px] min-w-0 rounded-lg bg-field px-2.5 text-[13px] outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-text"
+    />
+  );
+}
+
+/** Settings of the scene being edited: its name, its length and how it comes in and goes out. */
+export function SceneSection({ doc, core }: { doc: Doc; core: EditorCore }) {
+  const video = doc.video;
+  if (!video) return null;
+  const index = video.current;
+  const scene = video.scenes[index]!;
+  const set = (patch: ScenePatch) => {
+    const cmd = updateScene(core.doc, index, patch);
+    if (cmd) core.dispatch(cmd);
+  };
+  return (
+    <Section title={`Scene ${index + 1} of ${video.scenes.length}`}>
+      <Row label="Name">
+        {/* Keyed by the name, so an undo or a rename from the timeline shows in the field. */}
+        <SceneName key={`${index}:${scene.name}`} name={scene.name} placeholder={`Scene ${index + 1}`} onCommit={(name) => set({ name })} />
+      </Row>
+      <Row label="Length">
+        <div className="w-[132px]">
+          <NumberField
+            label=""
+            suffix="s"
+            name="Scene length in seconds"
+            value={scene.durationMs / 1000}
+            min={LIMITS.sceneMsMin / 1000}
+            max={LIMITS.sceneMsMax / 1000}
+            step={0.5}
+            digits={1}
+            onCommit={(s) => set({ durationMs: Math.round(s * 1000) })}
+          />
+        </div>
+      </Row>
+      <TransitionRows label="Enter" value={scene.enter} onChange={(enter) => set({ enter })} />
+      <TransitionRows label="Exit" value={scene.exit} onChange={(exit) => set({ exit })} />
+      <p className="text-[12px] text-muted">Transitions fade or slide against black. A video can be up to {LIMITS.videoMsMax / 1000} seconds long.</p>
+    </Section>
+  );
+}

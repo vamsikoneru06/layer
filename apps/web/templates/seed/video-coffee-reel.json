@@ -1,0 +1,477 @@
+{
+  "schemaVersion": 3,
+  "id": "video-coffee-reel",
+  "kind": "template",
+  "meta": {
+    "title": "Coffee Morning Reel",
+    "category": "menus",
+    "tags": [
+      "coffee",
+      "cafe",
+      "reel",
+      "morning"
+    ],
+    "format": "video-vertical"
+  },
+  "artboard": {
+    "width": 1080,
+    "height": 1920,
+    "background": {
+      "type": "solid",
+      "color": "#F6EFE4"
+    }
+  },
+  "root": [
+    "s1-eyebrow",
+    "s1-title",
+    "s1-photo",
+    "s1-sticker"
+  ],
+  "nodes": {
+    "s1-eyebrow": {
+      "id": "s1-eyebrow",
+      "name": "Eyebrow",
+      "transform": {
+        "x": 540,
+        "y": 205,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 840,
+      "height": 50,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "DAILY ROAST",
+      "font": {
+        "family": "Inter",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 30,
+      "color": "#9C522B",
+      "align": "center",
+      "lineHeight": 1.2,
+      "letterSpacing": 8,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "s1-title": {
+      "id": "s1-title",
+      "name": "Headline",
+      "transform": {
+        "x": 540,
+        "y": 330,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 920,
+      "height": 140,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "MORNING POUR",
+      "font": {
+        "family": "DM Serif Display",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 110,
+      "color": "#2D221B",
+      "align": "center",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "s1-photo": {
+      "id": "s1-photo",
+      "name": "Coffee photo",
+      "transform": {
+        "x": 540,
+        "y": 1010,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 760,
+      "height": 1080,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "path",
+        "d": "M0 1 L0 0.5 A0.5 0.5 0 0 1 1 0.5 L1 1 Z"
+      },
+      "content": {
+        "assetId": "f9e4b2dc-1da2-8793-9adf-4c17ec9cdaa0",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "s1-sticker": {
+      "id": "s1-sticker",
+      "name": "Coffee cup",
+      "transform": {
+        "x": 860,
+        "y": 1520,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 200,
+      "height": 200,
+      "opacity": 1,
+      "visible": true,
+      "lock": "free",
+      "type": "sticker",
+      "assetId": "a571c4e0-0000-4000-8000-000000000069"
+    },
+    "s2-photo": {
+      "id": "s2-photo",
+      "name": "Latte photo",
+      "transform": {
+        "x": 540,
+        "y": 740,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 880,
+      "height": 1080,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 28
+      },
+      "content": {
+        "assetId": "d8407115-1221-8d6f-aad2-4049b870d70e",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "s2-note": {
+      "id": "s2-note",
+      "name": "Description",
+      "transform": {
+        "x": 540,
+        "y": 1470,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 880,
+      "height": 220,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Fresh beans, oat milk, slow rhythm.",
+      "font": {
+        "family": "Playfair Display",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 72,
+      "color": "#2D221B",
+      "align": "center",
+      "lineHeight": 1.15,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 64
+    },
+    "s3-title": {
+      "id": "s3-title",
+      "name": "Headline",
+      "transform": {
+        "x": 540,
+        "y": 880,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 880,
+      "height": 280,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "OPEN DAILY\n7 AM TO 4 PM",
+      "font": {
+        "family": "Bebas Neue",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 130,
+      "color": "#F6EFE4",
+      "align": "center",
+      "lineHeight": 1.05,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 36
+    },
+    "s3-sub": {
+      "id": "s3-sub",
+      "name": "Address",
+      "transform": {
+        "x": 540,
+        "y": 1090,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 880,
+      "height": 60,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Corner Roast House · 14 Market St",
+      "font": {
+        "family": "Inter",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 34,
+      "color": "#D6B79A",
+      "align": "center",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 48
+    }
+  },
+  "assets": {
+    "f9e4b2dc-1da2-8793-9adf-4c17ec9cdaa0": {
+      "id": "f9e4b2dc-1da2-8793-9adf-4c17ec9cdaa0",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1050,
+      "height": 1400
+    },
+    "a571c4e0-0000-4000-8000-000000000069": {
+      "id": "a571c4e0-0000-4000-8000-000000000069",
+      "kind": "sticker",
+      "mime": "image/svg+xml",
+      "width": 200,
+      "height": 200
+    },
+    "d8407115-1221-8d6f-aad2-4049b870d70e": {
+      "id": "d8407115-1221-8d6f-aad2-4049b870d70e",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 933,
+      "height": 1400
+    }
+  },
+  "video": {
+    "scenes": [
+      {
+        "id": "s1",
+        "name": "Pour",
+        "durationMs": 2500,
+        "root": [],
+        "background": null,
+        "enter": {
+          "kind": "fade",
+          "durationMs": 350
+        },
+        "exit": {
+          "kind": "none"
+        }
+      },
+      {
+        "id": "s2",
+        "name": "Notes",
+        "durationMs": 3000,
+        "root": [
+          "s2-photo",
+          "s2-note"
+        ],
+        "background": {
+          "type": "solid",
+          "color": "#EFE5D8"
+        },
+        "enter": {
+          "kind": "slide",
+          "direction": "left",
+          "durationMs": 400
+        },
+        "exit": {
+          "kind": "none"
+        }
+      },
+      {
+        "id": "s3",
+        "name": "Visit",
+        "durationMs": 3000,
+        "root": [
+          "s3-title",
+          "s3-sub"
+        ],
+        "background": {
+          "type": "solid",
+          "color": "#1C1613"
+        },
+        "enter": {
+          "kind": "fade",
+          "durationMs": 400
+        },
+        "exit": {
+          "kind": "none"
+        }
+      }
+    ],
+    "current": 0,
+    "layers": {
+      "s1-photo": {
+        "animation": null,
+        "clip": null,
+        "camera": {
+          "kind": "zoom-in",
+          "amount": 0.15
+        }
+      },
+      "s1-title": {
+        "animation": {
+          "in": {
+            "kind": "typewriter",
+            "durationMs": 900,
+            "delayMs": 200
+          },
+          "out": {
+            "kind": "none",
+            "durationMs": 0,
+            "delayMs": 0
+          }
+        },
+        "clip": null
+      },
+      "s1-sticker": {
+        "animation": {
+          "in": {
+            "kind": "pop",
+            "durationMs": 400,
+            "delayMs": 400
+          },
+          "out": {
+            "kind": "none",
+            "durationMs": 0,
+            "delayMs": 0
+          },
+          "loop": "float"
+        },
+        "clip": null
+      },
+      "s2-photo": {
+        "animation": null,
+        "clip": null,
+        "camera": {
+          "kind": "pan-right",
+          "amount": 0.15
+        }
+      },
+      "s2-note": {
+        "animation": {
+          "in": {
+            "kind": "slide-up",
+            "durationMs": 500,
+            "delayMs": 150
+          },
+          "out": {
+            "kind": "none",
+            "durationMs": 0,
+            "delayMs": 0
+          }
+        },
+        "clip": null
+      },
+      "s3-title": {
+        "animation": {
+          "in": {
+            "kind": "zoom-in",
+            "durationMs": 500,
+            "delayMs": 100
+          },
+          "out": {
+            "kind": "none",
+            "durationMs": 0,
+            "delayMs": 0
+          }
+        },
+        "clip": null
+      }
+    },
+    "fx": {
+      "s3": {
+        "kind": "glow",
+        "intensity": 0.35,
+        "secondary": 0.4,
+        "color": "#F6C992"
+      }
+    },
+    "sfx": [
+      {
+        "id": "sfx-1",
+        "preset": "whoosh",
+        "name": "Whoosh",
+        "timeMs": 0,
+        "volume": 0.7
+      },
+      {
+        "id": "sfx-2",
+        "preset": "pop",
+        "name": "Pop",
+        "timeMs": 2500,
+        "volume": 0.75
+      },
+      {
+        "id": "sfx-3",
+        "preset": "sparkle",
+        "name": "Sparkle",
+        "timeMs": 5500,
+        "volume": 0.7
+      }
+    ]
+  }
+}

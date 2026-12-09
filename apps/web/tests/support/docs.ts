@@ -26,6 +26,36 @@ export function docWithPhoto(assetId: string): Doc {
   return doc;
 }
 
+/** A design with one sticker layer showing sticker asset `ref`. */
+export function docWithSticker(ref: Doc["assets"][string]): Doc {
+  const doc = emptyDoc();
+  doc.nodes.sticker1 = {
+    id: "sticker1",
+    type: "sticker",
+    name: "Sticker",
+    transform: { x: 540, y: 540, rotation: 0, scaleX: 1, scaleY: 1 },
+    width: ref.width,
+    height: ref.height,
+    opacity: 1,
+    visible: true,
+    lock: "free",
+    assetId: ref.id,
+  };
+  doc.root.push("sticker1");
+  doc.assets[ref.id] = ref;
+  return doc;
+}
+
+/** A landscape video design whose one frame holds video clip `assetId`. */
+export function docWithClip(assetId: string): Doc {
+  const doc = docWithPhoto(assetId);
+  const video = createEmptyDoc({ id: "draft", kind: "design", title: "Clip", format: "video-landscape" });
+  doc.artboard = video.artboard;
+  doc.video = video.video;
+  doc.assets[assetId] = { id: assetId, kind: "video", mime: "video/mp4", width: 1280, height: 720, durationMs: 4000 };
+  return doc;
+}
+
 /** A valid, lint-clean template: an editable heading and one frame (a placeholder unless it holds `photoAssetId`). */
 export function templateDoc(opts: { title?: string; heading?: string; photoAssetId?: string } = {}): Doc {
   const doc = createEmptyDoc({ id: "draft", kind: "template", title: opts.title ?? "Birthday post", format: "ig-post" });

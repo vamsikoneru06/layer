@@ -1,4 +1,4 @@
-import { route } from "@/server/context";
+import { route } from "@/backend/context";
 
 export const GET = route((app) => app.me.get);
 export const PATCH = route((app) => app.me.patch);

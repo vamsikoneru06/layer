@@ -1,0 +1,181 @@
+{
+  "schemaVersion": 3,
+  "id": "banner-x-roast-log",
+  "kind": "template",
+  "meta": {
+    "title": "Roast Log",
+    "category": "banners",
+    "tags": [
+      "x",
+      "twitter",
+      "header",
+      "coffee",
+      "warm"
+    ],
+    "format": "x-header"
+  },
+  "artboard": {
+    "width": 1500,
+    "height": 500,
+    "background": {
+      "type": "solid",
+      "color": "#1A1512"
+    }
+  },
+  "root": [
+    "photo",
+    "fade",
+    "title",
+    "note"
+  ],
+  "nodes": {
+    "photo": {
+      "id": "photo",
+      "name": "Cafe photo",
+      "transform": {
+        "x": 1240,
+        "y": 250,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 520,
+      "height": 500,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "dbd5765f-80ae-8df4-90e5-8c5fdd48c701",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "fade": {
+      "id": "fade",
+      "name": "Fade",
+      "transform": {
+        "x": 1090,
+        "y": 250,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 220,
+      "height": 500,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "linear",
+        "angle": 90,
+        "stops": [
+          {
+            "offset": 0,
+            "color": "#1A1512"
+          },
+          {
+            "offset": 1,
+            "color": "#1A151200"
+          }
+        ]
+      },
+      "stroke": null
+    },
+    "title": {
+      "id": "title",
+      "name": "Title",
+      "transform": {
+        "x": 690,
+        "y": 205,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 500,
+      "height": 100,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Roast log",
+      "font": {
+        "family": "Abril Fatface",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 74,
+      "color": "#F5EDE4",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "note": {
+      "id": "note",
+      "name": "Note",
+      "transform": {
+        "x": 690,
+        "y": 294,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 500,
+      "height": 48,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Small batches and brewing notes",
+      "font": {
+        "family": "Poppins",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 28,
+      "color": "#CBB8A6",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 44
+    }
+  },
+  "assets": {
+    "dbd5765f-80ae-8df4-90e5-8c5fdd48c701": {
+      "id": "dbd5765f-80ae-8df4-90e5-8c5fdd48c701",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 933,
+      "height": 1400
+    }
+  },
+  "video": null
+}

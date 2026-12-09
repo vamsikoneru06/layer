@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "thumb-road-trip",
   "kind": "template",
   "meta": {
@@ -175,5 +175,6 @@
       "width": 1400,
       "height": 933
     }
-  }
+  },
+  "video": null
 }

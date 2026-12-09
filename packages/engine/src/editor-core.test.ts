@@ -18,6 +18,14 @@ describe("EditorCore", () => {
     expect(calls).toBe(1);
   });
 
+  it("keeps the same selection array while only chrome such as hover changes", () => {
+    const c = core();
+    c.select(["a"]);
+    const selection = c.getState().selection;
+    c.setChrome({ hover: "a" });
+    expect(c.getState().selection).toBe(selection);
+  });
+
   it("runs commands through the lock policy and reports refusals", () => {
     const c = core();
     expect(c.dispatch({ type: "delete", id: "locked" })).toBe(false);
@@ -131,5 +139,58 @@ describe("EditorCore text editing", () => {
   it("allows locked text in Author Mode", () => {
     const c = new EditorCore(docWith([{ ...text("locked", {}, "Fixed"), lock: "locked" }]), { mode: "template" });
     expect(c.startTextEdit("locked")).toBe(true);
+  });
+
+  it("keeps snap options outside the document and history, and publishes nothing when they change", () => {
+    const c = core();
+    expect(c.snapOptions).toEqual({ objects: true, guides: { x: [], y: [] } });
+    const doc = c.doc;
+    const state = c.getState();
+    let calls = 0;
+    c.subscribe(() => calls++);
+    const next = { objects: false, guides: { x: [123], y: [] } };
+    c.setSnapOptions(next);
+    expect(c.snapOptions).toBe(next);
+    expect(c.doc).toBe(doc);
+    expect(c.getState()).toBe(state);
+    expect(c.getState().canUndo).toBe(false);
+    expect(calls).toBe(0);
+  });
+});
+
+describe("EditorCore prefs and nudging", () => {
+  it("starts from the defaults and changes only the keys given, publishing once", () => {
+    const c = core();
+    expect(c.getState().prefs).toEqual({ snapping: true, nudgeStep: 1, showGrid: false, gridSize: 40, showSafeArea: false });
+    const before = c.getState();
+    c.setPrefs({ showGrid: true, gridSize: 16 });
+    expect(c.getState()).not.toBe(before);
+    expect(c.getState().prefs).toMatchObject({ showGrid: true, gridSize: 16, snapping: true });
+    const after = c.getState();
+    c.setPrefs({ gridSize: 16 });
+    expect(c.getState()).toBe(after);
+  });
+
+  it("accepts starting prefs in the constructor", () => {
+    const c = new EditorCore(docWith([rect("a", {})]), { prefs: { nudgeStep: 5 } });
+    expect(c.getState().prefs.nudgeStep).toBe(5);
+  });
+
+  it("nudges the selection by the nudge step, ×10 when big, as one undo step", () => {
+    const c = core();
+    c.select(["a"]);
+    c.setPrefs({ nudgeStep: 5 });
+    expect(c.nudgeSelection([1, 0], false)).toBe(true);
+    expect(c.doc.nodes.a!.transform.x).toBe(105);
+    c.nudgeSelection([0, -1], true);
+    expect(c.doc.nodes.a!.transform.y).toBe(-50);
+    c.undo();
+    expect(c.doc.nodes.a!.transform.y).toBe(0);
+  });
+
+  it("does nothing with no selection", () => {
+    const c = core();
+    expect(c.nudgeSelection([1, 0], false)).toBe(false);
+    expect(c.getState().canUndo).toBe(false);
   });
 });

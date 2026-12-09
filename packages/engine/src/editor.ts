@@ -1,17 +1,19 @@
 import type { Doc, NodeId } from "@vash/schema";
-import { EditorCore, type EditorState } from "./editor-core";
-import { exportPng } from "./export";
+import { EditorCore, type EditorPrefs, type EditorState } from "./editor-core";
+import { exportImage, exportPng, type ImageFormat } from "./export";
 import { createFilterRenderer, type FilterFn } from "./filters";
 import { fontRequests } from "./fonts";
-import { createInteraction, type PointerInput } from "./interaction";
+import { createInteraction, type PointerInput, type Tool } from "./interaction";
 import { renderOverlay } from "./overlay";
 import type { EditMode } from "./policy";
-import { renderScene, type ImageState } from "./render";
+import type { Mat } from "./math";
+import { renderScene, type Ctx, type ImageState } from "./render";
 import { hitTest } from "./hit-test";
 import { frameAt } from "./photos";
-import { handleKey } from "./shortcuts";
+import { handleKey, type KeyInput } from "./shortcuts";
 import type { Measure } from "./text";
 import { textEditBox, type TextEditBox } from "./text-edit";
+import { renderFrame } from "./timeline";
 import { fitViewport, toWorld, zoomAt } from "./viewport";
 
 export interface EditorOptions {
@@ -24,6 +26,8 @@ export interface EditorOptions {
   image?: (assetId: string) => ImageState;
   /** Resolves once the given photos have loaded (or failed), so export can wait for them. */
   imagesReady?: (assetIds: string[]) => Promise<void>;
+  /** Display and editing options to start with (grid, snapping, nudge step, safe area). */
+  prefs?: Partial<EditorPrefs>;
 }
 
 export interface Editor {
@@ -34,10 +38,22 @@ export interface Editor {
   fit(): void;
   /** Set zoom about the view centre (1 = 100%). */
   zoomTo(zoom: number): void;
-  /** Redraw on the next frame (e.g. after fonts or images load). */
+  /** The pointer tool: `select` (default) or `hand` (drag to pan). Not part of the document or the undo history. */
+  tool(): Tool;
+  setTool(tool: Tool): void;
+  /** Redraw on the next frame (e.g. after fonts or images load). Changed options are read from `getState().prefs`. */
   invalidate(): void;
+  /** Changes display and editing options (snapping, nudge step, grid, safe area); only the keys given change. */
+  setPrefs(prefs: Partial<EditorPrefs>): void;
   /** The current document as a PNG at 1×/2×/3×. */
-  exportPng(o: { scale: number; transparent: boolean }): Promise<Blob>;
+  exportPng(o: { scale: number; transparent: boolean; bleed?: number; cropMarks?: boolean }): Promise<Blob>;
+  /** The current document as a PNG or JPEG. JPEG ignores `transparent` and always paints the background. */
+  exportImage(o: { scale: number; transparent: boolean; format: ImageFormat; quality?: number; bleed?: number; cropMarks?: boolean }): Promise<Blob>;
+  /**
+   * Paints a video design at time `t` (ms) with the editor's fonts, photos, clips and filters, for
+   * playback and video export. `base` maps artboard units to device pixels.
+   */
+  renderFrame(ctx: Ctx, t: number, base: Mat, dpr: number): void;
   /** Placement of the on-canvas text box while a text layer is being edited. */
   textEditBox(): TextEditBox | null;
   /**
@@ -61,6 +77,27 @@ export interface KeyTarget {
   isContentEditable?: boolean;
   tagName?: string;
   closest?: (selector: string) => unknown;
+}
+
+/** The members of a keydown event that make up a shortcut. */
+export interface KeyEventLike {
+  key: string;
+  code: string;
+  metaKey: boolean;
+  ctrlKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+}
+
+/**
+ * A key press as `handleKey` takes it. With Option held, macOS reports the character it types ("ç" for C),
+ * so there a letter comes from the physical key (`code`) to let Option shortcuts match. Other platforms
+ * keep `key`: on Windows and Linux Ctrl+Alt is AltGr, which types characters, and the physical key would
+ * also be wrong on Dvorak or Colemak layouts.
+ */
+export function keyInputOf(e: KeyEventLike, mac: boolean): KeyInput {
+  const letter = mac && e.altKey && !/^[a-z]$/i.test(e.key) ? /^Key([A-Z])$/.exec(e.code) : null;
+  return { key: letter ? letter[1]!.toLowerCase() : e.key, mod: mac ? e.metaKey : e.ctrlKey, shift: e.shiftKey, alt: e.altKey };
 }
 
 /** The element a mouse press last focused; anything inside it still counts as mouse-focused. */
@@ -100,7 +137,7 @@ export const pointerFocusAfterFocusIn = (p: PointerFocus | null, target: unknown
  * receives pointer input). Redraws at most once per animation frame, and only when state changed.
  */
 export function createEditor(o: EditorOptions): Editor {
-  const core = new EditorCore(o.doc, { mode: o.mode ?? "design" });
+  const core = new EditorCore(o.doc, { mode: o.mode ?? "design", prefs: o.prefs });
   const ui = createInteraction(core);
   const sceneCtx = o.scene.getContext("2d")!;
   const overlayCtx = o.overlay.getContext("2d")!;
@@ -127,9 +164,18 @@ export function createEditor(o: EditorOptions): Editor {
   const draw = () => {
     frame = 0;
     const s = core.getState();
-    renderScene(sceneCtx, s.doc, s.viewport, { measure, image, filter, dpr, hidden: s.editing });
+    renderScene(sceneCtx, s.doc, s.viewport, {
+      measure,
+      image,
+      filter,
+      dpr,
+      hidden: s.editing,
+      layerFx: s.doc.video?.fx ? (id) => s.doc.video?.fx?.[id] ?? null : undefined,
+      fxTimeMs: 600,
+    });
     // While typing, the text box is the chrome: outline only, no handles.
-    renderOverlay(overlayCtx, s.doc, s.viewport, dpr, { ...s, dragging: s.dragging || s.editing !== null });
+    const grid = s.prefs.showGrid ? s.prefs.gridSize : null;
+    renderOverlay(overlayCtx, s.doc, s.viewport, dpr, { ...s, dragging: s.dragging || s.editing !== null, grid, safeArea: s.prefs.showSafeArea });
     o.overlay.style.cursor = ui.cursor();
   };
   const invalidate = () => {
@@ -150,7 +196,15 @@ export function createEditor(o: EditorOptions): Editor {
 
   const resize = () => {
     const r = o.container.getBoundingClientRect();
+    // A hidden or collapsing container reads 0 × 0. Remembering that would turn the next real size into one
+    // huge jump and push the design off-centre, so the last real size is kept.
+    if (r.width <= 0 || r.height <= 0) return;
     dpr = window.devicePixelRatio || 1;
+    // Once fitted, a panel opening or closing keeps the same point of the design in the middle.
+    if (fitted && (r.width !== size.width || r.height !== size.height)) {
+      const v = core.getState().viewport;
+      core.setChrome({ viewport: { ...v, panX: v.panX + (r.width - size.width) / 2, panY: v.panY + (r.height - size.height) / 2 } });
+    }
     size = { width: r.width, height: r.height };
     for (const c of [o.scene, o.overlay]) {
       c.width = Math.max(1, Math.round(r.width * dpr));
@@ -158,7 +212,7 @@ export function createEditor(o: EditorOptions): Editor {
       c.style.width = `${r.width}px`;
       c.style.height = `${r.height}px`;
     }
-    if (!fitted && r.width > 0 && r.height > 0) {
+    if (!fitted) {
       fitted = true;
       fit();
     }
@@ -190,6 +244,7 @@ export function createEditor(o: EditorOptions): Editor {
   const onCancel = () => ui.cancel();
   // Double-clicking text (even inside a group) starts typing into it.
   const onDoubleClick = (e: MouseEvent) => {
+    if (ui.tool() === "hand") return; // With the hand, clicks do not reach layers.
     const hit = hitTest(core.doc, toWorld(core.getState().viewport, input(e)));
     const type = hit ? core.doc.nodes[hit]?.type : undefined;
     if (type === "text") core.startTextEdit(hit!);
@@ -225,8 +280,8 @@ export function createEditor(o: EditorOptions): Editor {
       e.preventDefault();
       return;
     }
-    const mod = navigator.platform.startsWith("Mac") ? e.metaKey : e.ctrlKey;
-    if (handleKey(core, { key: e.key, mod, shift: e.shiftKey, alt: e.altKey })) e.preventDefault();
+    if (e.getModifierState?.("AltGraph")) return; // AltGr types a character, it is not a shortcut
+    if (handleKey(core, keyInputOf(e, navigator.platform.startsWith("Mac")), ui.setTool)) e.preventDefault();
   };
   const onKeyUp = (e: KeyboardEvent) => {
     if (e.key === " ") {
@@ -261,10 +316,15 @@ export function createEditor(o: EditorOptions): Editor {
     core,
     getState: core.getState,
     subscribe: core.subscribe,
+    setPrefs: (prefs) => core.setPrefs(prefs),
     fit,
     zoomTo: (zoom) => core.setChrome({ viewport: zoomAt(core.getState().viewport, { x: size.width / 2, y: size.height / 2 }, zoom) }),
+    tool: () => ui.tool(),
+    setTool: (tool) => ui.setTool(tool),
     invalidate,
     exportPng: (e) => exportPng(core.doc, { ...e, measure, image, imagesReady: o.imagesReady, filter }),
+    renderFrame: (ctx, t, base, frameDpr) => renderFrame(ctx, core.doc, t, base, { measure, image, filter, dpr: frameDpr }),
+    exportImage: (e) => exportImage(core.doc, { ...e, measure, image, imagesReady: o.imagesReady, filter }),
     dropTarget: (at) => {
       let id: NodeId | null = null;
       if (at) {

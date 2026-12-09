@@ -1,0 +1,170 @@
+{
+  "schemaVersion": 3,
+  "id": "banner-fb-corner-cafe",
+  "kind": "template",
+  "meta": {
+    "title": "Corner Cafe",
+    "category": "banners",
+    "tags": [
+      "facebook",
+      "cafe",
+      "cover",
+      "business"
+    ],
+    "format": "fb-cover"
+  },
+  "artboard": {
+    "width": 1640,
+    "height": 624,
+    "background": {
+      "type": "solid",
+      "color": "#F6EFE6"
+    }
+  },
+  "root": [
+    "photo",
+    "accent",
+    "name",
+    "hours"
+  ],
+  "nodes": {
+    "photo": {
+      "id": "photo",
+      "name": "Cafe photo",
+      "transform": {
+        "x": 1270,
+        "y": 312,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 740,
+      "height": 624,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "dbd5765f-80ae-8df4-90e5-8c5fdd48c701",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "accent": {
+      "id": "accent",
+      "name": "Accent line",
+      "transform": {
+        "x": 125,
+        "y": 124,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 90,
+      "height": 8,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#BC361B"
+      },
+      "stroke": null
+    },
+    "name": {
+      "id": "name",
+      "name": "Name",
+      "transform": {
+        "x": 460,
+        "y": 210,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 760,
+      "height": 120,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "The Corner Cafe",
+      "font": {
+        "family": "Playfair Display",
+        "weight": 800,
+        "style": "normal"
+      },
+      "size": 92,
+      "color": "#2A1E14",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 30
+    },
+    "hours": {
+      "id": "hours",
+      "name": "Hours",
+      "transform": {
+        "x": 460,
+        "y": 318,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 760,
+      "height": 56,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Open 8 to 8, every day",
+      "font": {
+        "family": "Inter",
+        "weight": 600,
+        "style": "normal"
+      },
+      "size": 40,
+      "color": "#7A5C45",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 40
+    }
+  },
+  "assets": {
+    "dbd5765f-80ae-8df4-90e5-8c5fdd48c701": {
+      "id": "dbd5765f-80ae-8df4-90e5-8c5fdd48c701",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 933,
+      "height": 1400
+    }
+  },
+  "video": null
+}

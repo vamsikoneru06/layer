@@ -1,5 +1,5 @@
-import { CURRENT_SCHEMA_VERSION, FORMATS } from "./constants";
-import type { Doc, Filters, FormatKey } from "./types";
+import { CURRENT_SCHEMA_VERSION, FORMATS, isVideoFormat, VIDEO_FORMATS } from "./constants";
+import type { Doc, Filters, FormatKey, LayerFx, Scene } from "./types";
 
 export function defaultFilters(): Filters {
   return {
@@ -27,8 +27,19 @@ export interface EmptyDocOptions {
   size?: { width: number; height: number };
 }
 
+export function defaultLayerFx(): LayerFx {
+  return { kind: "none", intensity: 0.5, secondary: 0.5, color: "#FFFFFF" };
+}
+
+/** A new, empty scene. `current` scenes keep their layers in the document root (see `Scene`). */
+export function emptyScene(id: string, name: string, durationMs = 3000): Scene {
+  return { id, name, durationMs, root: [], background: { type: "solid", color: "#FFFFFF" }, enter: { kind: "none" }, exit: { kind: "none" } };
+}
+
+/** Video formats start as a one-scene timeline; every other format is a still design. */
 export function createEmptyDoc(options: EmptyDocOptions): Doc {
-  const size = options.format === "custom" ? options.size : FORMATS[options.format];
+  const video = isVideoFormat(options.format);
+  const size = options.format === "custom" ? options.size : video ? VIDEO_FORMATS[options.format as keyof typeof VIDEO_FORMATS] : FORMATS[options.format as keyof typeof FORMATS];
   if (!size) throw new Error("custom format requires a size");
   return {
     schemaVersion: CURRENT_SCHEMA_VERSION,
@@ -39,5 +50,6 @@ export function createEmptyDoc(options: EmptyDocOptions): Doc {
     root: [],
     nodes: {},
     assets: {},
+    video: video ? { scenes: [{ ...emptyScene("scene-1", "Scene 1"), background: null }], current: 0, layers: {} } : null,
   };
 }

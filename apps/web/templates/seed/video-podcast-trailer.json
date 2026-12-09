@@ -1,0 +1,397 @@
+{
+  "schemaVersion": 3,
+  "id": "video-podcast-trailer",
+  "kind": "template",
+  "meta": {
+    "title": "Podcast Teaser",
+    "category": "thumbnails",
+    "tags": [
+      "podcast",
+      "audio",
+      "teaser",
+      "youtube"
+    ],
+    "format": "video-landscape"
+  },
+  "artboard": {
+    "width": 1920,
+    "height": 1080,
+    "background": {
+      "type": "solid",
+      "color": "#111318"
+    }
+  },
+  "root": [
+    "s1-photo",
+    "s1-tag",
+    "s1-title"
+  ],
+  "nodes": {
+    "s1-photo": {
+      "id": "s1-photo",
+      "name": "Mic photo",
+      "transform": {
+        "x": 480,
+        "y": 540,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 720,
+      "height": 800,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 24
+      },
+      "content": {
+        "assetId": "72df35cf-94f5-88eb-a7c7-03435c77062e",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "s1-tag": {
+      "id": "s1-tag",
+      "name": "Episode",
+      "transform": {
+        "x": 1350,
+        "y": 290,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 860,
+      "height": 60,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "EPISODE 12",
+      "font": {
+        "family": "Poppins",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 32,
+      "color": "#F59E0B",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 6,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "s1-title": {
+      "id": "s1-title",
+      "name": "Topic",
+      "transform": {
+        "x": 1350,
+        "y": 530,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 860,
+      "height": 380,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "What nobody tells you about starting small",
+      "font": {
+        "family": "Poppins",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 78,
+      "color": "#FFFFFF",
+      "align": "left",
+      "lineHeight": 1.15,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 68
+    },
+    "s2-photo": {
+      "id": "s2-photo",
+      "name": "Studio photo",
+      "transform": {
+        "x": 960,
+        "y": 540,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1920,
+      "height": 1080,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "d8bfc7ba-e181-865c-87f4-cd3c2096556a",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "s2-shade": {
+      "id": "s2-shade",
+      "name": "Shade",
+      "transform": {
+        "x": 960,
+        "y": 540,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1920,
+      "height": 1080,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "linear",
+        "angle": 180,
+        "stops": [
+          {
+            "offset": 0,
+            "color": "#00000055"
+          },
+          {
+            "offset": 1,
+            "color": "#000000BB"
+          }
+        ]
+      },
+      "stroke": null
+    },
+    "s2-title": {
+      "id": "s2-title",
+      "name": "Callout",
+      "transform": {
+        "x": 960,
+        "y": 455,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1520,
+      "height": 150,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "NEW EPISODE OUT NOW",
+      "font": {
+        "family": "Archivo Black",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 96,
+      "color": "#FFFFFF",
+      "align": "center",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 36
+    },
+    "s2-bell": {
+      "id": "s2-bell",
+      "name": "Bell",
+      "transform": {
+        "x": 960,
+        "y": 680,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 200,
+      "height": 200,
+      "opacity": 1,
+      "visible": true,
+      "lock": "free",
+      "type": "sticker",
+      "assetId": "a571c4e0-0000-4000-8000-000000000052"
+    }
+  },
+  "assets": {
+    "72df35cf-94f5-88eb-a7c7-03435c77062e": {
+      "id": "72df35cf-94f5-88eb-a7c7-03435c77062e",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 933,
+      "height": 1400
+    },
+    "d8bfc7ba-e181-865c-87f4-cd3c2096556a": {
+      "id": "d8bfc7ba-e181-865c-87f4-cd3c2096556a",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1400
+    },
+    "a571c4e0-0000-4000-8000-000000000052": {
+      "id": "a571c4e0-0000-4000-8000-000000000052",
+      "kind": "sticker",
+      "mime": "image/svg+xml",
+      "width": 200,
+      "height": 200
+    }
+  },
+  "video": {
+    "scenes": [
+      {
+        "id": "s1",
+        "name": "Hook",
+        "durationMs": 3500,
+        "root": [],
+        "background": null,
+        "enter": {
+          "kind": "fade",
+          "durationMs": 300
+        },
+        "exit": {
+          "kind": "none"
+        }
+      },
+      {
+        "id": "s2",
+        "name": "Listen",
+        "durationMs": 3000,
+        "root": [
+          "s2-photo",
+          "s2-shade",
+          "s2-title",
+          "s2-bell"
+        ],
+        "background": {
+          "type": "solid",
+          "color": "#171A21"
+        },
+        "enter": {
+          "kind": "slide",
+          "direction": "left",
+          "durationMs": 400
+        },
+        "exit": {
+          "kind": "none"
+        }
+      }
+    ],
+    "current": 0,
+    "layers": {
+      "s1-photo": {
+        "animation": null,
+        "clip": null,
+        "camera": {
+          "kind": "zoom-in",
+          "amount": 0.15
+        }
+      },
+      "s1-title": {
+        "animation": {
+          "in": {
+            "kind": "slide-up",
+            "durationMs": 500,
+            "delayMs": 200
+          },
+          "out": {
+            "kind": "none",
+            "durationMs": 0,
+            "delayMs": 0
+          }
+        },
+        "clip": null
+      },
+      "s2-photo": {
+        "animation": null,
+        "clip": null,
+        "camera": {
+          "kind": "pan-left",
+          "amount": 0.15
+        }
+      },
+      "s2-bell": {
+        "animation": {
+          "in": {
+            "kind": "pop",
+            "durationMs": 400,
+            "delayMs": 200
+          },
+          "out": {
+            "kind": "none",
+            "durationMs": 0,
+            "delayMs": 0
+          },
+          "loop": "wiggle"
+        },
+        "clip": null
+      }
+    },
+    "fx": {
+      "s1": {
+        "kind": "glow",
+        "intensity": 0.35,
+        "secondary": 0.45,
+        "color": "#F59E0B"
+      }
+    },
+    "sfx": [
+      {
+        "id": "sfx-1",
+        "preset": "impact",
+        "name": "Impact",
+        "timeMs": 0,
+        "volume": 0.75
+      },
+      {
+        "id": "sfx-2",
+        "preset": "notify",
+        "name": "Notify",
+        "timeMs": 3600,
+        "volume": 0.7
+      }
+    ]
+  }
+}

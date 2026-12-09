@@ -1,0 +1,205 @@
+{
+  "schemaVersion": 3,
+  "id": "slides-product-feature",
+  "kind": "template",
+  "meta": {
+    "title": "Architecture Brief",
+    "category": "presentations",
+    "tags": [
+      "slides",
+      "architecture",
+      "editorial",
+      "split"
+    ],
+    "format": "presentation"
+  },
+  "artboard": {
+    "width": 1920,
+    "height": 1080,
+    "background": {
+      "type": "solid",
+      "color": "#F6F4EF"
+    }
+  },
+  "root": [
+    "photo",
+    "eyebrow",
+    "title",
+    "body",
+    "caption"
+  ],
+  "nodes": {
+    "photo": {
+      "id": "photo",
+      "name": "Building photo",
+      "transform": {
+        "x": 1390,
+        "y": 540,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 860,
+      "height": 920,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 24
+      },
+      "content": {
+        "assetId": "3a252ac4-c51a-8f5a-867b-0ef6836a0b09",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "eyebrow": {
+      "id": "eyebrow",
+      "name": "Eyebrow",
+      "transform": {
+        "x": 500,
+        "y": 220,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 760,
+      "height": 40,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "CASE STUDY · SECTION 02",
+      "font": {
+        "family": "Inter",
+        "weight": 600,
+        "style": "normal"
+      },
+      "size": 26,
+      "color": "#73706B",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 4,
+      "fit": "shrink",
+      "maxChars": 36
+    },
+    "title": {
+      "id": "title",
+      "name": "Title",
+      "transform": {
+        "x": 500,
+        "y": 390,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 760,
+      "height": 240,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Built with light and timber",
+      "font": {
+        "family": "Space Grotesk",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 84,
+      "color": "#191918",
+      "align": "left",
+      "lineHeight": 1.05,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 56
+    },
+    "body": {
+      "id": "body",
+      "name": "Body",
+      "transform": {
+        "x": 490,
+        "y": 660,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 740,
+      "height": 200,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Daylight enters through high clerestory openings, cutting artificial lighting needs in half across work hours.",
+      "font": {
+        "family": "Lora",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 34,
+      "color": "#44423E",
+      "align": "left",
+      "lineHeight": 1.45,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 150
+    },
+    "caption": {
+      "id": "caption",
+      "name": "Caption",
+      "transform": {
+        "x": 490,
+        "y": 940,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 740,
+      "height": 40,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "North wing courtyard · May completion",
+      "font": {
+        "family": "Inter",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 26,
+      "color": "#73706B",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 50
+    }
+  },
+  "assets": {
+    "3a252ac4-c51a-8f5a-867b-0ef6836a0b09": {
+      "id": "3a252ac4-c51a-8f5a-867b-0ef6836a0b09",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1400
+    }
+  },
+  "video": null
+}

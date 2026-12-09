@@ -1,0 +1,180 @@
+{
+  "schemaVersion": 3,
+  "id": "banner-fb-run-club",
+  "kind": "template",
+  "meta": {
+    "title": "Sunday Run Club",
+    "category": "banners",
+    "tags": [
+      "facebook",
+      "fitness",
+      "cover",
+      "community"
+    ],
+    "format": "fb-cover"
+  },
+  "artboard": {
+    "width": 1640,
+    "height": 624,
+    "background": {
+      "type": "solid",
+      "color": "#000000"
+    }
+  },
+  "root": [
+    "photo",
+    "shade",
+    "title",
+    "details"
+  ],
+  "nodes": {
+    "photo": {
+      "id": "photo",
+      "name": "Background photo",
+      "transform": {
+        "x": 820,
+        "y": 312,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1640,
+      "height": 624,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "17c924b8-4b59-8f41-ab61-238c0a9b72c1",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "shade": {
+      "id": "shade",
+      "name": "Shade",
+      "transform": {
+        "x": 820,
+        "y": 312,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1640,
+      "height": 624,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "linear",
+        "angle": 90,
+        "stops": [
+          {
+            "offset": 0,
+            "color": "#00000000"
+          },
+          {
+            "offset": 1,
+            "color": "#000000CC"
+          }
+        ]
+      },
+      "stroke": null
+    },
+    "title": {
+      "id": "title",
+      "name": "Title",
+      "transform": {
+        "x": 1190,
+        "y": 255,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 780,
+      "height": 150,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "SUNDAY RUN CLUB",
+      "font": {
+        "family": "Bebas Neue",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 150,
+      "color": "#FFFFFF",
+      "align": "right",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 30
+    },
+    "details": {
+      "id": "details",
+      "name": "Details",
+      "transform": {
+        "x": 1190,
+        "y": 368,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 780,
+      "height": 56,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Meet at the park gate, 6:30 AM",
+      "font": {
+        "family": "Montserrat",
+        "weight": 600,
+        "style": "normal"
+      },
+      "size": 38,
+      "color": "#F3F4F6",
+      "align": "right",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 50
+    }
+  },
+  "assets": {
+    "17c924b8-4b59-8f41-ab61-238c0a9b72c1": {
+      "id": "17c924b8-4b59-8f41-ab61-238c0a9b72c1",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1120,
+      "height": 1400
+    }
+  },
+  "video": null
+}

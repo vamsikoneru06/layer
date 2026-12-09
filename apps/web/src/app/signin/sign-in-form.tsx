@@ -3,12 +3,13 @@
 import { CircleAlert, Mail, RotateCw } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/frontend/components/ui/button";
 import { formatCountdown, isEmail, requestErrorMessage, RESEND_COOLDOWN_SECONDS } from "./messages";
 
 // Where Better Auth sends people after they click the emailed link (or return from Google).
 // New accounts land on /home too until /onboarding exists; pointing them at it today is a 404.
-const REDIRECTS = { callbackURL: "/home", newUserCallbackURL: "/home", errorCallbackURL: "/signin" };
+/** Where sign-in lands: Home, or the page that sent the user here (only an invite link, see `returnPath`). */
+const redirects = (returnTo: string | null) => ({ callbackURL: returnTo ?? "/home", newUserCallbackURL: returnTo ?? "/home", errorCallbackURL: "/signin" });
 
 type Phase = "form" | "sending" | "sent";
 
@@ -30,7 +31,7 @@ function errorFor(res: Response | null): string {
   return requestErrorMessage(res.status, retryAfter === null ? null : Number(retryAfter));
 }
 
-export function SignInForm({ googleEnabled, initialError }: { googleEnabled: boolean; initialError: string | null }) {
+export function SignInForm({ googleEnabled, initialError, returnTo = null }: { googleEnabled: boolean; initialError: string | null; returnTo?: string | null }) {
   const [phase, setPhase] = useState<Phase>("form");
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(initialError);
@@ -51,7 +52,7 @@ export function SignInForm({ googleEnabled, initialError }: { googleEnabled: boo
     if (phase === "sent") sentHeading.current?.focus();
   }, [phase]);
 
-  const requestLink = () => post("/sign-in/magic-link", { email: email.trim(), ...REDIRECTS });
+  const requestLink = () => post("/sign-in/magic-link", { email: email.trim(), ...redirects(returnTo) });
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -82,7 +83,7 @@ export function SignInForm({ googleEnabled, initialError }: { googleEnabled: boo
   async function continueWithGoogle() {
     setGoogleBusy(true);
     setError(null);
-    const res = await post("/sign-in/social", { provider: "google", ...REDIRECTS });
+    const res = await post("/sign-in/social", { provider: "google", ...redirects(returnTo) });
     const data = res?.ok ? ((await res.json()) as { url?: string }) : null;
     if (data?.url) return window.location.assign(data.url);
     setGoogleBusy(false);

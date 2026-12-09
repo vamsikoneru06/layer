@@ -2,9 +2,9 @@
 
 import { TriangleAlert } from "lucide-react";
 import { useEffect } from "react";
-import { Button } from "@/components/ui/button";
-import { StatusScreen } from "@/components/ui/status-screen";
-import { reportClientError } from "@/lib/monitoring/client";
+import { Button } from "@/frontend/components/ui/button";
+import { StatusScreen } from "@/frontend/components/ui/status-screen";
+import { reportClientError } from "@/shared/monitoring/client";
 import "./globals.css";
 
 /** Replaces the root layout when it fails, so it brings its own html and body. */

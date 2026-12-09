@@ -1,0 +1,408 @@
+{
+  "schemaVersion": 3,
+  "id": "video-roadtrip-vlog",
+  "kind": "template",
+  "meta": {
+    "title": "Weekend Vlog Intro",
+    "category": "photo-posts",
+    "tags": [
+      "vlog",
+      "road trip",
+      "travel",
+      "weekend"
+    ],
+    "format": "video-landscape"
+  },
+  "artboard": {
+    "width": 1920,
+    "height": 1080,
+    "background": {
+      "type": "solid",
+      "color": "#111111"
+    }
+  },
+  "root": [
+    "s1-photo",
+    "s1-shade",
+    "s1-film",
+    "s1-title"
+  ],
+  "nodes": {
+    "s1-photo": {
+      "id": "s1-photo",
+      "name": "Road trip",
+      "transform": {
+        "x": 960,
+        "y": 540,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1920,
+      "height": 1080,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "63bcfe1b-03ba-8a04-bc05-4b73096670b6",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "s1-shade": {
+      "id": "s1-shade",
+      "name": "Shade",
+      "transform": {
+        "x": 960,
+        "y": 820,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1920,
+      "height": 520,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "linear",
+        "angle": 180,
+        "stops": [
+          {
+            "offset": 0,
+            "color": "#00000000"
+          },
+          {
+            "offset": 1,
+            "color": "#000000CC"
+          }
+        ]
+      },
+      "stroke": null
+    },
+    "s1-film": {
+      "id": "s1-film",
+      "name": "Black film strip",
+      "transform": {
+        "x": 960,
+        "y": 540,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1920,
+      "height": 1080,
+      "opacity": 1,
+      "visible": true,
+      "lock": "free",
+      "type": "sticker",
+      "assetId": "a571c4e0-0000-4000-8001-83ceaca56935"
+    },
+    "s1-title": {
+      "id": "s1-title",
+      "name": "Headline",
+      "transform": {
+        "x": 960,
+        "y": 770,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1480,
+      "height": 160,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "FIVE DAYS ON THE COAST",
+      "font": {
+        "family": "Archivo Black",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 96,
+      "color": "#FFFFFF",
+      "align": "center",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 36
+    },
+    "s2-photo": {
+      "id": "s2-photo",
+      "name": "Forest trail",
+      "transform": {
+        "x": 590,
+        "y": 540,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 860,
+      "height": 840,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 24
+      },
+      "content": {
+        "assetId": "6ac0fc48-6a69-8a14-a559-4df811a23978",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "s2-title": {
+      "id": "s2-title",
+      "name": "Caption",
+      "transform": {
+        "x": 1440,
+        "y": 450,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 680,
+      "height": 140,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Pack light.",
+      "font": {
+        "family": "DM Serif Display",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 104,
+      "color": "#F2EFE9",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "s2-sub": {
+      "id": "s2-sub",
+      "name": "Subhead",
+      "transform": {
+        "x": 1440,
+        "y": 570,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 680,
+      "height": 60,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Full weekend film · Episode 03",
+      "font": {
+        "family": "Inter",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 32,
+      "color": "#A9C0B0",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 44
+    },
+    "s2-compass": {
+      "id": "s2-compass",
+      "name": "Celestial star",
+      "transform": {
+        "x": 1190,
+        "y": 750,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 180,
+      "height": 180,
+      "opacity": 1,
+      "visible": true,
+      "lock": "free",
+      "type": "sticker",
+      "assetId": "a571c4e0-0000-4000-8000-000000000047"
+    }
+  },
+  "assets": {
+    "63bcfe1b-03ba-8a04-bc05-4b73096670b6": {
+      "id": "63bcfe1b-03ba-8a04-bc05-4b73096670b6",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 933
+    },
+    "a571c4e0-0000-4000-8001-83ceaca56935": {
+      "id": "a571c4e0-0000-4000-8001-83ceaca56935",
+      "kind": "sticker",
+      "mime": "image/svg+xml",
+      "width": 1920,
+      "height": 1080
+    },
+    "6ac0fc48-6a69-8a14-a559-4df811a23978": {
+      "id": "6ac0fc48-6a69-8a14-a559-4df811a23978",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1400
+    },
+    "a571c4e0-0000-4000-8000-000000000047": {
+      "id": "a571c4e0-0000-4000-8000-000000000047",
+      "kind": "sticker",
+      "mime": "image/svg+xml",
+      "width": 200,
+      "height": 200
+    }
+  },
+  "video": {
+    "scenes": [
+      {
+        "id": "s1",
+        "name": "Drive",
+        "durationMs": 3500,
+        "root": [],
+        "background": null,
+        "enter": {
+          "kind": "fade",
+          "durationMs": 400
+        },
+        "exit": {
+          "kind": "none"
+        }
+      },
+      {
+        "id": "s2",
+        "name": "Trail",
+        "durationMs": 3000,
+        "root": [
+          "s2-photo",
+          "s2-title",
+          "s2-sub",
+          "s2-compass"
+        ],
+        "background": {
+          "type": "solid",
+          "color": "#141F19"
+        },
+        "enter": {
+          "kind": "slide",
+          "direction": "left",
+          "durationMs": 400
+        },
+        "exit": {
+          "kind": "none"
+        }
+      }
+    ],
+    "current": 0,
+    "layers": {
+      "s1-photo": {
+        "animation": null,
+        "clip": null,
+        "camera": {
+          "kind": "pan-right",
+          "amount": 0.15
+        }
+      },
+      "s1-title": {
+        "animation": {
+          "in": {
+            "kind": "slide-up",
+            "durationMs": 550,
+            "delayMs": 200
+          },
+          "out": {
+            "kind": "none",
+            "durationMs": 0,
+            "delayMs": 0
+          }
+        },
+        "clip": null
+      },
+      "s2-photo": {
+        "animation": null,
+        "clip": null,
+        "camera": {
+          "kind": "zoom-out",
+          "amount": 0.15
+        }
+      },
+      "s2-title": {
+        "animation": {
+          "in": {
+            "kind": "typewriter",
+            "durationMs": 900,
+            "delayMs": 150
+          },
+          "out": {
+            "kind": "none",
+            "durationMs": 0,
+            "delayMs": 0
+          }
+        },
+        "clip": null
+      }
+    },
+    "fx": {},
+    "sfx": [
+      {
+        "id": "sfx-1",
+        "preset": "whoosh",
+        "name": "Whoosh",
+        "timeMs": 0,
+        "volume": 0.7
+      }
+    ]
+  }
+}

@@ -1,8 +1,9 @@
-import type { Doc, Fill, FrameNode, Node, ShapeNode, StickerNode, TextNode } from "@vash/schema";
+import type { Doc, Fill, FrameNode, LayerFx, Node, Shadow, ShapeNode, StickerNode, TextNode } from "@vash/schema";
 import { isNeutral, type FilterFn } from "./filters";
+import { applyCanvasFx, fxShakeOffset } from "./fx";
 import { multiply, type Mat } from "./math";
 import { drawOrder, parentOf, worldMatrix } from "./scene";
-import { graphemeCount, layoutText, type Measure } from "./text";
+import { graphemeCount, graphemes, LIST_INDENT, layoutText, type Measure, type TextLayout } from "./text";
 import type { Viewport } from "./viewport";
 
 export type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
@@ -11,6 +12,23 @@ export interface LoadedImage {
   source: CanvasImageSource;
   width: number;
   height: number;
+  /** An animated sticker: `frames` pictures side by side in `source`, played at `fps` and looped. */
+  frames?: number;
+  fps?: number;
+}
+
+/** The size `drawImage` measures a source rectangle in. */
+function sourceSize(src: CanvasImageSource, fallbackW: number, fallbackH: number): [number, number] {
+  if (typeof HTMLImageElement !== "undefined" && src instanceof HTMLImageElement) return [src.naturalWidth || fallbackW, src.naturalHeight || fallbackH];
+  const sized = src as { width?: unknown; height?: unknown };
+  return typeof sized.width === "number" && typeof sized.height === "number" ? [sized.width, sized.height] : [fallbackW, fallbackH];
+}
+
+/** Which picture of an animated sticker shows at `timeMs`. */
+export function spriteFrame(frames: number, fps: number, timeMs: number): number {
+  if (frames <= 1) return 0;
+  const i = Math.floor((Math.max(0, timeMs) / 1000) * Math.max(1, fps));
+  return i % frames;
 }
 
 /** What the renderer knows about an asset: decoded, still loading, or unavailable. */
@@ -25,6 +43,19 @@ export interface RenderOptions {
   hidden?: string | null;
   /** Applies photo filters (WebGL2). Without it, photos are drawn unfiltered. */
   filter?: FilterFn;
+  /** Opacity for the whole artboard, background included (a video scene fading in or out). */
+  alpha?: number;
+  /**
+   * Typewriter text: for each listed text layer, the fraction of its letters drawn (from the start).
+   * The text is laid out in full, so lines don't move while it types.
+   */
+  reveal?: Readonly<Record<string, number>> | null;
+  /** Blur and wipe of animated layers (see `layerLooks`). Blur is a fraction of `blurMax` artboard pixels. */
+  looks?: Readonly<Record<string, { blur: number; wipe: number }>> | null;
+  blurMax?: number;
+  /** Optional per-layer optical/stylize FX at `fxTimeMs`. */
+  layerFx?: (nodeId: string) => LayerFx | null;
+  fxTimeMs?: number;
 }
 
 const PLACEHOLDER_FILL = "#ECECEE";
@@ -34,6 +65,8 @@ export const fontString = (n: TextNode, size: number) => `${n.font.style} ${n.fo
 
 function paint(ctx: Ctx, fill: Fill, w: number, h: number): string | CanvasGradient {
   if (fill.type === "solid") return fill.color;
+  // An image fill is drawn over this white base (see drawBackgroundImage). Only the artboard background holds one.
+  if (fill.type === "image") return "#FFFFFF";
   // CSS convention: 0° points up, 90° right, across the node's box.
   const a = ((fill.angle - 90) * Math.PI) / 180;
   const dx = (Math.cos(a) * w) / 2;
@@ -98,11 +131,60 @@ function drawShape(ctx: Ctx, n: ShapeNode): void {
     else ctx.fill();
   }
   if (n.stroke && n.stroke.width > 0) {
-    ctx.strokeStyle = n.stroke.color;
-    ctx.lineWidth = n.stroke.width;
+    const { color, width, dash = "solid" } = n.stroke;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    // Dash lengths are in node units, like the stroke width, so they scale with the node.
+    if (dash !== "solid") {
+      ctx.setLineDash(dash === "dashed" ? [3 * width, 2 * width] : [0, 2 * width]);
+      if (dash === "dotted") ctx.lineCap = "round";
+    }
     if (path) ctx.stroke(path);
     else ctx.stroke();
+    if (dash !== "solid") {
+      ctx.setLineDash([]);
+      ctx.lineCap = "butt";
+    }
   }
+}
+
+/**
+ * Canvas shadows are in device pixels and ignore the transform, so the document-pixel values are scaled by
+ * the node's device scale (`scale`), which keeps a shadow the same at every zoom and in exports.
+ */
+function setShadow(ctx: Ctx, sh: Shadow, scale: number): void {
+  ctx.shadowColor = sh.color;
+  ctx.shadowBlur = sh.blur * scale;
+  ctx.shadowOffsetX = sh.offsetX * scale;
+  ctx.shadowOffsetY = sh.offsetY * scale;
+}
+
+/**
+ * Paints only the shadow of a frame's outline: the outline itself is drawn far outside the canvas and the shadow
+ * offset points back at where the frame really is, so a transparent photo never shows a filled shape behind it.
+ * `m` is the frame's device matrix; the far shift is in the frame's own units, so it is mapped through `m`.
+ */
+function castShadow(ctx: Ctx, n: FrameNode, sh: Shadow, m: Mat): void {
+  const scale = Math.hypot(m[0], m[1]) || 1;
+  const far = 100_000 / scale;
+  ctx.save();
+  ctx.shadowColor = sh.color;
+  ctx.shadowBlur = sh.blur * scale;
+  ctx.shadowOffsetX = sh.offsetX * scale - m[0] * far;
+  ctx.shadowOffsetY = sh.offsetY * scale - m[1] * far;
+  ctx.translate(far, 0);
+  ctx.fillStyle = "#000";
+  const path = trace(ctx, n.shape, n.width, n.height);
+  if (path) ctx.fill(path);
+  else ctx.fill();
+  ctx.restore();
+}
+
+function clearShadow(ctx: Ctx): void {
+  ctx.shadowColor = "transparent";
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 0;
 }
 
 function drawPlaceholder(ctx: Ctx, w: number, h: number, label: string): void {
@@ -144,7 +226,7 @@ function frameSource(ctx: Ctx, n: FrameNode, img: LoadedImage, drawn: { x: numbe
   return o.filter(img.source, width, height, n.filters, visible) ?? img.source;
 }
 
-function drawFrame(ctx: Ctx, n: FrameNode, o: RenderOptions): void {
+function drawFrame(ctx: Ctx, n: FrameNode, o: RenderOptions, assets?: Doc["assets"]): void {
   const w = n.width;
   const h = n.height;
   ctx.save();
@@ -160,7 +242,7 @@ function drawFrame(ctx: Ctx, n: FrameNode, o: RenderOptions): void {
     const drawn = { x: n.content.offsetX - dw / 2, y: n.content.offsetY - dh / 2, w: dw, h: dh };
     ctx.drawImage(frameSource(ctx, n, state, drawn, o), drawn.x, drawn.y, dw, dh);
   } else if (state === "missing") {
-    drawPlaceholder(ctx, w, h, "Photo unavailable");
+    drawPlaceholder(ctx, w, h, assets?.[n.content!.assetId]?.kind === "video" ? "Clip unavailable" : "Photo unavailable");
   } else if (state === "loading") {
     ctx.fillStyle = PLACEHOLDER_FILL;
     ctx.fillRect(-w / 2, -h / 2, w, h);
@@ -170,44 +252,192 @@ function drawFrame(ctx: Ctx, n: FrameNode, o: RenderOptions): void {
   ctx.restore();
 }
 
-function drawText(ctx: Ctx, n: TextNode, o: RenderOptions): void {
-  const layout = layoutText(n, o.measure);
-  ctx.fillStyle = n.color;
-  ctx.font = fontString(n, layout.size);
+/** Highlight padding and corner radius, as fractions of the font size. */
+const HIGHLIGHT_PAD = 0.15;
+const HIGHLIGHT_RADIUS = 0.2;
+
+/**
+ * Radius of the arc that a line `width` px wide bends around for `curve` (non-zero, -100 to 100). At ±100 the width
+ * spans a half circle (radius width / π); smaller curves have a larger radius, so the text bends less.
+ */
+export function arcRadius(width: number, curve: number): number {
+  return width / ((Math.abs(curve) / 100) * Math.PI);
+}
+
+/**
+ * Where a glyph sits on a curved line, in box units from the box centre. The arc's centre is below the text for an
+ * arch (positive curve) and above it for a smile. `radius` is the arc's centre line, `offset` how far the line sits
+ * above that centre line (lines stack outward for an arch and inward for a smile), and `angle` the glyph's angle
+ * from the arc's top (or bottom) point, positive to the right. `rotation` turns the glyph onto the arc's tangent.
+ */
+export function arcPoint(radius: number, curve: number, offset: number, angle: number): { x: number; y: number; rotation: number } {
+  const sign = Math.sign(curve);
+  const r = radius + sign * offset;
+  return { x: r * Math.sin(angle), y: sign * (radius - r * Math.cos(angle)), rotation: sign * angle };
+}
+
+/**
+ * The angle from the arc's top (or bottom) point to the centre of each glyph, so the whole line is centred on that
+ * point. `inks` are the glyph widths; `advances` are the room each takes on the line (its width plus any letter and
+ * word spacing). Lengths along the centre line are divided by `radius`.
+ */
+export function arcAngles(inks: readonly number[], advances: readonly number[], radius: number): number[] {
+  const total = advances.reduce((sum, a) => sum + a, 0);
+  let at = 0;
+  return inks.map((ink, i) => {
+    const centre = at + ink / 2 - total / 2;
+    at += advances[i] ?? 0;
+    return centre / radius;
+  });
+}
+
+/**
+ * Draws a curved text layer. Each grapheme is placed on the arc and turned to its tangent, every line on its own
+ * ring around the same centre. Outline strokes go under all the fills, as in straight text. The highlight band is
+ * not drawn, since it would not follow the curve.
+ */
+function drawCurvedText(ctx: Ctx, n: TextNode, layout: TextLayout, o: RenderOptions): void {
+  const curve = n.curve ?? 0;
+  const size = layout.size;
+  const radius = arcRadius(n.width, curve);
+  const glyphs: Array<{ text: string; ink: number; x: number; y: number; rotation: number }> = [];
+  layout.lines.forEach((line, i) => {
+    // Line i's centre sits (layout.lines.length - 1) / 2 - i line heights above the block's middle, as in straight text.
+    const offset = ((layout.lines.length - 1) / 2 - i) * layout.lineHeight;
+    const items: Array<{ text: string; ink: number; advance: number }> = [];
+    if (line.marker) items.push({ text: line.marker, ink: o.measure(line.marker, n.font, size), advance: LIST_INDENT * size });
+    for (const g of graphemes(line.text)) {
+      const ink = o.measure(g, n.font, size);
+      items.push({ text: g, ink, advance: ink + n.letterSpacing + (g === " " ? line.wordSpacing : 0) });
+    }
+    const angles = arcAngles(
+      items.map((item) => item.ink),
+      items.map((item) => item.advance),
+      radius,
+    );
+    items.forEach((item, k) => glyphs.push({ text: item.text, ink: item.ink, ...arcPoint(radius, curve, offset, angles[k] ?? 0) }));
+  });
+
+  ctx.save();
+  ctx.font = fontString(n, size);
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  if ("letterSpacing" in ctx) ctx.letterSpacing = `${n.letterSpacing}px`;
+  const paint = (method: "strokeText" | "fillText") => {
+    for (const g of glyphs) {
+      ctx.save();
+      ctx.translate(g.x, g.y);
+      ctx.rotate(g.rotation);
+      ctx[method](g.text, -g.ink / 2, 0);
+      ctx.restore();
+    }
+  };
+  if (n.outline && n.outline.width > 0) {
+    ctx.lineWidth = n.outline.width * 2;
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = n.outline.color;
+    paint("strokeText");
+  }
+  ctx.fillStyle = n.color;
+  paint("fillText");
+  ctx.restore();
+}
+
+/**
+ * Draws a text layer: highlight bands behind each line, then the outline strokes, then the fills, so the outline
+ * sits behind the letters and never covers a neighbouring word. List markers are drawn with the text, in the indent.
+ * Wrapped in save/restore so the outline's line settings never reach the next node. A curved layer is drawn on an arc.
+ */
+function drawText(ctx: Ctx, n: TextNode, o: RenderOptions): void {
+  const layout = layoutText(n, o.measure);
+  if (n.curve) return drawCurvedText(ctx, n, layout, o);
+  const size = layout.size;
   const left = -n.width / 2;
   const top = -n.height / 2;
+  // Letters still to draw: all of them unless the layer is typing.
+  const shown = o.reveal?.[n.id];
+  let budget = shown === undefined ? Infinity : Math.round(Math.max(0, Math.min(1, shown)) * layout.lines.reduce((sum, l) => sum + graphemeCount(l.text), 0));
+  const take = (s: string): string => {
+    if (budget === Infinity) return s;
+    const g = graphemes(s);
+    const part = g.length <= budget ? s : g.slice(0, budget).join("");
+    budget = Math.max(0, budget - g.length);
+    return part;
+  };
+  // Every piece of text to paint, as its own run (a whole line, or one word of a justified line).
+  const runs: Array<{ text: string; x: number; y: number }> = [];
   for (const line of layout.lines) {
+    if (budget <= 0) break;
     const y = top + line.y + layout.lineHeight / 2;
+    if (line.marker) runs.push({ text: line.marker, x: left, y });
     if (line.wordSpacing === 0) {
-      ctx.fillText(line.text, left + line.x, y);
+      runs.push({ text: take(line.text), x: left + line.x, y });
       continue;
     }
     let x = left + line.x;
     for (const word of line.text.split(" ")) {
-      ctx.fillText(word, x, y);
-      x += o.measure(`${word} `, n.font, layout.size) + n.letterSpacing * (graphemeCount(word) + 1) + line.wordSpacing;
+      if (budget <= 0) break;
+      runs.push({ text: take(word), x, y });
+      if (budget !== Infinity) budget = Math.max(0, budget - 1); // the space after the word
+      x += o.measure(`${word} `, n.font, size) + n.letterSpacing * (graphemeCount(word) + 1) + line.wordSpacing;
     }
   }
+
+  ctx.save();
+  ctx.font = fontString(n, size);
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  if ("letterSpacing" in ctx) ctx.letterSpacing = `${n.letterSpacing}px`;
+
+  if (n.highlight) {
+    const pad = HIGHLIGHT_PAD * size;
+    const h = size + 2 * pad;
+    ctx.fillStyle = n.highlight.color;
+    for (const line of layout.lines) {
+      if (line.text === "") continue;
+      // A justified line is drawn to the column's edge (its word spacing adds up to that), so its band reaches there too.
+      const w = line.width + line.wordSpacing * (line.text.split(" ").length - 1);
+      const y = top + line.y + layout.lineHeight / 2;
+      ctx.beginPath();
+      ctx.roundRect(left + line.x - pad, y - h / 2, w + 2 * pad, h, HIGHLIGHT_RADIUS * size);
+      ctx.fill();
+    }
+  }
+
+  if (n.outline && n.outline.width > 0) {
+    // The stroke is centred on the glyph edge, so half of it is hidden under the fill; double the width to show the full outline.
+    ctx.lineWidth = n.outline.width * 2;
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = n.outline.color;
+    for (const r of runs) ctx.strokeText(r.text, r.x, r.y);
+  }
+
+  ctx.fillStyle = n.color;
+  for (const r of runs) ctx.fillText(r.text, r.x, r.y);
+  ctx.restore();
 }
 
 function drawSticker(ctx: Ctx, n: StickerNode, o: RenderOptions): void {
   const state = o.image(n.assetId);
-  if (typeof state === "object") ctx.drawImage(state.source, -n.width / 2, -n.height / 2, n.width, n.height);
+  if (typeof state === "object" && (state.frames ?? 1) > 1) {
+    const frames = state.frames!;
+    const [sheetW, sheetH] = sourceSize(state.source, state.width * frames, state.height);
+    const fw = sheetW / frames;
+    const i = spriteFrame(frames, state.fps ?? 12, o.fxTimeMs ?? 0);
+    ctx.drawImage(state.source, i * fw, 0, fw, sheetH, -n.width / 2, -n.height / 2, n.width, n.height);
+  } else if (typeof state === "object") ctx.drawImage(state.source, -n.width / 2, -n.height / 2, n.width, n.height);
   else {
     ctx.fillStyle = PLACEHOLDER_FILL;
     ctx.fillRect(-n.width / 2, -n.height / 2, n.width, n.height);
   }
 }
 
-export function drawNode(ctx: Ctx, n: Node, o: RenderOptions): void {
+/** Draws one layer. `assets` (the document's) lets a missing clip be labelled as a clip, not a photo. */
+export function drawNode(ctx: Ctx, n: Node, o: RenderOptions, assets?: Doc["assets"]): void {
   switch (n.type) {
     case "shape":
       return drawShape(ctx, n);
     case "frame":
-      return drawFrame(ctx, n, o);
+      return drawFrame(ctx, n, o, assets);
     case "text":
       return drawText(ctx, n, o);
     case "sticker":
@@ -224,15 +454,91 @@ function effectiveOpacity(doc: Doc, id: string): number {
   return alpha;
 }
 
+function makeScratch(width: number, height: number): { canvas: HTMLCanvasElement | OffscreenCanvas; ctx: Ctx } | null {
+  const w = Math.max(1, Math.round(width));
+  const h = Math.max(1, Math.round(height));
+  if (typeof OffscreenCanvas !== "undefined") {
+    const canvas = new OffscreenCanvas(w, h);
+    const ctx = canvas.getContext("2d");
+    if (ctx) return { canvas, ctx };
+  }
+  if (typeof document !== "undefined") {
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if (ctx) return { canvas, ctx };
+  }
+  return null;
+}
+
+function drawNodeWithFx(ctx: Ctx, node: Node, o: RenderOptions, fx: LayerFx | null, assets?: Doc["assets"]): void {
+  const needsFx = fx !== null && fx.kind !== "none" && fx.kind !== "shake" && fx.intensity > 0 && "width" in node;
+  if (!needsFx) {
+    drawNode(ctx, node, o, assets);
+    return;
+  }
+  const pad = fx.kind === "glow" || fx.kind === "halation" || fx.kind === "streak" || fx.kind === "rays" || fx.kind === "neon" || fx.kind === "zoomblur" ? 28 : 4;
+  const scaleFactor = Math.min(2, Math.max(1, o.dpr));
+  const lw = node.width + pad * 2;
+  const lh = node.height + pad * 2;
+  const scratch = makeScratch(lw * scaleFactor, lh * scaleFactor);
+  if (!scratch) {
+    drawNode(ctx, node, o, assets);
+    return;
+  }
+  scratch.ctx.save();
+  scratch.ctx.scale(scaleFactor, scaleFactor);
+  scratch.ctx.translate(lw / 2, lh / 2);
+  drawNode(scratch.ctx, node, o, assets);
+  scratch.ctx.restore();
+  ctx.save();
+  ctx.translate(-lw / 2, -lh / 2);
+  ctx.scale(1 / scaleFactor, 1 / scaleFactor);
+  applyCanvasFx(ctx, scratch.canvas, scratch.canvas.width, scratch.canvas.height, fx, o.fxTimeMs ?? 0);
+  ctx.restore();
+}
+
+/**
+ * The node's shadow, or the nearest enclosing group's. A group paints nothing itself, so its shadow is
+ * applied to each child that has none of its own (not to the group's drawing as a whole).
+ */
+function effectiveShadow(doc: Doc, id: string): Shadow | null {
+  for (let at: string | null = id; at; at = parentOf(doc, at)) {
+    const shadow = doc.nodes[at]?.shadow;
+    if (shadow) return shadow;
+  }
+  return null;
+}
+
+/**
+ * Covers the artboard with a background photo, centred, with the same cover fit as a frame. Drawn from the centre of
+ * the artboard (the caller has translated there). The photo can overhang the artboard on one side, so it is clipped.
+ * While it loads, or if it is missing, the white base painted by `paint` stays.
+ */
+function drawBackgroundImage(ctx: Ctx, assetId: string, w: number, h: number, o: RenderOptions): void {
+  const state = o.image(assetId);
+  if (typeof state !== "object") return;
+  const scale = Math.max(w / state.width, h / state.height);
+  const dw = state.width * scale;
+  const dh = state.height * scale;
+  ctx.beginPath();
+  ctx.rect(-w / 2, -h / 2, w, h);
+  ctx.clip();
+  ctx.drawImage(state.source, -dw / 2, -dh / 2, dw, dh);
+}
+
 /**
  * Paints the artboard and its layers. `base` maps artboard units to device pixels
  * (viewport × dpr on screen; a plain scale for export).
  */
 export function renderDoc(ctx: Ctx, doc: Doc, base: Mat, o: RenderOptions, opts: { shadow?: boolean; background?: boolean } = {}): void {
   const { width, height, background } = doc.artboard;
+  const alpha = o.alpha ?? 1;
   ctx.setTransform(...base);
   if (opts.background !== false) {
     ctx.save();
+    if (alpha !== 1) ctx.globalAlpha = alpha;
     if (opts.shadow) {
       ctx.shadowColor = "rgba(0,0,0,0.14)";
       ctx.shadowBlur = 24 * o.dpr;
@@ -242,6 +548,11 @@ export function renderDoc(ctx: Ctx, doc: Doc, base: Mat, o: RenderOptions, opts:
     // Gradients are built around the origin; draw the background centred, then move back.
     ctx.translate(width / 2, height / 2);
     ctx.fillRect(-width / 2, -height / 2, width, height);
+    if (background.type === "image") {
+      // The white base above already casts the artboard's shadow; the photo must not cast a second one.
+      clearShadow(ctx);
+      drawBackgroundImage(ctx, background.assetId, width, height, o);
+    }
     ctx.restore();
   }
 
@@ -252,9 +563,47 @@ export function renderDoc(ctx: Ctx, doc: Doc, base: Mat, o: RenderOptions, opts:
   for (const id of drawOrder(doc)) {
     const node = doc.nodes[id];
     if (!node || id === o.hidden) continue;
-    ctx.setTransform(...multiply(base, worldMatrix(doc, id)));
-    ctx.globalAlpha = effectiveOpacity(doc, id);
-    drawNode(ctx, node, o);
+    const fx = o.layerFx?.(id) ?? null;
+    const shake = fx ? fxShakeOffset(fx, o.fxTimeMs ?? 0, "width" in node ? node.width : width) : null;
+    let mat = worldMatrix(doc, id);
+    if (shake && (shake.dx !== 0 || shake.dy !== 0 || shake.scale !== 1 || shake.rotationDeg !== 0)) {
+      const shifted = shake.dx !== 0 || shake.dy !== 0 ? multiply([1, 0, 0, 1, shake.dx, shake.dy], mat) : mat;
+      if (shake.scale !== 1 || shake.rotationDeg !== 0) {
+        const r = (shake.rotationDeg * Math.PI) / 180;
+        const c = Math.cos(r) * shake.scale;
+        const s = Math.sin(r) * shake.scale;
+        mat = multiply(shifted, [c, s, -s, c, 0, 0]);
+      } else {
+        mat = shifted;
+      }
+    }
+    const full = multiply(base, mat);
+    ctx.setTransform(...full);
+    ctx.globalAlpha = effectiveOpacity(doc, id) * alpha;
+    // A group paints nothing, so its shadow reaches its children. A frame clips its photo, which would hide its
+    // own shadow, so the frame's outline casts the shadow first (castShadow) and the photo is drawn without one.
+    const shadow = node.type === "group" ? null : effectiveShadow(doc, id);
+    const paint = () => {
+      if (shadow && node.type === "frame") castShadow(ctx, node, shadow, full);
+      else if (shadow) setShadow(ctx, shadow, Math.hypot(full[0], full[1]));
+      drawNodeWithFx(ctx, node, o, fx, doc.assets);
+      if (shadow && node.type !== "frame") clearShadow(ctx);
+    };
+    const look = o.looks?.[id];
+    if (look) {
+      ctx.save();
+      if (look.wipe < 1 && "width" in node) {
+        ctx.beginPath();
+        ctx.rect(-node.width / 2, -node.height / 2, node.width * Math.max(0, look.wipe), node.height);
+        ctx.clip();
+      }
+      // Canvas blur is in device pixels, so it's scaled by how big an artboard pixel is drawn.
+      if (look.blur > 0 && "filter" in ctx) ctx.filter = `blur(${(look.blur * (o.blurMax ?? 36) * Math.hypot(full[0], full[1])).toFixed(1)}px)`;
+      paint();
+      ctx.restore();
+    } else {
+      paint();
+    }
   }
   ctx.restore();
   ctx.globalAlpha = 1;
@@ -265,5 +614,28 @@ export function renderScene(ctx: CanvasRenderingContext2D, doc: Doc, v: Viewport
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   const s = o.dpr * v.zoom;
+  const activeScene = doc.video?.scenes[doc.video.current];
+  const sceneFx = activeScene && doc.video?.fx ? doc.video.fx[activeScene.id] : undefined;
+  if (sceneFx && sceneFx.kind !== "none" && sceneFx.kind !== "shake" && sceneFx.intensity > 0) {
+    const pw = Math.max(1, Math.round(doc.artboard.width * s));
+    const ph = Math.max(1, Math.round(doc.artboard.height * s));
+    const scratch = makeScratch(pw, ph);
+    if (scratch) {
+      renderDoc(scratch.ctx, doc, [s, 0, 0, s, 0, 0], o);
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, o.dpr * v.panX, o.dpr * v.panY);
+      ctx.shadowColor = "rgba(0,0,0,0.14)";
+      ctx.shadowBlur = 24 * o.dpr;
+      ctx.shadowOffsetY = 6 * o.dpr;
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(0, 0, pw, ph);
+      ctx.shadowColor = "transparent";
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+      applyCanvasFx(ctx, scratch.canvas, pw, ph, sceneFx, o.fxTimeMs ?? 600);
+      ctx.restore();
+      return;
+    }
+  }
   renderDoc(ctx, doc, [s, 0, 0, s, o.dpr * v.panX, o.dpr * v.panY], o, { shadow: true });
 }

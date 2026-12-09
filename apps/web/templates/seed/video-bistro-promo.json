@@ -1,0 +1,396 @@
+{
+  "schemaVersion": 3,
+  "id": "video-bistro-promo",
+  "kind": "template",
+  "meta": {
+    "title": "Evening Menu Promo",
+    "category": "menus",
+    "tags": [
+      "restaurant",
+      "menu",
+      "food",
+      "dinner"
+    ],
+    "format": "video-landscape"
+  },
+  "artboard": {
+    "width": 1920,
+    "height": 1080,
+    "background": {
+      "type": "solid",
+      "color": "#1E1815"
+    }
+  },
+  "root": [
+    "s1-photo",
+    "s1-shade",
+    "s1-ornament",
+    "s1-title",
+    "s1-sub"
+  ],
+  "nodes": {
+    "s1-photo": {
+      "id": "s1-photo",
+      "name": "Pasta photo",
+      "transform": {
+        "x": 960,
+        "y": 540,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1920,
+      "height": 1080,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "7a54baef-06f6-8bc5-88c1-a2c3ced19b68",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "s1-shade": {
+      "id": "s1-shade",
+      "name": "Shade",
+      "transform": {
+        "x": 960,
+        "y": 540,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1920,
+      "height": 1080,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "linear",
+        "angle": 180,
+        "stops": [
+          {
+            "offset": 0,
+            "color": "#00000033"
+          },
+          {
+            "offset": 1,
+            "color": "#000000AA"
+          }
+        ]
+      },
+      "stroke": null
+    },
+    "s1-ornament": {
+      "id": "s1-ornament",
+      "name": "White corners",
+      "transform": {
+        "x": 960,
+        "y": 540,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1920,
+      "height": 1080,
+      "opacity": 1,
+      "visible": true,
+      "lock": "free",
+      "type": "sticker",
+      "assetId": "a571c4e0-0000-4000-8001-5d1089d9c7a9"
+    },
+    "s1-title": {
+      "id": "s1-title",
+      "name": "Headline",
+      "transform": {
+        "x": 960,
+        "y": 485,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1400,
+      "height": 170,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "CHEF'S TABLE",
+      "font": {
+        "family": "Playfair Display",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 128,
+      "color": "#FFFDF9",
+      "align": "center",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "s1-sub": {
+      "id": "s1-sub",
+      "name": "Subtitle",
+      "transform": {
+        "x": 960,
+        "y": 610,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1400,
+      "height": 60,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "HANDMADE PASTA · WOOD-FIRED SIDES",
+      "font": {
+        "family": "Inter",
+        "weight": 600,
+        "style": "normal"
+      },
+      "size": 30,
+      "color": "#F6DEC5",
+      "align": "center",
+      "lineHeight": 1.2,
+      "letterSpacing": 6,
+      "fit": "shrink",
+      "maxChars": 48
+    },
+    "s2-photo": {
+      "id": "s2-photo",
+      "name": "Dining room",
+      "transform": {
+        "x": 570,
+        "y": 540,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 860,
+      "height": 840,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 20
+      },
+      "content": {
+        "assetId": "e2718ee9-44e2-84e3-96f8-cdd7ccc6e378",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "s2-title": {
+      "id": "s2-title",
+      "name": "Hours",
+      "transform": {
+        "x": 1440,
+        "y": 480,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 720,
+      "height": 240,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Friday and Saturday\nFrom 6 PM",
+      "font": {
+        "family": "DM Serif Display",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 88,
+      "color": "#FFF8F0",
+      "align": "left",
+      "lineHeight": 1.15,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 44
+    },
+    "s2-note": {
+      "id": "s2-note",
+      "name": "Note",
+      "transform": {
+        "x": 1440,
+        "y": 670,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 720,
+      "height": 80,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Reserve your table at Bistro North",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 32,
+      "color": "#D7C5B4",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 48
+    }
+  },
+  "assets": {
+    "7a54baef-06f6-8bc5-88c1-a2c3ced19b68": {
+      "id": "7a54baef-06f6-8bc5-88c1-a2c3ced19b68",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 933,
+      "height": 1400
+    },
+    "a571c4e0-0000-4000-8001-5d1089d9c7a9": {
+      "id": "a571c4e0-0000-4000-8001-5d1089d9c7a9",
+      "kind": "sticker",
+      "mime": "image/svg+xml",
+      "width": 1920,
+      "height": 1080
+    },
+    "e2718ee9-44e2-84e3-96f8-cdd7ccc6e378": {
+      "id": "e2718ee9-44e2-84e3-96f8-cdd7ccc6e378",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 933
+    }
+  },
+  "video": {
+    "scenes": [
+      {
+        "id": "s1",
+        "name": "Dish",
+        "durationMs": 3500,
+        "root": [],
+        "background": null,
+        "enter": {
+          "kind": "fade",
+          "durationMs": 450
+        },
+        "exit": {
+          "kind": "none"
+        }
+      },
+      {
+        "id": "s2",
+        "name": "Reserve",
+        "durationMs": 3000,
+        "root": [
+          "s2-photo",
+          "s2-title",
+          "s2-note"
+        ],
+        "background": {
+          "type": "solid",
+          "color": "#251D19"
+        },
+        "enter": {
+          "kind": "fade",
+          "durationMs": 450
+        },
+        "exit": {
+          "kind": "none"
+        }
+      }
+    ],
+    "current": 0,
+    "layers": {
+      "s1-photo": {
+        "animation": null,
+        "clip": null,
+        "camera": {
+          "kind": "zoom-in",
+          "amount": 0.15
+        }
+      },
+      "s1-title": {
+        "animation": {
+          "in": {
+            "kind": "fade",
+            "durationMs": 650,
+            "delayMs": 200
+          },
+          "out": {
+            "kind": "none",
+            "durationMs": 0,
+            "delayMs": 0
+          }
+        },
+        "clip": null
+      },
+      "s2-photo": {
+        "animation": null,
+        "clip": null,
+        "camera": {
+          "kind": "pan-right",
+          "amount": 0.15
+        }
+      }
+    },
+    "fx": {
+      "s1": {
+        "kind": "halation",
+        "intensity": 0.35,
+        "secondary": 0.45,
+        "color": "#FDBA74"
+      }
+    },
+    "sfx": []
+  }
+}

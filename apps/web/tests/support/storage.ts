@@ -1,4 +1,4 @@
-import type { Bucket, ObjectStorage } from "@/server/storage/types";
+import type { Bucket, ObjectStorage } from "@/backend/storage/types";
 
 /** In-memory ObjectStorage. `put` plays the browser's presigned PUT; keys in `failRemove` make `remove` throw, source keys in `failCopy` make `copy` throw. */
 export function memoryStorage() {
@@ -20,6 +20,9 @@ export function memoryStorage() {
     },
     async readPrefix(bucket, key, length) {
       return objects.get(id(bucket, key))?.slice(0, length) ?? new Uint8Array();
+    },
+    async readRange(bucket, key, offset, length) {
+      return objects.get(id(bucket, key))?.slice(offset, offset + length) ?? new Uint8Array();
     },
     async copy(from, to) {
       if (failCopy.has(from.key)) throw new Error("storage unavailable");

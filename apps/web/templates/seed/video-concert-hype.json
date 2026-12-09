@@ -1,0 +1,384 @@
+{
+  "schemaVersion": 3,
+  "id": "video-concert-hype",
+  "kind": "template",
+  "meta": {
+    "title": "Live Tonight",
+    "category": "events",
+    "tags": [
+      "concert",
+      "music",
+      "live",
+      "event"
+    ],
+    "format": "video-vertical"
+  },
+  "artboard": {
+    "width": 1080,
+    "height": 1920,
+    "background": {
+      "type": "solid",
+      "color": "#0B0B0F"
+    }
+  },
+  "root": [
+    "s1-photo",
+    "s1-shade",
+    "s1-rec",
+    "s1-title"
+  ],
+  "nodes": {
+    "s1-photo": {
+      "id": "s1-photo",
+      "name": "Concert photo",
+      "transform": {
+        "x": 540,
+        "y": 960,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1080,
+      "height": 1920,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "41aee311-73a1-8cfb-bb6c-a25b3f3c6ac9",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "s1-shade": {
+      "id": "s1-shade",
+      "name": "Shade",
+      "transform": {
+        "x": 540,
+        "y": 960,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1080,
+      "height": 1920,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "linear",
+        "angle": 180,
+        "stops": [
+          {
+            "offset": 0,
+            "color": "#00000055"
+          },
+          {
+            "offset": 0.5,
+            "color": "#00000033"
+          },
+          {
+            "offset": 1,
+            "color": "#000000CC"
+          }
+        ]
+      },
+      "stroke": null
+    },
+    "s1-rec": {
+      "id": "s1-rec",
+      "name": "Recording frame",
+      "transform": {
+        "x": 540,
+        "y": 960,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1080,
+      "height": 1920,
+      "opacity": 1,
+      "visible": true,
+      "lock": "free",
+      "type": "sticker",
+      "assetId": "a571c4e0-0000-4000-8001-95550badf2fd"
+    },
+    "s1-title": {
+      "id": "s1-title",
+      "name": "Headline",
+      "transform": {
+        "x": 540,
+        "y": 1330,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 920,
+      "height": 220,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "TONIGHT ONLY",
+      "font": {
+        "family": "Bebas Neue",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 176,
+      "color": "#FFFFFF",
+      "align": "center",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 20
+    },
+    "s2-details": {
+      "id": "s2-details",
+      "name": "Doors",
+      "transform": {
+        "x": 540,
+        "y": 830,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 880,
+      "height": 300,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "DOORS 8 PM\nMAIN STAGE",
+      "font": {
+        "family": "Archivo Black",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 96,
+      "color": "#FFFFFF",
+      "align": "center",
+      "lineHeight": 1.1,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 36
+    },
+    "s2-where": {
+      "id": "s2-where",
+      "name": "Location",
+      "transform": {
+        "x": 540,
+        "y": 1055,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 880,
+      "height": 70,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "City Square Amphitheatre",
+      "font": {
+        "family": "Inter",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 38,
+      "color": "#A1A1AA",
+      "align": "center",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 40
+    },
+    "s2-anim": {
+      "id": "s2-anim",
+      "name": "Sparkles",
+      "transform": {
+        "x": 540,
+        "y": 1280,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 200,
+      "height": 200,
+      "opacity": 1,
+      "visible": true,
+      "lock": "free",
+      "type": "sticker",
+      "assetId": "a571c4e0-0000-4000-8000-000000000086"
+    }
+  },
+  "assets": {
+    "41aee311-73a1-8cfb-bb6c-a25b3f3c6ac9": {
+      "id": "41aee311-73a1-8cfb-bb6c-a25b3f3c6ac9",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1400
+    },
+    "a571c4e0-0000-4000-8001-95550badf2fd": {
+      "id": "a571c4e0-0000-4000-8001-95550badf2fd",
+      "kind": "sticker",
+      "mime": "image/svg+xml",
+      "width": 540,
+      "height": 960
+    },
+    "a571c4e0-0000-4000-8000-000000000086": {
+      "id": "a571c4e0-0000-4000-8000-000000000086",
+      "kind": "sticker",
+      "mime": "image/svg+xml",
+      "width": 200,
+      "height": 200
+    }
+  },
+  "video": {
+    "scenes": [
+      {
+        "id": "s1",
+        "name": "Stage",
+        "durationMs": 3500,
+        "root": [],
+        "background": null,
+        "enter": {
+          "kind": "fade",
+          "durationMs": 300
+        },
+        "exit": {
+          "kind": "none"
+        }
+      },
+      {
+        "id": "s2",
+        "name": "Info",
+        "durationMs": 3000,
+        "root": [
+          "s2-details",
+          "s2-where",
+          "s2-anim"
+        ],
+        "background": {
+          "type": "solid",
+          "color": "#101016"
+        },
+        "enter": {
+          "kind": "slide",
+          "direction": "up",
+          "durationMs": 400
+        },
+        "exit": {
+          "kind": "none"
+        }
+      }
+    ],
+    "current": 0,
+    "layers": {
+      "s1-photo": {
+        "animation": null,
+        "clip": null,
+        "camera": {
+          "kind": "zoom-in",
+          "amount": 0.2
+        }
+      },
+      "s1-title": {
+        "animation": {
+          "in": {
+            "kind": "bounce",
+            "durationMs": 550,
+            "delayMs": 150
+          },
+          "out": {
+            "kind": "none",
+            "durationMs": 0,
+            "delayMs": 0
+          }
+        },
+        "clip": null
+      },
+      "s2-details": {
+        "animation": {
+          "in": {
+            "kind": "typewriter",
+            "durationMs": 900,
+            "delayMs": 150
+          },
+          "out": {
+            "kind": "none",
+            "durationMs": 0,
+            "delayMs": 0
+          }
+        },
+        "clip": null
+      },
+      "s2-anim": {
+        "animation": {
+          "in": {
+            "kind": "pop",
+            "durationMs": 400,
+            "delayMs": 300
+          },
+          "out": {
+            "kind": "none",
+            "durationMs": 0,
+            "delayMs": 0
+          },
+          "loop": "pulse"
+        },
+        "clip": null
+      }
+    },
+    "fx": {
+      "s1": {
+        "kind": "streak",
+        "intensity": 0.45,
+        "secondary": 0.5,
+        "color": "#60A5FA"
+      }
+    },
+    "sfx": [
+      {
+        "id": "sfx-1",
+        "preset": "bass-drop",
+        "name": "Bass drop",
+        "timeMs": 0,
+        "volume": 0.75
+      },
+      {
+        "id": "sfx-2",
+        "preset": "pop",
+        "name": "Pop",
+        "timeMs": 3500,
+        "volume": 0.7
+      }
+    ]
+  }
+}

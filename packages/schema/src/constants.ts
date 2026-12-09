@@ -1,6 +1,6 @@
-import type { FormatKey } from "./types";
+import type { FormatKey, StaticFormatKey, VideoFormatKey } from "./types";
 
-export const CURRENT_SCHEMA_VERSION = 2 as const;
+export const CURRENT_SCHEMA_VERSION = 3 as const;
 
 export const LIMITS = {
   designNodes: 500,
@@ -25,17 +25,53 @@ export const LIMITS = {
   polygonSidesMin: 3,
   polygonSidesMax: 64,
   strokeWidthMax: 500,
+  /** Video designs (milliseconds unless noted). */
+  scenes: 30,
+  sceneMsMin: 500,
+  sceneMsMax: 60_000,
+  videoMsMax: 180_000,
+  transitionMsMin: 100,
+  transitionMsMax: 3_000,
+  clipMsMax: 60_000,
+  motionMsMax: 5_000,
+  clipSpeedMin: 0.25,
+  clipSpeedMax: 4,
+  /** A camera move's extra zoom, as a fraction. */
+  cameraAmountMin: 0.05,
+  cameraAmountMax: 0.5,
+  sfxCuesMax: 60,
+  altChars: 250,
+  shadowBlurMax: 200,
+  shadowOffsetMax: 500,
+  textOutlineMax: 20,
+  curveMax: 100,
+  pixelateMax: 100,
 } as const;
 
-export const FORMATS: Record<Exclude<FormatKey, "custom">, { width: number; height: number; label: string }> = {
+export const FORMATS: Record<StaticFormatKey, { width: number; height: number; label: string }> = {
   "ig-post": { width: 1080, height: 1080, label: "Instagram post" },
   "ig-story": { width: 1080, height: 1920, label: "Instagram story" },
   "yt-thumbnail": { width: 1280, height: 720, label: "YouTube thumbnail" },
   poster: { width: 1240, height: 1754, label: "Poster" },
   invitation: { width: 1500, height: 2100, label: "Invitation" },
+  // Slides at 16:9 full HD, the size most slide apps and screens use.
+  presentation: { width: 1920, height: 1080, label: "Presentation" },
+  // Platform banner sizes as each platform recommends them for upload.
+  "yt-banner": { width: 2560, height: 1440, label: "YouTube channel banner" },
+  "linkedin-banner": { width: 1584, height: 396, label: "LinkedIn banner" },
+  "x-header": { width: 1500, height: 500, label: "X header" },
+  "fb-cover": { width: 1640, height: 624, label: "Facebook cover" },
 };
 
-export const FORMAT_KEYS: readonly FormatKey[] = [...(Object.keys(FORMATS) as FormatKey[]), "custom"];
+/** Sizes for video designs. Kept apart from FORMATS, which lists still designs (and template sizes). */
+export const VIDEO_FORMATS: Record<VideoFormatKey, { width: number; height: number; label: string }> = {
+  "video-vertical": { width: 1080, height: 1920, label: "Vertical video" },
+  "video-landscape": { width: 1920, height: 1080, label: "Landscape video" },
+};
+
+export const isVideoFormat = (format: string): format is VideoFormatKey => Object.hasOwn(VIDEO_FORMATS, format);
+
+export const FORMAT_KEYS: readonly FormatKey[] = [...(Object.keys(FORMATS) as FormatKey[]), ...(Object.keys(VIDEO_FORMATS) as FormatKey[]), "custom"];
 
 /** Google Fonts families users may pick. Anything else is rejected by the validator. */
 export const FONT_FAMILIES: readonly string[] = [
@@ -90,6 +126,13 @@ export const CATEGORY_GROUPS: readonly { label: string; categories: readonly { i
     categories: [
       { id: "celebrations", label: "Celebrations" },
       { id: "photo-posts", label: "Photo posts and recaps" },
+    ],
+  },
+  {
+    label: "Work and profiles",
+    categories: [
+      { id: "presentations", label: "Presentations" },
+      { id: "banners", label: "Banners and covers" },
     ],
   },
 ];

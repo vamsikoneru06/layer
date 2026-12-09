@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 3,
+  "id": "banner-li-engineering",
+  "kind": "template",
+  "meta": {
+    "title": "Systems Builder",
+    "category": "banners",
+    "tags": [
+      "linkedin",
+      "engineering",
+      "profile",
+      "green"
+    ],
+    "format": "linkedin-banner"
+  },
+  "artboard": {
+    "width": 1584,
+    "height": 396,
+    "background": {
+      "type": "solid",
+      "color": "#0E2F26"
+    }
+  },
+  "root": [
+    "stripe-1",
+    "headline",
+    "note"
+  ],
+  "nodes": {
+    "stripe-1": {
+      "id": "stripe-1",
+      "name": "Stripe 1",
+      "transform": {
+        "x": 1472,
+        "y": 198,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 224,
+      "height": 396,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#144236"
+      },
+      "stroke": null
+    },
+    "headline": {
+      "id": "headline",
+      "name": "Headline",
+      "transform": {
+        "x": 1040,
+        "y": 170,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 920,
+      "height": 120,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Building fast tools for careful teams",
+      "font": {
+        "family": "Space Grotesk",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 52,
+      "color": "#F3F7F5",
+      "align": "left",
+      "lineHeight": 1.1,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 54
+    },
+    "note": {
+      "id": "note",
+      "name": "Note",
+      "transform": {
+        "x": 1040,
+        "y": 271,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 920,
+      "height": 42,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Backend systems · Developer tools · Notes",
+      "font": {
+        "family": "Inter",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 26,
+      "color": "#A7C7BD",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 54
+    }
+  },
+  "assets": {},
+  "video": null
+}

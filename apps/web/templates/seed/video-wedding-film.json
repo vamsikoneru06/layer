@@ -1,0 +1,386 @@
+{
+  "schemaVersion": 3,
+  "id": "video-wedding-film",
+  "kind": "template",
+  "meta": {
+    "title": "Save the Date Film",
+    "category": "invitations",
+    "tags": [
+      "wedding",
+      "save the date",
+      "romantic",
+      "film"
+    ],
+    "format": "video-landscape"
+  },
+  "artboard": {
+    "width": 1920,
+    "height": 1080,
+    "background": {
+      "type": "solid",
+      "color": "#F9F6F0"
+    }
+  },
+  "root": [
+    "s1-photo",
+    "s1-title",
+    "s1-names",
+    "s1-tulip"
+  ],
+  "nodes": {
+    "s1-photo": {
+      "id": "s1-photo",
+      "name": "Couple photo",
+      "transform": {
+        "x": 520,
+        "y": 540,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 720,
+      "height": 840,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 20
+      },
+      "content": {
+        "assetId": "6f759eb1-439b-8658-9a7e-3fbf9b838436",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "s1-title": {
+      "id": "s1-title",
+      "name": "Headline",
+      "transform": {
+        "x": 1360,
+        "y": 440,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 800,
+      "height": 180,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Save the date",
+      "font": {
+        "family": "Dancing Script",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 128,
+      "color": "#3A312A",
+      "align": "center",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "s1-names": {
+      "id": "s1-names",
+      "name": "Names",
+      "transform": {
+        "x": 1360,
+        "y": 590,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 800,
+      "height": 60,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "ANANYA & KABIR",
+      "font": {
+        "family": "Inter",
+        "weight": 600,
+        "style": "normal"
+      },
+      "size": 32,
+      "color": "#7B6B5B",
+      "align": "center",
+      "lineHeight": 1.2,
+      "letterSpacing": 6,
+      "fit": "shrink",
+      "maxChars": 30
+    },
+    "s1-tulip": {
+      "id": "s1-tulip",
+      "name": "Line tulip",
+      "transform": {
+        "x": 1360,
+        "y": 760,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 200,
+      "height": 200,
+      "opacity": 1,
+      "visible": true,
+      "lock": "free",
+      "type": "sticker",
+      "assetId": "a571c4e0-0000-4000-8000-000000000038"
+    },
+    "s2-photo": {
+      "id": "s2-photo",
+      "name": "Flowers photo",
+      "transform": {
+        "x": 1420,
+        "y": 540,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 680,
+      "height": 840,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "path",
+        "d": "M0 1 L0 0.5 A0.5 0.5 0 0 1 1 0.5 L1 1 Z"
+      },
+      "content": {
+        "assetId": "818bcc9e-bfc8-839b-9330-8a6ec9328dee",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "s2-inset": {
+      "id": "s2-inset",
+      "name": "Gold inset",
+      "transform": {
+        "x": 960,
+        "y": 540,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1920,
+      "height": 1080,
+      "opacity": 1,
+      "visible": true,
+      "lock": "free",
+      "type": "sticker",
+      "assetId": "a571c4e0-0000-4000-8001-9b700027d877"
+    },
+    "s2-date": {
+      "id": "s2-date",
+      "name": "Date",
+      "transform": {
+        "x": 570,
+        "y": 450,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 820,
+      "height": 140,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "November 14",
+      "font": {
+        "family": "Playfair Display",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 104,
+      "color": "#3A312A",
+      "align": "center",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "s2-city": {
+      "id": "s2-city",
+      "name": "City",
+      "transform": {
+        "x": 570,
+        "y": 580,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 820,
+      "height": 80,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Udaipur · Formal invitation to follow",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 32,
+      "color": "#6E5F50",
+      "align": "center",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 52
+    }
+  },
+  "assets": {
+    "6f759eb1-439b-8658-9a7e-3fbf9b838436": {
+      "id": "6f759eb1-439b-8658-9a7e-3fbf9b838436",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 933,
+      "height": 1400
+    },
+    "a571c4e0-0000-4000-8000-000000000038": {
+      "id": "a571c4e0-0000-4000-8000-000000000038",
+      "kind": "sticker",
+      "mime": "image/svg+xml",
+      "width": 200,
+      "height": 200
+    },
+    "818bcc9e-bfc8-839b-9330-8a6ec9328dee": {
+      "id": "818bcc9e-bfc8-839b-9330-8a6ec9328dee",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 933,
+      "height": 1400
+    },
+    "a571c4e0-0000-4000-8001-9b700027d877": {
+      "id": "a571c4e0-0000-4000-8001-9b700027d877",
+      "kind": "sticker",
+      "mime": "image/svg+xml",
+      "width": 1920,
+      "height": 1080
+    }
+  },
+  "video": {
+    "scenes": [
+      {
+        "id": "s1",
+        "name": "Opening",
+        "durationMs": 3500,
+        "root": [],
+        "background": null,
+        "enter": {
+          "kind": "fade",
+          "durationMs": 500
+        },
+        "exit": {
+          "kind": "none"
+        }
+      },
+      {
+        "id": "s2",
+        "name": "Details",
+        "durationMs": 3500,
+        "root": [
+          "s2-photo",
+          "s2-inset",
+          "s2-date",
+          "s2-city"
+        ],
+        "background": {
+          "type": "solid",
+          "color": "#EFE9DE"
+        },
+        "enter": {
+          "kind": "fade",
+          "durationMs": 500
+        },
+        "exit": {
+          "kind": "none"
+        }
+      }
+    ],
+    "current": 0,
+    "layers": {
+      "s1-photo": {
+        "animation": null,
+        "clip": null,
+        "camera": {
+          "kind": "zoom-in",
+          "amount": 0.12
+        }
+      },
+      "s1-title": {
+        "animation": {
+          "in": {
+            "kind": "fade",
+            "durationMs": 700,
+            "delayMs": 200
+          },
+          "out": {
+            "kind": "none",
+            "durationMs": 0,
+            "delayMs": 0
+          }
+        },
+        "clip": null
+      },
+      "s2-photo": {
+        "animation": null,
+        "clip": null,
+        "camera": {
+          "kind": "pan-up",
+          "amount": 0.12
+        }
+      }
+    },
+    "fx": {},
+    "sfx": [
+      {
+        "id": "sfx-1",
+        "preset": "chime",
+        "name": "Chime",
+        "timeMs": 3500,
+        "volume": 0.65
+      }
+    ]
+  }
+}

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "poster-book-club",
   "kind": "template",
   "meta": {
@@ -200,5 +200,6 @@
       "width": 1095,
       "height": 1400
     }
-  }
+  },
+  "video": null
 }

@@ -1,4 +1,4 @@
-import type { AppConfig } from "@/server/config";
+import type { AppConfig } from "@/backend/config";
 
 export const testConfig: AppConfig = {
   nodeEnv: "test",
@@ -12,4 +12,5 @@ export const testConfig: AppConfig = {
   storage: null,
   cronSecret: null,
   sentryDsn: null,
+  pexelsApiKey: null,
 };

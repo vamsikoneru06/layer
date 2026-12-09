@@ -1,7 +1,7 @@
 import { FORMATS, type Doc } from "@vash/schema";
 import type { Metadata } from "next";
-import { TemplateDetail } from "@/components/templates/template-detail";
-import { server } from "@/server/context";
+import { TemplateDetail } from "@/frontend/components/templates/template-detail";
+import { server } from "@/backend/context";
 
 type Props = { params: Promise<{ id: string }> };
 

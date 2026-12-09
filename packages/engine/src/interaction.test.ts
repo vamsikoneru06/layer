@@ -78,11 +78,81 @@ describe("moving", () => {
     expect(core.getState().guides).toEqual([]);
   });
 
+  it("does not snap, or show guides, when snapping is off", () => {
+    const { core, ui, p, node } = setup();
+    core.setPrefs({ snapping: false });
+    ui.pointerDown(p(200, 200));
+    ui.pointerMove(p(400, 300));
+    ui.pointerMove(p(597, 300)); // would snap to b's centre at 600
+    expect(node("a").transform.x).toBe(597);
+    expect(core.getState().guides).toEqual([]);
+    ui.pointerUp(p(597, 300));
+  });
+
+  it("snaps to guides when objects snapping is off, and to the artboard edge by default", () => {
+    // Layer "a" spans x 150 to 250. Dragging it 30 px left puts its left edge at 120, 3 px from a guide at 123.
+    const guided = setup();
+    guided.core.setSnapOptions({ objects: false, guides: { x: [123], y: [] } });
+    guided.ui.pointerDown(guided.p(200, 200));
+    guided.ui.pointerMove(guided.p(170, 200));
+    expect(guided.node("a").transform.x).toBe(173);
+    expect(guided.core.getState().guides).toEqual([expect.objectContaining({ axis: "x", at: 123 })]);
+    guided.ui.pointerUp(guided.p(170, 200));
+
+    // Dragging it 147 px left puts its left edge at 3, next to the artboard edge (0): only default snapping takes it there.
+    const off = setup();
+    off.core.setSnapOptions({ objects: false, guides: { x: [], y: [] } });
+    off.drag([200, 200], [53, 200]);
+    expect(off.node("a").transform.x).toBe(53);
+    const on = setup();
+    on.drag([200, 200], [53, 200]);
+    expect(on.node("a").transform.x).toBe(50);
+  });
+
   it("refuses to move layout-locked layers and says why", () => {
     const { core, drag, node } = setup([{ ...rect("co", { x: 200, y: 200 }), lock: "content-only" }]);
     drag([200, 200], [300, 300]);
     expect(node("co").transform.x).toBe(200);
     expect(core.getState().notice).toMatch(/layout locked/i);
+  });
+});
+
+describe("equal spacing", () => {
+  // Boxes are 100 px wide. "left" spans 50-150 and "right" 350-450, a 200 px gap. "m" starts at 750-850 (centre 800).
+  const row = () => setup([rect("left", { x: 100, y: 200 }), rect("right", { x: 400, y: 200 }), rect("m", { x: 800, y: 200 })]);
+
+  it("snaps a layer to an equal gap while dragging, marks both gaps, and clears them on release", () => {
+    const { core, ui, p, node } = row();
+    ui.pointerDown(p(800, 200));
+    // Centre 697 spans 647-747, 197 px from "right". Shifting 3 px right makes the gap 200, like the one between "left" and "right".
+    ui.pointerMove(p(697, 200));
+    expect(node("m").transform.x).toBe(700);
+    expect(core.getState().spacing).toEqual([
+      { axis: "x", from: 450, to: 650, at: 200 },
+      { axis: "x", from: 150, to: 350, at: 200 },
+    ]);
+    ui.pointerUp(p(697, 200));
+    expect(node("m").transform.x).toBe(700);
+    expect(core.getState().spacing).toEqual([]);
+  });
+
+  it("does not snap to an equal gap or mark spacing when objects snapping is off", () => {
+    const { core, ui, p, node } = row();
+    core.setSnapOptions({ objects: false, guides: { x: [], y: [] } });
+    ui.pointerDown(p(800, 200));
+    ui.pointerMove(p(697, 200));
+    expect(node("m").transform.x).toBe(697);
+    expect(core.getState().spacing).toEqual([]);
+  });
+
+  it("clears spacing when the drag is cancelled", () => {
+    const { core, ui, p, node } = row();
+    ui.pointerDown(p(800, 200));
+    ui.pointerMove(p(697, 200));
+    expect(core.getState().spacing).not.toEqual([]);
+    ui.cancel();
+    expect(node("m").transform.x).toBe(800);
+    expect(core.getState().spacing).toEqual([]);
   });
 });
 
@@ -139,5 +209,86 @@ describe("viewport", () => {
     expect(core.getState().viewport).toMatchObject({ panX: 50, panY: 30 });
     ui.wheel({ x: 100, y: 100, deltaX: 0, deltaY: -100, zoom: true });
     expect(core.getState().viewport.zoom).toBeGreaterThan(1);
+  });
+});
+
+describe("hand tool", () => {
+  it("pans when a primary drag starts anywhere, including on a layer", () => {
+    const { core, ui, drag, node } = setup();
+    core.select(["a"]);
+    ui.setTool("hand");
+    drag([200, 200], [260, 230]);
+    expect(core.getState().viewport).toMatchObject({ panX: 60, panY: 30 });
+    expect(node("a").transform).toMatchObject({ x: 200, y: 200 });
+    expect(core.getState().canUndo).toBe(false);
+  });
+
+  it("does not move the selected layer, select, or hover", () => {
+    const { core, ui, p, drag } = setup();
+    core.select(["a"]);
+    ui.setTool("hand");
+    drag([200, 200], [240, 240]);
+    expect(core.getState().selection).toEqual(["a"]);
+    ui.pointerMove(p(600, 600));
+    expect(core.getState().hover).toBeNull();
+  });
+
+  it("does not select on click, or clear the selection on an empty click", () => {
+    const { core, ui, p } = setup();
+    ui.setTool("hand");
+    ui.pointerDown(p(200, 200));
+    ui.pointerUp(p(200, 200));
+    expect(core.getState().selection).toEqual([]);
+    core.select(["b"]);
+    ui.pointerDown(p(900, 100));
+    ui.pointerUp(p(900, 100));
+    expect(core.getState().selection).toEqual(["b"]);
+  });
+
+  it("shows the grab cursor, and grabbing while panning", () => {
+    const { ui, p } = setup();
+    ui.setTool("hand");
+    expect(ui.cursor()).toBe("grab");
+    ui.pointerDown(p(200, 200));
+    expect(ui.cursor()).toBe("grabbing");
+    ui.pointerUp(p(200, 200));
+    expect(ui.cursor()).toBe("grab");
+  });
+
+  it("keeps Space panning in select mode too", () => {
+    const { core, ui, drag } = setup();
+    ui.setSpace(true);
+    drag([200, 200], [230, 200]);
+    expect(core.getState().viewport).toMatchObject({ panX: 30, panY: 0 });
+    ui.setSpace(false);
+    expect(ui.tool()).toBe("select");
+  });
+
+  it("returns to select mode: clicks select and drags move again", () => {
+    const { core, ui, p, drag, node } = setup();
+    ui.setTool("hand");
+    ui.setTool("select");
+    ui.pointerDown(p(200, 200));
+    ui.pointerUp(p(200, 200));
+    expect(core.getState().selection).toEqual(["a"]);
+    drag([200, 200], [233, 211]);
+    expect(node("a").transform).toMatchObject({ x: 233, y: 211 });
+  });
+
+  it("round-trips the tool, publishes each change, and stays out of undo history", () => {
+    const { core, ui } = setup();
+    let published = 0;
+    core.subscribe(() => published++);
+    expect(ui.tool()).toBe("select");
+    ui.setTool("hand");
+    expect(ui.tool()).toBe("hand");
+    expect(published).toBe(1);
+    ui.setTool("hand");
+    expect(published).toBe(1);
+    ui.setTool("select");
+    expect(ui.tool()).toBe("select");
+    expect(published).toBe(2);
+    expect(core.getState().canUndo).toBe(false);
+    expect(core.doc.nodes.a!.transform).toMatchObject({ x: 200, y: 200 });
   });
 });

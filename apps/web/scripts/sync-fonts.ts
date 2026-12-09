@@ -14,8 +14,8 @@ import { FONT_FAMILIES } from "@vash/schema";
 const require = createRequire(import.meta.url);
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = join(root, "public", "fonts");
-const cssOut = join(root, "src", "components", "editor", "fonts.css");
-const facesOut = join(root, "src", "components", "editor", "font-faces.ts");
+const cssOut = join(root, "src", "frontend", "components", "editor", "fonts.css");
+const facesOut = join(root, "src", "frontend", "components", "editor", "font-faces.ts");
 
 interface Source {
   family: string;

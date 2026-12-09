@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { Logo } from "@/components/brand/logo";
-import { TryTemplate } from "@/components/landing/try-template";
-import { ButtonLink } from "@/components/ui/button";
-import { CrowdCanvas } from "@/components/ui/crowd-canvas";
+import { Logo } from "@/frontend/components/brand/logo";
+import { TryTemplate } from "@/frontend/components/landing/try-template";
+import { ButtonLink } from "@/frontend/components/ui/button";
+import { CrowdCanvas } from "@/frontend/components/ui/crowd-canvas";
 
 export default function Landing() {
   return (

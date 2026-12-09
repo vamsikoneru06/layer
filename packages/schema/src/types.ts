@@ -1,8 +1,10 @@
 /**
- * The VASH document format (schemaVersion 2).
+ * The VASH document format (schemaVersion 3).
  *
  * Rules that keep the format safe and predictable:
- * - Every key is required; "absent" is expressed as `null`.
+ * - Every key is required; "absent" is expressed as `null`. The optional keys (`shadow`, `alt`, `stroke.dash`,
+ *   the filter `duotone` and `pixelate`, and the text `outline`, `highlight`, `list`, `curve`) may be omitted; designs and
+ *   templates written before they existed stay valid.
  * - Layers live in a flat `nodes` map; `root` and `group.children` hold IDs.
  * - Assets are referenced by ID only. The document never contains a URL.
  * - Filters are parameters; pixels are never baked into the document.
@@ -14,13 +16,30 @@ export type AssetId = string;
 /** `#RRGGBB` or `#RRGGBBAA`. */
 export type Color = string;
 
-export type FormatKey = "ig-post" | "ig-story" | "yt-thumbnail" | "poster" | "invitation" | "custom";
+export type StaticFormatKey =
+  | "ig-post"
+  | "ig-story"
+  | "yt-thumbnail"
+  | "poster"
+  | "invitation"
+  | "presentation"
+  | "yt-banner"
+  | "linkedin-banner"
+  | "x-header"
+  | "fb-cover";
+export type VideoFormatKey = "video-vertical" | "video-landscape";
+export type FormatKey = StaticFormatKey | VideoFormatKey | "custom";
 
 export type Lock = "free" | "content-only" | "locked";
 
+/**
+ * A fill. `image` is a photo covering the artboard (cover fit, centred); only the artboard background may hold one.
+ * It refers to a photo in `Doc.assets`, like a frame does.
+ */
 export type Fill =
   | { type: "solid"; color: Color }
-  | { type: "linear"; angle: number; stops: Array<{ offset: number; color: Color }> };
+  | { type: "linear"; angle: number; stops: Array<{ offset: number; color: Color }> }
+  | { type: "image"; assetId: AssetId; fit: "cover" };
 
 export interface Transform {
   x: number;
@@ -29,6 +48,14 @@ export interface Transform {
   rotation: number;
   scaleX: number;
   scaleY: number;
+}
+
+export interface Shadow {
+  color: Color;
+  /** Blur radius in document pixels. */
+  blur: number;
+  offsetX: number;
+  offsetY: number;
 }
 
 interface BaseNode {
@@ -40,6 +67,10 @@ interface BaseNode {
   opacity: number;
   visible: boolean;
   lock: Lock;
+  /** Optional: omit or `null` for no shadow. */
+  shadow?: Shadow | null;
+  /** Optional: alt text for the node, plain text without control characters. */
+  alt?: string;
 }
 
 /** Path data is in unit-box coordinates (0..1 on both axes) and scaled to the node size. */
@@ -61,6 +92,10 @@ export interface Filters {
   grain: number;
   blur: number;
   sharpen: number;
+  /** Optional: maps light and dark tones to two colours, or omit / `null` for off. */
+  duotone?: { light: Color; dark: Color } | null;
+  /** Optional: block size slider from 0 (off) to 100. Omit for off. */
+  pixelate?: number;
 }
 
 export interface FrameContent {
@@ -86,6 +121,8 @@ export interface FontSpec {
   style: "normal" | "italic";
 }
 
+export type TextList = "none" | "bullet" | "number";
+
 export interface TextNode extends BaseNode {
   type: "text";
   content: string;
@@ -97,6 +134,14 @@ export interface TextNode extends BaseNode {
   letterSpacing: number;
   fit: "none" | "shrink";
   maxChars: number | null;
+  /** Optional: text outline, or omit / `null` for none. */
+  outline?: { color: Color; width: number } | null;
+  /** Optional: background highlight behind the text, or omit / `null` for none. */
+  highlight?: { color: Color } | null;
+  /** Optional: list markers per line. Omit for none. */
+  list?: TextList;
+  /** Optional: arch (positive) or smile (negative) curve, -100 to 100. Omit for straight text. */
+  curve?: number;
 }
 
 export type ShapeGeometry =
@@ -105,11 +150,14 @@ export type ShapeGeometry =
   | { kind: "polygon"; sides: number }
   | { kind: "path"; d: string };
 
+export type StrokeDash = "solid" | "dashed" | "dotted";
+
 export interface ShapeNode extends BaseNode {
   type: "shape";
   geometry: ShapeGeometry;
   fill: Fill | null;
-  stroke: { color: Color; width: number } | null;
+  /** `dash` is optional and defaults to solid. */
+  stroke: { color: Color; width: number; dash?: StrokeDash } | null;
 }
 
 export interface StickerNode extends BaseNode {
@@ -125,14 +173,201 @@ export interface GroupNode extends BaseNode {
 export type Node = FrameNode | TextNode | ShapeNode | StickerNode | GroupNode;
 export type NodeType = Node["type"];
 
-export type AssetMime = "image/jpeg" | "image/png" | "image/webp" | "image/svg+xml";
+export type ImageMime = "image/jpeg" | "image/png" | "image/webp" | "image/svg+xml";
+export type VideoMime = "video/mp4" | "video/webm";
+export type AssetMime = ImageMime | VideoMime;
 
-export interface AssetRef {
+export interface ImageAssetRef {
   id: AssetId;
   kind: "photo" | "sticker";
-  mime: AssetMime;
+  mime: ImageMime;
   width: number;
   height: number;
+}
+
+/** A short video clip. It fills a frame like a photo and plays while its scene is on screen. */
+export interface VideoAssetRef {
+  id: AssetId;
+  kind: "video";
+  mime: VideoMime;
+  width: number;
+  height: number;
+  /** Length of the clip, in milliseconds. */
+  durationMs: number;
+}
+
+export type AssetRef = ImageAssetRef | VideoAssetRef;
+
+/**
+ * How a scene comes in or goes out. Transitions play against black: "fade" fades from or to black,
+ * "slide" moves the scene in from (or out towards) one edge.
+ */
+export type Transition =
+  | { kind: "none" }
+  | { kind: "fade"; durationMs: number }
+  | { kind: "slide"; direction: "left" | "right" | "up" | "down"; durationMs: number };
+
+/**
+ * One scene of a video: a page-like canvas shown for `durationMs`.
+ * The scene being edited (`VideoTimeline.current`) keeps its layers in `Doc.root` and its
+ * background in `Doc.artboard.background`, so every editing tool works on it unchanged; for that
+ * scene `root` is empty and `background` is null. Every other scene holds its own.
+ */
+export interface Scene {
+  id: string;
+  name: string;
+  durationMs: number;
+  root: NodeId[];
+  background: Fill | null;
+  enter: Transition;
+  exit: Transition;
+}
+
+/**
+ * How a layer moves when it appears in its scene ("in") or before the scene ends ("out").
+ * "typewriter" is for text: the letters appear one by one (and, as "out", disappear from the end).
+ */
+export type MotionKind =
+  | "none"
+  | "fade"
+  | "slide-up"
+  | "slide-down"
+  | "slide-left"
+  | "slide-right"
+  | "zoom-in"
+  | "zoom-out"
+  | "pop"
+  | "typewriter"
+  | "blur"
+  | "flip"
+  | "bounce"
+  | "wipe";
+
+/** A motion that repeats for the whole scene, on top of the in and out motions. */
+export type LoopKind = "pulse" | "float" | "spin" | "wiggle" | "swing" | "heartbeat";
+
+export interface LayerMotion {
+  kind: MotionKind;
+  durationMs: number;
+  /** "in": wait this long after the scene starts. "out": finish this long before the scene ends. */
+  delayMs: number;
+}
+
+export interface LayerAnimation {
+  in: LayerMotion;
+  out: LayerMotion;
+  /** Absent means no loop. */
+  loop?: LoopKind;
+}
+
+/** How a video clip in a frame plays. */
+export interface ClipSettings {
+  /** Where in the clip playback starts. */
+  trimStartMs: number;
+  /** Where playback stops (or loops back); null for the clip's end. */
+  trimEndMs: number | null;
+  /** 1 is normal speed. */
+  speed: number;
+  /** Start again from `trimStartMs` when the clip ends before the scene does; otherwise hold the last frame. */
+  loop: boolean;
+  /** The clip's own sound, 0 (muted) to 1. Absent means 1. */
+  volume?: number;
+}
+
+/** A slow move across a frame's photo or clip over its whole scene (the "Ken Burns" look). */
+export type CameraKind = "zoom-in" | "zoom-out" | "pan-left" | "pan-right" | "pan-up" | "pan-down";
+
+export interface CameraMove {
+  kind: CameraKind;
+  /** How far it goes: extra zoom as a fraction (0.2 is 20% closer), which pans also use as room to move. */
+  amount: number;
+}
+
+/** Video-only settings of one layer (keyed by node id in `VideoTimeline.layers`). */
+export interface LayerSettings {
+  animation: LayerAnimation | null;
+  clip: ClipSettings | null;
+  /** For frames with a photo or clip. Absent means none. */
+  camera?: CameraMove | null;
+}
+
+/** Optical, lens, glitch and stylize effects (keyed by node id or scene id). */
+export type FxKind =
+  | "none"
+  | "glow"
+  | "halation"
+  | "streak"
+  | "prism"
+  | "rays"
+  | "glitch"
+  | "scanlines"
+  | "kaleido"
+  | "shake"
+  | "film"
+  | "duotone"
+  | "mosaic"
+  | "halftone"
+  | "leak"
+  | "vhs"
+  | "vignette"
+  | "zoomblur"
+  | "neon"
+  | "snow"
+  | "rain"
+  | "confetti";
+
+export interface LayerFx {
+  kind: FxKind;
+  intensity: number;
+  secondary: number;
+  color: Color;
+}
+
+export type SfxPresetId =
+  | "whoosh"
+  | "pop"
+  | "click"
+  | "shutter"
+  | "chime"
+  | "ding"
+  | "riser"
+  | "impact"
+  | "bass-drop"
+  | "swipe"
+  | "sparkle"
+  | "glitch-zap"
+  | "typewriter"
+  | "notify"
+  | "swoosh-out"
+  | "drum-hit"
+  | "heartbeat"
+  | "coin"
+  | "camera-flash"
+  | "error"
+  | "level-up"
+  | "tick-tock";
+
+export interface SfxCue {
+  id: string;
+  preset: SfxPresetId;
+  name: string;
+  timeMs: number;
+  volume: number;
+}
+
+export interface VideoTimeline {
+  scenes: Scene[];
+  /** Index of the scene being edited. */
+  current: number;
+  /**
+   * Animation and clip settings by node id. Ids are unique across scenes, so one map serves every
+   * scene. An entry whose node was deleted is ignored.
+   */
+  layers: Record<NodeId, LayerSettings>;
+  /** Optical and stylize effects, keyed by node id or scene id. */
+  fx?: Record<string, LayerFx>;
+  /** Synthesized sound-effect cues placed on the timeline. */
+  sfx?: SfxCue[];
 }
 
 export interface DocMeta {
@@ -143,7 +378,7 @@ export interface DocMeta {
 }
 
 export interface Doc {
-  schemaVersion: 2;
+  schemaVersion: 3;
   id: string;
   kind: "design" | "template";
   meta: DocMeta;
@@ -151,6 +386,8 @@ export interface Doc {
   root: NodeId[];
   nodes: Record<NodeId, Node>;
   assets: Record<AssetId, AssetRef>;
+  /** The timeline of a video design; null for a still design. */
+  video: VideoTimeline | null;
 }
 
 export interface ValidationIssue {

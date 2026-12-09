@@ -1,7 +1,7 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
-import * as schema from "../src/server/db/schema";
-import { grantAdmin } from "../src/server/admin/grant";
+import * as schema from "../src/database/schema";
+import { grantAdmin } from "../src/backend/admin/grant";
 
 // Usage: DATABASE_URL=<direct Neon URL> pnpm admin:grant you@example.com  (the account must have signed in once)
 const url = process.env.DATABASE_URL;

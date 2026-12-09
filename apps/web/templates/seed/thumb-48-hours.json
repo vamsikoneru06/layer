@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "thumb-48-hours",
   "kind": "template",
   "meta": {
@@ -206,5 +206,6 @@
       "width": 1400,
       "height": 1000
     }
-  }
+  },
+  "video": null
 }

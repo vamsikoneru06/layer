@@ -1,4 +1,4 @@
-import { MediaView } from "@/components/media/media-view";
+import { MediaView } from "@/frontend/components/media/media-view";
 
 export const metadata = { title: "Media · VASH" };
 

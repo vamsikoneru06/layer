@@ -2,16 +2,16 @@ import { fileURLToPath } from "node:url";
 import { PGlite, type Transaction } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
-import * as schema from "@/server/db/schema";
-import type { Db } from "@/server/db/types";
-import { scopeStatements, scopedUserId } from "@/server/db/user-scope";
+import * as schema from "@/database/schema";
+import type { Db } from "@/database/types";
+import { scopeStatements, scopedUserId } from "@/database/user-scope";
 
 export interface TestDb {
   db: Db;
   close(): Promise<void>;
 }
 
-const migrationsFolder = fileURLToPath(new URL("../../drizzle", import.meta.url));
+const migrationsFolder = fileURLToPath(new URL("../../src/database/migrations", import.meta.url));
 
 /** A fresh in-memory Postgres with every migration applied. One per test file. */
 export async function createTestDb(): Promise<TestDb> {

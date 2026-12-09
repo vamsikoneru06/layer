@@ -2,10 +2,10 @@ import type { Instrumentation } from "next";
 
 export async function register(): Promise<void> {
   if (process.env.NEXT_RUNTIME === "nodejs") {
-    const { loadConfig } = await import("./server/config");
+    const { loadConfig } = await import("./backend/config");
     const config = loadConfig(process.env);
     if (config.sentryDsn) {
-      const { initServerSentry } = await import("./server/monitoring/sentry");
+      const { initServerSentry } = await import("./backend/monitoring/sentry");
       initServerSentry(config.sentryDsn);
     }
   }

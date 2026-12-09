@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "story-soft-quote",
   "kind": "template",
   "meta": {
@@ -207,5 +207,6 @@
       "maxChars": 24
     }
   },
-  "assets": {}
+  "assets": {},
+  "video": null
 }

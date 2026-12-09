@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "poster-still-life",
   "kind": "template",
   "meta": {
@@ -226,5 +226,6 @@
       "width": 933,
       "height": 1400
     }
-  }
+  },
+  "video": null
 }
