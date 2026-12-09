@@ -35,12 +35,16 @@ import {
   AlignStartVertical,
   AlignVerticalSpaceBetween,
   ArrowDown,
+  ArrowLeftRight,
+  ArrowUpDown,
   ArrowUp,
   BringToFront,
   FlipHorizontal2,
   FlipVertical2,
   Lock,
+  RotateCw,
   SendToBack,
+  SquareRoundCorner,
 } from "lucide-react";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/frontend/components/ui/button";
@@ -303,7 +307,7 @@ function PanelBody({
           <NumberField label="W" name="Width" value={node.width} min={1} max={LIMITS.coordinate} disabled={layoutLocked || node.type === "group"} onCommit={(v) => resize("width", v)} />
           <NumberField label="H" name="Height" value={node.height} min={1} max={LIMITS.coordinate} disabled={layoutLocked || node.type === "group"} onCommit={(v) => resize("height", v)} />
           <NumberField
-            label="↻"
+            label={<RotateCw aria-hidden className="size-3" />}
             name="Rotation in degrees"
             value={t.rotation}
             suffix="°"
@@ -417,8 +421,8 @@ function TextSection({
       </div>
       <Segmented name="Alignment" value={node.align} options={ALIGN} disabled={disabled} onChange={(align) => update({ align })} />
       <div className="grid grid-cols-2 gap-2">
-        <NumberField label="↕" name="Line height" value={node.lineHeight} min={0.5} max={5} step={0.05} digits={2} disabled={disabled} onCommit={(lineHeight) => update({ lineHeight })} />
-        <NumberField label="↔" name="Letter spacing" value={node.letterSpacing} min={-100} max={500} step={0.5} digits={1} disabled={disabled} onCommit={(letterSpacing) => update({ letterSpacing })} />
+        <NumberField label={<ArrowUpDown aria-hidden className="size-3" />} name="Line height" value={node.lineHeight} min={0.5} max={5} step={0.05} digits={2} disabled={disabled} onCommit={(lineHeight) => update({ lineHeight })} />
+        <NumberField label={<ArrowLeftRight aria-hidden className="size-3" />} name="Letter spacing" value={node.letterSpacing} min={-100} max={500} step={0.5} digits={1} disabled={disabled} onCommit={(letterSpacing) => update({ letterSpacing })} />
       </div>
       <Row label="Case">
         <div role="group" aria-label="Change case" className="flex gap-1">
@@ -515,7 +519,7 @@ function ShapeSection({ node, disabled, update }: { node: ShapeNode; disabled: b
       </Row>
       {g.kind === "rect" && (
         <NumberField
-          label="◜"
+          label={<SquareRoundCorner aria-hidden className="size-3" />}
           name="Corner radius"
           value={g.cornerRadius}
           min={0}
@@ -655,7 +659,7 @@ function PhotoSection({
       <Segmented name="Frame shape" value={shapeValue as FrameShapeChoice} options={FRAME_SHAPES} disabled={layoutLocked} onChange={setShape} />
       {node.shape.kind === "rect" && (
         <NumberField
-          label="◜"
+          label={<SquareRoundCorner aria-hidden className="size-3" />}
           name="Corner radius"
           value={node.shape.cornerRadius}
           min={0}

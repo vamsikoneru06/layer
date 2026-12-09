@@ -94,6 +94,7 @@ export function MediaView() {
       setUrls((prev) => ({ ...prev, ...Object.fromEntries(assets.map((a) => [a.id, a.url])) }));
     } catch (err) {
       if (err instanceof ApiError && err.status === 503) setNoStorage(true);
+      else setError("Photo previews couldn't be loaded. Reload the page to try again.");
     }
   }
 
@@ -121,10 +122,14 @@ export function MediaView() {
 
   async function loadMore() {
     if (!cursor) return;
-    const page = await list(cursor);
-    setPhotos((prev) => [...(prev ?? []), ...page.items]);
-    setCursor(page.nextCursor);
-    if (kind !== "video") void showUrls(page.items);
+    try {
+      const page = await list(cursor);
+      setPhotos((prev) => [...(prev ?? []), ...page.items]);
+      setCursor(page.nextCursor);
+      if (kind !== "video") void showUrls(page.items);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "More items couldn't be loaded. Try again.");
+    }
   }
 
   async function upload(files: FileList | File[]) {
@@ -234,7 +239,7 @@ export function MediaView() {
       ) : !signedIn ? (
         <EmptyState
           icon={<Images aria-hidden />}
-          title="Your photos, graphics and videos live here"
+          title="Sign in to use your own photos, graphics and videos"
           body="Sign in to upload photos, your own graphics (logos, cut-outs, stickers) and video clips, and use them in your designs. They stay private to your account."
           action={<ButtonLink href="/signin">Sign in</ButtonLink>}
         />
