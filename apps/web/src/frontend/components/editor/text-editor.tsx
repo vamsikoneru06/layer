@@ -1,6 +1,6 @@
 "use client";
 
-import { LIST_INDENT, type Editor, type EditorState } from "@vash/engine";
+import { customFontFamily, LIST_INDENT, type Editor, type EditorState } from "@vash/engine";
 import { LIMITS } from "@vash/schema";
 import { useEffect, useRef } from "react";
 
@@ -55,7 +55,7 @@ export function TextEditor({ editor, state }: { editor: Editor; state: EditorSta
         paddingLeft: indent,
         transform: `matrix(${box.matrix.join(",")})`,
         transformOrigin: "0 0",
-        fontFamily: `"${node.font.family}", system-ui, sans-serif`,
+        fontFamily: `"${node.font.assetId ? customFontFamily(node.font.assetId) : node.font.family}", system-ui, sans-serif`,
         fontWeight: node.font.weight,
         fontStyle: node.font.style,
         fontSize: box.fontSize,
