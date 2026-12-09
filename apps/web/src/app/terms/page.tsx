@@ -115,6 +115,19 @@ export default function TermsPage() {
         </li>
       </ul>
 
+      <h2>AI assistants you connect</h2>
+      <ul>
+        <li>
+          You can connect an AI assistant you run yourself. You choose its access (read only, or read and edit), and it works with your
+          account as you allow. Keep each connection token private, and disconnect any you no longer use.
+        </li>
+        <li>
+          An assistant with edit access can change your designs. Your design&apos;s version history lets you go back to an earlier version.
+          You are responsible for what the assistants you connect do with your account.
+        </li>
+        <li>VASH doesn&apos;t run an AI model for these connections, and the assistant&apos;s provider has its own terms, which apply to your use of it.</li>
+      </ul>
+
       <h2>Ending your use</h2>
       <p>
         You can stop using VASH and delete your account at any time in Settings. Deleting it removes your designs, photos, graphics and video clips as

@@ -31,4 +31,8 @@ export const RATE_LIMITS = {
   commentReport: { windowSeconds: 3_600, max: 20 },
   // An open editor polls every 2 seconds while others are there (1,800 an hour); room for two tabs.
   designLive: { windowSeconds: 3_600, max: 3_600 },
+  // An AI assistant's calls, per connection token: a busy session makes a few calls a second at most.
+  mcpRequest: { windowSeconds: 60, max: 120 },
+  // Connection tokens are cheap to make, so a loop of creates is capped per user (the live cap is 10).
+  mcpTokenCreate: { windowSeconds: 3_600, max: 20 },
 } as const satisfies Record<string, RateLimitRule>;

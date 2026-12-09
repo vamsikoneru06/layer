@@ -424,3 +424,28 @@ export const storedObjects = pgTable(
   },
   (t) => [primaryKey({ columns: [t.bucket, t.key] }), check("stored_objects_bucket_check", sql`${t.bucket} in ('private', 'public')`)],
 );
+
+/**
+ * Connection tokens for AI assistants (MCP, backend/mcp). Only the SHA-256 of the token is stored; the token itself
+ * is shown once, when it is created. Revoking sets `revoked_at`, so the row stays for the audit trail.
+ */
+export const apiTokens = pgTable(
+  "api_tokens",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    /** The first characters of the token, so the owner can tell tokens apart. Not enough to use one. */
+    prefix: text("prefix").notNull(),
+    scopes: text("scopes").array().notNull(),
+    expiresAt: ts("expires_at").notNull(),
+    lastUsedAt: ts("last_used_at"),
+    revokedAt: ts("revoked_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("api_tokens_user_idx").on(t.userId, t.createdAt),
+    check("api_tokens_scopes_check", sql`cardinality(${t.scopes}) > 0 and ${t.scopes} <@ array['read', 'write']::text[]`),
+  ],
+);
