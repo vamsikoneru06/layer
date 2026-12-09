@@ -1,12 +1,14 @@
 import { randomUUID } from "node:crypto";
-import { createEmptyDoc } from "@vash/schema";
+import { createNode } from "@vash/engine";
+import { createEmptyDoc, type Node } from "@vash/schema";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestDb, type TestDb } from "../../../tests/support/db";
 import { testDeps, tickingClock } from "../../../tests/support/deps";
-import { createAsset, createUser } from "../../../tests/support/factories";
+import { createAsset, createTemplate, createUser } from "../../../tests/support/factories";
+import { templateDoc } from "../../../tests/support/docs";
 import { call } from "../../../tests/support/invoke";
-import { apiTokens } from "../../database/schema";
+import { apiTokens, designs } from "../../database/schema";
 import * as service from "../designs/service";
 import { mcpHandlers } from "./handlers";
 import { authenticateToken, createToken, hashToken, MAX_ACTIVE_TOKENS } from "./tokens";
@@ -236,7 +238,7 @@ describe("design tools", () => {
     const { token } = await mint(alice.id, "write");
     const made = await newDesign(token);
     expect(errorText(await tool(token, "add_text", { designId: made.id, kind: "body", text: "   " }))).toMatch(/text/);
-    expect(errorText(await tool(token, "set_text", { designId: made.id, layerId: "nope", text: "Hi" }))).toMatch(/not a text layer/);
+    expect(errorText(await tool(token, "set_text", { designId: made.id, layerId: "nope", text: "Hi" }))).toMatch(/No layer with that id/);
   });
 
   it("answers an unknown tool with a protocol error", async () => {
@@ -244,5 +246,127 @@ describe("design tools", () => {
     const { token } = await mint(alice.id, "write");
     const res = await rpc(token, "tools/call", { name: "delete_everything", arguments: {} });
     expect(res.body.error.code).toBe(-32602);
+  });
+});
+
+describe("templates", () => {
+  it("lists only published templates", async () => {
+    const alice = await createUser(t.db);
+    const { token } = await mint(alice.id, "read");
+    await createTemplate(t.db, { title: "Launch poster", status: "published" });
+    await createTemplate(t.db, { title: "Hidden draft", status: "hidden" });
+    const titles = data(await tool(token, "list_templates", { q: "poster" })).map((x: { title: string }) => x.title);
+    expect(titles).toContain("Launch poster");
+    expect(data(await tool(token, "list_templates")).map((x: { title: string }) => x.title)).not.toContain("Hidden draft");
+  });
+
+  it("makes a design from a template, with its layers, and records the source", async () => {
+    const alice = await createUser(t.db);
+    const { token } = await mint(alice.id, "write");
+    const template = await createTemplate(t.db, { title: "Birthday post", doc: templateDoc({ title: "Birthday post" }) });
+    const made = data(await tool(token, "create_design_from_template", { templateId: template.id }));
+    expect(made.url).toMatch(/\/edit\//);
+    const read = data(await tool(token, "get_design", { designId: made.id }));
+    expect(read.layers.length).toBeGreaterThan(0);
+    const [row] = await t.db.select({ sourceTemplateId: designs.sourceTemplateId }).from(designs).where(eq(designs.id, made.id));
+    expect(row!.sourceTemplateId).toBe(template.id);
+  });
+});
+
+describe("pages", () => {
+  it("adds a page, edits it on its own, and refuses a page the design doesn't have", async () => {
+    const alice = await createUser(t.db);
+    const { token } = await mint(alice.id, "write");
+    const made = await newDesign(token);
+    expect(data(await tool(token, "add_page", { designId: made.id }))).toEqual({ page: 2 });
+    const added = data(await tool(token, "add_text", { designId: made.id, page: 2, kind: "heading", text: "Page two" }));
+    const first = data(await tool(token, "get_design", { designId: made.id, page: 1 }));
+    const second = data(await tool(token, "get_design", { designId: made.id, page: 2 }));
+    expect(first.layers).toEqual([]);
+    expect(second.layers).toEqual([expect.objectContaining({ id: added.layerId, text: "Page two" })]);
+    expect(second.pageCount).toBe(2);
+    expect(errorText(await tool(token, "add_text", { designId: made.id, page: 3, kind: "body", text: "x" }))).toMatch(/has 2 pages/);
+  });
+});
+
+describe("styling and layout", () => {
+  it("restyles text, and reports the new look back", async () => {
+    const alice = await createUser(t.db);
+    const { token } = await mint(alice.id, "write");
+    const made = await newDesign(token);
+    const { layerId } = data(await tool(token, "add_text", { designId: made.id, kind: "body", text: "Sale" }));
+    await tool(token, "set_text_style", { designId: made.id, layerId, size: 96, color: "#ff0000", weight: 700, align: "center" });
+    const layer = data(await tool(token, "get_design", { designId: made.id })).layers[0];
+    expect(layer).toMatchObject({ size: 96, color: "#FF0000", weight: 700, align: "center" });
+    expect(errorText(await tool(token, "set_text_style", { designId: made.id, layerId }))).toMatch(/at least one style/);
+  });
+
+  it("moves, rotates and resizes a layer, and adds a coloured shape", async () => {
+    const alice = await createUser(t.db);
+    const { token } = await mint(alice.id, "write");
+    const made = await newDesign(token);
+    const shape = data(await tool(token, "add_shape", { designId: made.id, shape: "rect", color: "#00aaff", x: 200, y: 300, width: 400, height: 100 }));
+    await tool(token, "move_layer", { designId: made.id, layerId: shape.layerId, x: 500, y: 600, rotation: 45, width: 300 });
+    const layer = data(await tool(token, "get_design", { designId: made.id })).layers[0];
+    expect(layer).toMatchObject({ id: shape.layerId, type: "shape", shape: "rect", fill: "#00AAFF", x: 500, y: 600, rotation: 45, width: 300, height: 100 });
+  });
+
+  it("sets a shape's fill, but says so when asked to colour text", async () => {
+    const alice = await createUser(t.db);
+    const { token } = await mint(alice.id, "write");
+    const made = await newDesign(token);
+    const shape = data(await tool(token, "add_shape", { designId: made.id, shape: "ellipse", color: "#111111" }));
+    await tool(token, "set_fill", { designId: made.id, layerId: shape.layerId, color: "#22CC44" });
+    expect(data(await tool(token, "get_design", { designId: made.id })).layers[0].fill).toBe("#22CC44");
+    const { layerId } = data(await tool(token, "add_text", { designId: made.id, kind: "body", text: "Hi" }));
+    expect(errorText(await tool(token, "set_fill", { designId: made.id, layerId, color: "#000000" }))).toMatch(/Only shapes/);
+  });
+
+  it("changes a page's background", async () => {
+    const alice = await createUser(t.db);
+    const { token } = await mint(alice.id, "write");
+    const made = await newDesign(token);
+    await tool(token, "set_background", { designId: made.id, color: "#101820" });
+    expect(data(await tool(token, "get_design", { designId: made.id })).background).toEqual({ type: "solid", color: "#101820" });
+  });
+
+  it("deletes a layer only when asked to confirm", async () => {
+    const alice = await createUser(t.db);
+    const { token } = await mint(alice.id, "write");
+    const made = await newDesign(token);
+    const { layerId } = data(await tool(token, "add_text", { designId: made.id, kind: "body", text: "Bye" }));
+    expect(errorText(await tool(token, "delete_layer", { designId: made.id, layerId }))).toMatch(/confirm/);
+    expect(data(await tool(token, "get_design", { designId: made.id })).layers).toHaveLength(1);
+    expect(data(await tool(token, "delete_layer", { designId: made.id, layerId, confirm: true }))).toEqual({ deleted: layerId });
+    expect(data(await tool(token, "get_design", { designId: made.id })).layers).toEqual([]);
+  });
+
+  it("refuses edits to a layer the template locked, the way the editor does", async () => {
+    const alice = await createUser(t.db);
+    const { token } = await mint(alice.id, "write");
+    const id = randomUUID();
+    const doc = createEmptyDoc({ id, kind: "design", title: "Locked", format: "ig-post" });
+    const layer = { ...createNode("body", doc), lock: "locked" } as Node;
+    doc.root = [layer.id];
+    doc.nodes[layer.id] = layer;
+    await service.createDesign({ db: t.db, now: () => NOW }, alice.id, { id, title: "Locked", doc });
+    expect(errorText(await tool(token, "set_text", { designId: id, layerId: layer.id, text: "Changed" }))).toMatch(/locked/i);
+    expect(errorText(await tool(token, "move_layer", { designId: id, layerId: layer.id, x: 10 }))).toMatch(/locked/i);
+  });
+});
+
+describe("concurrent edits", () => {
+  it("keeps both edits when two land on the same design at once", async () => {
+    const alice = await createUser(t.db);
+    const { token } = await mint(alice.id, "write");
+    const made = await newDesign(token);
+    const [a, b] = await Promise.all([
+      tool(token, "add_text", { designId: made.id, kind: "body", text: "First" }),
+      tool(token, "add_text", { designId: made.id, kind: "body", text: "Second" }),
+    ]);
+    expect(a.isError).toBeFalsy();
+    expect(b.isError).toBeFalsy();
+    const texts = data(await tool(token, "get_design", { designId: made.id })).layers.map((l: { text: string }) => l.text);
+    expect(texts.sort()).toEqual(["First", "Second"]);
   });
 });
