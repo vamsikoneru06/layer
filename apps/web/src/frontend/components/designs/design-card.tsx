@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, Ellipsis, FolderInput, MessageSquare, PenLine, SquareArrowOutUpRight, Trash2 } from "lucide-react";
+import { Check, Copy, Ellipsis, FolderInput, MessageSquare, PenLine, Proportions, SquareArrowOutUpRight, Trash2 } from "lucide-react";
 import { useEffect, useRef, type DragEvent, type MouseEvent } from "react";
 import { Menu, type MenuItem } from "@/frontend/components/ui/menu";
 import type { DesignItem } from "@/frontend/lib/api";
@@ -13,6 +13,8 @@ export type CardActions = {
   toggle: (d: DesignItem, e: MouseEvent) => void;
   rename: (d: DesignItem, title: string) => void;
   duplicate: (d: DesignItem) => void;
+  /** "Make other sizes": the same design as a post, story, thumbnail... */
+  makeSet: (d: DesignItem) => void;
   move: (d: DesignItem) => void;
   comments: (d: DesignItem) => void;
   remove: (d: DesignItem) => void;
@@ -36,6 +38,7 @@ function menuItems(d: DesignItem, a: CardActions, startRename: () => void): Menu
     { label: "Open", icon: <SquareArrowOutUpRight aria-hidden className={icon} />, onSelect: () => a.open(d) },
     { label: "Rename", icon: <PenLine aria-hidden className={icon} />, onSelect: startRename },
     { label: "Duplicate", icon: <Copy aria-hidden className={icon} />, onSelect: () => a.duplicate(d) },
+    { label: "Make other sizes…", icon: <Proportions aria-hidden className={icon} />, onSelect: () => a.makeSet(d) },
     { label: "Move to folder…", icon: <FolderInput aria-hidden className={icon} />, onSelect: () => a.move(d) },
     { label: "Comments", icon: <MessageSquare aria-hidden className={icon} />, onSelect: () => a.comments(d) },
     "separator",
@@ -117,30 +120,34 @@ export function DesignCard({ design: d, selected, selecting, renaming, setRenami
   return (
     <div className="group flex min-w-0 flex-col gap-2.5">
       <div
-        role="button"
-        tabIndex={0}
-        aria-label={selecting ? `${selected ? "Deselect" : "Select"} ${d.title}` : `Open ${d.title}`}
-        draggable
-        onDragStart={(e) => actions.dragStart(d, e)}
-        onClick={(e) => (selecting || e.shiftKey || e.metaKey || e.ctrlKey ? actions.toggle(d, e) : actions.open(d))}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            if (selecting) actions.toggle(d, e as unknown as MouseEvent);
-            else actions.open(d);
-          }
-        }}
         className={cn(
           "relative cursor-pointer rounded-[14px] transition-[transform,box-shadow] duration-200 ease-(--ease)",
           "hover:-translate-y-[3px] hover:shadow-[0_14px_30px_rgba(0,0,0,.12),inset_0_0_0_.5px_var(--line)]",
         )}
       >
-        <DesignThumb
-          width={d.width}
-          height={d.height}
-          box={{ width: 190, height: 160 }}
-          className={cn("h-[200px]", selected && "shadow-[inset_0_0_0_2px_var(--text)]")}
-        />
+        <div
+          role="button"
+          tabIndex={0}
+          aria-label={selecting ? `${selected ? "Deselect" : "Select"} ${d.title}` : `Open ${d.title}`}
+          draggable
+          onDragStart={(e) => actions.dragStart(d, e)}
+          onClick={(e) => (selecting || e.shiftKey || e.metaKey || e.ctrlKey ? actions.toggle(d, e) : actions.open(d))}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              if (selecting) actions.toggle(d, e as unknown as MouseEvent);
+              else actions.open(d);
+            }
+          }}
+          className="rounded-[14px]"
+        >
+          <DesignThumb
+            width={d.width}
+            height={d.height}
+            box={{ width: 190, height: 160 }}
+            className={cn("h-[200px]", selected && "shadow-[inset_0_0_0_2px_var(--text)]")}
+          />
+        </div>
         <div className="absolute top-2.5 left-2.5">
           <Checkbox checked={selected} visible={selecting} onClick={(e) => actions.toggle(d, e)} label={`Select ${d.title}`} />
         </div>
