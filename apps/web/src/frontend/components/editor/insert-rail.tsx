@@ -1,12 +1,13 @@
 "use client";
 
 import { insertGrid, insertLayer, insertShape, type Editor, type GridOptions, type InsertKind, type ShapeSpec } from "@vash/engine";
-import { Film, Image as ImageIcon, Shapes, Sparkles, Sticker, Type, Volume2, type LucideIcon } from "lucide-react";
+import { Film, Image as ImageIcon, Music, Shapes, Sparkles, Sticker, Type, Volume2, type LucideIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { ICONS } from "@/frontend/lib/icon-paths";
 import { filterByName } from "@/frontend/lib/element-helpers";
 import { LINES, SHAPES, type CatalogShape } from "@/frontend/lib/shape-catalog";
 import { cn } from "@/frontend/lib/utils";
+import { AudioPanel } from "./audio-panel";
 import { ClipsPanel } from "./clips-panel";
 import { FxPanel } from "./fx-panel";
 import { GeometryPreview } from "./geometry-preview";
@@ -14,7 +15,7 @@ import { PhotosPanel } from "./photos-panel";
 import { SfxPanel } from "./sfx-panel";
 import { StickersPanel } from "./stickers-panel";
 
-export type InsertTab = "text" | "shapes" | "stickers" | "photos" | "videos" | "fx" | "sfx";
+export type InsertTab = "text" | "shapes" | "stickers" | "photos" | "videos" | "fx" | "sfx" | "music";
 
 const TABS: readonly { key: InsertTab; label: string; Icon: LucideIcon }[] = [
   { key: "text", label: "Text", Icon: Type },
@@ -24,6 +25,7 @@ const TABS: readonly { key: InsertTab; label: string; Icon: LucideIcon }[] = [
   { key: "videos", label: "Videos", Icon: Film },
   { key: "fx", label: "Effects", Icon: Sparkles },
   { key: "sfx", label: "Sounds", Icon: Volume2 },
+  { key: "music", label: "Music", Icon: Music },
 ];
 
 const TILE = "flex flex-col items-center gap-2 rounded-xl bg-field p-3 text-[12px] text-muted hover:bg-line hover:text-text";
@@ -210,6 +212,7 @@ function Panel({
   if (tab === "videos") return <ClipsPanel editor={editor} />;
   if (tab === "fx") return <FxPanel editor={editor} />;
   if (tab === "sfx") return <SfxPanel editor={editor} getPlayheadMs={getPlayheadMs} />;
+  if (tab === "music") return <AudioPanel editor={editor} getPlayheadMs={getPlayheadMs} />;
   return (
     <PhotosPanel
       editor={editor}
@@ -227,7 +230,7 @@ function Panel({
   );
 }
 
-/** The editor's left rail: pick Text, Shapes, Stickers, Photos (plus Videos, Effects and Sounds in a video) to open a panel. */
+/** The editor's left rail: pick Text, Shapes, Stickers, Photos (plus Videos, Effects, Sounds and Music in a video) to open a panel. */
 export function InsertRail({
   editor,
   video = false,
@@ -246,7 +249,7 @@ export function InsertRail({
   return (
     <>
       <nav aria-label="Add to design" className="glass-panel flex w-[72px] flex-none flex-col gap-0.5 self-start rounded-[20px] p-1.5">
-        {TABS.filter((t) => video || (t.key !== "videos" && t.key !== "fx" && t.key !== "sfx")).map(({ key, label, Icon }) => (
+        {TABS.filter((t) => video || (t.key !== "videos" && t.key !== "fx" && t.key !== "sfx" && t.key !== "music")).map(({ key, label, Icon }) => (
           <button
             key={key}
             type="button"

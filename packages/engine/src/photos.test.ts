@@ -1,11 +1,11 @@
-import type { AssetRef, FrameNode } from "@vash/schema";
+import type { VisualAssetRef, FrameNode } from "@vash/schema";
 import { describe, expect, it } from "vitest";
 import { applyCommand } from "./commands";
 import { checkPolicy } from "./policy";
 import { clampContent, fillPhotos, frameAt, newPhotoFrame, photoTargets, placePhoto, removePhoto, zoomPhoto } from "./photos";
 import { docWith, frame, rect } from "./test-docs";
 
-const photo = (id: string, width = 400, height = 200): AssetRef => ({ id, kind: "photo", mime: "image/jpeg", width, height });
+const photo = (id: string, width = 400, height = 200): VisualAssetRef => ({ id, kind: "photo", mime: "image/jpeg", width, height });
 
 describe("asset command", () => {
   it("adds, replaces and removes a reference, and undoes each", () => {

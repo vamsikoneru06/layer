@@ -1,4 +1,4 @@
-import { defaultFilters, LIMITS, referencedAssetIds, type AssetRef, type Doc, type FrameNode, type NodeId } from "@vash/schema";
+import { defaultFilters, LIMITS, referencedAssetIds, type Doc, type FrameNode, type NodeId, type VisualAssetRef } from "@vash/schema";
 import type { Command } from "./commands";
 import { isNeutral } from "./filters";
 import { clampContent } from "./photos";
@@ -35,7 +35,7 @@ export function planResetFilters(doc: Doc, selection: readonly NodeId[], mode: E
  * frame, its offset and zoom (clamped otherwise, so no edge of the new photo shows empty). The new photo is added
  * to the asset list in the same step, and the old photo is dropped from it if nothing else shows it.
  */
-export function planReplacePhoto(doc: Doc, frameId: NodeId, asset: AssetRef, mode: EditMode): Plan {
+export function planReplacePhoto(doc: Doc, frameId: NodeId, asset: VisualAssetRef, mode: EditMode): Plan {
   const node = doc.nodes[frameId];
   if (node?.type !== "frame") return refuse(SELECT_PHOTO);
   if (!node.content) return refuse("Drop a photo onto the frame first.");
@@ -63,7 +63,7 @@ export function planFrameAspect(doc: Doc, frameId: NodeId, ratio: number, mode: 
   if (nextHeight === node.height) return refuse("Already that shape.");
   const asset = node.content ? doc.assets[node.content.assetId] : undefined;
   const content =
-    node.content && asset?.width && asset.height
+    node.content && asset && asset.kind !== "audio" && asset.kind !== "font" && asset.width && asset.height
       ? { ...node.content, ...clampContent({ width: node.width, height: nextHeight }, { width: asset.width, height: asset.height }, node.content) }
       : node.content;
   const patch = content === node.content ? { height: nextHeight } : { height: nextHeight, content };

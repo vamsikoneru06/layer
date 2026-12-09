@@ -266,8 +266,14 @@ function checkNode(c: Checker, key: string, v: unknown, path: string): void {
     case "text": {
       c.string(v.content, join(path, "content"), 0, LIMITS.textChars);
       const fp = join(path, "font");
-      if (c.object(v.font, fp, ["family", "weight", "style"])) {
-        c.oneOf(v.font.family, join(fp, "family"), FONT_FAMILIES);
+      if (c.object(v.font, fp, ["family", "weight", "style"], ["assetId"])) {
+        if (v.font.assetId !== undefined) {
+          // An uploaded font: the family is only its display name.
+          c.id(v.font.assetId, join(fp, "assetId"));
+          c.string(v.font.family, join(fp, "family"), 1, LIMITS.nameChars);
+        } else {
+          c.oneOf(v.font.family, join(fp, "family"), FONT_FAMILIES);
+        }
         if (c.integer(v.font.weight, join(fp, "weight"), 100, 900) && (v.font.weight as number) % 100 !== 0) {
           c.fail(join(fp, "weight"), "must be a multiple of 100");
         }
@@ -323,17 +329,35 @@ function checkNode(c: Checker, key: string, v: unknown, path: string): void {
   }
 }
 
+const AUDIO_MIMES = ["audio/mpeg", "audio/mp4", "audio/wav", "audio/ogg"] as const;
+const FONT_MIMES = ["font/ttf", "font/otf", "font/woff2"] as const;
+
 function checkAsset(c: Checker, key: string, v: unknown, path: string): void {
+  if (typeof v === "object" && v !== null && (v as Obj).kind === "font") {
+    // A font file has no picture and no length.
+    if (!c.object(v, path, ["id", "kind", "mime"])) return;
+    if (c.id(v.id, join(path, "id")) && v.id !== key) c.fail(join(path, "id"), "must match its key in assets");
+    c.oneOf(v.mime, join(path, "mime"), FONT_MIMES);
+    return;
+  }
+  if (typeof v === "object" && v !== null && (v as Obj).kind === "audio") {
+    // A sound file has no picture, so no pixel size.
+    if (!c.object(v, path, ["id", "kind", "mime", "durationMs"])) return;
+    if (c.id(v.id, join(path, "id")) && v.id !== key) c.fail(join(path, "id"), "must match its key in assets");
+    c.oneOf(v.mime, join(path, "mime"), AUDIO_MIMES);
+    c.integer(v.durationMs, join(path, "durationMs"), 1, LIMITS.audioMsMax);
+    return;
+  }
   const video = typeof v === "object" && v !== null && (v as Obj).kind === "video";
   if (!c.object(v, path, video ? ["id", "kind", "mime", "width", "height", "durationMs"] : ["id", "kind", "mime", "width", "height"])) return;
   if (c.id(v.id, join(path, "id")) && v.id !== key) c.fail(join(path, "id"), "must match its key in assets");
-  const kind = c.oneOf(v.kind, join(path, "kind"), ["photo", "sticker", "video"] as const) ? v.kind : null;
+  const kind = c.oneOf(v.kind, join(path, "kind"), ["photo", "sticker", "video", "audio", "font"] as const) ? v.kind : null;
   const mimes =
     kind === "video"
       ? (["video/mp4", "video/webm"] as const)
       : kind === "sticker"
         ? (["image/png", "image/webp", "image/svg+xml"] as const)
-        : (["image/jpeg", "image/png", "image/webp"] as const);
+        : (["image/jpeg", "image/png", "image/webp", "image/gif"] as const);
   c.oneOf(v.mime, join(path, "mime"), mimes);
   c.integer(v.width, join(path, "width"), 1, 20_000);
   c.integer(v.height, join(path, "height"), 1, 20_000);
@@ -450,6 +474,7 @@ function checkVideo(c: Checker, v: unknown, maxNodes: number): void {
   if (typeof v === "object" && v !== null && !Array.isArray(v)) {
     if (Object.hasOwn(v, "fx")) keys.push("fx");
     if (Object.hasOwn(v, "sfx")) keys.push("sfx");
+    if (Object.hasOwn(v, "audio")) keys.push("audio");
   }
   if (!c.object(v, "video", keys)) return;
   if (c.object(v.layers, "video.layers", Object.keys((v.layers ?? {}) as object))) {
@@ -504,6 +529,26 @@ function checkVideo(c: Checker, v: unknown, maxNodes: number): void {
       c.string(cue.name, join(sp, "name"), 1, LIMITS.nameChars);
       c.integer(cue.timeMs, join(sp, "timeMs"), 0, LIMITS.videoMsMax);
       c.number(cue.volume, join(sp, "volume"), 0, 1);
+    });
+  }
+  if (Object.hasOwn(v, "audio") && c.array(v.audio, "video.audio", 0, LIMITS.audioTracksMax)) {
+    const trackIds = new Set<string>();
+    v.audio.forEach((track, i) => {
+      const ap = `video.audio.${i}`;
+      if (!c.object(track, ap, ["id", "assetId", "name", "startMs", "trimStartMs", "trimEndMs", "volume", "loop"])) return;
+      if (c.id(track.id, join(ap, "id"))) {
+        if (trackIds.has(track.id)) c.fail(join(ap, "id"), "duplicate audio track id");
+        trackIds.add(track.id);
+      }
+      c.id(track.assetId, join(ap, "assetId"));
+      c.string(track.name, join(ap, "name"), 0, LIMITS.nameChars);
+      c.integer(track.startMs, join(ap, "startMs"), 0, LIMITS.videoMsMax);
+      const start = c.integer(track.trimStartMs, join(ap, "trimStartMs"), 0, LIMITS.audioMsMax);
+      c.nullable(track.trimEndMs, join(ap, "trimEndMs"), (end, ep) => {
+        if (c.integer(end, ep, 1, LIMITS.audioMsMax) && start && (end as number) <= (track.trimStartMs as number)) c.fail(ep, "must be after trimStartMs");
+      });
+      c.number(track.volume, join(ap, "volume"), 0, 1);
+      c.boolean(track.loop, join(ap, "loop"));
     });
   }
 }
@@ -568,6 +613,10 @@ function checkStructure(c: Checker, doc: Doc): void {
   for (const node of Object.values(doc.nodes)) {
     if (node.type === "frame" && node.content) assetKind(node.content.assetId, frameKinds, `nodes.${node.id}.content.assetId`);
     if (node.type === "sticker") assetKind(node.assetId, ["sticker"], `nodes.${node.id}.assetId`);
+  }
+  doc.video?.audio?.forEach((track, i) => assetKind(track.assetId, ["audio"], `video.audio.${i}.assetId`));
+  for (const node of Object.values(doc.nodes)) {
+    if (node.type === "text" && node.font.assetId) assetKind(node.font.assetId, ["font"], `nodes.${node.id}.font.assetId`);
   }
   if (doc.video?.fx) {
     const sceneIds = new Set(doc.video.scenes.map((s) => s.id));

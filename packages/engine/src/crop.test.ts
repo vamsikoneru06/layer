@@ -1,4 +1,4 @@
-import type { AssetRef, FrameNode, Node } from "@vash/schema";
+import type { VisualAssetRef, FrameNode, Node } from "@vash/schema";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { applyCommand } from "./commands";
 import { EditorCore } from "./editor-core";
@@ -6,7 +6,7 @@ import { createInteraction, type PointerInput } from "./interaction";
 import { photoExtent, placePhoto, swapPhotos } from "./photos";
 import { docWith, frame, rect } from "./test-docs";
 
-const photo = (id: string): AssetRef => ({ id, kind: "photo", mime: "image/jpeg", width: 400, height: 200 });
+const photo = (id: string): VisualAssetRef => ({ id, kind: "photo", mime: "image/jpeg", width: 400, height: 200 });
 
 /** Two 100×100 frames with photos (a 400×200 photo covers at 200×100: 50 px of slack each side). */
 function setup(nodes: Node[] = [frame("f", { x: 200, y: 200 }), frame("g", { x: 600, y: 200 }), rect("r", { x: 600, y: 600 })]) {
