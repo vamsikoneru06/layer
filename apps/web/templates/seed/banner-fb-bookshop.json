@@ -1,0 +1,170 @@
+{
+  "schemaVersion": 3,
+  "id": "banner-fb-bookshop",
+  "kind": "template",
+  "meta": {
+    "title": "Quiet Pages",
+    "category": "banners",
+    "tags": [
+      "facebook",
+      "books",
+      "bookshop",
+      "cover"
+    ],
+    "format": "fb-cover"
+  },
+  "artboard": {
+    "width": 1640,
+    "height": 624,
+    "background": {
+      "type": "solid",
+      "color": "#132238"
+    }
+  },
+  "root": [
+    "photo",
+    "accent",
+    "title",
+    "note"
+  ],
+  "nodes": {
+    "photo": {
+      "id": "photo",
+      "name": "Book photo",
+      "transform": {
+        "x": 1340,
+        "y": 312,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 440,
+      "height": 520,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 16
+      },
+      "content": {
+        "assetId": "00df529b-0571-8ec7-9b04-39259028cded",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "accent": {
+      "id": "accent",
+      "name": "Accent line",
+      "transform": {
+        "x": 128,
+        "y": 123,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 96,
+      "height": 6,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#E9C46A"
+      },
+      "stroke": null
+    },
+    "title": {
+      "id": "title",
+      "name": "Title",
+      "transform": {
+        "x": 570,
+        "y": 210,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 980,
+      "height": 120,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Quiet Pages Bookshop",
+      "font": {
+        "family": "DM Serif Display",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 84,
+      "color": "#F8FAFC",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 34
+    },
+    "note": {
+      "id": "note",
+      "name": "Note",
+      "transform": {
+        "x": 570,
+        "y": 313,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 980,
+      "height": 56,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Independent books, evening readings and tea",
+      "font": {
+        "family": "Inter",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 36,
+      "color": "#CBD5E1",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 56
+    }
+  },
+  "assets": {
+    "00df529b-0571-8ec7-9b04-39259028cded": {
+      "id": "00df529b-0571-8ec7-9b04-39259028cded",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1095,
+      "height": 1400
+    }
+  },
+  "video": null
+}

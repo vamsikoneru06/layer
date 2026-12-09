@@ -138,7 +138,7 @@ export function YourGraphics({ editor }: { editor: Editor | null }) {
                 aria-label="Add this graphic"
                 disabled={!editor}
                 onClick={() => add(g)}
-                className="flex aspect-square w-full items-center justify-center rounded-xl bg-field p-2 transition hover:bg-line active:scale-[.96] disabled:opacity-50"
+                className="flex aspect-square w-full items-center justify-center rounded-xl bg-[repeating-conic-gradient(#e4e4e7_0%_25%,#f4f4f5_0%_50%)] bg-[length:12px_12px] p-2 transition hover:brightness-95 active:scale-[.96] disabled:opacity-50 dark:bg-[repeating-conic-gradient(#3f3f46_0%_25%,#27272a_0%_50%)] dark:hover:brightness-110"
               >
                 {urls[g.id] ? <img src={urls[g.id]} alt="" loading="lazy" className="max-h-full max-w-full object-contain" /> : null}
               </button>

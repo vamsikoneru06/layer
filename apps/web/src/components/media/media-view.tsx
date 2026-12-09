@@ -2,7 +2,7 @@
 
 import { Film, Images, Shapes, Trash2, Upload } from "lucide-react";
 import { useEffect, useRef, useState, type DragEvent } from "react";
-import { useSession } from "@/components/app/session";
+import { useRetrySession, useSession } from "@/components/app/session";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -72,6 +72,7 @@ function PhotoTile({ photo, url, graphic = false, onDelete }: { photo: Photo; ur
 
 export function MediaView() {
   const session = useSession();
+  const retry = useRetrySession();
   const toast = useToast();
   const input = useRef<HTMLInputElement>(null);
   const [kind, setKind] = useState<Kind>("photo");
@@ -189,7 +190,7 @@ export function MediaView() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-[clamp(30px,5vw,40px)] leading-[1.02] font-bold tracking-[-0.035em]">Media</h1>
         {signedIn && (
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <div role="radiogroup" aria-label="Media type" className="flex rounded-[10px] bg-field p-[3px]">
               {TABS.map(({ kind: k, label, icon: Icon }) => (
                 <button
@@ -198,7 +199,7 @@ export function MediaView() {
                   role="radio"
                   aria-checked={kind === k}
                   onClick={() => setKind(k)}
-                  className={cn("flex h-[30px] items-center gap-1.5 rounded-[7px] px-3.5 text-[13px] text-muted hover:text-text", kind === k && "bg-(--seg) text-text shadow-(--segsh)")}
+                  className={cn("flex h-[30px] items-center gap-1.5 rounded-[7px] px-3 text-[13px] text-muted hover:text-text sm:px-3.5", kind === k && "bg-(--seg) text-text shadow-(--segsh)")}
                 >
                   <Icon aria-hidden className="size-4" />
                   {label}
@@ -221,7 +222,16 @@ export function MediaView() {
         />
       </div>
 
-      {session.status === "loading" ? null : !signedIn ? (
+      {session.status === "loading" ? null : session.status === "error" ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <p role="alert" className="text-sm text-danger">
+            {session.message || "Couldn’t check your account."}
+          </p>
+          <Button variant="secondary" size="sm" onClick={retry}>
+            Retry
+          </Button>
+        </div>
+      ) : !signedIn ? (
         <EmptyState
           icon={<Images aria-hidden />}
           title="Your photos, graphics and videos live here"

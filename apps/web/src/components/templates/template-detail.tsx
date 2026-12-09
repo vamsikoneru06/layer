@@ -6,7 +6,7 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useSession } from "@/components/app/session";
+import { useRetrySession, useSession } from "@/components/app/session";
 import { Button } from "@/components/ui/button";
 import { getTemplate, type TemplateDetail as Template } from "@/lib/api";
 import { openTemplate } from "@/lib/open-template";
@@ -17,6 +17,7 @@ import { formatLabel } from "./templates-view";
 export function TemplateDetail({ id, initial = null }: { id: string; initial?: Template | null }) {
   const router = useRouter();
   const session = useSession();
+  const retry = useRetrySession();
   const [template, setTemplate] = useState<Template | null>(initial);
   const [error, setError] = useState<string | null>(null);
   const [using, setUsing] = useState(false);
@@ -33,6 +34,11 @@ export function TemplateDetail({ id, initial = null }: { id: string; initial?: T
   }, [id, initial]);
 
   async function use() {
+    if (session.status === "loading") return;
+    if (session.status === "error") {
+      setError(session.message || "Couldn't check your account. Try again.");
+      return;
+    }
     setUsing(true);
     setError(null);
     try {
@@ -109,12 +115,21 @@ export function TemplateDetail({ id, initial = null }: { id: string; initial?: T
               ))}
             </ul>
           )}
-          {session.status === "loading" ? null : (
+          {session.status === "loading" ? null : session.status === "error" ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <p role="alert" className="text-[13px] text-danger">
+                {session.message || "Couldn’t check your account."}
+              </p>
+              <Button variant="secondary" size="sm" onClick={retry}>
+                Retry
+              </Button>
+            </div>
+          ) : (
             <div className="flex flex-col gap-2">
               <Button onClick={() => void use()} loading={using} className="w-full sm:w-fit">
                 {using ? "Opening…" : "Use this template"}
               </Button>
-              {session.status !== "user" && (
+              {session.status === "guest" && (
                 <p className="text-[13px] text-muted">
                   No account needed. Your design is saved in this browser until you{" "}
                   <Link href="/signin" className="font-medium text-text underline-offset-4 hover:underline">

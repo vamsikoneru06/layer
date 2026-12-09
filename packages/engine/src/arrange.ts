@@ -89,13 +89,13 @@ function shiftBy(doc: Doc, id: NodeId, dx: number, dy: number): Command | null {
   return { type: "update", id, patch: { transform: { ...t, x: t.x + local.x, y: t.y + local.y } } };
 }
 
-/** One layer aligns to the artboard; several align to the box around all of them. */
-export function planAlign(doc: Doc, selection: readonly NodeId[], mode: EditMode, edge: AlignEdge): Plan {
+/** One layer (or any count when `to === "artboard"`) aligns to the artboard; several otherwise align to their shared bounds. */
+export function planAlign(doc: Doc, selection: readonly NodeId[], mode: EditMode, edge: AlignEdge, to: "selection" | "artboard" = "selection"): Plan {
   const roots = topLevelSelection(doc, selection);
   if (roots.length === 0) return refuse(SELECT_FIRST);
   const boxes = roots.map((id) => visibleBox(doc, id));
   const target: Box =
-    roots.length === 1
+    roots.length === 1 || to === "artboard"
       ? { minX: 0, minY: 0, maxX: doc.artboard.width, maxY: doc.artboard.height }
       : {
           minX: Math.min(...boxes.map((b) => b.minX)),

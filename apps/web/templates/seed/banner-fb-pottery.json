@@ -1,0 +1,193 @@
+{
+  "schemaVersion": 3,
+  "id": "banner-fb-pottery",
+  "kind": "template",
+  "meta": {
+    "title": "Clay Workshop",
+    "category": "banners",
+    "tags": [
+      "facebook",
+      "pottery",
+      "craft",
+      "cover"
+    ],
+    "format": "fb-cover"
+  },
+  "artboard": {
+    "width": 1640,
+    "height": 624,
+    "background": {
+      "type": "solid",
+      "color": "#EDE3D8"
+    }
+  },
+  "root": [
+    "left",
+    "right",
+    "title",
+    "note"
+  ],
+  "nodes": {
+    "left": {
+      "id": "left",
+      "name": "Cups photo",
+      "transform": {
+        "x": 1105,
+        "y": 312,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 290,
+      "height": 528,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 20
+      },
+      "content": {
+        "assetId": "54aa1b02-905a-88c7-87a9-884187ceec48",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "right": {
+      "id": "right",
+      "name": "Pottery photo",
+      "transform": {
+        "x": 1425,
+        "y": 312,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 290,
+      "height": 528,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 20
+      },
+      "content": {
+        "assetId": "f9e4b2dc-1da2-8793-9adf-4c17ec9cdaa0",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "title": {
+      "id": "title",
+      "name": "Title",
+      "transform": {
+        "x": 490,
+        "y": 200,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 820,
+      "height": 120,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Clay & Kiln Studio",
+      "font": {
+        "family": "Playfair Display",
+        "weight": 800,
+        "style": "normal"
+      },
+      "size": 86,
+      "color": "#2F241D",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 30
+    },
+    "note": {
+      "id": "note",
+      "name": "Note",
+      "transform": {
+        "x": 490,
+        "y": 303,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 820,
+      "height": 56,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Wheel classes and weekend firing",
+      "font": {
+        "family": "Inter",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 36,
+      "color": "#6F5A4D",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 48
+    }
+  },
+  "assets": {
+    "54aa1b02-905a-88c7-87a9-884187ceec48": {
+      "id": "54aa1b02-905a-88c7-87a9-884187ceec48",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 934,
+      "height": 1400
+    },
+    "f9e4b2dc-1da2-8793-9adf-4c17ec9cdaa0": {
+      "id": "f9e4b2dc-1da2-8793-9adf-4c17ec9cdaa0",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1050,
+      "height": 1400
+    }
+  },
+  "video": null
+}

@@ -1,0 +1,181 @@
+{
+  "schemaVersion": 3,
+  "id": "banner-x-morning-light",
+  "kind": "template",
+  "meta": {
+    "title": "Morning Light",
+    "category": "banners",
+    "tags": [
+      "x",
+      "twitter",
+      "header",
+      "mountains",
+      "travel"
+    ],
+    "format": "x-header"
+  },
+  "artboard": {
+    "width": 1500,
+    "height": 500,
+    "background": {
+      "type": "solid",
+      "color": "#0E141B"
+    }
+  },
+  "root": [
+    "photo",
+    "shade",
+    "title",
+    "note"
+  ],
+  "nodes": {
+    "photo": {
+      "id": "photo",
+      "name": "Mountains photo",
+      "transform": {
+        "x": 750,
+        "y": 250,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1500,
+      "height": 500,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "c1fadef2-bdc5-801c-9289-13554ed8dd71",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "shade": {
+      "id": "shade",
+      "name": "Shade",
+      "transform": {
+        "x": 750,
+        "y": 250,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1500,
+      "height": 500,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "linear",
+        "angle": 90,
+        "stops": [
+          {
+            "offset": 0,
+            "color": "#0000001A"
+          },
+          {
+            "offset": 1,
+            "color": "#000000A6"
+          }
+        ]
+      },
+      "stroke": null
+    },
+    "title": {
+      "id": "title",
+      "name": "Title",
+      "transform": {
+        "x": 950,
+        "y": 210,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 940,
+      "height": 110,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Morning light",
+      "font": {
+        "family": "Lora",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 78,
+      "color": "#FFFFFF",
+      "align": "right",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 30
+    },
+    "note": {
+      "id": "note",
+      "name": "Note",
+      "transform": {
+        "x": 950,
+        "y": 303,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 940,
+      "height": 46,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Mountains, trails and quiet towns",
+      "font": {
+        "family": "Inter",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 30,
+      "color": "#E5E7EB",
+      "align": "right",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 44
+    }
+  },
+  "assets": {
+    "c1fadef2-bdc5-801c-9289-13554ed8dd71": {
+      "id": "c1fadef2-bdc5-801c-9289-13554ed8dd71",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 875,
+      "height": 1400
+    }
+  },
+  "video": null
+}

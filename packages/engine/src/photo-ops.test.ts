@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { EditorCore } from "./editor-core";
 import { runPlan } from "./edit-ops";
 import { LOCKED } from "./policy";
-import { planReplacePhoto, planResetFilters } from "./photo-ops";
+import { planFrameAspect, planReplacePhoto, planResetFilters } from "./photo-ops";
 import { docWith, frame, rect } from "./test-docs";
 
 const photo = (id: string, width = 400, height = 200): AssetRef => ({ id, kind: "photo", mime: "image/jpeg", width, height });
@@ -149,5 +149,26 @@ describe("planReplacePhoto", () => {
   it("is allowed on a content-only lock, since only the photo changes", () => {
     const doc = withPhoto({ ...placed("f", "old"), lock: "content-only" });
     expect(planReplacePhoto(doc, "f", photo("fresh"), "design").ok).toBe(true);
+  });
+});
+
+describe("planFrameAspect", () => {
+  it("resizes a frame to the target ratio about its centre and clamps the photo offset", () => {
+    const doc = withPhoto({ ...placed("f", "tall", { width: 200, height: 100 }), content: { assetId: "tall", offsetX: 0, offsetY: 120, scale: 1 } });
+    doc.assets.tall = photo("tall", 200, 400);
+    const core = new EditorCore(doc);
+    core.select(["f"]);
+    expect(runPlan(core, planFrameAspect(core.doc, "f", 1, "design"))).toBe(true);
+    const f = core.doc.nodes.f as FrameNode;
+    expect(f.width).toBe(200);
+    expect(f.height).toBe(200);
+    expect(f.transform).toEqual({ x: 300, y: 300, rotation: 0, scaleX: 1, scaleY: 1 });
+    expect(f.content?.offsetY).toBe(100);
+  });
+
+  it("refuses a locked or content-only frame, invalid ratios, and matching dimensions", () => {
+    expect(planFrameAspect(withPhoto({ ...placed("f", "old"), lock: "content-only" }), "f", 1, "design").ok).toBe(false);
+    expect(planFrameAspect(withPhoto(), "f", 2, "design")).toEqual({ ok: false, reason: "Already that shape." });
+    expect(planFrameAspect(withPhoto(), "f", 0, "design")).toEqual({ ok: false, reason: "That ratio isn't valid." });
   });
 });

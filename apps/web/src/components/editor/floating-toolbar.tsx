@@ -1,6 +1,6 @@
 "use client";
 
-import { checkPolicy, handlePositions, selectionFrame, topLevelSelection, type Command, type EditorCore, type EditorState } from "@vash/engine";
+import { alignSelection, checkPolicy, handlePositions, selectionFrame, topLevelSelection, type AlignEdge, type Command, type EditorCore, type EditorState } from "@vash/engine";
 import type { NodeId } from "@vash/schema";
 import { Blend, ClipboardPaste, Copy, Crop, Ellipsis, Group, Image as ImageIcon, Layers, Lock, LockOpen, Paintbrush, SlidersHorizontal, Trash2, Type, Ungroup } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
@@ -95,6 +95,7 @@ function ToolbarBody({
   const root = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<View | null>(null);
   const [open, setOpen] = useState<"transparency" | "arrange" | null>(null);
+  const [alignToPage, setAlignToPage] = useState(false);
   const [moreAt, setMoreAt] = useState<{ x: number; y: number } | null>(null);
   const triggers = { transparency: useRef<HTMLButtonElement>(null), arrange: useRef<HTMLButtonElement>(null) };
   const more = useRef<HTMLButtonElement>(null);
@@ -247,14 +248,43 @@ function ToolbarBody({
         )}
         {open === "arrange" && (
           <Popover id={ids.arrange} label="Arrange" anchor={triggers.arrange.current} onClose={close}>
-            <div className="flex flex-col gap-1 p-1">
-              {ARRANGE_ROWS.filter((row) => row.name === "Align" || row.name === "Order").map((row) => (
+            <div className="flex flex-col gap-1.5 p-1">
+              {state.selection.length > 1 && (
+                <div className="flex items-center justify-between gap-2 px-1 text-[11px] text-muted">
+                  <span>Align to</span>
+                  <div role="group" aria-label="Align target" className="flex rounded-md bg-field p-0.5">
+                    <button
+                      type="button"
+                      aria-pressed={!alignToPage}
+                      onClick={() => setAlignToPage(false)}
+                      className="rounded px-1.5 py-0.5 text-[11px] font-medium text-muted aria-pressed:bg-(--seg) aria-pressed:text-text"
+                    >
+                      Selection
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={alignToPage}
+                      onClick={() => setAlignToPage(true)}
+                      className="rounded px-1.5 py-0.5 text-[11px] font-medium text-muted aria-pressed:bg-(--seg) aria-pressed:text-text"
+                    >
+                      Page
+                    </button>
+                  </div>
+                </div>
+              )}
+              {ARRANGE_ROWS.map((row) => (
                 <div key={row.name} role="group" aria-label={row.name} className="flex gap-1">
-                  {row.buttons.map(({ id, icon }) => (
-                    <IconButton key={id} label={acts[id].label} title={actionTitle(acts[id], mac)} onClick={acts[id].run} unavailable={acts[id].disabled}>
-                      {icon}
-                    </IconButton>
-                  ))}
+                  {row.buttons.map(({ id, icon }) => {
+                    const edge = row.name === "Align" ? (id.slice(5).toLowerCase() as AlignEdge) : null;
+                    const toPage = edge !== null && alignToPage && state.selection.length > 1;
+                    const run = toPage ? () => void alignSelection(core, edge, "artboard") : acts[id].run;
+                    const unavailable = toPage ? undefined : acts[id].disabled;
+                    return (
+                      <IconButton key={id} label={acts[id].label} title={toPage ? `${acts[id].label} to page` : actionTitle(acts[id], mac)} onClick={run} unavailable={unavailable}>
+                        {icon}
+                      </IconButton>
+                    );
+                  })}
                 </div>
               ))}
             </div>

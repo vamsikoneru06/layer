@@ -20,12 +20,15 @@ async function moveLocalDesigns(): Promise<Moved | undefined> {
 
 const SessionContext = createContext<Session>({ status: "loading" });
 const SetMeContext = createContext<(me: Me) => void>(() => {});
+const RetrySessionContext = createContext<() => void>(() => {});
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session>({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let live = true;
+    setSession({ status: "loading" });
     getMe()
       .then(async (me) => {
         if (!me) return live && setSession({ status: "guest" });
@@ -36,11 +39,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return () => {
       live = false;
     };
-  }, []);
+  }, [attempt]);
+
+  const retry = () => setAttempt((n) => n + 1);
 
   return (
     <SessionContext value={session}>
-      <SetMeContext value={(me: Me) => setSession({ status: "user", me })}>{children}</SetMeContext>
+      <SetMeContext value={(me: Me) => setSession({ status: "user", me })}>
+        <RetrySessionContext value={retry}>{children}</RetrySessionContext>
+      </SetMeContext>
     </SessionContext>
   );
 }
@@ -49,3 +56,6 @@ export const useSession = () => useContext(SessionContext);
 
 /** Replaces the signed-in profile everywhere it's shown (after the user edits it). */
 export const useSetMe = () => useContext(SetMeContext);
+
+/** Re-runs the /api/me session check after a failed load. */
+export const useRetrySession = () => useContext(RetrySessionContext);

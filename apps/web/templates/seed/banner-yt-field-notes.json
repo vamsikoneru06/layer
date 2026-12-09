@@ -1,0 +1,193 @@
+{
+  "schemaVersion": 3,
+  "id": "banner-yt-field-notes",
+  "kind": "template",
+  "meta": {
+    "title": "Field Notes",
+    "category": "banners",
+    "tags": [
+      "youtube",
+      "essays",
+      "channel art",
+      "editorial"
+    ],
+    "format": "yt-banner"
+  },
+  "artboard": {
+    "width": 2560,
+    "height": 1440,
+    "background": {
+      "type": "solid",
+      "color": "#F5EFE6"
+    }
+  },
+  "root": [
+    "left",
+    "right",
+    "title",
+    "tagline"
+  ],
+  "nodes": {
+    "left": {
+      "id": "left",
+      "name": "Left photo",
+      "transform": {
+        "x": 240,
+        "y": 720,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 480,
+      "height": 1440,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "b176ed2d-5877-88ec-a024-c10083442da2",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "right": {
+      "id": "right",
+      "name": "Right photo",
+      "transform": {
+        "x": 2320,
+        "y": 720,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 480,
+      "height": 1440,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "c1fadef2-bdc5-801c-9289-13554ed8dd71",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "title": {
+      "id": "title",
+      "name": "Channel name",
+      "transform": {
+        "x": 1280,
+        "y": 650,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1280,
+      "height": 180,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Field Notes",
+      "font": {
+        "family": "DM Serif Display",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 164,
+      "color": "#231F1A",
+      "align": "center",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "tagline": {
+      "id": "tagline",
+      "name": "Tagline",
+      "transform": {
+        "x": 1280,
+        "y": 805,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1280,
+      "height": 70,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Essays on cities, buildings and walks",
+      "font": {
+        "family": "Inter",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 48,
+      "color": "#6B5E52",
+      "align": "center",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 50
+    }
+  },
+  "assets": {
+    "b176ed2d-5877-88ec-a024-c10083442da2": {
+      "id": "b176ed2d-5877-88ec-a024-c10083442da2",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 933,
+      "height": 1400
+    },
+    "c1fadef2-bdc5-801c-9289-13554ed8dd71": {
+      "id": "c1fadef2-bdc5-801c-9289-13554ed8dd71",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 875,
+      "height": 1400
+    }
+  },
+  "video": null
+}

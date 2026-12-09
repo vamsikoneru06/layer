@@ -17,18 +17,15 @@ function parsed(file: string): Doc {
 }
 
 describe("seed templates", () => {
-  // The banner and slide sizes are newer and start with 3 templates each; the others have at least 6.
-  const NEWER_FORMATS = new Set(["presentation", "yt-banner", "linkedin-banner", "x-header", "fb-cover"]);
-
-  it("ships 63 templates, at least 6 per format (3 for the newer banner and slide sizes)", () => {
-    expect(files).toHaveLength(63);
+  it("ships 78 templates, at least 6 per format", () => {
+    expect(files).toHaveLength(78);
     const perFormat = new Map<string, number>();
     for (const file of files) {
       const format = parsed(file).meta.format;
       perFormat.set(format, (perFormat.get(format) ?? 0) + 1);
     }
     expect([...perFormat.keys()].sort()).toEqual(Object.keys(ALL_FORMATS).sort());
-    for (const [format, n] of perFormat) expect(n, format).toBeGreaterThanOrEqual(NEWER_FORMATS.has(format) ? 3 : 6);
+    for (const [format, n] of perFormat) expect(n, format).toBeGreaterThanOrEqual(6);
   });
 
   it("covers every gallery category", () => {

@@ -59,7 +59,7 @@ export {
 export { topLevelSelection, type Plan } from "./selection-utils";
 export { planResize, resizeDesign, type ArtboardSize } from "./resize";
 export { clampContent, fillPhotos, frameAt, newPhotoFrame, photoTargets, placePhoto, removePhoto, swapPhotos, zoomPhoto } from "./photos";
-export { planReplacePhoto, planResetFilters } from "./photo-ops";
+export { planFrameAspect, planReplacePhoto, planResetFilters } from "./photo-ops";
 export { createFilterRenderer, FILTER_KEYS, FILTER_PRESETS, isNeutral, presetFilters, type FilterFn, type FilterValues } from "./filters";
 export { textEditBox, type TextEditBox } from "./text-edit";
 export { checkExport, exportLayout, exportImage, exportPng, EXPORT_MAX_SIDE, PHOTOS_NOT_READY, referencedImages, type ExportCheck, type ExportOptions, type ImageFormat } from "./export";

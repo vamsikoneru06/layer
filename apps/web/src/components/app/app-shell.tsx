@@ -5,10 +5,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Logo } from "@/components/brand/logo";
-import { ButtonLink } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
-import { useSession, type Moved } from "./session";
+import { useRetrySession, useSession, type Moved } from "./session";
 import { NAV, SideNav } from "./side-nav";
 
 /** Says once, after sign-in, that designs made in this browser are now in the account. */
@@ -41,6 +41,20 @@ function GuestBanner() {
   );
 }
 
+function SessionErrorBanner() {
+  const session = useSession();
+  const retry = useRetrySession();
+  if (session.status !== "error") return null;
+  return (
+    <div role="alert" className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[14px] bg-bg2 px-4 py-2.5 text-sm">
+      <span className="text-danger">{session.message || "Couldn’t check whether you’re signed in."}</span>
+      <Button variant="secondary" size="sm" onClick={retry}>
+        Retry
+      </Button>
+    </div>
+  );
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const active = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
@@ -59,6 +73,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {/* Desktop: leave room for the floating side bar (16 px inset + 60 px bar). */}
         <main className="flex min-w-0 flex-col gap-6 px-4 pt-2 pb-28 md:pt-10 md:pr-10 md:pb-12 md:pl-[116px]">
           <GuestBanner />
+          <SessionErrorBanner />
           <MovedNotice />
           {children}
         </main>

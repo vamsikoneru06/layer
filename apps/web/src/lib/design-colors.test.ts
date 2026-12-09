@@ -1,6 +1,6 @@
 import { createEmptyDoc, type Doc, type FrameNode, type Node, type ShapeNode, type TextNode } from "@vash/schema";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { designColors, loadRecent, normaliseColor, pushRecent, RECENT_KEY } from "./design-colors";
+import { BRAND_KEY, designColors, loadBrandColors, loadRecent, normaliseColor, pushRecent, RECENT_KEY, toggleBrandColor } from "./design-colors";
 
 const globals = globalThis as { localStorage?: unknown };
 
@@ -201,5 +201,16 @@ describe("pushRecent", () => {
       },
     };
     expect(pushRecent("#444444")).toEqual(["#444444"]);
+  });
+});
+
+describe("brand colors", () => {
+  it("adds, toggles off, caps at 12, and persists in localStorage", () => {
+    expect(loadBrandColors()).toEqual([]);
+    expect(toggleBrandColor("#1f6f5c")).toEqual(["#1F6F5C"]);
+    expect(JSON.parse(store.data.get(BRAND_KEY)!)).toEqual(["#1F6F5C"]);
+    expect(toggleBrandColor("#1f6f5c")).toEqual([]);
+    for (let i = 1; i <= 14; i++) toggleBrandColor(`#0000${i.toString(16).padStart(2, "0")}`);
+    expect(loadBrandColors()).toHaveLength(12);
   });
 });

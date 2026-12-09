@@ -156,6 +156,13 @@ describe("planAlign", () => {
     expect(at("middle")).toMatchObject({ minY: 470, maxY: 530 });
   });
 
+  it("aligns multiple layers to the artboard when `to` is artboard", () => {
+    const doc = docWith([rect("a", { x: 200, y: 400 }, 100, 60), rect("b", { x: 400, y: 500 }, 80, 40)]);
+    const next = run(doc, planAlign(doc, ["a", "b"], "design", "left", "artboard"));
+    expect(worldBox(next, "a").minX).toBeCloseTo(0);
+    expect(worldBox(next, "b").minX).toBeCloseTo(0);
+  });
+
   it("changes only the axis it aligns", () => {
     const doc = docWith([rect("a", { x: 300, y: 400, rotation: 20 })]);
     const next = run(doc, planAlign(doc, ["a"], "design", "left"));

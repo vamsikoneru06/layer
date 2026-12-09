@@ -51,13 +51,12 @@ export default function CookiesPage() {
         <li>Your click effect (ripples, flowers or none, from Settings) is kept in your browser&apos;s local storage.</li>
         <li>Your editor preferences (snapping, nudge step, grid and safe area) are kept in your browser&apos;s local storage.</li>
         <li>
-          The last 12 stickers you added (shown under Recent in the Stickers panel) and the stickers you star as favourites are kept
-          in your browser&apos;s local storage.
+          The last 12 stickers you added (shown under Recent in the Stickers panel), the stickers you star as favourites, and any brand colours you save in the colour picker are kept in your browser&apos;s local storage.
         </li>
       </ul>
       <p>
         None of these is a cookie, and none is sent to us with your requests. The grid or list choice, the click effect, editor
-        preferences, recent stickers and favourites never leave your device; designs leave it only when you sign in.
+        preferences, recent stickers, favourites and brand colours never leave your device; designs leave it only when you sign in.
       </p>
 
       <h2>Removing or blocking cookies</h2>

@@ -1,0 +1,180 @@
+{
+  "schemaVersion": 3,
+  "id": "banner-yt-home-roast",
+  "kind": "template",
+  "meta": {
+    "title": "Home Roast",
+    "category": "banners",
+    "tags": [
+      "youtube",
+      "coffee",
+      "channel art",
+      "warm"
+    ],
+    "format": "yt-banner"
+  },
+  "artboard": {
+    "width": 2560,
+    "height": 1440,
+    "background": {
+      "type": "solid",
+      "color": "#1A130F"
+    }
+  },
+  "root": [
+    "photo",
+    "fade",
+    "title",
+    "tagline"
+  ],
+  "nodes": {
+    "photo": {
+      "id": "photo",
+      "name": "Coffee photo",
+      "transform": {
+        "x": 470,
+        "y": 720,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 940,
+      "height": 1440,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "d8407115-1221-8d6f-aad2-4049b870d70e",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "fade": {
+      "id": "fade",
+      "name": "Fade",
+      "transform": {
+        "x": 740,
+        "y": 720,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 400,
+      "height": 1440,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "linear",
+        "angle": 90,
+        "stops": [
+          {
+            "offset": 0,
+            "color": "#1A130F00"
+          },
+          {
+            "offset": 1,
+            "color": "#1A130F"
+          }
+        ]
+      },
+      "stroke": null
+    },
+    "title": {
+      "id": "title",
+      "name": "Channel name",
+      "transform": {
+        "x": 1490,
+        "y": 642.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1020,
+      "height": 185,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Home Roast",
+      "font": {
+        "family": "Abril Fatface",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 152,
+      "color": "#F8F1E7",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "tagline": {
+      "id": "tagline",
+      "name": "Tagline",
+      "transform": {
+        "x": 1492.5,
+        "y": 795,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1015,
+      "height": 70,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Pour-over guides every Friday",
+      "font": {
+        "family": "Poppins",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 48,
+      "color": "#D6B79A",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 48
+    }
+  },
+  "assets": {
+    "d8407115-1221-8d6f-aad2-4049b870d70e": {
+      "id": "d8407115-1221-8d6f-aad2-4049b870d70e",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 933,
+      "height": 1400
+    }
+  },
+  "video": null
+}

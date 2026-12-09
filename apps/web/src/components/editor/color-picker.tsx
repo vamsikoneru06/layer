@@ -3,7 +3,7 @@
 import { Pipette } from "lucide-react";
 import { createContext, useContext, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { hsvToHex, parseHex, toHsv, type Hsv } from "@/lib/color";
-import { loadRecent, pushRecent } from "@/lib/design-colors";
+import { loadBrandColors, loadRecent, pushRecent, toggleBrandColor } from "@/lib/design-colors";
 import { cn } from "@/lib/utils";
 
 /** Colours already in the design, offered at the bottom of every picker. */
@@ -30,6 +30,7 @@ export function ColorPicker({ value, onChange, name }: { value: string; onChange
   const emitted = useRef(value);
   const [hexDraft, setHexDraft] = useState<string | null>(null);
   const [recent, setRecent] = useState<string[]>(() => loadRecent());
+  const [brand, setBrand] = useState<string[]>(() => loadBrandColors());
 
   // Follow outside changes (undo, another layer) without losing the hue of greys.
   useEffect(() => {
@@ -116,6 +117,23 @@ export function ColorPicker({ value, onChange, name }: { value: string; onChange
         )}
       </div>
       {docColors.length > 0 && <SwatchRow title="Design colours" colors={docColors.slice(0, 16)} current={hex} onPick={pick} />}
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-medium text-muted">Brand kit</span>
+          <button
+            type="button"
+            onClick={() => setBrand(toggleBrandColor(hex))}
+            className="text-[11px] font-medium text-text hover:underline"
+          >
+            {brand.includes(hex) ? "Remove current" : "+ Save current"}
+          </button>
+        </div>
+        {brand.length > 0 ? (
+          <SwatchRow title="" colors={brand} current={hex} onPick={pick} />
+        ) : (
+          <p className="text-[11px] text-muted">Save brand colours here to reuse across designs.</p>
+        )}
+      </div>
       {recent.length > 0 && <SwatchRow title="Recent" colors={recent} current={hex} onPick={pick} />}
       <SwatchRow title="Swatches" colors={SWATCHES} current={hex} onPick={pick} />
     </div>
@@ -222,7 +240,7 @@ function Track({
 function SwatchRow({ title, colors, current, onPick }: { title: string; colors: string[]; current: string; onPick: (hex: string) => void }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-[11px] font-medium text-muted">{title}</span>
+      {title && <span className="text-[11px] font-medium text-muted">{title}</span>}
       <div className="flex flex-wrap gap-1.5">
         {colors.map((c) => (
           <button

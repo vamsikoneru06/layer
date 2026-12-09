@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 3,
+  "id": "banner-x-open-studio",
+  "kind": "template",
+  "meta": {
+    "title": "Open Studio Notes",
+    "category": "banners",
+    "tags": [
+      "x",
+      "twitter",
+      "header",
+      "minimal",
+      "studio"
+    ],
+    "format": "x-header"
+  },
+  "artboard": {
+    "width": 1500,
+    "height": 500,
+    "background": {
+      "type": "solid",
+      "color": "#F9F8F6"
+    }
+  },
+  "root": [
+    "rule",
+    "title",
+    "note"
+  ],
+  "nodes": {
+    "rule": {
+      "id": "rule",
+      "name": "Rule",
+      "transform": {
+        "x": 528,
+        "y": 134,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 96,
+      "height": 8,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#161616"
+      },
+      "stroke": null
+    },
+    "title": {
+      "id": "title",
+      "name": "Title",
+      "transform": {
+        "x": 950,
+        "y": 220,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 940,
+      "height": 130,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "OPEN STUDIO NOTES",
+      "font": {
+        "family": "Bebas Neue",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 112,
+      "color": "#161616",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 28
+    },
+    "note": {
+      "id": "note",
+      "name": "Note",
+      "transform": {
+        "x": 950,
+        "y": 319,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 940,
+      "height": 48,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Making small software tools in public",
+      "font": {
+        "family": "Inter",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 32,
+      "color": "#57534E",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 50
+    }
+  },
+  "assets": {},
+  "video": null
+}

@@ -35,7 +35,8 @@ export const ungroupSelection = (core: EditorCore): boolean => runPlan(core, pla
 export const pasteText = (core: EditorCore, text: string): boolean => runPlan(core, planPaste(core.doc, text, core.mode));
 
 export const reorderSelection = (core: EditorCore, where: ReorderTarget): boolean => runPlan(core, planReorder(core.doc, core.getState().selection, core.mode, where));
-export const alignSelection = (core: EditorCore, edge: AlignEdge): boolean => runPlan(core, planAlign(core.doc, core.getState().selection, core.mode, edge));
+export const alignSelection = (core: EditorCore, edge: AlignEdge, to: "selection" | "artboard" = "selection"): boolean =>
+  runPlan(core, planAlign(core.doc, core.getState().selection, core.mode, edge, to));
 export const distributeSelection = (core: EditorCore, axis: Axis): boolean => runPlan(core, planDistribute(core.doc, core.getState().selection, core.mode, axis));
 export const flipSelection = (core: EditorCore, axis: Axis): boolean => runPlan(core, planFlip(core.doc, core.getState().selection, core.mode, axis));
 export const toggleLockSelection = (core: EditorCore): boolean => runPlan(core, planToggleLock(core.doc, core.getState().selection, core.mode));

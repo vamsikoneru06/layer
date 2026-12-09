@@ -2,7 +2,10 @@ import type { Doc, Fill, Node as DocNode } from "@vash/schema";
 
 /** Recent colours live in this browser only. */
 export const RECENT_KEY = "vash:recent-colors";
+/** Saved brand kit swatches live in this browser only. */
+export const BRAND_KEY = "vash:brand-colors";
 const RECENT_MAX = 8;
+const BRAND_MAX = 12;
 
 const HEX = /^#([0-9A-F]{6})([0-9A-F]{2})?$/i;
 
@@ -91,12 +94,38 @@ export function pushRecent(color: string): string[] {
   return next;
 }
 
-function uniqueColors(values: unknown[]): string[] {
+function uniqueColors(values: unknown[], max = RECENT_MAX): string[] {
   const out: string[] = [];
   for (const value of values) {
     const c = normaliseColor(value);
     if (c && !out.includes(c)) out.push(c);
-    if (out.length === RECENT_MAX) break;
+    if (out.length === max) break;
   }
   return out;
+}
+
+/** The saved brand kit colours in this browser. Never throws. */
+export function loadBrandColors(): string[] {
+  try {
+    const raw = globalThis.localStorage?.getItem(BRAND_KEY);
+    if (raw == null) return [];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? uniqueColors(parsed, BRAND_MAX) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Adds `color` to the brand kit if absent, or removes it if already saved, and returns the updated list. */
+export function toggleBrandColor(color: string): string[] {
+  const c = normaliseColor(color);
+  const current = loadBrandColors();
+  if (!c) return current;
+  const next = current.includes(c) ? current.filter((x) => x !== c) : uniqueColors([c, ...current], BRAND_MAX);
+  try {
+    globalThis.localStorage?.setItem(BRAND_KEY, JSON.stringify(next));
+  } catch {
+    // Storage is full or blocked.
+  }
+  return next;
 }

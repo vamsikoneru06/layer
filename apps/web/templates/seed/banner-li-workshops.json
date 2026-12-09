@@ -1,0 +1,170 @@
+{
+  "schemaVersion": 3,
+  "id": "banner-li-workshops",
+  "kind": "template",
+  "meta": {
+    "title": "Team Workshops",
+    "category": "banners",
+    "tags": [
+      "linkedin",
+      "workshops",
+      "coaching",
+      "profile"
+    ],
+    "format": "linkedin-banner"
+  },
+  "artboard": {
+    "width": 1584,
+    "height": 396,
+    "background": {
+      "type": "solid",
+      "color": "#EFECE6"
+    }
+  },
+  "root": [
+    "photo",
+    "bar",
+    "headline",
+    "note"
+  ],
+  "nodes": {
+    "photo": {
+      "id": "photo",
+      "name": "Portrait",
+      "transform": {
+        "x": 1402,
+        "y": 198,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 364,
+      "height": 396,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "4de62209-ae9f-8c33-a66c-3aaea4ed1f6f",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "bar": {
+      "id": "bar",
+      "name": "Bar",
+      "transform": {
+        "x": 574,
+        "y": 103,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 68,
+      "height": 6,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#1D1D1F"
+      },
+      "stroke": null
+    },
+    "headline": {
+      "id": "headline",
+      "name": "Headline",
+      "transform": {
+        "x": 860,
+        "y": 185,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 640,
+      "height": 120,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Practical workshops for growing product teams",
+      "font": {
+        "family": "Montserrat",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 44,
+      "color": "#1D1D1F",
+      "align": "left",
+      "lineHeight": 1.15,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 60
+    },
+    "note": {
+      "id": "note",
+      "name": "Note",
+      "transform": {
+        "x": 860,
+        "y": 285,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 640,
+      "height": 40,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Facilitated sprints · Team clinics",
+      "font": {
+        "family": "Inter",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 24,
+      "color": "#5F5B55",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 48
+    }
+  },
+  "assets": {
+    "4de62209-ae9f-8c33-a66c-3aaea4ed1f6f": {
+      "id": "4de62209-ae9f-8c33-a66c-3aaea4ed1f6f",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1400
+    }
+  },
+  "video": null
+}

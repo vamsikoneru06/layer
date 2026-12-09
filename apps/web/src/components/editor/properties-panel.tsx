@@ -7,6 +7,7 @@ import {
   FX_PRESETS,
   fxPresetMeta,
   placePhoto,
+  planFrameAspect,
   planReplacePhoto,
   planResetFilters,
   removePhoto,
@@ -281,7 +282,7 @@ function PanelBody({
         />
       )}
       {node.type === "shape" && <ShapeSection node={node} disabled={locked} update={update} />}
-      {node.type === "frame" && <PhotoSection node={node} disabled={locked} doc={doc} change={change} core={core} image={image} />}
+      {node.type === "frame" && <PhotoSection node={node} disabled={locked} layoutLocked={layoutLocked} doc={doc} change={change} core={core} image={image} />}
       {node.type === "frame" && (
         <FiltersSection
           node={node}
@@ -596,9 +597,28 @@ function ReplacePhotoButton({ core, frameId, disabled }: { core: EditorCore; fra
   );
 }
 
+const ARCH_PATH = "M0 1 L0 0.5 A0.5 0.5 0 0 1 1 0.5 L1 1 Z";
+
+type FrameShapeChoice = "rect" | "ellipse" | "arch";
+
+const FRAME_SHAPES: readonly { value: FrameShapeChoice; label: string }[] = [
+  { value: "rect", label: "Rect" },
+  { value: "ellipse", label: "Circle" },
+  { value: "arch", label: "Arch" },
+];
+
+const FRAME_RATIOS: readonly { label: string; ratio: number }[] = [
+  { label: "1:1", ratio: 1 },
+  { label: "4:5", ratio: 4 / 5 },
+  { label: "4:3", ratio: 4 / 3 },
+  { label: "16:9", ratio: 16 / 9 },
+  { label: "9:16", ratio: 9 / 16 },
+];
+
 function PhotoSection({
   node,
   disabled,
+  layoutLocked,
   doc,
   change,
   core,
@@ -606,55 +626,106 @@ function PhotoSection({
 }: {
   node: FrameNode;
   disabled: boolean;
+  layoutLocked: boolean;
   doc: EditorState["doc"];
   change: (cmd: Command, final?: boolean) => void;
   core: EditorCore;
   image?: (assetId: string) => ImageState;
 }) {
   const [cutting, setCutting] = useState(false);
-  if (!node.content) {
-    return (
-      <Section title="Photo">
-        <p className="text-[12px] text-muted">Drop a photo onto this frame, or pick one in the Photos panel.</p>
-      </Section>
-    );
-  }
   const content = node.content;
-  const isPhoto = doc.assets[content.assetId]?.kind === "photo";
+  const asset = content ? doc.assets[content.assetId] : undefined;
+  const isPhoto = asset?.kind === "photo";
+  const originalRatio = asset?.width && asset?.height ? asset.width / asset.height : null;
+  const currentRatio = node.width / node.height;
+  const shapeValue: FrameShapeChoice | "" =
+    node.shape.kind === "rect" ? "rect" : node.shape.kind === "ellipse" ? "ellipse" : node.shape.d === ARCH_PATH ? "arch" : "";
   const zoom = (patch: Parameters<typeof zoomPhoto>[2], final = true) => {
     const cmd = zoomPhoto(doc, node.id, patch);
     if (cmd) change(cmd, final);
   };
+  const setShape = (kind: FrameShapeChoice) => {
+    const shape: FrameNode["shape"] =
+      kind === "rect" ? { kind: "rect", cornerRadius: node.shape.kind === "rect" ? node.shape.cornerRadius : 0 } : kind === "ellipse" ? { kind: "ellipse" } : { kind: "path", d: ARCH_PATH };
+    change({ type: "update", id: node.id, patch: { shape } });
+  };
+
   return (
     <Section title="Photo">
-      <Slider label="Zoom" value={node.content.scale} min={1} max={4} disabled={disabled} onChange={(scale, final) => zoom({ scale }, final)} />
-      <p className="text-[12px] text-muted">Double-click the photo on the canvas to move it, or drag it onto another frame to swap.</p>
-      <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" size="sm" disabled={disabled} onClick={() => zoom({ offsetX: 0, offsetY: 0 })}>
-          Centre photo
-        </Button>
-        <ReplacePhotoButton core={core} frameId={node.id} disabled={disabled} />
-        <Button variant="secondary" size="sm" disabled={disabled} onClick={() => change(removePhoto(doc, node.id))}>
-          Remove photo
-        </Button>
-      </div>
-      {isPhoto && !cutting && (
-        <Button variant="secondary" size="sm" disabled={disabled || !image} onClick={() => setCutting(true)}>
-          Remove background
-        </Button>
-      )}
-      {isPhoto && cutting && image && (
-        <CutoutBox
-          image={image(content.assetId)}
-          onClose={() => setCutting(false)}
-          onApply={(asset) => {
-            // Swap the photo for its cutout, keeping where it sits in the frame.
-            const placed = placePhoto(doc, node.id, asset);
-            const moved = zoomPhoto(applyCommand(doc, placed).doc, node.id, { offsetX: content.offsetX, offsetY: content.offsetY, scale: content.scale });
-            change(moved ? { type: "batch", commands: [placed, moved] } : placed);
-            setCutting(false);
-          }}
+      <Segmented name="Frame shape" value={shapeValue as FrameShapeChoice} options={FRAME_SHAPES} disabled={layoutLocked} onChange={setShape} />
+      {node.shape.kind === "rect" && (
+        <NumberField
+          label="◜"
+          name="Corner radius"
+          value={node.shape.cornerRadius}
+          min={0}
+          max={LIMITS.coordinate}
+          disabled={layoutLocked}
+          onCommit={(cornerRadius) => change({ type: "update", id: node.id, patch: { shape: { kind: "rect", cornerRadius } } })}
         />
+      )}
+      <div className="flex flex-col gap-1.5">
+        <span className="text-[12px] text-muted">Crop ratio</span>
+        <div role="group" aria-label="Crop ratio" className="flex flex-wrap gap-1">
+          {originalRatio && (
+            <button
+              type="button"
+              disabled={layoutLocked}
+              aria-pressed={Math.abs(currentRatio - originalRatio) < 0.02}
+              onClick={() => runPlan(core, planFrameAspect(doc, node.id, originalRatio, core.mode))}
+              className="h-7 rounded-md bg-field px-2 text-[11px] font-medium transition hover:bg-line active:scale-95 disabled:opacity-45 aria-pressed:bg-text aria-pressed:text-bg"
+            >
+              Original
+            </button>
+          )}
+          {FRAME_RATIOS.map((r) => (
+            <button
+              key={r.label}
+              type="button"
+              disabled={layoutLocked}
+              aria-pressed={Math.abs(currentRatio - r.ratio) < 0.02}
+              onClick={() => runPlan(core, planFrameAspect(doc, node.id, r.ratio, core.mode))}
+              className="h-7 rounded-md bg-field px-2 text-[11px] font-medium tabular-nums transition hover:bg-line active:scale-95 disabled:opacity-45 aria-pressed:bg-text aria-pressed:text-bg"
+            >
+              {r.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      {!content ? (
+        <p className="text-[12px] text-muted">Drop a photo onto this frame, or pick one in the Photos panel.</p>
+      ) : (
+        <>
+          <Slider label="Zoom" value={content.scale} min={1} max={4} disabled={disabled} onChange={(scale, final) => zoom({ scale }, final)} />
+          <p className="text-[12px] text-muted">Double-click the photo on the canvas to move it, or drag it onto another frame to swap.</p>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" size="sm" disabled={disabled} onClick={() => zoom({ offsetX: 0, offsetY: 0 })}>
+              Centre photo
+            </Button>
+            <ReplacePhotoButton core={core} frameId={node.id} disabled={disabled} />
+            <Button variant="secondary" size="sm" disabled={disabled} onClick={() => change(removePhoto(doc, node.id))}>
+              Remove photo
+            </Button>
+          </div>
+          {isPhoto && !cutting && (
+            <Button variant="secondary" size="sm" disabled={disabled || !image} onClick={() => setCutting(true)}>
+              Remove background
+            </Button>
+          )}
+          {isPhoto && cutting && image && (
+            <CutoutBox
+              image={image(content.assetId)}
+              onClose={() => setCutting(false)}
+              onApply={(cutout) => {
+                // Swap the photo for its cutout, keeping where it sits in the frame.
+                const placed = placePhoto(doc, node.id, cutout);
+                const moved = zoomPhoto(applyCommand(doc, placed).doc, node.id, { offsetX: content.offsetX, offsetY: content.offsetY, scale: content.scale });
+                change(moved ? { type: "batch", commands: [placed, moved] } : placed);
+                setCutting(false);
+              }}
+            />
+          )}
+        </>
       )}
     </Section>
   );
