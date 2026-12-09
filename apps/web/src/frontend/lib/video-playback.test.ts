@@ -1,7 +1,7 @@
-import { addScene, goToScene, applyCommand, clipSettings, sceneClipFrames, setClipSettings, type Command } from "@vash/engine";
+import { addAudioTrack, addScene, goToScene, applyCommand, clipSettings, sceneClipFrames, setClipSettings, updateAudioTrack, type Command } from "@vash/engine";
 import { createEmptyDoc, defaultFilters, type Doc, type FrameNode } from "@vash/schema";
 import { describe, expect, it } from "vitest";
-import { formatTime, pickRecorderType, syncClips, whenClipsPlaying } from "./video-playback";
+import { formatTime, hasSound, pauseClips, pickRecorderType, syncClips, whenClipsPlaying } from "./video-playback";
 
 const run = (doc: Doc, cmd: Command | null) => applyCommand(doc, cmd!).doc;
 
@@ -172,5 +172,54 @@ describe("formatTime", () => {
     expect(formatTime(0)).toBe("0:00.0");
     expect(formatTime(5_450)).toBe("0:05.4");
     expect(formatTime(75_000)).toBe("1:15.0");
+  });
+});
+
+describe("syncClips with music", () => {
+  /** The two-clip video (6 s) with a 4 s song starting 1 s in, trimmed to its 1 s to 3 s part. */
+  function withSong(loop: boolean): Doc {
+    let doc = twoClips();
+    const added = addAudioTrack(doc, { id: "song", kind: "audio", mime: "audio/mpeg", durationMs: 4000 }, { name: "Song", startMs: 1000 })!;
+    doc = run(doc, added.command);
+    return run(doc, updateAudioTrack(doc, added.id, { trimStartMs: 1000, trimEndMs: 3000, loop, volume: 0.5 }));
+  }
+  const sources = () => {
+    const els = { a: fakeVideo(5), b: fakeVideo(2), song: fakeVideo(4) };
+    const source = {
+      video: (id: string) => (id === "song" ? undefined : (els[id as "a" | "b"] as unknown as HTMLVideoElement)),
+      audio: (id: string) => (id === "song" ? (els.song as unknown as HTMLAudioElement) : undefined),
+    };
+    return { els, source };
+  };
+
+  it("plays a track's trimmed part from its start, and stops it after unless it loops", () => {
+    const { els, source } = sources();
+    const doc = withSong(false);
+    syncClips(doc, 500, source, true);
+    expect(els.song.paused).toBe(true);
+    syncClips(doc, 1500, source, true);
+    expect(els.song).toMatchObject({ paused: false, currentTime: 1.5, plays: 1 });
+    syncClips(doc, 3500, source, true);
+    expect(els.song.paused).toBe(true);
+
+    const looping = sources();
+    syncClips(withSong(true), 3500, looping.source, true);
+    expect(looping.els.song).toMatchObject({ paused: false, currentTime: 1.5 });
+  });
+
+  it("keeps music paused while scrubbing, and pauses it with the clips", () => {
+    const { els, source } = sources();
+    const doc = withSong(false);
+    syncClips(doc, 1500, source, false);
+    expect(els.song.paused).toBe(true);
+    syncClips(doc, 1500, source, true);
+    pauseClips(doc, source);
+    expect(els.song.paused).toBe(true);
+  });
+
+  it("counts music as sound for the export", () => {
+    const silent = createEmptyDoc({ id: "v", kind: "design", title: "Reel", format: "video-vertical" });
+    expect(hasSound(silent)).toBe(false);
+    expect(hasSound(run(silent, addAudioTrack(silent, { id: "song", kind: "audio", mime: "audio/mpeg", durationMs: 4000 }, { name: "Song" })!.command))).toBe(true);
   });
 });

@@ -95,7 +95,7 @@ export async function* exportAccount(db: Db, userId: string, now: Date): AsyncGe
   const [folderRows, assetRows, templateRows, editingRows] = await Promise.all([
     db.select({ id: folders.id, name: folders.name, createdAt: folders.createdAt }).from(folders).where(eq(folders.ownerId, userId)).orderBy(asc(folders.createdAt)),
     db
-      .select({ id: assets.id, kind: assets.kind, visibility: assets.visibility, mime: assets.mime, bytes: assets.bytes, width: assets.width, height: assets.height, createdAt: assets.createdAt })
+      .select({ id: assets.id, kind: assets.kind, visibility: assets.visibility, mime: assets.mime, bytes: assets.bytes, width: assets.width, height: assets.height, durationMs: assets.durationMs, name: assets.name, createdAt: assets.createdAt })
       .from(assets)
       .where(eq(assets.ownerId, userId)),
     db

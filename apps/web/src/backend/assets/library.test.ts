@@ -36,7 +36,10 @@ describe("GET /api/assets", () => {
     expect(first.body.items.map((a: { id: string }) => a.id)).toEqual([newer.id]);
     const second = await call(h.list, { as: alice, path: `/api/assets?kind=photo&limit=1&cursor=${first.body.nextCursor}` });
     expect(second.body).toMatchObject({ items: [{ id: older.id }], nextCursor: null });
-    expect((await call(h.list, { as: alice, path: "/api/assets?kind=audio" })).status).toBe(400);
+    const sound = await createAsset(t.db, { ownerId: alice.id, kind: "audio", mime: "audio/mpeg", width: null, height: null, durationMs: 9000 });
+    const sounds = await call(h.list, { as: alice, path: "/api/assets?kind=audio" });
+    expect(sounds.body.items.map((a: { id: string }) => a.id)).toEqual([sound.id]);
+    expect((await call(h.list, { as: alice, path: "/api/assets?kind=document" })).status).toBe(400);
     expect((await call(h.list)).status).toBe(401);
   });
 });

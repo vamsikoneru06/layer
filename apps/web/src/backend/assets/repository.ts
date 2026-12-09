@@ -10,7 +10,7 @@ import { bundledStickerById } from "../../shared/stickers";
  * asset of the claimed kind that the owner owns, the system owns, or that is public. The stickers that
  * come with VASH (files of the app, not uploads) are always usable.
  */
-export async function findUnusableAssets(db: Db, ownerId: string, all: { id: string; kind: "photo" | "sticker" | "video" }[]): Promise<string[]> {
+export async function findUnusableAssets(db: Db, ownerId: string, all: { id: string; kind: "photo" | "sticker" | "video" | "audio" | "font" }[]): Promise<string[]> {
   const refs = all.filter((r) => !(r.kind === "sticker" && bundledStickerById(r.id)));
   const candidates = refs.map((r) => r.id).filter(isUuid).map((id) => id.toLowerCase());
   const rows =
@@ -61,11 +61,11 @@ export const objectDeletion = (a: Pick<AssetRow, "id" | "ownerId" | "visibility"
 
 export async function insertPendingAsset(
   db: Db,
-  v: { id: string; ownerId: string; kind: "photo" | "thumbnail" | "sticker" | "video"; mime: AssetRow["mime"]; bytes: number; now: Date },
+  v: { id: string; ownerId: string; kind: AssetRow["kind"]; mime: AssetRow["mime"]; bytes: number; name?: string | null; now: Date },
 ): Promise<AssetRow> {
   const [row] = await db
     .insert(assets)
-    .values({ id: v.id, ownerId: v.ownerId, kind: v.kind, mime: v.mime, bytes: v.bytes, storageKey: assetKey(v.ownerId, v.id), createdAt: v.now, updatedAt: v.now })
+    .values({ id: v.id, ownerId: v.ownerId, kind: v.kind, mime: v.mime, bytes: v.bytes, name: v.name ?? null, storageKey: assetKey(v.ownerId, v.id), createdAt: v.now, updatedAt: v.now })
     .returning();
   return row!;
 }
@@ -79,7 +79,7 @@ export async function markAssetReady(
   db: Db,
   ownerId: string,
   id: string,
-  dims: { width: number; height: number; durationMs?: number },
+  dims: { width: number | null; height: number | null; durationMs?: number },
   now: Date,
 ): Promise<AssetRow | undefined> {
   const [row] = await db

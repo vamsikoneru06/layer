@@ -1,0 +1,6 @@
+ALTER TABLE "assets" DROP CONSTRAINT "assets_kind_check";--> statement-breakpoint
+ALTER TABLE "assets" DROP CONSTRAINT "assets_mime_check";--> statement-breakpoint
+ALTER TABLE "assets" DROP CONSTRAINT "assets_audio_check";--> statement-breakpoint
+ALTER TABLE "assets" ADD CONSTRAINT "assets_kind_check" CHECK ("assets"."kind" in ('photo', 'thumbnail', 'sticker', 'video', 'audio', 'font'));--> statement-breakpoint
+ALTER TABLE "assets" ADD CONSTRAINT "assets_mime_check" CHECK ("assets"."mime" in ('image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml', 'video/mp4', 'video/webm', 'audio/mpeg', 'audio/mp4', 'audio/wav', 'audio/ogg', 'font/ttf', 'font/otf', 'font/woff2'));--> statement-breakpoint
+ALTER TABLE "assets" ADD CONSTRAINT "assets_audio_check" CHECK (("assets"."kind" = 'audio') = ("assets"."mime" in ('audio/mpeg', 'audio/mp4', 'audio/wav', 'audio/ogg')) and ("assets"."name" is null or ("assets"."kind" in ('audio', 'font') and char_length("assets"."name") <= 120)) and ("assets"."kind" = 'font') = ("assets"."mime" in ('font/ttf', 'font/otf', 'font/woff2')));

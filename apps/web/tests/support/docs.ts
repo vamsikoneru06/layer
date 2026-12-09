@@ -1,4 +1,4 @@
-import { createEmptyDoc, defaultFilters, type Doc } from "@vash/schema";
+import { createEmptyDoc, defaultFilters, type Doc, type ImageAssetRef } from "@vash/schema";
 
 export function emptyDoc(title = "Birthday card"): Doc {
   return createEmptyDoc({ id: "draft", kind: "design", title, format: "ig-post" });
@@ -27,7 +27,7 @@ export function docWithPhoto(assetId: string): Doc {
 }
 
 /** A design with one sticker layer showing sticker asset `ref`. */
-export function docWithSticker(ref: Doc["assets"][string]): Doc {
+export function docWithSticker(ref: ImageAssetRef): Doc {
   const doc = emptyDoc();
   doc.nodes.sticker1 = {
     id: "sticker1",
@@ -53,6 +53,14 @@ export function docWithClip(assetId: string): Doc {
   doc.artboard = video.artboard;
   doc.video = video.video;
   doc.assets[assetId] = { id: assetId, kind: "video", mime: "video/mp4", width: 1280, height: 720, durationMs: 4000 };
+  return doc;
+}
+
+/** A vertical video design (no layers) with one audio track playing sound file `assetId`. */
+export function docWithSound(assetId: string): Doc {
+  const doc = createEmptyDoc({ id: "draft", kind: "design", title: "Reel", format: "video-vertical" });
+  doc.assets[assetId] = { id: assetId, kind: "audio", mime: "audio/mpeg", durationMs: 30_000 };
+  doc.video!.audio = [{ id: "track1", assetId, name: "Song.mp3", startMs: 0, trimStartMs: 0, trimEndMs: null, volume: 0.8, loop: false }];
   return doc;
 }
 

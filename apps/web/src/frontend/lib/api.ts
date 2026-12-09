@@ -209,7 +209,7 @@ export const getTemplate = (id: string) => request<TemplateDetail>(`/api/templat
 /** Copies the template's current version into a new design of the signed-in user's. */
 export const copyTemplate = (id: string) => request<{ id: string }>(`/api/templates/${id}/use`, { method: "POST", json: {} });
 
-export type Photo = { id: string; kind: string; mime: string; bytes: number; width: number | null; height: number | null; durationMs?: number | null; createdAt: string };
+export type Photo = { id: string; kind: string; mime: string; bytes: number; width: number | null; height: number | null; durationMs?: number | null; name?: string | null; createdAt: string };
 
 export function listPhotos(cursor?: string | null): Promise<Page<Photo>> {
   // The API pages at most 50 items.
@@ -233,7 +233,7 @@ export const deleteAsset = (id: string) => request<void>(`/api/assets/${id}`, { 
 
 type UploadTicket = { asset: Photo; upload: { url: string; method: "PUT"; headers: Record<string, string> } };
 
-export const UPLOAD_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+export const UPLOAD_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"] as const;
 export const UPLOAD_MAX_BYTES = 15 * 1024 * 1024;
 
 /** Photos are sent at most this large; bigger ones are resized in the browser first. */
@@ -366,6 +366,76 @@ export async function uploadVideo(file: File): Promise<Photo> {
   return request<Photo>(`/api/assets/${ticket.asset.id}/complete`, { method: "POST", json: { width: info.width, height: info.height } });
 }
 
+export const AUDIO_MAX_BYTES = 20 * 1024 * 1024;
+export const AUDIO_MAX_MS = 600_000;
+/** What the file picker offers. Browsers name the same formats differently, so extensions are listed too. */
+export const AUDIO_ACCEPT = ".mp3,.m4a,.wav,.ogg,.oga,.opus,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/x-wav,audio/ogg";
+
+type AudioMime = "audio/mpeg" | "audio/mp4" | "audio/wav" | "audio/ogg";
+const AUDIO_TYPE_NAMES: Record<string, AudioMime> = {
+  "audio/mpeg": "audio/mpeg",
+  "audio/mp3": "audio/mpeg",
+  "audio/mp4": "audio/mp4",
+  "audio/x-m4a": "audio/mp4",
+  "audio/m4a": "audio/mp4",
+  "audio/wav": "audio/wav",
+  "audio/x-wav": "audio/wav",
+  "audio/wave": "audio/wav",
+  "audio/vnd.wave": "audio/wav",
+  "audio/ogg": "audio/ogg",
+  "audio/opus": "audio/ogg",
+  "application/ogg": "audio/ogg",
+};
+const AUDIO_EXTENSIONS: Record<string, AudioMime> = { mp3: "audio/mpeg", m4a: "audio/mp4", wav: "audio/wav", ogg: "audio/ogg", oga: "audio/ogg", opus: "audio/ogg" };
+
+/** The type the server knows a sound file by, from what the browser says or else the file's extension. */
+export function audioMimeOf(file: File): AudioMime | null {
+  return AUDIO_TYPE_NAMES[file.type.toLowerCase()] ?? AUDIO_EXTENSIONS[file.name.split(".").pop()?.toLowerCase() ?? ""] ?? null;
+}
+
+export function listSounds(cursor?: string | null): Promise<Page<Photo>> {
+  const params = new URLSearchParams({ kind: "audio", limit: "48" });
+  if (cursor) params.set("cursor", cursor);
+  return request(`/api/assets?${params}`);
+}
+
+/** How long the browser says a sound file plays, or null when it can't tell (the server reads it again). */
+function readAudioLength(file: File): Promise<number | null> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const audio = document.createElement("audio");
+    audio.preload = "metadata";
+    const done = (ms: number | null) => {
+      URL.revokeObjectURL(url);
+      resolve(ms);
+    };
+    audio.onloadedmetadata = () => done(Number.isFinite(audio.duration) ? Math.round(audio.duration * 1000) : null);
+    audio.onerror = () => done(null);
+    audio.src = url;
+  });
+}
+
+/**
+ * Uploads one sound file (music, a voice-over): checked in the browser first (type, size, length), then
+ * the same ticket, direct upload and confirm as photos, with the file's name to show in the editor.
+ */
+export async function uploadAudio(file: File): Promise<Photo> {
+  const mime = audioMimeOf(file);
+  if (!mime) throw new ApiError(415, `${file.name}: use an MP3, M4A, WAV or Ogg sound file.`);
+  if (file.size > AUDIO_MAX_BYTES) throw new ApiError(413, `${file.name} is larger than 20 MB. Save it as an MP3 to make it smaller.`);
+  const length = await readAudioLength(file);
+  if (length !== null && length > AUDIO_MAX_MS) throw new ApiError(422, `${file.name} is longer than 10 minutes. Trim it and try again.`);
+  const ticket = await request<UploadTicket>("/api/assets/uploads", { method: "POST", json: { kind: "audio", mime, bytes: file.size, name: file.name } });
+  let put: Response;
+  try {
+    put = await fetch(ticket.upload.url, { method: ticket.upload.method, headers: ticket.upload.headers, body: file });
+  } catch {
+    throw new ApiError(0, `${file.name} couldn't be uploaded. Check your connection and try again.`);
+  }
+  if (!put.ok) throw new ApiError(put.status, `${file.name} couldn't be uploaded (storage answered ${put.status}).`);
+  return request<Photo>(`/api/assets/${ticket.asset.id}/complete`, { method: "POST", json: {} });
+}
+
 /** A stock photo from Pexels (see server/stock/pexels.ts). */
 export type StockPhoto = {
   id: number;
@@ -398,4 +468,33 @@ export async function importStockPhoto(photo: StockPhoto): Promise<Photo> {
   if (!res.ok) throw new ApiError(res.status, "The photo couldn't be loaded from Pexels. Try another one.");
   const blob = await res.blob();
   return uploadPhoto(new File([blob], `pexels-${photo.id}.${blob.type === "image/png" ? "png" : "jpg"}`, { type: blob.type }));
+}
+
+export const FONT_MAX_BYTES = 2 * 1024 * 1024;
+export const FONT_ACCEPT = ".ttf,.otf,.woff2";
+
+type FontMime = "font/ttf" | "font/otf" | "font/woff2";
+const FONT_EXTENSIONS: Record<string, FontMime> = { ttf: "font/ttf", otf: "font/otf", woff2: "font/woff2" };
+
+/** The account's font files, newest first. */
+export function listFonts(cursor?: string | null): Promise<Page<Photo>> {
+  const params = new URLSearchParams({ kind: "font", limit: "48" });
+  if (cursor) params.set("cursor", cursor);
+  return request(`/api/assets?${params}`);
+}
+
+/** Uploads one font file (TrueType, OpenType or WOFF2, up to 2 MB). The server checks the file's header. */
+export async function uploadFont(file: File): Promise<Photo> {
+  const mime = FONT_EXTENSIONS[file.name.split(".").pop()?.toLowerCase() ?? ""];
+  if (!mime) throw new ApiError(415, `${file.name}: use a TTF, OTF or WOFF2 font.`);
+  if (file.size > FONT_MAX_BYTES) throw new ApiError(413, `${file.name} is larger than 2 MB. Use a smaller font file.`);
+  const ticket = await request<UploadTicket>("/api/assets/uploads", { method: "POST", json: { kind: "font", mime, bytes: file.size, name: file.name } });
+  let put: Response;
+  try {
+    put = await fetch(ticket.upload.url, { method: ticket.upload.method, headers: ticket.upload.headers, body: file });
+  } catch {
+    throw new ApiError(0, `${file.name} couldn't be uploaded. Check your connection and try again.`);
+  }
+  if (!put.ok) throw new ApiError(put.status, `${file.name} couldn't be uploaded (storage answered ${put.status}).`);
+  return request<Photo>(`/api/assets/${ticket.asset.id}/complete`, { method: "POST", json: {} });
 }

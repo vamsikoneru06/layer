@@ -273,7 +273,7 @@ export function MediaView() {
               <EmptyState
                 icon={<Images aria-hidden />}
                 title="No photos yet"
-                body="Upload JPEG, PNG or WebP photos up to 15 MB each, or drop them onto this page. They stay private to your account."
+                body="Upload JPEG, PNG, WebP or GIF photos up to 15 MB each, or drop them onto this page. A GIF shows its first frame in the editor. They stay private to your account."
                 action={uploadButton}
               />
             ) : kind === "graphic" ? (

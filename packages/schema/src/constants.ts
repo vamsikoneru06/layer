@@ -40,6 +40,9 @@ export const LIMITS = {
   cameraAmountMin: 0.05,
   cameraAmountMax: 0.5,
   sfxCuesMax: 60,
+  audioTracksMax: 4,
+  /** The longest sound file that can be uploaded (10 minutes). */
+  audioMsMax: 600_000,
   altChars: 250,
   shadowBlurMax: 200,
   shadowOffsetMax: 500,

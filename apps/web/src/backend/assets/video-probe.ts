@@ -103,7 +103,7 @@ const MOOV_READ = 1 << 20;
 const WINDOW = 1 << 20;
 
 /** A reader that keeps the last window read, so small reads close together hit the same range read. */
-function windowed(read: RangeReader, fileSize: number): RangeReader {
+export function windowed(read: RangeReader, fileSize: number): RangeReader {
   let from = 0;
   let buf: Uint8Array = new Uint8Array(0);
   return async (offset, length) => {
@@ -359,6 +359,9 @@ async function webmDuration(read: RangeReader, fileSize: number): Promise<number
   }
   return null;
 }
+
+/** How long an MP4 (or M4A) file plays, in milliseconds, or null when it doesn't say. */
+export const probeMp4Duration = (read: RangeReader, fileSize: number): Promise<number | null> => mp4Duration(windowed(read, fileSize), fileSize);
 
 /** How long the clip plays, in whole milliseconds, or null when the file doesn't say. */
 export async function probeVideoDuration(mime: VideoMime, read: RangeReader, fileSize: number): Promise<number | null> {
