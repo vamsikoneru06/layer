@@ -164,6 +164,7 @@ function Panel({
   addGrid,
   editor,
   getPlayheadMs,
+  local,
 }: {
   tab: InsertTab;
   add: (kind: InsertKind) => void;
@@ -171,6 +172,7 @@ function Panel({
   addGrid: (options: GridOptions) => void;
   editor: Editor | null;
   getPlayheadMs?: () => number;
+  local: boolean;
 }) {
   if (tab === "text") {
     return (
@@ -212,6 +214,7 @@ function Panel({
   if (tab === "sfx") return <SfxPanel editor={editor} getPlayheadMs={getPlayheadMs} />;
   return (
     <PhotosPanel
+      local={local}
       editor={editor}
       frameTiles={
         <div className="grid grid-cols-2 gap-2">
@@ -234,8 +237,11 @@ export function InsertRail({
   getPlayheadMs,
   open,
   onOpenChange,
+  local = false,
 }: {
   editor: Editor | null;
+  /** A design kept in this browser: its photos are the ones on this device. */
+  local?: boolean;
   video?: boolean;
   getPlayheadMs?: () => number;
   /** The open panel; the workspace owns it so the selection toolbar can open Photos. */
@@ -271,6 +277,7 @@ export function InsertRail({
             addShape={(spec) => editor && insertShape(editor.core, spec)}
             addGrid={(options) => editor && insertGrid(editor.core, options)}
             getPlayheadMs={getPlayheadMs}
+            local={local}
           />
         </div>
       )}

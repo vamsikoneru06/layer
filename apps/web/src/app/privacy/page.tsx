@@ -5,7 +5,7 @@ export const metadata = { title: "Privacy · VASH" };
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="8 December 2026">
+    <LegalPage title="Privacy Policy" updated="9 December 2026">
       <p>
         VASH is a free photo design editor run by an individual based in India, who is responsible for your personal data here (the
         &ldquo;Data Fiduciary&rdquo; under India&apos;s Digital Personal Data Protection Act, 2023). This page explains what we collect,
@@ -23,11 +23,14 @@ export default function PrivacyPage() {
           <strong>Your work:</strong> the designs, folders, photos, graphics and video clips you create or upload, to save them and show them only to you. For
           each design we keep up to 30 earlier versions so you can restore them. They are deleted when you delete the design or your
           account, and they are included when you download your data. Videos you export, with their sound, are recorded in your browser and never sent to us. Sound effects are made in your browser, and stickers are files that come with VASH. Removing a photo&apos;s background also runs in your browser; the cutout is saved to your account as a new photo.
+          Your browser also makes a small preview image of each design you save, so your design list can show it.
         </li>
         <li>
-          <strong>Designs made without signing in:</strong> kept only in your browser&apos;s storage on your device. We don&apos;t
-          receive them. When you sign in, VASH moves them to your account and deletes them from the browser. Until then, clearing
-          your browser&apos;s site data deletes them, and you can delete each one on the Designs page.
+          <strong>Designs and photos added without signing in:</strong> kept only in your browser&apos;s storage on your device.
+          We don&apos;t receive them. When you sign in or choose Save to account, VASH uploads the photos those designs use, moves
+          the designs to your account, and removes photos from the browser that are uploaded and no longer used by a design there.
+          Deleting a design doesn&apos;t delete its photos, so they stay in the browser until the next sign-in or Save to account,
+          or until you clear its site data. Photos that were never uploaded stay in the browser until then too.
         </li>
         <li>
           <strong>Sign-in sessions:</strong> a record for each device you sign in on, which can include its IP address and browser name,
@@ -84,7 +87,7 @@ export default function PrivacyPage() {
         <li>An appearance cookie, only if you choose Light or Dark in Settings, so the app opens in your chosen theme.</li>
       </ul>
       <p>
-        If you make designs without signing in, they&apos;re kept in this site&apos;s storage in your browser (IndexedDB). That
+        If you make designs or add photos without signing in, they&apos;re kept in this site&apos;s storage in your browser (IndexedDB). That
         storage isn&apos;t a cookie and isn&apos;t sent to us. Your editor preferences (snapping, nudge step, grid and safe area) are kept the same way, in this browser only. There are no advertising or analytics cookies, so there&apos;s no cookie
         banner. Each cookie&apos;s name and how long it lasts are in our <Link href="/cookies">Cookie Policy</Link>.
       </p>
@@ -93,8 +96,8 @@ export default function PrivacyPage() {
       <p>These service providers process data for us, only to provide VASH:</p>
       <ul>
         <li>Vercel hosts the website.</li>
-        <li>Neon hosts the database with your account and designs, and the photos, graphics and video clips you upload unless a separate file store is set up.</li>
-        <li>Supabase stores the photos, graphics and video clips you upload, when it&apos;s set up as that file store.</li>
+        <li>Neon hosts the database with your account and designs, and the photos, graphics, video clips and design previews you upload unless a separate file store is set up.</li>
+        <li>Supabase stores the photos, graphics, video clips and design previews you upload, when it&apos;s set up as that file store.</li>
         <li>Google handles &ldquo;Sign in with Google&rdquo; and sends our sign-in emails.</li>
         <li>Sentry receives the error reports described above.</li>
         <li>GitHub stores encrypted copies of the database, as backups.</li>
@@ -111,8 +114,9 @@ export default function PrivacyPage() {
 
       <h2>Who can see your designs</h2>
       <p>
-        Your designs, photos, graphics and video clips are private to your account. Uploaded files are kept in private storage and are only shown to you
-        through links that expire within an hour. A design becomes public only if you choose to publish it as a template. Comments left on a shared design are shown to its owner and to anyone with the link.
+        Your designs, photos, graphics and video clips are private to your account. Uploaded files and design previews are kept in private storage and are only shown to you
+        through links that expire within an hour. A design becomes public only if you choose to publish it as a template.
+        Publishing copies its photos and preview into public storage, where anyone with the link can see them. Comments left on a shared design are shown to its owner and to anyone with the link.
       </p>
       <p>
         If you invite people to edit a design, they can see and change every page of it and its version history, and see the photos, graphics and video clips in

@@ -47,6 +47,7 @@ import { Button } from "@/frontend/components/ui/button";
 import { UPLOAD_TYPES } from "@/frontend/lib/api";
 import { backgroundCommand, imageFill } from "@/frontend/lib/background-image";
 import { designColors } from "@/frontend/lib/design-colors";
+import { fitNote, textLayout } from "@/frontend/lib/text-fit";
 import { DocColorsContext } from "./color-picker";
 import { ColorField, NumberField, Row, Section, Segmented, SelectField, Slider, Switch } from "./fields";
 import { FiltersSection } from "./filters-section";
@@ -361,6 +362,7 @@ function TextSection({
   authoring: boolean;
 }) {
   const limit = node.maxChars ?? LIMITS.textChars;
+  const note = useMemo(() => fitNote(node, textLayout(node)), [node]);
   const face = FONT_FACES[node.font.family] ?? { weights: [400], italic: false };
   const setFont = (patch: Partial<TextNode["font"]>) => {
     const font = { ...node.font, ...patch };
@@ -463,6 +465,10 @@ function TextSection({
       <Row label="Shrink text to fit">
         <Switch label="Shrink text to fit" checked={node.fit === "shrink"} disabled={disabled} onChange={(on) => update({ fit: on ? "shrink" : "none" })} />
       </Row>
+      {/* Always mounted: screen readers announce text that changes inside a live region that already exists. */}
+      <p aria-live="polite" className={note?.tone === "warn" ? "text-[12px] text-[var(--warn)]" : "text-[12px] text-muted"}>
+        {note?.text}
+      </p>
     </Section>
   );
 }

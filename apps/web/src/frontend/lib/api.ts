@@ -6,6 +6,8 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** Extra members of the problem response, such as `limitBytes` when storage is full. */
+    readonly details: Record<string, unknown> = {},
   ) {
     super(message);
   }
@@ -24,8 +26,8 @@ export async function request<T>(path: string, init?: RequestInit & { json?: unk
   }
   if (!res.ok) {
     // Our API sends problem+json ("detail"); Better Auth's routes send { message }.
-    const problem = (await res.json().catch(() => null)) as { detail?: string; message?: string } | null;
-    throw new ApiError(res.status, problem?.detail ?? problem?.message ?? "Something went wrong. Please try again.");
+    const problem = (await res.json().catch(() => null)) as ({ detail?: string; message?: string } & Record<string, unknown>) | null;
+    throw new ApiError(res.status, problem?.detail ?? problem?.message ?? "Something went wrong. Please try again.", problem ?? {});
   }
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
@@ -48,6 +50,7 @@ export type DesignItem = {
   id: string;
   title: string;
   folderId: string | null;
+  thumbnailAssetId: string | null;
   version: number;
   format: string;
   width: number;
@@ -82,10 +85,10 @@ export function createDesign(format: FormatKey, size?: { width: number; height: 
 }
 
 /** Saves a document made on this device to the account. With `id`, a repeat returns the design already saved. */
-export const createDesignFromDoc = (doc: Doc, id?: string) => request<{ id: string }>("/api/designs", { method: "POST", json: id ? { id, doc } : { doc } });
+export const createDesignFromDoc = (doc: Doc, id?: string) => request<{ id: string; version: number; doc: Doc }>("/api/designs", { method: "POST", json: id ? { id, doc } : { doc } });
 
 /** `role` is the caller's: the owner, or an editor the owner let in (co-editing). Designs kept in the browser have none. */
-export type Design = { id: string; title: string; version: number; folderId: string | null; doc: Doc; updatedAt: string; role?: "owner" | "editor" };
+export type Design = { id: string; title: string; version: number; folderId: string | null; thumbnailAssetId?: string | null; doc: Doc; updatedAt: string; role?: "owner" | "editor" };
 
 export const getDesign = (id: string) => request<Design>(`/api/designs/${id}`);
 
@@ -231,7 +234,8 @@ export const resolveAssets = (ids: string[]) =>
 
 export const deleteAsset = (id: string) => request<void>(`/api/assets/${id}`, { method: "DELETE" });
 
-type UploadTicket = { asset: Photo; upload: { url: string; method: "PUT"; headers: Record<string, string> } };
+/** `upload` is null when the asset is already stored (a repeat of an upload that finished). */
+type UploadTicket = { asset: Photo; upload: { url: string; method: "PUT"; headers: Record<string, string> } | null };
 
 export const UPLOAD_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export const UPLOAD_MAX_BYTES = 15 * 1024 * 1024;
@@ -264,19 +268,16 @@ async function prepareUpload(file: File, bitmap: ImageBitmap): Promise<{ blob: B
 }
 
 /**
- * Uploads one photo: ask the API for a short-lived upload URL, send the file straight to storage,
- * then confirm it with its pixel size. Large photos are resized first (transparency kept). Throws an
- * ApiError with a readable message on any failure. `kind` "sticker" keeps it as one of the person's graphics.
+ * Checks a photo or graphic file and readies it for storage: the original when it's small enough, otherwise a
+ * resized copy (transparency kept), with its pixel size. Throws an ApiError with a readable message for anything unusable.
  */
-export async function uploadPhoto(file: File, kind: "photo" | "sticker" = "photo"): Promise<Photo> {
-  const noun = kind === "sticker" ? "graphic" : "photo";
+export async function preparePhoto(file: File, noun = "photo"): Promise<{ blob: Blob; width: number; height: number }> {
   if (!(UPLOAD_TYPES as readonly string[]).includes(file.type)) throw new ApiError(415, `${file.name}: use a JPEG, PNG or WebP ${noun}.`);
   if (file.size > UPLOAD_MAX_BYTES) throw new ApiError(413, `${file.name} is larger than 15 MB.`);
-  let prepared: { blob: Blob; width: number; height: number };
   try {
     const bitmap = await createImageBitmap(file);
     try {
-      prepared = await prepareUpload(file, bitmap);
+      return await prepareUpload(file, bitmap);
     } finally {
       bitmap.close();
     }
@@ -284,16 +285,45 @@ export async function uploadPhoto(file: File, kind: "photo" | "sticker" = "photo
     if (err instanceof ApiError) throw err;
     throw new ApiError(422, `${file.name} couldn't be read as an image.`);
   }
-  const { blob, width, height } = prepared;
-  const ticket = await request<UploadTicket>("/api/assets/uploads", { method: "POST", json: { kind, mime: blob.type, bytes: blob.size } });
-  let put: Response;
+}
+
+/**
+ * Uploads one photo: ask the API for a short-lived upload URL, send the file straight to storage,
+ * then confirm it with its pixel size. Large photos are resized first. With `id`, a repeat of an
+ * upload that already reached the server returns that photo instead of storing a second copy.
+ * Throws an ApiError with a readable message on any failure. `kind` "sticker" keeps it as one of the person's graphics.
+ */
+export async function uploadPhoto(file: File, kind: "photo" | "sticker" = "photo", id?: string): Promise<Photo> {
+  const { blob, width, height } = await preparePhoto(file, kind === "sticker" ? "graphic" : "photo");
   try {
-    put = await fetch(ticket.upload.url, { method: ticket.upload.method, headers: ticket.upload.headers, body: blob });
-  } catch {
-    throw new ApiError(0, `${file.name} couldn't be uploaded. Check your connection and try again.`);
+    return await uploadAsset(blob, kind, { width, height }, file.name, id);
+  } catch (err) {
+    // The id is taken (another account, or an upload whose object is already being removed): upload as a new asset.
+    if (!id || !(err instanceof ApiError) || err.status !== 409) throw err;
+    return uploadAsset(blob, kind, { width, height }, file.name);
   }
-  if (!put.ok) throw new ApiError(put.status, `${file.name} couldn't be uploaded (storage answered ${put.status}).`);
-  return request<Photo>(`/api/assets/${ticket.asset.id}/complete`, { method: "POST", json: { width, height } });
+}
+
+/** Sends a ready file to storage through a short-lived upload URL and confirms it with its pixel size. */
+async function uploadAsset(blob: Blob, kind: "photo" | "sticker" | "thumbnail", size: { width: number; height: number }, name = "The file", id?: string): Promise<Photo> {
+  // JSON.stringify leaves out `id` when it is undefined.
+  const ticket = await request<UploadTicket>("/api/assets/uploads", { method: "POST", json: { id, kind, mime: blob.type, bytes: blob.size } });
+  if (ticket.upload) {
+    let put: Response;
+    try {
+      put = await fetch(ticket.upload.url, { method: ticket.upload.method, headers: ticket.upload.headers, body: blob });
+    } catch {
+      throw new ApiError(0, `${name} couldn't be uploaded. Check your connection and try again.`);
+    }
+    if (!put.ok) throw new ApiError(put.status, `${name} couldn't be uploaded (storage answered ${put.status}).`);
+  }
+  return request<Photo>(`/api/assets/${ticket.asset.id}/complete`, { method: "POST", json: size });
+}
+
+/** Uploads a design's preview image and points the design at it (the server removes the old one). */
+export async function uploadDesignThumbnail(designId: string, blob: Blob, size: { width: number; height: number }): Promise<void> {
+  const asset = await uploadAsset(blob, "thumbnail", size, "The preview");
+  await request<void>(`/api/designs/${designId}/thumbnail`, { method: "PUT", json: { assetId: asset.id } });
 }
 
 export const VIDEO_TYPES = ["video/mp4", "video/webm"] as const;
@@ -356,9 +386,11 @@ export async function uploadVideo(file: File): Promise<Photo> {
   if (info.durationMs > VIDEO_MAX_MS) throw new ApiError(422, `${file.name} is longer than 60 seconds. Trim it and try again.`);
   if (Math.max(info.width, info.height) > VIDEO_MAX_SIDE) throw new ApiError(422, `${file.name} is larger than 4K.`);
   const ticket = await request<UploadTicket>("/api/assets/uploads", { method: "POST", json: { kind: "video", mime: file.type, bytes: file.size } });
+  // Only a repeat of a client-chosen id comes back without an upload URL, and this request sends none.
+  const upload = ticket.upload!;
   let put: Response;
   try {
-    put = await fetch(ticket.upload.url, { method: ticket.upload.method, headers: ticket.upload.headers, body: file });
+    put = await fetch(upload.url, { method: upload.method, headers: upload.headers, body: file });
   } catch {
     throw new ApiError(0, `${file.name} couldn't be uploaded. Check your connection and try again.`);
   }

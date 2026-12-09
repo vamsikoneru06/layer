@@ -47,7 +47,7 @@ function build() {
     auth: createAuthRoute(auth, { db, config, now, mailer, logger }),
     health: healthHandlers(deps),
     folders: folderHandlers(deps),
-    designs: designHandlers(deps),
+    designs: designHandlers(deps, storage),
     designPages: designPageHandlers(deps),
     me: meHandlers(deps),
     templates: templateHandlers(deps, storage),
