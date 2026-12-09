@@ -3,7 +3,7 @@ import { hasLoneSurrogate } from "../text";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestDb, type TestDb } from "../../../tests/support/db";
 import { testDeps } from "../../../tests/support/deps";
-import { docWithClip, docWithPhoto, emptyDoc } from "../../../tests/support/docs";
+import { docWithClip, docWithPhoto, docWithSound, emptyDoc } from "../../../tests/support/docs";
 import { createAsset, createDesign, createUser } from "../../../tests/support/factories";
 import { call } from "../../../tests/support/invoke";
 import { memoryStorage } from "../../../tests/support/storage";
@@ -72,6 +72,22 @@ describe("POST /api/shared/:token/remix", () => {
     const [copy] = await t.db.select().from(assets).where(eq(assets.id, copyId));
     expect(copy).toMatchObject({ ownerId: bob.id, kind: "video", mime: "video/mp4", durationMs: 4000, status: "ready" });
     expect(storage.has("private", copy!.storageKey)).toBe(true);
+  });
+
+  it("copies the sharer's music too, with its name, and points the track at the copy", async () => {
+    const owner = await createUser(t.db);
+    const song = await createAsset(t.db, { ownerId: owner.id, kind: "audio", mime: "audio/mpeg", width: null, height: null, durationMs: 30_000, name: "Song.mp3" });
+    storage.put("private", song.storageKey, new Uint8Array(song.bytes));
+    const design = await createDesign(t.db, owner.id, docWithSound(song.id));
+    const { body } = await call(h.create, { method: "POST", as: owner, params: { id: design.id } });
+    const bob = await createUser(t.db);
+    const res = await remix(bob, body.token as string);
+    expect(res.status).toBe(201);
+    const copyId = res.body.doc.video.audio[0].assetId;
+    expect(copyId).not.toBe(song.id);
+    expect(res.body.doc.assets[copyId]).toMatchObject({ kind: "audio", durationMs: 30_000 });
+    const [copy] = await t.db.select().from(assets).where(eq(assets.id, copyId));
+    expect(copy).toMatchObject({ ownerId: bob.id, kind: "audio", mime: "audio/mpeg", durationMs: 30_000, name: "Song.mp3", status: "ready" });
   });
 
   it("counts the copies toward the remixer's quota, copying nothing when it's full", async () => {

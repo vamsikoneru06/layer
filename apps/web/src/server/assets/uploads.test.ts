@@ -273,3 +273,60 @@ describe("video clips", () => {
     expect(res.status).toBe(422);
   });
 });
+
+describe("sound files", () => {
+  const le32 = (n: number) => [n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255];
+  const ascii = (s: string) => [...s].map((c) => c.charCodeAt(0));
+  /** A WAV of 8000 bytes a second, so `durationMs` of data is that many bytes over 8. */
+  function wav(durationMs: number): Uint8Array {
+    const data = (durationMs * 8000) / 1000;
+    const fmt = [...ascii("fmt "), ...le32(16), 1, 0, 1, 0, ...le32(8000), ...le32(8000), 1, 0, 8, 0];
+    return Uint8Array.from([...ascii("RIFF"), ...le32(4 + fmt.length + 8 + data), ...ascii("WAVE"), ...fmt, ...ascii("data"), ...le32(data), ...new Array(data).fill(128)]);
+  }
+  const uploadSound = async (owner: { id: string }, bytes: Uint8Array, o: { mime?: string; name?: string } = {}) => {
+    const { body } = await requestUpload(owner, { kind: "audio", mime: o.mime ?? "audio/wav", bytes: bytes.length, ...(o.name === undefined ? {} : { name: o.name }) });
+    storage.put("private", stagingOf(owner.id, body.asset.id), bytes);
+    return { id: body.asset.id as string, res: await call(h.complete, { method: "POST", as: owner, params: { id: body.asset.id }, body: {} }) };
+  };
+
+  it("accepts a sound file without a picture size, keeping its name and its length read from the file", async () => {
+    const alice = await createUser(t.db);
+    const { id, res } = await uploadSound(alice, wav(1500), { name: "Theme\u0007 song.wav" });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ id, kind: "audio", mime: "audio/wav", status: "ready", width: null, height: null, durationMs: 1500, name: "Theme song.wav" });
+    const list = await call(h.list, { as: alice, path: "/api/assets?kind=audio" });
+    expect(list.body.items.map((a: { id: string }) => a.id)).toEqual([id]);
+    expect((await requestUpload(alice, { kind: "audio", mime: "audio/mpeg", bytes: 20 * MB, name: "x".repeat(500) })).body.asset.name).toHaveLength(120);
+  });
+
+  it.each([
+    { kind: "audio", mime: "audio/flac", bytes: 10 },
+    { kind: "audio", mime: "video/mp4", bytes: 10 },
+    { kind: "photo", mime: "audio/mpeg", bytes: 10 },
+    { kind: "photo", mime: "image/png", bytes: 10, name: "a.png" },
+    { kind: "audio", mime: "audio/mpeg", bytes: 20 * MB + 1 },
+  ])("rejects %j with 400", async (body) => {
+    const alice = await createUser(t.db);
+    expect((await requestUpload(alice, body)).status).toBe(400);
+  });
+
+  it.each([
+    ["longer than ten minutes", wav(600_001), "at most 10 minutes"],
+    ["a PNG", file(200), "isn't the MP3, M4A, WAV or Ogg"],
+  ])("rejects a sound file %s and removes it", async (_name, bytes, message) => {
+    const alice = await createUser(t.db);
+    const { id, res } = await uploadSound(alice, bytes);
+    expect(res.status).toBe(422);
+    expect(res.body.detail).toContain(message);
+    expect(await t.db.select().from(assets).where(eq(assets.id, id))).toEqual([]);
+    expect(storage.has("private", finalOf(alice.id, id))).toBe(false);
+  });
+
+  it("still needs a picture size for a photo", async () => {
+    const alice = await createUser(t.db);
+    const { body } = await requestUpload(alice);
+    storage.put("private", stagingOf(alice.id, body.asset.id), file(64));
+    const res = await call(h.complete, { method: "POST", as: alice, params: { id: body.asset.id }, body: {} });
+    expect(res.status).toBe(422);
+  });
+});

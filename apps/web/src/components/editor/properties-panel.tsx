@@ -636,7 +636,7 @@ function PhotoSection({
   const content = node.content;
   const asset = content ? doc.assets[content.assetId] : undefined;
   const isPhoto = asset?.kind === "photo";
-  const originalRatio = asset?.width && asset?.height ? asset.width / asset.height : null;
+  const originalRatio = asset && asset.kind !== "audio" && asset.width && asset.height ? asset.width / asset.height : null;
   const currentRatio = node.width / node.height;
   const shapeValue: FrameShapeChoice | "" =
     node.shape.kind === "rect" ? "rect" : node.shape.kind === "ellipse" ? "ellipse" : node.shape.d === ARCH_PATH ? "arch" : "";

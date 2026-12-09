@@ -9,6 +9,7 @@ export function referencedAssetIds(doc: Doc): Set<AssetId> {
     if (node.type === "frame" && node.content) ids.add(node.content.assetId);
     if (node.type === "sticker") ids.add(node.assetId);
   }
+  for (const track of doc.video?.audio ?? []) ids.add(track.assetId);
   return ids;
 }
 
@@ -87,7 +88,9 @@ export function scrubForPublish(doc: Doc, keep: ReadonlySet<AssetId>): Doc {
       nodes[id] = node;
     }
   }
-  const next: Doc = { ...doc, nodes, assets: {} };
+  // A sound track goes with its file: there is no empty placeholder for one.
+  const video = doc.video?.audio ? { ...doc.video, audio: doc.video.audio.filter((t) => keep.has(t.assetId)) } : doc.video;
+  const next: Doc = { ...doc, nodes, assets: {}, video };
   const used = referencedAssetIds(next);
   for (const [id, asset] of Object.entries(doc.assets)) {
     if (used.has(id)) next.assets[id] = asset;
@@ -95,7 +98,7 @@ export function scrubForPublish(doc: Doc, keep: ReadonlySet<AssetId>): Doc {
   return next;
 }
 
-/** Returns a copy of `doc` with asset ids renamed (old → new) in frames, stickers and the assets map. */
+/** Returns a copy of `doc` with asset ids renamed (old → new) in frames, stickers, sound tracks and the assets map. */
 export function replaceAssetIds(doc: Doc, ids: ReadonlyMap<AssetId, AssetId>): Doc {
   const rename = (id: AssetId) => ids.get(id) ?? id;
   const nodes: Doc["nodes"] = {};
@@ -106,5 +109,6 @@ export function replaceAssetIds(doc: Doc, ids: ReadonlyMap<AssetId, AssetId>): D
   }
   const assets: Doc["assets"] = {};
   for (const [id, ref] of Object.entries(doc.assets)) assets[rename(id)] = { ...ref, id: rename(id) };
-  return { ...doc, nodes, assets };
+  const video = doc.video?.audio ? { ...doc.video, audio: doc.video.audio.map((t) => ({ ...t, assetId: rename(t.assetId) })) } : doc.video;
+  return { ...doc, nodes, assets, video };
 }

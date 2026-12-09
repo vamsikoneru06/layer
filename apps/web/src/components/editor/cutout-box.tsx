@@ -1,7 +1,7 @@
 "use client";
 
 import { removeBackgroundFromImageData, type ImageState } from "@vash/engine";
-import type { AssetRef } from "@vash/schema";
+import type { VisualAssetRef } from "@vash/schema";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -26,7 +26,7 @@ function cutout(source: CanvasImageSource, w: number, h: number, tolerance: numb
  * photo's edges is made transparent, with a soft edge. The result is saved to the account as a new
  * PNG photo, so the original stays in Media.
  */
-export function CutoutBox({ image, onApply, onClose }: { image: ImageState | undefined; onApply: (asset: AssetRef) => void; onClose: () => void }) {
+export function CutoutBox({ image, onApply, onClose }: { image: ImageState | undefined; onApply: (asset: VisualAssetRef) => void; onClose: () => void }) {
   const [tolerance, setTolerance] = useState(34);
   const [softness, setSoftness] = useState(30);
   const [busy, setBusy] = useState(false);

@@ -27,11 +27,30 @@ const UploadBody = z.discriminatedUnion("kind", [
       bytes: z.number().int().min(1).max(service.VIDEO_LIMITS.maxBytes),
     })
     .strict(),
+  z
+    .object({
+      kind: z.literal("audio"),
+      mime: z.enum(service.AUDIO_MIMES),
+      bytes: z.number().int().min(1).max(service.AUDIO_LIMITS.maxBytes),
+      // Control characters are dropped and the name cut to length rather than refused: it is only a label.
+      name: z
+        .string()
+        .transform((n) =>
+          Array.from(n)
+            .filter((ch) => ch.charCodeAt(0) >= 32 && ch.charCodeAt(0) !== 127)
+            .join("")
+            .trim()
+            .slice(0, service.AUDIO_LIMITS.nameChars),
+        )
+        .optional(),
+    })
+    .strict(),
 ]);
 
 const Dimension = z.number().int().min(1).max(service.UPLOAD_LIMITS.maxDimension);
-const CompleteBody = z.object({ width: Dimension, height: Dimension }).strict();
-const ListQuery = pageQuery.extend({ kind: z.enum(["photo", "thumbnail", "sticker", "video"]).optional() });
+// A sound file has no picture, so it completes with an empty body.
+const CompleteBody = z.union([z.object({ width: Dimension, height: Dimension }).strict(), z.object({}).strict()]);
+const ListQuery = pageQuery.extend({ kind: z.enum(["photo", "thumbnail", "sticker", "video", "audio"]).optional() });
 const writeLimit = { name: "userWrite", rule: RATE_LIMITS.userWrite, by: "user" } as const;
 const readLimit = { name: "userRead", rule: RATE_LIMITS.userRead, by: "user" } as const;
 const ResolveBody = z.object({ ids: z.array(z.uuid()).min(1).max(LIMITS.assets) }).strict();
@@ -53,7 +72,7 @@ export function assetHandlers(deps: Deps, storage: ObjectStorage | null) {
       const c = ctx();
       const id = parseId(params.id);
       const body = await readJson(req, CompleteBody);
-      return Response.json(service.toAssetJson(await service.completeUpload(c, user.id, id, body)));
+      return Response.json(service.toAssetJson(await service.completeUpload(c, user.id, id, "width" in body ? { width: body.width, height: body.height } : null)));
     }),
 
     list: endpoint(deps, { auth: "user", rateLimit: readLimit }, async ({ req, user }) => {

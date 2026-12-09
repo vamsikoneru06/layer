@@ -1,11 +1,11 @@
 import { getSharedAudioContext } from "./sfx-synth";
 
 /**
- * Clip sound runs through the shared AudioContext: each clip's video element feeds its own gain,
- * and every gain feeds one bus that goes to the speakers. An export taps the same bus, so the file
+ * Clip sound and music run through the shared AudioContext: each clip's video element (or each sound
+ * file's audio element) feeds its own gain, and every gain feeds one bus that goes to the speakers. An export taps the same bus, so the file
  * gets what you hear. A media element can only be connected once, so the nodes are kept per element.
  */
-const gains = new WeakMap<HTMLVideoElement, GainNode>();
+const gains = new WeakMap<HTMLMediaElement, GainNode>();
 let bus: GainNode | null = null;
 
 function clipBus(ctx: AudioContext): GainNode {
@@ -16,8 +16,8 @@ function clipBus(ctx: AudioContext): GainNode {
   return bus;
 }
 
-/** Sets how loud a playing clip is (0 to 1). Does nothing where Web Audio isn't available. */
-export function setClipVolume(el: HTMLVideoElement, volume: number): void {
+/** Sets how loud a playing clip or sound file is (0 to 1). Does nothing where Web Audio isn't available. */
+export function setClipVolume(el: HTMLMediaElement, volume: number): void {
   const v = Math.min(1, Math.max(0, volume));
   let gain = gains.get(el);
   if (!gain) {

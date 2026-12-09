@@ -175,7 +175,9 @@ export type NodeType = Node["type"];
 
 export type ImageMime = "image/jpeg" | "image/png" | "image/webp" | "image/svg+xml";
 export type VideoMime = "video/mp4" | "video/webm";
-export type AssetMime = ImageMime | VideoMime;
+/** MP3, M4A (AAC), WAV and Ogg (Vorbis or Opus). */
+export type AudioMime = "audio/mpeg" | "audio/mp4" | "audio/wav" | "audio/ogg";
+export type AssetMime = ImageMime | VideoMime | AudioMime;
 
 export interface ImageAssetRef {
   id: AssetId;
@@ -196,7 +198,18 @@ export interface VideoAssetRef {
   durationMs: number;
 }
 
-export type AssetRef = ImageAssetRef | VideoAssetRef;
+/** An uploaded sound file (music, a voice-over) that an audio track of a video design plays. */
+export interface AudioAssetRef {
+  id: AssetId;
+  kind: "audio";
+  mime: AudioMime;
+  /** Length of the file, in milliseconds. */
+  durationMs: number;
+}
+
+export type AssetRef = ImageAssetRef | VideoAssetRef | AudioAssetRef;
+/** An asset with a picture: what frames, stickers and backgrounds show. */
+export type VisualAssetRef = ImageAssetRef | VideoAssetRef;
 
 /**
  * How a scene comes in or goes out. Transitions play against black: "fade" fades from or to black,
@@ -355,6 +368,24 @@ export interface SfxCue {
   volume: number;
 }
 
+/**
+ * A sound file playing under the whole video, independent of scenes: from `startMs` on the timeline it
+ * plays the file from `trimStartMs` to `trimEndMs`, then stops or (with `loop`) starts that part again.
+ */
+export interface AudioTrack {
+  id: string;
+  assetId: AssetId;
+  /** Shown in the editor; usually the file's name. */
+  name: string;
+  startMs: number;
+  trimStartMs: number;
+  /** null for the file's end. */
+  trimEndMs: number | null;
+  /** 0 (silent) to 1. */
+  volume: number;
+  loop: boolean;
+}
+
 export interface VideoTimeline {
   scenes: Scene[];
   /** Index of the scene being edited. */
@@ -368,6 +399,8 @@ export interface VideoTimeline {
   fx?: Record<string, LayerFx>;
   /** Synthesized sound-effect cues placed on the timeline. */
   sfx?: SfxCue[];
+  /** Music and other sound files playing under the video. */
+  audio?: AudioTrack[];
 }
 
 export interface DocMeta {

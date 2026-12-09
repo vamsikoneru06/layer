@@ -1,4 +1,4 @@
-import { LIMITS, referencedAssetIds, type AssetRef, type Doc, type FrameContent, type FrameNode, type NodeId } from "@vash/schema";
+import { LIMITS, referencedAssetIds, type Doc, type FrameContent, type FrameNode, type NodeId, type VisualAssetRef } from "@vash/schema";
 import { applyCommand, type Command } from "./commands";
 import { worldBounds } from "./hit-test";
 import { createNode, newNodeId } from "./insert";
@@ -52,7 +52,7 @@ function unused(doc: Doc, changes: Record<NodeId, FrameContent | null>): Command
 }
 
 /** Puts a photo into a frame at "cover" fit, centred. One command, so one undo step. */
-export function placePhoto(doc: Doc, frameId: NodeId, asset: AssetRef): Command {
+export function placePhoto(doc: Doc, frameId: NodeId, asset: VisualAssetRef): Command {
   const content: FrameContent = { assetId: asset.id, offsetX: 0, offsetY: 0, scale: 1 };
   return {
     type: "batch",
@@ -87,13 +87,13 @@ export function zoomPhoto(doc: Doc, frameId: NodeId, change: Partial<Omit<FrameC
   const node = doc.nodes[frameId];
   if (node?.type !== "frame" || !node.content) return null;
   const asset = doc.assets[node.content.assetId];
-  if (!asset) return null;
+  if (!asset || asset.kind === "audio") return null;
   const next = clampContent(node, asset, { ...node.content, ...change });
   return { type: "update", id: frameId, patch: { content: { ...node.content, ...next } } };
 }
 
 /** A new top-level frame in the photo's proportions (longest side 60% of the design), holding it. */
-export function newPhotoFrame(doc: Doc, asset: AssetRef): { command: Command; id: NodeId } {
+export function newPhotoFrame(doc: Doc, asset: VisualAssetRef): { command: Command; id: NodeId } {
   const id = newNodeId();
   const base = createNode("frame", doc, id) as FrameNode;
   const side = Math.round(Math.min(doc.artboard.width, doc.artboard.height) * 0.6);
@@ -117,7 +117,7 @@ export function newPhotoFrame(doc: Doc, asset: AssetRef): { command: Command; id
  * single photo into the one selected frame; the rest fill waiting frames in reading order, and any
  * left over get new frames. Stops at the document's layer and asset limits.
  */
-export function fillPhotos(doc: Doc, photos: readonly AssetRef[], o: { target?: NodeId | null; selected?: readonly NodeId[] } = {}): { command: Command; filled: NodeId[] } {
+export function fillPhotos(doc: Doc, photos: readonly VisualAssetRef[], o: { target?: NodeId | null; selected?: readonly NodeId[] } = {}): { command: Command; filled: NodeId[] } {
   const commands: Command[] = [];
   const filled: NodeId[] = [];
   let current = doc;
@@ -165,7 +165,7 @@ export function photoExtent(doc: Doc, id: NodeId): Point[] | null {
   const node = doc.nodes[id];
   if (node?.type !== "frame" || !node.content) return null;
   const asset = doc.assets[node.content.assetId];
-  if (!asset) return null;
+  if (!asset || asset.kind === "audio") return null;
   const k = Math.max(node.width / asset.width, node.height / asset.height) * node.content.scale;
   return boxCorners(asset.width * k, asset.height * k, multiply(worldMatrix(doc, id), translation(node.content.offsetX, node.content.offsetY)));
 }

@@ -2,7 +2,6 @@ import {
   LIMITS,
   defaultLayerFx,
   emptyScene,
-  type AssetRef,
   type ClipSettings,
   type Doc,
   type FrameNode,
@@ -16,6 +15,7 @@ import {
   type StickerNode,
   type Transition,
   type VideoTimeline,
+  type VisualAssetRef,
 } from "@vash/schema";
 import { animateView, BLUR_MAX, CAMERA_PRESETS, isEmpty, layerLooks, setCamera, textReveal } from "./animation";
 import { cloneSubtree } from "./clipboard";
@@ -467,7 +467,7 @@ export interface SlideshowOptions {
  * slowly (zooms and pans in turn) and fades in and out. An empty current scene takes the first
  * photo. Stops at the scene, length and layer limits. `count` is how many photos made it in.
  */
-export function photosToScenes(doc: Doc, photos: readonly AssetRef[], o: SlideshowOptions = { sceneMs: 3000, fadeMs: 400 }): { command: Command | null; count: number } {
+export function photosToScenes(doc: Doc, photos: readonly VisualAssetRef[], o: SlideshowOptions = { sceneMs: 3000, fadeMs: 400 }): { command: Command | null; count: number } {
   const video = doc.video;
   if (!video || photos.length === 0) return { command: null, count: 0 };
   const sceneMs = clampMs(o.sceneMs, LIMITS.sceneMsMin, LIMITS.sceneMsMax);

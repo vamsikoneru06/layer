@@ -33,6 +33,18 @@ function loadVideo(blob: Blob, onFrame: () => void): Promise<HTMLVideoElement> {
   });
 }
 
+/** A sound file as a muted audio element on a blob: URL; clip-audio.ts unmutes it once it is routed. */
+function loadAudio(blob: Blob): Promise<HTMLAudioElement> {
+  return new Promise((resolve, reject) => {
+    const audio = document.createElement("audio");
+    audio.muted = true;
+    audio.preload = "auto";
+    audio.addEventListener("loadedmetadata", () => resolve(audio), { once: true });
+    audio.addEventListener("error", () => reject(new Error("unplayable")), { once: true });
+    audio.src = URL.createObjectURL(blob);
+  });
+}
+
 function loadSvgImage(url: string, width: number, height: number): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -48,7 +60,8 @@ function loadSvgImage(url: string, width: number, height: number): Promise<HTMLI
  * Images by asset id for the renderer. Ids asked for in the same tick are resolved in one request,
  * each photo is fetched and decoded once, and `onChange` runs whenever photos arrive so the caller
  * can redraw. Unknown or unreachable assets become "missing"; `ready` retries those once.
- * Video clips load as video elements (see `video`), which the renderer draws like photos.
+ * Video clips load as video elements (see `video`), which the renderer draws like photos. Sound files
+ * load as audio elements (see `audio`); the renderer never asks for those.
  * Bundled self-hosted stickers load directly from `/stickers/<slug>.svg` without an API round trip.
  * `onLoaded` runs only when a batch of assets has arrived (not on every clip frame), for stills that
  * draw once, like scene thumbnails.
@@ -57,8 +70,10 @@ function loadSvgImage(url: string, width: number, height: number): Promise<HTMLI
 export type PhotoLookup = (ids: string[]) => Promise<{ assets: { id: string; url: string }[] }>;
 
 export function createImageLoader(onChange: () => void, onLoaded?: () => void, lookup: PhotoLookup = resolveAssets) {
-  const states = new Map<string, ImageState>();
+  // "audio": a sound file, loaded into `audios`.
+  const states = new Map<string, ImageState | "audio">();
   const videos = new Map<string, HTMLVideoElement>();
+  const audios = new Map<string, HTMLAudioElement>();
   const waiters: { ids: string[]; done: () => void }[] = [];
   let queued = new Set<string>();
   let scheduled = false;
@@ -101,6 +116,11 @@ export function createImageLoader(onChange: () => void, onLoaded?: () => void, l
               const res = await fetch(a.url);
               if (!res.ok) throw new Error(String(res.status));
               const blob = await res.blob();
+              if (blob.type.startsWith("audio/")) {
+                audios.set(a.id, await loadAudio(blob));
+                states.set(a.id, "audio");
+                return;
+              }
               if (blob.type.startsWith("video/")) {
                 const video = await loadVideo(blob, onChange);
                 videos.set(a.id, video);
@@ -126,6 +146,7 @@ export function createImageLoader(onChange: () => void, onLoaded?: () => void, l
 
   function image(assetId: string): ImageState {
     const state = states.get(assetId);
+    if (state === "audio") return "missing";
     if (state) return state;
     states.set(assetId, "loading");
     queued.add(assetId);
@@ -140,15 +161,21 @@ export function createImageLoader(onChange: () => void, onLoaded?: () => void, l
     image,
     /** The element playing a loaded clip, for playback to start, stop and seek. */
     video: (assetId: string): HTMLVideoElement | undefined => videos.get(assetId),
+    /** The element playing a sound file, once loaded. Asking for one that isn't starts loading it. */
+    audio(assetId: string): HTMLAudioElement | undefined {
+      if (!states.has(assetId)) image(assetId);
+      return audios.get(assetId);
+    },
     /** Stops every clip and frees its memory. */
     dispose() {
-      for (const v of videos.values()) {
+      for (const v of [...videos.values(), ...audios.values()]) {
         v.pause();
         URL.revokeObjectURL(v.src);
         v.removeAttribute("src");
         v.load();
       }
       videos.clear();
+      audios.clear();
     },
     /** Resolves once every id has loaded or failed; ids that failed before are tried once more. */
     ready(ids: string[]): Promise<void> {

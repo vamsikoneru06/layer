@@ -116,16 +116,18 @@ export const assets = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     /** null = system asset (seed stickers, seed template photos). */
     ownerId: text("owner_id").references(() => user.id, { onDelete: "cascade" }),
-    kind: text("kind", { enum: ["photo", "thumbnail", "sticker", "video"] }).notNull(),
+    kind: text("kind", { enum: ["photo", "thumbnail", "sticker", "video", "audio"] }).notNull(),
     visibility: text("visibility", { enum: ["private", "public"] }).notNull().default("private"),
     status: text("status", { enum: ["pending", "ready"] }).notNull().default("pending"),
     storageKey: text("storage_key").notNull().unique(),
-    mime: text("mime", { enum: ["image/jpeg", "image/png", "image/webp", "image/svg+xml", "video/mp4", "video/webm"] }).notNull(),
+    mime: text("mime", { enum: ["image/jpeg", "image/png", "image/webp", "image/svg+xml", "video/mp4", "video/webm", "audio/mpeg", "audio/mp4", "audio/wav", "audio/ogg"] }).notNull(),
     bytes: integer("bytes").notNull(),
     width: integer("width"),
     height: integer("height"),
-    /** Length of a video clip, read from the file when its upload completes. Null for images. */
+    /** Length of a video clip or sound file, read from the file when its upload completes. Null for images. */
     durationMs: integer("duration_ms"),
+    /** A sound file's name as uploaded, so the person can tell their music apart. Null for everything else. */
+    name: text("name"),
     /** Set on the system-owned public copies a published template uses; they go when it goes. */
     templateId: uuid("template_id").references((): AnyPgColumn => templates.id, { onDelete: "cascade" }),
     /** The original a published copy was made from, so a republish can reuse the copy. No FK: the original may be deleted. */
@@ -138,11 +140,18 @@ export const assets = pgTable(
     index("assets_template_idx").on(t.templateId),
     check("assets_template_copy_check", sql`${t.templateId} is null or (${t.ownerId} is null and ${t.visibility} = 'public')`),
     index("assets_pending_idx").on(t.status, t.createdAt),
-    check("assets_kind_check", sql`${t.kind} in ('photo', 'thumbnail', 'sticker', 'video')`),
+    check("assets_kind_check", sql`${t.kind} in ('photo', 'thumbnail', 'sticker', 'video', 'audio')`),
     check("assets_visibility_check", sql`${t.visibility} in ('private', 'public')`),
     check("assets_status_check", sql`${t.status} in ('pending', 'ready')`),
-    check("assets_mime_check", sql`${t.mime} in ('image/jpeg', 'image/png', 'image/webp', 'image/svg+xml', 'video/mp4', 'video/webm')`),
-    check("assets_video_check", sql`(${t.kind} = 'video') = (${t.mime} in ('video/mp4', 'video/webm')) and (${t.durationMs} is null or ${t.kind} = 'video')`),
+    check(
+      "assets_mime_check",
+      sql`${t.mime} in ('image/jpeg', 'image/png', 'image/webp', 'image/svg+xml', 'video/mp4', 'video/webm', 'audio/mpeg', 'audio/mp4', 'audio/wav', 'audio/ogg')`,
+    ),
+    check("assets_video_check", sql`(${t.kind} = 'video') = (${t.mime} in ('video/mp4', 'video/webm')) and (${t.durationMs} is null or ${t.kind} in ('video', 'audio'))`),
+    check(
+      "assets_audio_check",
+      sql`(${t.kind} = 'audio') = (${t.mime} in ('audio/mpeg', 'audio/mp4', 'audio/wav', 'audio/ogg')) and (${t.name} is null or (${t.kind} = 'audio' and char_length(${t.name}) <= 120))`,
+    ),
     check("assets_bytes_check", sql`${t.bytes} > 0`),
   ],
 );
