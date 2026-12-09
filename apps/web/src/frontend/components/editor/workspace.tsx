@@ -9,13 +9,15 @@ import { Button } from "@/frontend/components/ui/button";
 import { Dialog } from "@/frontend/components/ui/dialog";
 import { GlassSurface } from "@/frontend/components/ui/glass-surface";
 import { useToast } from "@/frontend/components/ui/toast";
-import { ApiError, createPage, deletePage, duplicateDesign, getDesign, getPage, listPages, restoreVersion, saveDesign, saveDesignAsCopy, savePage, type Design, type PageItem } from "@/frontend/lib/api";
+import { ApiError, createPage, deletePage, duplicateDesign, getDesign, getPage, listPages, restoreVersion, saveDesign, saveDesignAsCopy, savePage, uploadDesignThumbnail, type Design, type PageItem } from "@/frontend/lib/api";
 import { designPhotoLookup, pollLive, type Here } from "@/frontend/lib/collab";
 import { mergeDocs } from "@/frontend/lib/merge";
 import { addGuide, loadGuides, loadView, moveGuide, removeGuide, saveGuides, saveView, toDesign, type GuideAxis, type Guides, type ViewSettings } from "@/frontend/lib/guides";
 import { copyLocalDesign, localDesigns } from "@/frontend/lib/local-designs";
+import { localPhotoBlob } from "@/frontend/lib/local-photos";
 import { createAutosaver, type Autosaver, type SaveStatus } from "@/frontend/lib/autosave";
 import { createImageLoader } from "@/frontend/lib/images";
+import { createThumbnailer, THUMBNAIL_SIDE, toThumbnail } from "@/frontend/lib/thumbnailer";
 import { ArtboardGlow } from "./artboard-glow";
 import { BottomBar } from "./bottom-bar";
 import { CanvasOverlay } from "./canvas-overlay";
@@ -141,6 +143,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
   const [savedAt, setSavedAt] = useState(design.updatedAt);
   const [folderId, setFolderId] = useState(design.folderId);
   const role = design.role ?? "owner";
+  const hasThumbnail = Boolean(design.thumbnailAssetId);
   // Others with this design open, from the live poll.
   const [here, setHere] = useState<Here[]>([]);
   // Called by the poll when someone else deleted the page on screen.
@@ -169,6 +172,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       () => e?.invalidate(),
       () => setMediaLoaded((n) => n + 1),
       local ? undefined : designPhotoLookup(design.id),
+      localPhotoBlob,
     );
     photos.current = images;
     setMedia(images);
@@ -222,7 +226,24 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
         return next;
       }
     };
-    const saveMain = (doc: Doc, v: number) => saveMerging(doc, v, (d, ver, checkpoint) => saveDesign(design.id, d, ver, checkpoint));
+    // The owner's account designs get a fresh preview image for the design lists once editing pauses after a save
+    // of the first page. Editors don't: the preview is the owner's.
+    const thumbs =
+      !local && pageId === MAIN_PAGE_ID && role === "owner"
+        ? createThumbnailer<Doc>({
+            delayMs: 2000,
+            make: async (doc) => {
+              const scale = Math.min(1, THUMBNAIL_SIDE / Math.max(doc.artboard.width, doc.artboard.height));
+              const { blob, width, height } = await toThumbnail(await e!.exportPng({ scale, transparent: false }));
+              await uploadDesignThumbnail(design.id, blob, { width, height });
+            },
+          })
+        : null;
+    const saveMain = async (doc: Doc, v: number) => {
+      const next = await saveMerging(doc, v, (d, ver, checkpoint) => saveDesign(design.id, d, ver, checkpoint));
+      thumbs?.saved(doc);
+      return next;
+    };
     // Another page saves on its own row. If a merge can't be saved either, load the latest version and say so, never overwrite it.
     const savePageRow = async (doc: Doc, v: number): Promise<number> => {
       try {
@@ -249,6 +270,8 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       },
     });
     saver.current = s;
+    // Designs made before previews existed, or copied from a template, get one without waiting for an edit.
+    if (!hasThumbnail) thumbs?.saved(current.doc);
     let last = e.getState().doc;
     const off = e.subscribe(() => {
       const doc = e.getState().doc;
@@ -311,12 +334,13 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       window.removeEventListener("beforeunload", warn);
       document.removeEventListener("visibilitychange", resume);
       off();
+      thumbs?.dispose();
       // Leaving within the app: send whatever is pending, then stop.
       void s.flush().finally(() => s.dispose());
       e.destroy();
       images.dispose();
     };
-  }, [current, design.id, local, router]);
+  }, [current, design.id, hasThumbnail, local, role, router]);
 
   // The arrow-key step comes from this browser's editor preferences. Grid, safe area and snapping are the View menu's.
   const nudgeStep = prefs.nudgeStep;
@@ -324,7 +348,16 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
     editor?.setPrefs({ nudgeStep });
   }, [editor, nudgeStep]);
 
-  const photoDrop = usePhotoDrop(editor);
+  const photoDrop = usePhotoDrop(editor, local);
+
+  // "Save to account" kept this browser's copy (it was edited while saving): say so once, then drop the flag from the URL.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("notice") !== "kept") return;
+    url.searchParams.delete("notice");
+    window.history.replaceState(window.history.state, "", url);
+    toast({ message: "Saved to your account. You kept editing while it saved, so this browser still has your newest edits. Use Save to account to send them.", duration: 8000 });
+  }, [toast]);
 
   // Refusals ("This layer is locked. Unlock it to change it.") and other engine messages show as a toast, then clear.
   const notice = state?.notice ?? null;
@@ -849,7 +882,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       />
 
       <div className="flex min-h-0 flex-1 gap-2">
-        {!panelsHidden && <InsertRail editor={editor} video={!!state?.doc.video} getPlayheadMs={() => playerHandle.current?.timeMs() ?? 0} open={rail} onOpenChange={setRail} />}
+        {!panelsHidden && <InsertRail editor={editor} local={local} video={!!state?.doc.video} getPlayheadMs={() => playerHandle.current?.timeMs() ?? 0} open={rail} onOpenChange={setRail} />}
         <div className="relative flex min-w-0 flex-1 flex-col">
           {view.rulers && state && (
             <div className="flex flex-none">
