@@ -108,17 +108,24 @@
       "breakpoints": true
     },
     {
-      "idx": 15,
+      "idx": 18,
       "version": "7",
       "when": 1796837405394,
-      "tag": "0015_api_tokens",
+      "tag": "0018_api_tokens",
       "breakpoints": true
     },
     {
-      "idx": 16,
+      "idx": 19,
       "version": "7",
       "when": 1796839059568,
-      "tag": "0016_mcp_oauth",
+      "tag": "0019_mcp_oauth",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796897802221,
+      "tag": "0020_oauth_refresh",
       "breakpoints": true
     }
   ]

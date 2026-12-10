@@ -5,10 +5,11 @@ import { clientIp, rateLimitSubject } from "../http/client-ip";
 import { HttpError } from "../http/problem";
 import { consume } from "../rate-limit/limiter";
 import { RATE_LIMITS } from "../rate-limit/rules";
-import { createToken, type Scope } from "./tokens";
+import { ACCESS_LIFETIME_MS, createConnection, type Scope } from "./tokens";
 import {
   exchangeCode,
   findClient,
+  renewConnection,
   isAllowedRedirect,
   isValidChallenge,
   issueCode,
@@ -45,6 +46,13 @@ const AuthorizeBody = z
     decision: z.enum(["allow", "deny"]),
   })
   .strict();
+
+/** The tokens a connection gets: a one-hour access token and the refresh token that renews it. */
+const connectionReply = (accessToken: string, refreshToken: string, scopes: Scope[]) =>
+  Response.json(
+    { access_token: accessToken, token_type: "Bearer", expires_in: Math.floor(ACCESS_LIFETIME_MS / 1000), refresh_token: refreshToken, scope: scopes.join(" ") },
+    { headers: NO_STORE },
+  );
 
 /** The JSON a token or registration request gets when it fails. */
 const oauthFailure = (code: string, description: string, status = 400) =>
@@ -154,26 +162,22 @@ export function oauthHandlers(deps: Deps) {
       const key = `oauthToken:${rateLimitSubject(clientIp(req, deps.config.trustProxy))}`;
       const verdict = await consume(deps.db, key, RATE_LIMITS.oauthToken, deps.now());
       if (!verdict.allowed) return oauthFailure("temporarily_unavailable", "Too many requests. Try again shortly.", 429);
+      const now = deps.now();
       try {
         const params = await readParams(req);
-        if (params.grant_type !== "authorization_code") return oauthFailure("unsupported_grant_type", "Only the authorization_code grant is supported.");
-        const now = deps.now();
+        if (params.grant_type === "refresh_token") {
+          const renewed = await renewConnection(deps.db, { refreshToken: params.refresh_token ?? "", clientId: params.client_id ?? "" }, now);
+          return connectionReply(renewed.accessToken, renewed.refreshToken, renewed.scopes);
+        }
+        if (params.grant_type !== "authorization_code") return oauthFailure("unsupported_grant_type", "Only the authorization_code and refresh_token grants are supported.");
         const grant = await exchangeCode(
           deps.db,
           { code: params.code ?? "", clientId: params.client_id ?? "", redirectUri: params.redirect_uri ?? "", codeVerifier: params.code_verifier ?? "" },
           now,
         );
         const name = `${grant.clientName} (connected)`.slice(0, 60);
-        const { row, token } = await createToken(deps.db, grant.userId, { name, scopes: grant.scopes }, now);
-        return Response.json(
-          {
-            access_token: token,
-            token_type: "Bearer",
-            expires_in: Math.max(0, Math.floor((row.expiresAt.getTime() - now.getTime()) / 1000)),
-            scope: grant.scopes.join(" "),
-          },
-          { headers: NO_STORE },
-        );
+        const made = await createConnection(deps.db, grant.userId, { name, scopes: grant.scopes, clientId: params.client_id ?? "" }, now);
+        return connectionReply(made.accessToken, made.refreshToken, grant.scopes);
       } catch (err) {
         if (err instanceof OAuthError) return oauthFailure(err.code, err.message);
         if (err instanceof HttpError && err.status === 409) return oauthFailure("access_denied", err.detail);

@@ -443,6 +443,13 @@ export const apiTokens = pgTable(
     lastUsedAt: ts("last_used_at"),
     revokedAt: ts("revoked_at"),
     createdAt: createdAt(),
+    /** OAuth connections only: the client that asked, and the refresh token that renews the access token above. */
+    clientId: text("client_id"),
+    refreshHash: text("refresh_hash").unique(),
+    /** The refresh token it replaced. Presenting it again means the old copy was used: the connection is disconnected. */
+    previousRefreshHash: text("previous_refresh_hash"),
+    refreshRotatedAt: ts("refresh_rotated_at"),
+    refreshExpiresAt: ts("refresh_expires_at"),
   },
   (t) => [
     index("api_tokens_user_idx").on(t.userId, t.createdAt),

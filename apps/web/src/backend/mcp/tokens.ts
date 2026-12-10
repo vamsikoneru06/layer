@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { and, count, desc, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, count, desc, eq, gt, isNull, or, sql } from "drizzle-orm";
 import { apiTokens, auditLog, user } from "../../database/schema";
 import type { Db } from "../../database/types";
 import { conflict, notFound } from "../http/problem";
@@ -7,6 +7,9 @@ import { conflict, notFound } from "../http/problem";
 export const TOKEN_PREFIX = "vash_mcp_";
 export const MAX_ACTIVE_TOKENS = 10;
 const TOKEN_LIFETIME_MS = 180 * 24 * 60 * 60 * 1000;
+/** An OAuth connection's access token lasts an hour; its refresh token renews it for 180 days from the last renewal. */
+export const ACCESS_LIFETIME_MS = 60 * 60 * 1000;
+export const REFRESH_LIFETIME_MS = TOKEN_LIFETIME_MS;
 /** A token's last use is written at most this often, so a busy assistant doesn't write on every call. */
 const LAST_USED_EVERY_MS = 60 * 60 * 1000;
 const TOKEN_SHAPE = /^vash_mcp_[A-Za-z0-9_-]{43}$/;
@@ -21,8 +24,14 @@ export function newToken(): string {
   return TOKEN_PREFIX + randomBytes(32).toString("base64url");
 }
 
+/** An OAuth refresh token. Only its hash is stored, like a connection token. */
+export function newRefreshToken(): string {
+  return "vashr_" + randomBytes(32).toString("base64url");
+}
+
+/** A connection counts while it works now, or can still be renewed (an OAuth access token lapses hourly). */
 const liveFor = (userId: string, now: Date) =>
-  and(eq(apiTokens.userId, userId), isNull(apiTokens.revokedAt), gt(apiTokens.expiresAt, now));
+  and(eq(apiTokens.userId, userId), isNull(apiTokens.revokedAt), or(gt(apiTokens.expiresAt, now), gt(apiTokens.refreshExpiresAt, now)));
 
 /** Makes a token and returns it once; the caller shows it to the owner and never stores it. */
 export async function createToken(db: Db, userId: string, input: { name: string; scopes: Scope[] }, now: Date): Promise<{ row: TokenRow; token: string }> {
@@ -46,6 +55,43 @@ export async function createToken(db: Db, userId: string, input: { name: string;
       .returning();
     await tx.insert(auditLog).values({ actorId: userId, action: "mcp_token.create", targetType: "api_token", targetId: row!.id, meta: { scopes: input.scopes }, createdAt: now });
     return { row: row!, token };
+  });
+}
+
+/**
+ * An OAuth connection: a one-hour access token and a refresh token, both stored hashed. The client it belongs to is
+ * recorded, so only that client can renew it. Shares the cap and the audit trail with createToken.
+ */
+export async function createConnection(
+  db: Db,
+  userId: string,
+  input: { name: string; scopes: Scope[]; clientId: string },
+  now: Date,
+): Promise<{ row: TokenRow; accessToken: string; refreshToken: string }> {
+  const accessToken = newToken();
+  const refreshToken = newRefreshToken();
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${userId}, 0))`);
+    const [live] = await tx.select({ active: count() }).from(apiTokens).where(liveFor(userId, now));
+    if ((live?.active ?? 0) >= MAX_ACTIVE_TOKENS) throw conflict(`You can have ${MAX_ACTIVE_TOKENS} active connections. Disconnect one to add another.`);
+    const [row] = await tx
+      .insert(apiTokens)
+      .values({
+        userId,
+        name: input.name,
+        tokenHash: hashToken(accessToken),
+        prefix: accessToken.slice(0, TOKEN_PREFIX.length + 4),
+        scopes: input.scopes,
+        expiresAt: new Date(now.getTime() + ACCESS_LIFETIME_MS),
+        createdAt: now,
+        clientId: input.clientId,
+        refreshHash: hashToken(refreshToken),
+        refreshRotatedAt: now,
+        refreshExpiresAt: new Date(now.getTime() + REFRESH_LIFETIME_MS),
+      })
+      .returning();
+    await tx.insert(auditLog).values({ actorId: userId, action: "mcp_token.create", targetType: "api_token", targetId: row!.id, meta: { scopes: input.scopes, oauth: true }, createdAt: now });
+    return { row: row!, accessToken, refreshToken };
   });
 }
 

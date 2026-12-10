@@ -10,6 +10,8 @@ import { fontsFromDisk } from "../../../tests/support/fonts";
 import { mcpHandlers } from "./handlers";
 import { oauthHandlers } from "./oauth-handlers";
 import { CODE_LIFETIME_MS } from "./oauth";
+import { tokenHandlers } from "./token-handlers";
+import { createConnection, MAX_ACTIVE_TOKENS } from "./tokens";
 
 let t: TestDb;
 const NOW = new Date("2026-12-09T10:00:00.000Z");
@@ -31,8 +33,12 @@ const pkce = () => {
   return { verifier, challenge: createHash("sha256").update(verifier).digest("base64url") };
 };
 
+/** Each registration comes from its own address: registrations are limited per address, and the tests make many. */
+let registrations = 0;
+
 async function register(name = "Claude Code", redirectUris = ["https://client.example/callback"]) {
-  const res = await call(at(NOW).oauth.register, { method: "POST", origin: null, body: { client_name: name, redirect_uris: redirectUris } });
+  registrations++;
+  const res = await call(at(NOW).oauth.register, { method: "POST", origin: null, ip: `198.51.100.${registrations}`, body: { client_name: name, redirect_uris: redirectUris } });
   expect(res.status).toBe(201);
   return res.body as { client_id: string; client_name: string; redirect_uris: string[] };
 }
@@ -172,7 +178,8 @@ describe("exchanging a code for a connection", () => {
     const res = await exchange(NOW, { grant_type: "authorization_code", code, redirect_uri: client.redirect_uris[0]!, client_id: client.client_id, code_verifier: pk.verifier });
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ token_type: "Bearer", scope: "read write" });
-    expect(res.body.expires_in).toBeGreaterThan(170 * 24 * 3600);
+    expect(res.body.expires_in).toBe(3600);
+    expect(res.body.refresh_token).toMatch(/^vashr_/);
 
     const ping = await call(at(NOW).mcp.post, {
       method: "POST",
@@ -238,5 +245,90 @@ describe("exchanging a code for a connection", () => {
     const code = callbackParams((await approve(NOW, alice, client, pkce())).body.redirect).code!;
     const short = await exchange(NOW, { grant_type: "authorization_code", code, redirect_uri: client.redirect_uris[0]!, client_id: client.client_id, code_verifier: "short" });
     expect(short.body.error).toBe("invalid_grant");
+  });
+});
+
+describe("renewing a connection", () => {
+  const HOUR = 60 * 60 * 1000;
+  const DAY = 24 * HOUR;
+
+  /** Approves and exchanges one code, as an assistant does when the user connects it. */
+  async function connect(user: { id: string }, time = NOW) {
+    const client = await register("Renewal client");
+    const pk = pkce();
+    const code = callbackParams((await approve(time, user, client, pk)).body.redirect).code!;
+    const res = await exchange(time, { grant_type: "authorization_code", code, redirect_uri: client.redirect_uris[0]!, client_id: client.client_id, code_verifier: pk.verifier });
+    expect(res.status).toBe(200);
+    return { client, access: res.body.access_token as string, refresh: res.body.refresh_token as string };
+  }
+
+  const renew = (time: Date, client: { client_id: string }, refresh: string) =>
+    exchange(time, { grant_type: "refresh_token", refresh_token: refresh, client_id: client.client_id });
+
+  const pingWith = (time: Date, access: string) =>
+    call(at(time).mcp.post, { method: "POST", origin: null, headers: { authorization: `Bearer ${access}` }, body: { jsonrpc: "2.0", id: 1, method: "ping" } });
+
+  it("renews the access token and rotates the refresh token; the old access token stops working at once", async () => {
+    const alice = await createUser(t.db);
+    const first = await connect(alice);
+    const renewed = await renew(NOW, first.client, first.refresh);
+    expect(renewed.status).toBe(200);
+    expect(renewed.body).toMatchObject({ token_type: "Bearer", expires_in: 3600 });
+    expect(renewed.body.refresh_token).not.toBe(first.refresh);
+    expect((await pingWith(NOW, renewed.body.access_token)).status).toBe(200);
+    expect((await pingWith(NOW, first.access)).status).toBe(401);
+  });
+
+  it("lets an access token lapse after an hour, and renews it from the refresh token", async () => {
+    const alice = await createUser(t.db);
+    const first = await connect(alice);
+    const later = new Date(NOW.getTime() + HOUR + 1000);
+    expect((await pingWith(later, first.access)).status).toBe(401);
+    const renewed = await renew(later, first.client, first.refresh);
+    expect(renewed.status).toBe(200);
+    expect((await pingWith(later, renewed.body.access_token)).status).toBe(200);
+  });
+
+  it("refuses a replaced refresh token straight away, but disconnects when it is used again after a minute", async () => {
+    const alice = await createUser(t.db);
+    const first = await connect(alice);
+    const renewed = await renew(NOW, first.client, first.refresh);
+    // A retry right after a lost reply is refused, and the connection keeps working.
+    const retry = await renew(new Date(NOW.getTime() + 5000), first.client, first.refresh);
+    expect(retry.body.error).toBe("invalid_grant");
+    expect((await pingWith(NOW, renewed.body.access_token)).status).toBe(200);
+
+    // Used again after the grace window: a copy is in use somewhere, so the connection is disconnected.
+    const later = new Date(NOW.getTime() + 5 * 60 * 1000);
+    expect((await renew(later, first.client, first.refresh)).body.error).toBe("invalid_grant");
+    expect((await renew(later, first.client, renewed.body.refresh_token)).body.error).toBe("invalid_grant");
+    expect((await pingWith(later, renewed.body.access_token)).status).toBe(401);
+  });
+
+  it("refuses a renewal from a different client, and one after the refresh token has lapsed", async () => {
+    const alice = await createUser(t.db);
+    const first = await connect(alice);
+    const other = await register("Someone else");
+    expect((await renew(NOW, other, first.refresh)).body.error).toBe("invalid_grant");
+    const lapsed = new Date(NOW.getTime() + 181 * DAY);
+    expect((await renew(lapsed, first.client, first.refresh)).body.error).toBe("invalid_grant");
+  });
+
+  it("keeps one connection in Settings, which lasts as long as it can be renewed", async () => {
+    const alice = await createUser(t.db);
+    const first = await connect(alice);
+    await renew(NOW, first.client, first.refresh);
+    const listed = await call(tokenHandlers(testDeps(t.db, { now: () => NOW })).list, { as: alice });
+    expect(listed.body).toHaveLength(1);
+    expect(new Date(listed.body[0].expiresAt).getTime() - NOW.getTime()).toBeGreaterThan(179 * DAY);
+  });
+
+  it("counts a connection whose access token has lapsed against the cap, while it can still be renewed", async () => {
+    const alice = await createUser(t.db);
+    for (let i = 0; i < MAX_ACTIVE_TOKENS; i++) {
+      await createConnection(t.db, alice.id, { name: `C${i}`, scopes: ["read"], clientId: "vashc_" + "b".repeat(22) }, NOW);
+    }
+    const later = new Date(NOW.getTime() + 2 * HOUR);
+    await expect(createConnection(t.db, alice.id, { name: "Too many", scopes: ["read"], clientId: "vashc_" + "b".repeat(22) }, later)).rejects.toThrow(/active connections/);
   });
 });

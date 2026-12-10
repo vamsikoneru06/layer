@@ -19,7 +19,8 @@ const toJson = (t: TokenRow) => ({
   access: t.scopes.includes("write") ? "write" : "read",
   scopes: t.scopes as Scope[],
   createdAt: t.createdAt.toISOString(),
-  expiresAt: t.expiresAt.toISOString(),
+  /** A connection lasts as long as it can be renewed, not the hour an OAuth access token lasts. */
+  expiresAt: (t.refreshExpiresAt ?? t.expiresAt).toISOString(),
   lastUsedAt: t.lastUsedAt?.toISOString() ?? null,
 });
 

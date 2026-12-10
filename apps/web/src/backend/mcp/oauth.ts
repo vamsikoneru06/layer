@@ -1,8 +1,8 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { and, eq, gt, isNull } from "drizzle-orm";
-import { oauthClients, oauthCodes } from "../../database/schema";
+import { apiTokens, oauthClients, oauthCodes } from "../../database/schema";
 import type { Db } from "../../database/types";
-import type { Scope } from "./tokens";
+import { ACCESS_LIFETIME_MS, hashToken, newRefreshToken, newToken, REFRESH_LIFETIME_MS, type Scope } from "./tokens";
 
 /**
  * OAuth 2.1 for MCP clients: an assistant registers (RFC 7591), the user approves it in VASH, and the assistant
@@ -120,3 +120,50 @@ export async function exchangeCode(
 }
 
 export const isValidChallenge = (value: string) => CHALLENGE.test(value);
+
+/** A replaced refresh token still works for this long, so a client that retries after a lost reply isn't disconnected. */
+const REPLAY_GRACE_MS = 60 * 1000;
+
+/**
+ * Renews an OAuth connection: a new access token and a new refresh token, and the old refresh token stops working. The
+ * update matches only the refresh token it read, so two renewals racing can't both succeed. Presenting a refresh token
+ * that was replaced more than a minute ago means a copy of it is in use somewhere else, so the connection is disconnected.
+ */
+export async function renewConnection(
+  db: Db,
+  input: { refreshToken: string; clientId: string },
+  now: Date,
+): Promise<{ accessToken: string; refreshToken: string; scopes: Scope[] }> {
+  const invalid = () => new OAuthError("invalid_grant", "This connection can't be renewed. Connect again from your assistant.");
+  const presented = hashToken(input.refreshToken);
+  const [row] = await db.select().from(apiTokens).where(eq(apiTokens.refreshHash, presented));
+  if (!row) {
+    const [replaced] = await db
+      .select({ id: apiTokens.id, rotatedAt: apiTokens.refreshRotatedAt, revokedAt: apiTokens.revokedAt })
+      .from(apiTokens)
+      .where(eq(apiTokens.previousRefreshHash, presented));
+    if (replaced && !replaced.revokedAt && replaced.rotatedAt && now.getTime() - replaced.rotatedAt.getTime() > REPLAY_GRACE_MS) {
+      await db.update(apiTokens).set({ revokedAt: now }).where(eq(apiTokens.id, replaced.id));
+    }
+    throw invalid();
+  }
+  if (row.revokedAt || row.clientId !== input.clientId || !row.refreshExpiresAt || row.refreshExpiresAt.getTime() <= now.getTime()) throw invalid();
+
+  const accessToken = newToken();
+  const refreshToken = newRefreshToken();
+  const [renewed] = await db
+    .update(apiTokens)
+    .set({
+      tokenHash: hashToken(accessToken),
+      prefix: accessToken.slice(0, "vash_mcp_".length + 4),
+      expiresAt: new Date(now.getTime() + ACCESS_LIFETIME_MS),
+      previousRefreshHash: presented,
+      refreshHash: hashToken(refreshToken),
+      refreshRotatedAt: now,
+      refreshExpiresAt: new Date(now.getTime() + REFRESH_LIFETIME_MS),
+    })
+    .where(and(eq(apiTokens.id, row.id), eq(apiTokens.refreshHash, presented), isNull(apiTokens.revokedAt)))
+    .returning({ id: apiTokens.id });
+  if (!renewed) throw invalid();
+  return { accessToken, refreshToken, scopes: row.scopes as Scope[] };
+}
