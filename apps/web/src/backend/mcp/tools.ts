@@ -1,12 +1,17 @@
 import { randomUUID } from "node:crypto";
-import { applyCommand, checkPolicy, createNode, fillPhotos, type Command, type NodePatch } from "@vash/engine";
-import { createEmptyDoc, FONT_FAMILIES, FORMATS, LIMITS, type Doc, type ImageAssetRef, type Node, type ShapeNode, type StaticFormatKey, type TextNode } from "@vash/schema";
+import { addScene, applyCommand, checkPolicy, createNode, fillPhotos, goToScene, referencedImages, removeScene, updateScene, type Command, type NodePatch, sceneView } from "@vash/engine";
+import { createEmptyDoc, FONT_FAMILIES, FORMATS, LIMITS, VIDEO_FORMATS, type Doc, type FormatKey, type ImageAssetRef, type Node, type ShapeNode, type TextNode } from "@vash/schema";
 import { z } from "zod";
 import { loadCurrentUser } from "../auth/current-user";
-import { getOwnedAsset, listReadyAssets } from "../assets/repository";
+import { findResolvableAssets, getOwnedAsset, listReadyAssets } from "../assets/repository";
+import { exportSize, renderPng } from "../export/render-png";
+import type { FontLoader } from "../export/fonts";
+import type { ObjectStorage } from "../storage/types";
+import { editAccess, type Role } from "../designs/access";
 import * as repo from "../designs/repository";
 import * as service from "../designs/service";
 import * as pages from "../designs/pages";
+import { listSharedWithUser } from "../collab/repository";
 import type { Db } from "../../database/types";
 import { HttpError } from "../http/problem";
 import { galleryPage } from "../templates/gallery";
@@ -21,6 +26,16 @@ export interface ToolContext {
   now: () => Date;
   userId: string;
   appOrigin: string;
+  storage: ObjectStorage;
+  fonts: FontLoader;
+}
+
+export type TextBlock = { type: "text"; text: string };
+export type ImageBlock = { type: "image"; data: string; mimeType: "image/png" };
+
+/** A tool result made of several content blocks (text and an image), rather than one JSON text. */
+export class RichResult {
+  constructor(readonly content: (TextBlock | ImageBlock)[]) {}
 }
 
 interface ToolSpec<S extends z.ZodType> {
@@ -54,56 +69,106 @@ function define<S extends z.ZodType>(spec: ToolSpec<S>): RegisteredTool {
   };
 }
 
-const STILL_FORMATS = Object.keys(FORMATS) as [StaticFormatKey, ...StaticFormatKey[]];
+const ALL_FORMATS = [...Object.keys(FORMATS), ...Object.keys(VIDEO_FORMATS)] as [string, ...string[]];
 const FAMILIES = FONT_FAMILIES as unknown as [string, ...string[]];
 const ALIGN = ["left", "center", "right", "justify"] as const;
 const SHAPES = ["rect", "rounded", "ellipse", "triangle"] as const;
 const Limit = z.number().int().min(1).max(50).default(20);
 const DesignId = z.uuid();
-/** Page 1 is the design's first page; pages 2 and up follow in order. */
-const PageNo = z.number().int().min(1).max(pages.PAGE_LIMITS.perDesign).default(1).describe("Which page, 1 for the first. Defaults to 1.");
+/** Still designs: pages, the first being the design itself. Video designs: the page number is the scene number. */
+const PageNo = z.number().int().min(1).max(LIMITS.scenes).default(1).describe("Which page (or, for a video, scene), 1 for the first. Defaults to 1.");
 const LayerId = z.string().min(1).max(64);
 const Color = z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Use a colour like #1A2B3C.");
 const Text = z.string().trim().min(1).max(LIMITS.textChars);
 const MAX_ATTEMPTS = 3;
+const seconds = (ms: number) => `${ms / 1000} s`;
 
-const serviceCtx = (ctx: ToolContext) => ({ db: ctx.db, now: ctx.now });
+const pageCtx = (ctx: ToolContext) => ({ db: ctx.db, now: ctx.now, actorId: ctx.userId });
 
-/** The owner's design, or a message that doesn't say whether someone else's design exists. */
-async function ownDesign(ctx: ToolContext, id: string) {
-  const row = await repo.getDesign(ctx.db, ctx.userId, id);
-  if (!row) throw new ToolError("No design with that id in your account.");
-  return row;
+interface Found {
+  row: repo.DesignRow;
+  /** The design's real owner: where it is stored. Editors work on it through their own access. */
+  ownerId: string;
+  role: Role;
 }
 
-/** Every page of the design, first page first. */
-const pagesOf = (ctx: ToolContext, designId: string) => pages.listPages(serviceCtx(ctx), ctx.userId, designId);
+/** A design the user owns or edits. Anything else reads as missing, so ids of other people's designs don't leak. */
+async function findDesign(ctx: ToolContext, id: string): Promise<Found> {
+  let access: Awaited<ReturnType<typeof editAccess>>;
+  try {
+    access = await editAccess(ctx.db, ctx.userId, id);
+  } catch (err) {
+    if (err instanceof HttpError && err.status === 404) throw new ToolError("No design with that id that you can edit.");
+    throw err;
+  }
+  const row = await repo.getDesign(ctx.db, access.ownerId, id);
+  if (!row) throw new ToolError("No design with that id that you can edit.");
+  return { row, ownerId: access.ownerId, role: access.role };
+}
 
-async function pageAt(ctx: ToolContext, designId: string, page: number) {
-  const all = await pagesOf(ctx, designId);
-  const view = all[page - 1];
-  if (!view) throw new ToolError(`This design has ${all.length} page${all.length === 1 ? "" : "s"}. Pick a page from 1 to ${all.length}.`);
-  return view;
+/** Every page of a still design, the first being the design itself. */
+const pagesOf = (ctx: ToolContext, found: Found, designId: string) => pages.listPages(pageCtx(ctx), found.ownerId, designId);
+
+function pickIndex(count: number, page: number, noun = "page"): number {
+  if (page > count) throw new ToolError(`This design has ${count} ${noun}${count === 1 ? "" : "s"}. Pick one from 1 to ${count}.`);
+  return page - 1;
+}
+
+/** Applies a command that edits one scene: switches to it, applies `build`'s command, switches back. */
+function editScene(doc: Doc, index: number, build: (doc: Doc) => { command: Command; result: Record<string, unknown> }) {
+  const original = doc.video!.current;
+  let working = doc;
+  const go = goToScene(working, index);
+  if (go) working = applyCommand(working, go).doc;
+  const { command, result } = build(working);
+  const policy = checkPolicy(working, command, "design");
+  if (!policy.ok) throw new ToolError(policy.reason);
+  working = applyCommand(working, command).doc;
+  const back = goToScene(working, original);
+  if (back) working = applyCommand(working, back).doc;
+  return { doc: working, result };
 }
 
 /**
- * Applies one edit to one page of a still design. `build` returns the command and what to report back. The edit is
- * checked against the layer locks the way the editor checks them, then saved against the version it was read at. If
- * the page changed in between, the edit is applied again to the newer content (up to three reads), so two assistants
- * editing one design don't drop each other's changes.
+ * Runs one edit on a design, checked against the layer locks the way the editor checks them, and saved against the
+ * version it was read at. A still page edits its own page; a video edits its scene. If the design changed in between,
+ * the edit is applied again to the newer content (up to three reads), so two people or assistants editing at once
+ * don't drop each other's changes.
  */
 async function editPage(ctx: ToolContext, designId: string, page: number, build: (doc: Doc) => { command: Command; result: Record<string, unknown> }) {
-  await ownDesign(ctx, designId);
   for (let attempt = 1; ; attempt++) {
-    const view = await pageAt(ctx, designId, page);
-    if (view.doc.video) throw new ToolError("Video designs can't be edited through an assistant yet.");
-    const { command, result } = build(view.doc);
-    const policy = checkPolicy(view.doc, command, "design");
-    if (!policy.ok) throw new ToolError(policy.reason);
-    const doc = applyCommand(view.doc, command).doc;
+    const found = await findDesign(ctx, designId);
+    const { row, ownerId } = found;
     try {
-      if (view.id === pages.MAIN_PAGE) await service.saveDesignDoc(serviceCtx(ctx), ctx.userId, designId, { doc, version: view.version });
-      else await pages.savePage(serviceCtx(ctx), ctx.userId, designId, view.id, { doc, version: view.version });
+      if (row.doc.video) {
+        const index = pickIndex(row.doc.video.scenes.length, page, "scene");
+        const { doc, result } = editScene(row.doc, index, build);
+        await service.saveDesignDoc(pageCtx(ctx), ownerId, designId, { doc, version: row.version });
+        return result;
+      }
+      const views = await pagesOf(ctx, found, designId);
+      const view = views[pickIndex(views.length, page)]!;
+      const { command, result } = build(view.doc);
+      const policy = checkPolicy(view.doc, command, "design");
+      if (!policy.ok) throw new ToolError(policy.reason);
+      const doc = applyCommand(view.doc, command).doc;
+      if (view.id === pages.MAIN_PAGE) await service.saveDesignDoc(pageCtx(ctx), ownerId, designId, { doc, version: view.version });
+      else await pages.savePage(pageCtx(ctx), ownerId, designId, view.id, { doc, version: view.version });
+      return result;
+    } catch (err) {
+      if (err instanceof HttpError && err.status === 409 && attempt < MAX_ATTEMPTS) continue;
+      throw err;
+    }
+  }
+}
+
+/** A whole-design edit (scenes, not layers). Same retry rule as editPage. */
+async function editWhole(ctx: ToolContext, designId: string, build: (doc: Doc) => { doc: Doc; result: Record<string, unknown> }) {
+  for (let attempt = 1; ; attempt++) {
+    const { row, ownerId } = await findDesign(ctx, designId);
+    try {
+      const { doc, result } = build(row.doc);
+      await service.saveDesignDoc(pageCtx(ctx), ownerId, designId, { doc, version: row.version });
       return result;
     } catch (err) {
       if (err instanceof HttpError && err.status === 409 && attempt < MAX_ATTEMPTS) continue;
@@ -151,53 +216,102 @@ function describeLayers(doc: Doc, ids: string[] = doc.root, depth = 0): unknown[
 }
 
 const designLink = (ctx: ToolContext, id: string) => `${ctx.appOrigin}/edit/${id}`;
-const pageCountOf = async (ctx: ToolContext, designId: string) => (await pagesOf(ctx, designId)).length;
+
+/** The document of one page (or video scene), as the tools see it. */
+async function docAt(ctx: ToolContext, found: Found, designId: string, page: number): Promise<Doc> {
+  if (found.row.doc.video) return sceneView(found.row.doc, pickIndex(found.row.doc.video.scenes.length, page, "scene"));
+  const views = await pagesOf(ctx, found, designId);
+  return views[pickIndex(views.length, page)]!.doc;
+}
 
 const TOOL_LIST: RegisteredTool[] = [
   define({
     name: "list_designs",
-    description: "List the user's most recently edited designs (id, title, format, size).",
+    description: "List the designs the user owns and the designs shared with them to edit (role: owner or editor), most recently edited first.",
     scope: "read",
     input: z.object({ limit: Limit }),
     async run(ctx, { limit }) {
-      const rows = await repo.listDesigns(ctx.db, ctx.userId, { limit });
-      return rows.slice(0, limit).map((d) => ({ id: d.id, title: d.title, format: d.format, width: d.width, height: d.height, version: d.version, updatedAt: d.updatedAt.toISOString() }));
+      const [own, shared] = await Promise.all([repo.listDesigns(ctx.db, ctx.userId, { limit }), listSharedWithUser(ctx.db, ctx.userId, limit)]);
+      const mine = own.slice(0, limit).map((d) => ({ id: d.id, title: d.title, format: d.format, width: d.width, height: d.height, updatedAt: d.updatedAt, role: "owner" as const }));
+      const theirs = shared.map((d) => ({ id: d.id, title: d.title, format: d.format, width: d.width, height: d.height, updatedAt: d.updatedAt, role: "editor" as const, owner: d.ownerName }));
+      return [...mine, ...theirs]
+        .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
+        .slice(0, limit)
+        .map(({ updatedAt, ...rest }) => ({ ...rest, updatedAt: updatedAt.toISOString() }));
     },
   }),
 
   define({
     name: "get_design",
     description:
-      "Read one page of a design: its size, background, layers (text with font, size and colour; shapes with fill; photo frames with the photo id) and positions. Layer x and y are the centre of the layer, in pixels. Also returns pageCount.",
+      "Read one page of a design (for a video, one scene): its size, background, layers (text with font, size and colour; shapes with fill; photo frames with the photo id) and positions. Layer x and y are the centre of the layer, in pixels. Also returns pageCount, your role, and for videos the scene list.",
     scope: "read",
     input: z.object({ designId: DesignId, page: PageNo }),
     async run(ctx, { designId, page }) {
-      const row = await ownDesign(ctx, designId);
-      const view = await pageAt(ctx, designId, page);
-      return {
+      const found = await findDesign(ctx, designId);
+      const { row } = found;
+      const base = {
         id: row.id,
         title: row.title,
         version: row.version,
+        role: found.role,
         format: row.doc.meta.format,
-        kind: row.doc.video ? "video" : "still",
         width: row.doc.artboard.width,
         height: row.doc.artboard.height,
-        page,
-        pageCount: await pageCountOf(ctx, designId),
-        background: view.doc.artboard.background,
-        layers: describeLayers(view.doc),
       };
+      if (row.doc.video) {
+        const scenes = row.doc.video.scenes;
+        const view = sceneView(row.doc, pickIndex(scenes.length, page, "scene"));
+        return {
+          ...base,
+          kind: "video",
+          page,
+          pageCount: scenes.length,
+          scenes: scenes.map((s, i) => ({ number: i + 1, id: s.id, name: s.name, durationMs: s.durationMs })),
+          background: view.artboard.background,
+          layers: describeLayers(view),
+        };
+      }
+      const views = await pagesOf(ctx, found, designId);
+      const view = views[pickIndex(views.length, page)]!;
+      return { ...base, kind: "still", page, pageCount: views.length, background: view.doc.artboard.background, layers: describeLayers(view.doc) };
     },
   }),
 
   define({
     name: "design_link",
-    description: "The address that opens a design in VASH, where the user can export it as a PNG.",
+    description: "The address that opens a design in VASH, where the user can export it as a PNG or MP4.",
     scope: "read",
     input: z.object({ designId: DesignId }),
     async run(ctx, { designId }) {
-      await ownDesign(ctx, designId);
+      await findDesign(ctx, designId);
       return { url: designLink(ctx, designId) };
+    },
+  }),
+
+  define({
+    name: "export_design",
+    description:
+      "Render one page (or video scene) as a PNG image, at most 1080 pixels on its longest side, so you can look at it. Photo filters are not applied, so it can differ a little from the editor. For the full-size file, give the user the design link.",
+    scope: "read",
+    input: z.object({ designId: DesignId, page: PageNo }),
+    async run(ctx, { designId, page }) {
+      const found = await findDesign(ctx, designId);
+      const doc = await docAt(ctx, found, designId, page);
+      const ids = referencedImages(doc);
+      const rows = ids.length > 0 ? await findResolvableAssets(ctx.db, ctx.userId, ids) : [];
+      const photos = new Map<string, Uint8Array>();
+      for (const row of rows) {
+        const bucket = row.visibility === "public" ? "public" : "private";
+        const head = await ctx.storage.head(bucket, row.storageKey);
+        if (head) photos.set(row.id, await ctx.storage.readRange(bucket, row.storageKey, 0, head.contentLength));
+      }
+      const png = await renderPng({ doc, photos, fonts: ctx.fonts });
+      const { width, height } = exportSize(doc);
+      return new RichResult([
+        { type: "text", text: JSON.stringify({ designId, page, width, height }) },
+        { type: "image", data: png.toString("base64"), mimeType: "image/png" },
+      ]);
     },
   }),
 
@@ -217,7 +331,7 @@ const TOOL_LIST: RegisteredTool[] = [
     description:
       "Search the published templates, most used first. Use one as a starting point with create_design_from_template. Returns id, title, description, format and size.",
     scope: "read",
-    input: z.object({ q: z.string().trim().max(100).optional(), format: z.enum(STILL_FORMATS).optional(), limit: Limit }),
+    input: z.object({ q: z.string().trim().max(100).optional(), format: z.enum(ALL_FORMATS).optional(), limit: Limit }),
     async run(ctx, { q, format, limit }) {
       const { items } = await galleryPage(ctx.db, { q: q || undefined, format, sort: "popular", limit });
       return items.map((t) => ({ id: t.id, title: t.title, description: t.description, category: t.category, format: t.format, width: t.width, height: t.height, uses: t.usesCount }));
@@ -226,13 +340,13 @@ const TOOL_LIST: RegisteredTool[] = [
 
   define({
     name: "create_design",
-    description: "Make a new, empty design in a standard format. Returns its id and the address to open it.",
+    description: "Make a new, empty design in a standard format. Video formats start with one scene. Returns its id and the address to open it.",
     scope: "write",
-    input: z.object({ title: z.string().trim().min(1).max(LIMITS.titleChars), format: z.enum(STILL_FORMATS) }),
+    input: z.object({ title: z.string().trim().min(1).max(LIMITS.titleChars), format: z.enum(ALL_FORMATS) }),
     async run(ctx, { title, format }) {
       const id = randomUUID();
-      const doc = createEmptyDoc({ id, kind: "design", title, format });
-      const { design } = await service.createDesign(serviceCtx(ctx), ctx.userId, { id, title, doc });
+      const doc = createEmptyDoc({ id, kind: "design", title, format: format as FormatKey });
+      const { design } = await service.createDesign(pageCtx(ctx), ctx.userId, { id, title, doc });
       return { id: design.id, title: design.title, format, url: designLink(ctx, design.id) };
     },
   }),
@@ -252,19 +366,92 @@ const TOOL_LIST: RegisteredTool[] = [
 
   define({
     name: "add_page",
-    description: "Add a blank page at the end of a design. Returns the new page number.",
+    description: "Add a blank page at the end of a still design. Video designs use add_scene instead.",
     scope: "write",
     input: z.object({ designId: DesignId }),
     async run(ctx, { designId }) {
-      await ownDesign(ctx, designId);
-      await pages.createPage(serviceCtx(ctx), ctx.userId, designId, {});
-      return { page: await pageCountOf(ctx, designId) };
+      const found = await findDesign(ctx, designId);
+      if (found.row.doc.video) throw new ToolError("Video designs have scenes. Use add_scene.");
+      await pages.createPage(pageCtx(ctx), found.ownerId, designId, {});
+      return { page: (await pagesOf(ctx, found, designId)).length };
+    },
+  }),
+
+  define({
+    name: "delete_page",
+    description: "Delete a page of a still design (not the first page, which is the design itself). Pass confirm: true only when the user has asked for this deletion.",
+    scope: "write",
+    input: z.object({ designId: DesignId, page: PageNo, confirm: z.literal(true) }),
+    async run(ctx, { designId, page }) {
+      const found = await findDesign(ctx, designId);
+      if (found.row.doc.video) throw new ToolError("Video designs have scenes. Use remove_scene.");
+      const views = await pagesOf(ctx, found, designId);
+      const view = views[pickIndex(views.length, page)]!;
+      if (view.id === pages.MAIN_PAGE) throw new ToolError("The first page can't be deleted. It is the design itself.");
+      await pages.deletePage(pageCtx(ctx), found.ownerId, designId, view.id);
+      return { deletedPage: page };
+    },
+  }),
+
+  define({
+    name: "add_scene",
+    description: "Add an empty scene after the current one in a video design. Returns the new scene's number.",
+    scope: "write",
+    input: z.object({ designId: DesignId }),
+    async run(ctx, { designId }) {
+      return editWhole(ctx, designId, (doc) => {
+        if (!doc.video) throw new ToolError("Only video designs have scenes.");
+        const at = doc.video.current + 1;
+        const command = addScene(doc, randomUUID());
+        if (!command) throw new ToolError(`A video can have at most ${LIMITS.scenes} scenes.`);
+        const next = applyCommand(doc, command).doc;
+        const back = goToScene(next, doc.video.current);
+        return { doc: back ? applyCommand(next, back).doc : next, result: { scene: at + 1 } };
+      });
+    },
+  }),
+
+  define({
+    name: "set_scene",
+    description: "Name a video scene or change how long it lasts (durationMs, between 0.5 and 30 seconds).",
+    scope: "write",
+    input: z.object({
+      designId: DesignId,
+      scene: PageNo,
+      name: z.string().trim().min(1).max(LIMITS.nameChars).optional(),
+      durationMs: z.number().int().min(LIMITS.sceneMsMin, `A scene lasts at least ${seconds(LIMITS.sceneMsMin)}.`).max(LIMITS.sceneMsMax, `A scene lasts at most ${seconds(LIMITS.sceneMsMax)}.`).optional(),
+    }),
+    async run(ctx, { designId, scene, name, durationMs }) {
+      if (name === undefined && durationMs === undefined) throw new ToolError("Give a name or a length to change.");
+      return editWhole(ctx, designId, (doc) => {
+        if (!doc.video) throw new ToolError("Only video designs have scenes.");
+        const index = pickIndex(doc.video.scenes.length, scene, "scene");
+        const command = updateScene(doc, index, { ...(name !== undefined ? { name } : {}), ...(durationMs !== undefined ? { durationMs } : {}) });
+        if (!command) throw new ToolError(`That length doesn't fit. A scene lasts ${seconds(LIMITS.sceneMsMin)} to ${seconds(LIMITS.sceneMsMax)}, and the whole video can't pass ${seconds(LIMITS.videoMsMax)}.`);
+        return { doc: applyCommand(doc, command).doc, result: { scene } };
+      });
+    },
+  }),
+
+  define({
+    name: "remove_scene",
+    description: "Delete a scene from a video, with its layers. A video keeps at least one scene. Pass confirm: true only when the user has asked for this deletion.",
+    scope: "write",
+    input: z.object({ designId: DesignId, scene: PageNo, confirm: z.literal(true) }),
+    async run(ctx, { designId, scene }) {
+      return editWhole(ctx, designId, (doc) => {
+        if (!doc.video) throw new ToolError("Only video designs have scenes.");
+        const index = pickIndex(doc.video.scenes.length, scene, "scene");
+        const command = removeScene(doc, index);
+        if (!command) throw new ToolError("A video needs at least one scene.");
+        return { doc: applyCommand(doc, command).doc, result: { removedScene: scene } };
+      });
     },
   }),
 
   define({
     name: "add_text",
-    description: "Add a text layer to a page. kind is heading, subheading or body. Returns the new layer's id.",
+    description: "Add a text layer to a page (or scene). kind is heading, subheading or body. Returns the new layer's id.",
     scope: "write",
     input: z.object({ designId: DesignId, page: PageNo, kind: z.enum(["heading", "subheading", "body"]), text: Text }),
     async run(ctx, { designId, page, kind, text }) {
@@ -404,7 +591,7 @@ const TOOL_LIST: RegisteredTool[] = [
 
   define({
     name: "set_background",
-    description: "Set a page's solid background colour.",
+    description: "Set a page's (or a video scene's) solid background colour.",
     scope: "write",
     input: z.object({ designId: DesignId, page: PageNo, color: Color }),
     async run(ctx, { designId, page, color }) {
@@ -417,7 +604,7 @@ const TOOL_LIST: RegisteredTool[] = [
 
   define({
     name: "add_photo",
-    description: "Place one of the user's photos (from list_photos) into the first empty photo frame on a page, or add a new frame if there is none.",
+    description: "Place one of the user's photos (from list_photos) into the first empty photo frame on a page or scene, or add a new frame if there is none.",
     scope: "write",
     input: z.object({ designId: DesignId, page: PageNo, photoId: z.uuid() }),
     async run(ctx, { designId, page, photoId }) {

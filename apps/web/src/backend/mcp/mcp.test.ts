@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { createNode } from "@vash/engine";
 import { createEmptyDoc, type Node } from "@vash/schema";
 import { eq } from "drizzle-orm";
@@ -8,7 +9,10 @@ import { testDeps, tickingClock } from "../../../tests/support/deps";
 import { createAsset, createTemplate, createUser } from "../../../tests/support/factories";
 import { templateDoc } from "../../../tests/support/docs";
 import { call } from "../../../tests/support/invoke";
+import { memoryStorage } from "../../../tests/support/storage";
+import { fontsFromDisk } from "../../../tests/support/fonts";
 import { apiTokens, designs } from "../../database/schema";
+import { addMember, removeMember } from "../collab/repository";
 import * as service from "../designs/service";
 import { mcpHandlers } from "./handlers";
 import { authenticateToken, createToken, hashToken, MAX_ACTIVE_TOKENS } from "./tokens";
@@ -17,13 +21,14 @@ import { tokenHandlers } from "./token-handlers";
 let t: TestDb;
 let mcp: ReturnType<typeof mcpHandlers>;
 let tokens: ReturnType<typeof tokenHandlers>;
+const storage = memoryStorage();
 const NOW = new Date("2026-12-09T10:00:00.000Z");
 const DAY = 24 * 60 * 60 * 1000;
 
 beforeAll(async () => {
   t = await createTestDb();
   const deps = testDeps(t.db, { now: tickingClock(NOW.getTime()) });
-  mcp = mcpHandlers(deps);
+  mcp = mcpHandlers(deps, { storage, fonts: fontsFromDisk });
   tokens = tokenHandlers(deps);
 });
 afterAll(() => t.close());
@@ -224,15 +229,6 @@ describe("design tools", () => {
     expect(data(await tool(bobToken, "list_photos")).map((p: { id: string }) => p.id)).toEqual([bobPhoto.id]);
   });
 
-  it("refuses to edit a video design, which is not supported yet", async () => {
-    const alice = await createUser(t.db);
-    const { token } = await mint(alice.id, "write");
-    const id = randomUUID();
-    const doc = createEmptyDoc({ id, kind: "design", title: "Clip", format: "video-vertical" });
-    await service.createDesign({ db: t.db, now: () => NOW }, alice.id, { id, title: "Clip", doc });
-    expect(errorText(await tool(token, "add_text", { designId: id, kind: "body", text: "Hi" }))).toMatch(/Video designs/);
-  });
-
   it("reports bad input and unknown layers as tool errors, not server faults", async () => {
     const alice = await createUser(t.db);
     const { token } = await mint(alice.id, "write");
@@ -368,5 +364,154 @@ describe("concurrent edits", () => {
     expect(b.isError).toBeFalsy();
     const texts = data(await tool(token, "get_design", { designId: made.id })).layers.map((l: { text: string }) => l.text);
     expect(texts.sort()).toEqual(["First", "Second"]);
+  });
+});
+
+describe("collaborators", () => {
+  it("lets an editor work on a shared design, and shows it with their role", async () => {
+    const alice = await createUser(t.db);
+    const bob = await createUser(t.db);
+    const carol = await createUser(t.db);
+    const aliceToken = (await mint(alice.id, "write")).token;
+    const bobToken = (await mint(bob.id, "write")).token;
+    const carolToken = (await mint(carol.id, "write")).token;
+    const made = await newDesign(aliceToken, "Team poster");
+    await addMember(t.db, made.id, bob.id, NOW);
+
+    const listed = data(await tool(bobToken, "list_designs")).find((d: { id: string }) => d.id === made.id);
+    expect(listed).toMatchObject({ role: "editor", owner: alice.name });
+    const read = data(await tool(bobToken, "get_design", { designId: made.id }));
+    expect(read.role).toBe("editor");
+    const { layerId } = data(await tool(bobToken, "add_text", { designId: made.id, kind: "body", text: "From Bob" }));
+    expect(data(await tool(aliceToken, "get_design", { designId: made.id })).layers.map((l: { id: string }) => l.id)).toContain(layerId);
+
+    const photo = await createAsset(t.db, { ownerId: bob.id });
+    expect(data(await tool(bobToken, "add_photo", { designId: made.id, photoId: photo.id })).frameId).toBeDefined();
+
+    expect(errorText(await tool(carolToken, "get_design", { designId: made.id }))).toMatch(/No design/);
+    expect(errorText(await tool(carolToken, "add_text", { designId: made.id, kind: "body", text: "No" }))).toMatch(/No design/);
+  });
+
+  it("stops an editor's access once they are removed", async () => {
+    const alice = await createUser(t.db);
+    const bob = await createUser(t.db);
+    const aliceToken = (await mint(alice.id, "write")).token;
+    const bobToken = (await mint(bob.id, "write")).token;
+    const made = await newDesign(aliceToken);
+    await addMember(t.db, made.id, bob.id, NOW);
+    expect(data(await tool(bobToken, "get_design", { designId: made.id })).id).toBe(made.id);
+    await removeMember(t.db, made.id, bob.id);
+    expect(errorText(await tool(bobToken, "get_design", { designId: made.id }))).toMatch(/No design/);
+  });
+});
+
+describe("deleting pages", () => {
+  it("deletes a later page, but not the first", async () => {
+    const alice = await createUser(t.db);
+    const { token } = await mint(alice.id, "write");
+    const made = await newDesign(token);
+    await tool(token, "add_page", { designId: made.id });
+    expect(errorText(await tool(token, "delete_page", { designId: made.id, page: 2 }))).toMatch(/confirm/);
+    expect(data(await tool(token, "delete_page", { designId: made.id, page: 2, confirm: true }))).toEqual({ deletedPage: 2 });
+    expect(data(await tool(token, "get_design", { designId: made.id })).pageCount).toBe(1);
+    expect(errorText(await tool(token, "delete_page", { designId: made.id, page: 1, confirm: true }))).toMatch(/can't be deleted/);
+  });
+});
+
+describe("video designs", () => {
+  it("makes a video with a scene per page, and edits each scene", async () => {
+    const alice = await createUser(t.db);
+    const { token } = await mint(alice.id, "write");
+    const made = data(await tool(token, "create_design", { title: "Promo", format: "video-vertical" }));
+    const first = data(await tool(token, "get_design", { designId: made.id }));
+    expect(first).toMatchObject({ kind: "video", pageCount: 1 });
+    expect(first.scenes).toEqual([expect.objectContaining({ number: 1, durationMs: expect.any(Number) })]);
+
+    expect(data(await tool(token, "add_scene", { designId: made.id }))).toEqual({ scene: 2 });
+    const { layerId } = data(await tool(token, "add_text", { designId: made.id, page: 2, kind: "heading", text: "Scene two" }));
+    expect(data(await tool(token, "get_design", { designId: made.id, page: 1 })).layers).toEqual([]);
+    expect(data(await tool(token, "get_design", { designId: made.id, page: 2 })).layers).toEqual([expect.objectContaining({ id: layerId, text: "Scene two" })]);
+
+    // The edits leave the video on the scene it was on before, as the editor expects.
+    const [row] = await t.db.select({ doc: designs.doc }).from(designs).where(eq(designs.id, made.id));
+    expect(row!.doc.video!.current).toBe(0);
+    expect(row!.doc.video!.scenes).toHaveLength(2);
+
+    expect(data(await tool(token, "set_scene", { designId: made.id, scene: 2, name: "Closing", durationMs: 4000 })).scene).toBe(2);
+    const scenes = data(await tool(token, "get_design", { designId: made.id })).scenes;
+    expect(scenes[1]).toMatchObject({ name: "Closing", durationMs: 4000 });
+    expect(errorText(await tool(token, "set_scene", { designId: made.id, scene: 2, durationMs: 100 }))).toMatch(/at least 0\.5 s/);
+  });
+
+  it("removes a scene, but a video keeps at least one", async () => {
+    const alice = await createUser(t.db);
+    const { token } = await mint(alice.id, "write");
+    const made = data(await tool(token, "create_design", { title: "Clip", format: "video-landscape" }));
+    expect(errorText(await tool(token, "remove_scene", { designId: made.id, scene: 1, confirm: true }))).toMatch(/at least one scene/);
+    await tool(token, "add_scene", { designId: made.id });
+    expect(data(await tool(token, "remove_scene", { designId: made.id, scene: 1, confirm: true })).removedScene).toBe(1);
+    expect(data(await tool(token, "get_design", { designId: made.id })).pageCount).toBe(1);
+  });
+
+  it("refuses scene tools on still designs and page tools on videos", async () => {
+    const alice = await createUser(t.db);
+    const { token } = await mint(alice.id, "write");
+    const still = await newDesign(token);
+    expect(errorText(await tool(token, "add_scene", { designId: still.id }))).toMatch(/Only video designs/);
+    const video = data(await tool(token, "create_design", { title: "Clip", format: "video-vertical" }));
+    expect(errorText(await tool(token, "add_page", { designId: video.id }))).toMatch(/add_scene/);
+  });
+});
+
+describe("exporting a page as an image", () => {
+  const decodePixel = async (base64: string, x: number, y: number) => {
+    const img = await loadImage(Buffer.from(base64, "base64"));
+    const canvas = createCanvas(img.width, img.height);
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0);
+    return Array.from(ctx.getImageData(x, y, 1, 1).data);
+  };
+
+  it("returns the page as a PNG, with its pixel size as text", async () => {
+    const alice = await createUser(t.db);
+    const { token } = await mint(alice.id, "read");
+    const writer = (await mint(alice.id, "write")).token;
+    const made = await newDesign(writer);
+    const res = await rpc(token, "tools/call", { name: "export_design", arguments: { designId: made.id } });
+    const [info, image] = res.body.result.content;
+    expect(JSON.parse(info.text)).toEqual({ designId: made.id, page: 1, width: 1080, height: 1080 });
+    expect(image.type).toBe("image");
+    expect(image.mimeType).toBe("image/png");
+    expect(Buffer.from(image.data, "base64").subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+  });
+
+  it("draws the user's photo from storage into the image", async () => {
+    const alice = await createUser(t.db);
+    const writer = (await mint(alice.id, "write")).token;
+    const made = await newDesign(writer);
+    const canvasPhoto = createCanvas(8, 8);
+    const pctx = canvasPhoto.getContext("2d");
+    pctx.fillStyle = "#00c800";
+    pctx.fillRect(0, 0, 8, 8);
+    const photo = await createAsset(t.db, { ownerId: alice.id, width: 8, height: 8, mime: "image/png" });
+    storage.objects.set(`private:${photo.storageKey}`, new Uint8Array(await canvasPhoto.encode("png")));
+    await tool(writer, "add_photo", { designId: made.id, photoId: photo.id });
+    const res = await rpc(writer, "tools/call", { name: "export_design", arguments: { designId: made.id } });
+    const [r, g, b] = await decodePixel(res.body.result.content[1].data, 540, 540);
+    expect(g).toBeGreaterThan(150);
+    expect(r).toBeLessThan(80);
+    expect(b).toBeLessThan(80);
+  });
+
+  it("refuses another user's design, and gives a read-only connection the export", async () => {
+    const alice = await createUser(t.db);
+    const bob = await createUser(t.db);
+    const aliceToken = (await mint(alice.id, "write")).token;
+    const bobToken = (await mint(bob.id, "read")).token;
+    const made = await newDesign(aliceToken);
+    expect(errorText(await tool(bobToken, "export_design", { designId: made.id }))).toMatch(/No design/);
+    const readOnly = await mint(alice.id, "read");
+    const res = await rpc(readOnly.token, "tools/call", { name: "export_design", arguments: { designId: made.id } });
+    expect(res.body.result.content[1].type).toBe("image");
   });
 });

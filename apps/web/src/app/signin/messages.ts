@@ -32,4 +32,12 @@ export function formatCountdown(seconds: number): string {
 }
 
 /** Only invite links may ask to come back after sign-in, so the parameter can't send anyone off the site. */
-export const returnPath = (next: string | undefined): string | null => (next && /^\/invite\/[A-Za-z0-9_-]{22}$/.test(next) ? next : null);
+/**
+ * Where to go after sign-in, when it's one of ours: an invite, or the assistant connection page with its query. Only
+ * paths on this site, so the value can't send anyone elsewhere.
+ */
+export const returnPath = (next: string | undefined): string | null => {
+  if (!next) return null;
+  if (/^\/invite\/[A-Za-z0-9_-]{22}$/.test(next)) return next;
+  return /^\/oauth\/authorize\?[A-Za-z0-9%._~=&+-]*$/.test(next) ? next : null;
+};

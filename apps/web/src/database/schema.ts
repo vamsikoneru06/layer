@@ -449,3 +449,31 @@ export const apiTokens = pgTable(
     check("api_tokens_scopes_check", sql`cardinality(${t.scopes}) > 0 and ${t.scopes} <@ array['read', 'write']::text[]`),
   ],
 );
+
+/**
+ * AI assistants that registered themselves over OAuth (RFC 7591), so a user can connect them from the assistant's own
+ * connector page. Public clients only: no secret, PKCE proves the caller. Holds no user data.
+ */
+export const oauthClients = pgTable("oauth_clients", {
+  clientId: text("client_id").primaryKey(),
+  clientName: text("client_name").notNull(),
+  redirectUris: text("redirect_uris").array().notNull(),
+  createdAt: createdAt(),
+});
+
+/** An authorization code, stored as a hash. Single use, and gone after `expires_at` (see backend/mcp/oauth.ts). */
+export const oauthCodes = pgTable(
+  "oauth_codes",
+  {
+    codeHash: text("code_hash").primaryKey(),
+    clientId: text("client_id").notNull().references(() => oauthClients.clientId, { onDelete: "cascade" }),
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    redirectUri: text("redirect_uri").notNull(),
+    codeChallenge: text("code_challenge").notNull(),
+    scopes: text("scopes").array().notNull(),
+    expiresAt: ts("expires_at").notNull(),
+    usedAt: ts("used_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("oauth_codes_expiry_idx").on(t.expiresAt)],
+);
