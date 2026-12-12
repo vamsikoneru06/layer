@@ -58,6 +58,7 @@ export {
 } from "./edit-ops";
 export { topLevelSelection, type Plan } from "./selection-utils";
 export { planResize, resizeDesign, type ArtboardSize } from "./resize";
+export { resizeDoc, type ResizeTarget, type ResizeWarning } from "./resize-doc";
 export { clampContent, fillPhotos, frameAt, newPhotoFrame, photoTargets, placePhoto, removePhoto, swapPhotos, zoomPhoto } from "./photos";
 export { planFrameAspect, planReplacePhoto, planResetFilters } from "./photo-ops";
 export { createFilterRenderer, FILTER_KEYS, FILTER_PRESETS, isNeutral, presetFilters, type FilterFn, type FilterValues } from "./filters";
