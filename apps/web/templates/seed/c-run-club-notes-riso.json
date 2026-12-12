@@ -1,0 +1,686 @@
+{
+  "schemaVersion": 3,
+  "id": "c-run-club-notes-riso",
+  "kind": "template",
+  "meta": {
+    "title": "Run Club, riso pink and blue",
+    "category": "events",
+    "tags": [
+      "running",
+      "club",
+      "event",
+      "collage"
+    ],
+    "format": "ig-portrait"
+  },
+  "artboard": {
+    "width": 1080,
+    "height": 1350,
+    "background": {
+      "type": "solid",
+      "color": "#F5F1E8"
+    }
+  },
+  "root": [
+    "block",
+    "photo",
+    "tape-1",
+    "tape-2",
+    "eyebrow",
+    "handle",
+    "note-1-number",
+    "note-1",
+    "note-2-number",
+    "note-2",
+    "note-3-number",
+    "note-3",
+    "arrow",
+    "aside",
+    "strip",
+    "headline",
+    "sub",
+    "details",
+    "ticket",
+    "sticker",
+    "texture"
+  ],
+  "nodes": {
+    "block": {
+      "id": "block",
+      "name": "Colour block",
+      "transform": {
+        "x": 412,
+        "y": 558.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 616,
+      "height": 781,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#FF48B0"
+      },
+      "stroke": null
+    },
+    "photo": {
+      "id": "photo",
+      "name": "Photo",
+      "transform": {
+        "x": 380,
+        "y": 526.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 616,
+      "height": 781,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "6ac0fc48-6a69-8a14-a559-4df811a23978",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.1,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0.2,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "tape-1": {
+      "id": "tape-1",
+      "name": "Tape",
+      "transform": {
+        "x": 102,
+        "y": 144,
+        "rotation": -38,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 200,
+      "height": 48,
+      "opacity": 0.88,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.04 0 L0.96 0 L1 0.1 L0.96 0.2 L1 0.3 L0.96 0.4 L1 0.5 L0.96 0.6 L1 0.7 L0.96 0.8 L1 0.9 L0.96 1 L0.04 1 L0 0.9 L0.04 0.8 L0 0.7 L0.04 0.6 L0 0.5 L0.04 0.4 L0 0.3 L0.04 0.2 L0 0.1Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#FFE800"
+      },
+      "stroke": null
+    },
+    "tape-2": {
+      "id": "tape-2",
+      "name": "Tape",
+      "transform": {
+        "x": 664,
+        "y": 140.5,
+        "rotation": 32,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 170,
+      "height": 41,
+      "opacity": 0.88,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.04 0 L0.96 0 L1 0.1 L0.96 0.2 L1 0.3 L0.96 0.4 L1 0.5 L0.96 0.6 L1 0.7 L0.96 0.8 L1 0.9 L0.96 1 L0.04 1 L0 0.9 L0.04 0.8 L0 0.7 L0.04 0.6 L0 0.5 L0.04 0.4 L0 0.3 L0.04 0.2 L0 0.1Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#FFE800"
+      },
+      "stroke": null
+    },
+    "eyebrow": {
+      "id": "eyebrow",
+      "name": "Eyebrow",
+      "transform": {
+        "x": 380,
+        "y": 87,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 616,
+      "height": 30,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "RUN CLUB / ALL PACES",
+      "font": {
+        "family": "Inter",
+        "weight": 600,
+        "style": "normal"
+      },
+      "size": 18,
+      "color": "#1F3A93",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 40
+    },
+    "handle": {
+      "id": "handle",
+      "name": "Handle",
+      "transform": {
+        "x": 860,
+        "y": 87,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 296,
+      "height": 30,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "@runclub",
+      "font": {
+        "family": "Inter",
+        "weight": 600,
+        "style": "normal"
+      },
+      "size": 18,
+      "color": "#1F3A93",
+      "align": "right",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "note-1-number": {
+      "id": "note-1-number",
+      "name": "Note number",
+      "transform": {
+        "x": 900,
+        "y": 189,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 216,
+      "height": 26,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "01",
+      "font": {
+        "family": "Inter",
+        "weight": 600,
+        "style": "normal"
+      },
+      "size": 16,
+      "color": "#FF48B0",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "note-1": {
+      "id": "note-1",
+      "name": "Note",
+      "transform": {
+        "x": 900,
+        "y": 248,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 216,
+      "height": 84,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "All paces",
+      "font": {
+        "family": "Inter",
+        "weight": 600,
+        "style": "normal"
+      },
+      "size": 19,
+      "color": "#1F3A93",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "note-2-number": {
+      "id": "note-2-number",
+      "name": "Note number",
+      "transform": {
+        "x": 900,
+        "y": 329,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 216,
+      "height": 26,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "02",
+      "font": {
+        "family": "Inter",
+        "weight": 600,
+        "style": "normal"
+      },
+      "size": 16,
+      "color": "#FF48B0",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "note-2": {
+      "id": "note-2",
+      "name": "Note",
+      "transform": {
+        "x": 900,
+        "y": 388,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 216,
+      "height": 84,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "No sign-up",
+      "font": {
+        "family": "Inter",
+        "weight": 600,
+        "style": "normal"
+      },
+      "size": 19,
+      "color": "#1F3A93",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "note-3-number": {
+      "id": "note-3-number",
+      "name": "Note number",
+      "transform": {
+        "x": 900,
+        "y": 469,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 216,
+      "height": 26,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "03",
+      "font": {
+        "family": "Inter",
+        "weight": 600,
+        "style": "normal"
+      },
+      "size": 16,
+      "color": "#FF48B0",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "note-3": {
+      "id": "note-3",
+      "name": "Note",
+      "transform": {
+        "x": 900,
+        "y": 528,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 216,
+      "height": 84,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Coffee after",
+      "font": {
+        "family": "Inter",
+        "weight": 600,
+        "style": "normal"
+      },
+      "size": 19,
+      "color": "#1F3A93",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "arrow": {
+      "id": "arrow",
+      "name": "Pen arrow",
+      "transform": {
+        "x": 727,
+        "y": 561,
+        "rotation": 0,
+        "scaleX": -1,
+        "scaleY": 1
+      },
+      "width": 110,
+      "height": 80,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.04 0.9C0.2 0.4 0.55 0.15 0.92 0.22M0.92 0.22L0.7 0.06M0.92 0.22L0.76 0.42"
+      },
+      "fill": null,
+      "stroke": {
+        "color": "#1F3A93",
+        "width": 5
+      }
+    },
+    "aside": {
+      "id": "aside",
+      "name": "Hand note",
+      "transform": {
+        "x": 870,
+        "y": 655,
+        "rotation": -5,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 296,
+      "height": 100,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "nobody gets left",
+      "font": {
+        "family": "Caveat",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 46,
+      "color": "#FF48B0",
+      "align": "left",
+      "lineHeight": 1.05,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 32
+    },
+    "strip": {
+      "id": "strip",
+      "name": "Torn paper",
+      "transform": {
+        "x": 540,
+        "y": 1033.5,
+        "rotation": -1.2,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1008,
+      "height": 229,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0 0.052 L0.036 0.035 L0.071 0.085 L0.107 0.027 L0.143 0.074 L0.179 0.057 L0.214 0.026 L0.25 0.071 L0.286 0.024 L0.321 0.063 L0.357 0.027 L0.393 0.029 L0.429 0.062 L0.464 0.103 L0.5 0.032 L0.536 0.042 L0.571 0.083 L0.607 0.115 L0.643 0.078 L0.679 0.06 L0.714 0.118 L0.75 0.025 L0.786 0.106 L0.821 0.049 L0.857 0.034 L0.893 0.032 L0.929 0.051 L0.964 0.102 L1 0.038 L1 0.938 L0.964 0.944 L0.929 0.917 L0.893 0.935 L0.857 0.886 L0.821 0.886 L0.786 0.901 L0.75 0.948 L0.714 0.923 L0.679 0.911 L0.643 0.939 L0.607 0.925 L0.571 0.91 L0.536 0.959 L0.5 0.95 L0.464 0.904 L0.429 0.937 L0.393 0.933 L0.357 0.968 L0.321 0.953 L0.286 0.909 L0.25 0.978 L0.214 0.892 L0.179 0.922 L0.143 0.956 L0.107 0.895 L0.071 0.929 L0.036 0.884 L0 0.947Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#FFFFFF"
+      },
+      "stroke": null,
+      "texture": {
+        "kind": "paper",
+        "color": "#A5B0D4",
+        "scale": 1
+      }
+    },
+    "headline": {
+      "id": "headline",
+      "name": "Headline",
+      "transform": {
+        "x": 540,
+        "y": 1033.5,
+        "rotation": -1.2,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 936,
+      "height": 177,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Run Club",
+      "font": {
+        "family": "Instrument Serif",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 170,
+      "color": "#1F3A93",
+      "align": "left",
+      "lineHeight": 0.92,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "sub": {
+      "id": "sub",
+      "name": "Subhead",
+      "transform": {
+        "x": 420,
+        "y": 1167,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 696,
+      "height": 54,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "A 5 km loop, coffee after",
+      "font": {
+        "family": "Instrument Serif",
+        "weight": 400,
+        "style": "italic"
+      },
+      "size": 40,
+      "color": "#1F3A93",
+      "align": "left",
+      "lineHeight": 1.15,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 50
+    },
+    "details": {
+      "id": "details",
+      "name": "Details",
+      "transform": {
+        "x": 340,
+        "y": 1246,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 536,
+      "height": 64,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Every Sunday at 8 am\nMeet at the park gates",
+      "font": {
+        "family": "Inter",
+        "weight": 600,
+        "style": "normal"
+      },
+      "size": 19,
+      "color": "#1F3A93",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 86
+    },
+    "ticket": {
+      "id": "ticket",
+      "name": "Ticket stub",
+      "transform": {
+        "x": 1008,
+        "y": 1220,
+        "rotation": -7,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 300,
+      "height": 132,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0 0L1 0L1 0.36Q0.9 0.36 0.9 0.5Q0.9 0.64 1 0.64L1 1L0 1L0 0.64Q0.1 0.64 0.1 0.5Q0.1 0.36 0 0.36Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#FF48B0"
+      },
+      "stroke": null,
+      "texture": {
+        "kind": "grain",
+        "color": "#8F41A2",
+        "scale": 1
+      }
+    },
+    "sticker": {
+      "id": "sticker",
+      "name": "Sticker text",
+      "transform": {
+        "x": 983,
+        "y": 1220.5,
+        "rotation": -7,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 170,
+      "height": 55,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "SUNDAY",
+      "font": {
+        "family": "Instrument Serif",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 52,
+      "color": "#1F3A93",
+      "align": "center",
+      "lineHeight": 0.92,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "texture": {
+      "id": "texture",
+      "name": "Texture",
+      "transform": {
+        "x": 540,
+        "y": 675,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1080,
+      "height": 1350,
+      "opacity": 0.1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": null,
+      "stroke": null,
+      "blend": "multiply",
+      "texture": {
+        "kind": "halftone",
+        "color": "#1F3A93",
+        "scale": 1
+      }
+    }
+  },
+  "assets": {
+    "6ac0fc48-6a69-8a14-a559-4df811a23978": {
+      "id": "6ac0fc48-6a69-8a14-a559-4df811a23978",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1400
+    }
+  },
+  "video": null
+}

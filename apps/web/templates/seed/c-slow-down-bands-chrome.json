@@ -1,0 +1,560 @@
+{
+  "schemaVersion": 3,
+  "id": "c-slow-down-bands-chrome",
+  "kind": "template",
+  "meta": {
+    "title": "Slow Down, silver and oxblood",
+    "category": "quotes-tips",
+    "tags": [
+      "quote",
+      "rest",
+      "note to self",
+      "collage"
+    ],
+    "format": "poster"
+  },
+  "artboard": {
+    "width": 1240,
+    "height": 1754,
+    "background": {
+      "type": "solid",
+      "color": "#E4E1DC"
+    }
+  },
+  "root": [
+    "eyebrow",
+    "handle",
+    "headline",
+    "photo",
+    "tape",
+    "scrap",
+    "aside",
+    "band",
+    "band-edge",
+    "sub",
+    "note-1",
+    "note-2",
+    "note-3",
+    "details",
+    "disc",
+    "sticker",
+    "texture"
+  ],
+  "nodes": {
+    "eyebrow": {
+      "id": "eyebrow",
+      "name": "Eyebrow",
+      "transform": {
+        "x": 436.5,
+        "y": 100,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 707,
+      "height": 34,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "NOTE TO SELF",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 21,
+      "color": "#1B1B1B",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "handle": {
+      "id": "handle",
+      "name": "Handle",
+      "transform": {
+        "x": 987,
+        "y": 100,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 340,
+      "height": 34,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "@yourname",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 21,
+      "color": "#1B1B1B",
+      "align": "right",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "headline": {
+      "id": "headline",
+      "name": "Headline",
+      "transform": {
+        "x": 620,
+        "y": 234.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1074,
+      "height": 197,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "SLOW DOWN",
+      "font": {
+        "family": "Anton",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 193,
+      "color": "#1B1B1B",
+      "align": "left",
+      "lineHeight": 0.9,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "photo": {
+      "id": "photo",
+      "name": "Photo",
+      "transform": {
+        "x": 620,
+        "y": 855,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1240,
+      "height": 952,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "9e79177f-f896-8cf1-869d-2b2b15271459",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.2,
+        "saturation": -0.6,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0.3,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "tape": {
+      "id": "tape",
+      "name": "Tape",
+      "transform": {
+        "x": 187,
+        "y": 378.5,
+        "rotation": -8,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 230,
+      "height": 55,
+      "opacity": 0.88,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.04 0 L0.96 0 L1 0.1 L0.96 0.2 L1 0.3 L0.96 0.4 L1 0.5 L0.96 0.6 L1 0.7 L0.96 0.8 L1 0.9 L0.96 1 L0.04 1 L0 0.9 L0.04 0.8 L0 0.7 L0.04 0.6 L0 0.5 L0.04 0.4 L0 0.3 L0.04 0.2 L0 0.1Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#B9B6B0"
+      },
+      "stroke": null
+    },
+    "scrap": {
+      "id": "scrap",
+      "name": "Torn paper",
+      "transform": {
+        "x": 973.5,
+        "y": 493.5,
+        "rotation": 4,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 367,
+      "height": 161,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.03 0.038 L0.108 0.029 L0.187 0.044 L0.265 0.016 L0.343 0.035 L0.422 0.03 L0.5 0.029 L0.578 0.023 L0.657 0.042 L0.735 0.047 L0.813 0.024 L0.892 0.033 L0.953 0.03 L0.985 0.097 L0.982 0.164 L1 0.231 L0.991 0.299 L0.964 0.366 L0.969 0.433 L0.983 0.5 L0.951 0.567 L0.973 0.634 L0.958 0.701 L0.956 0.769 L0.953 0.836 L0.988 0.903 L0.97 0.956 L0.892 0.962 L0.813 0.97 L0.735 0.994 L0.657 0.954 L0.578 0.972 L0.5 0.977 L0.422 0.994 L0.343 0.991 L0.265 0.993 L0.187 0.964 L0.108 0.971 L0.018 0.97 L0.044 0.903 L0.048 0.836 L0.008 0.769 L0.009 0.701 L0.012 0.634 L0.012 0.567 L0.024 0.5 L0.029 0.433 L0.013 0.366 L0 0.299 L0.021 0.231 L0.018 0.164 L0.028 0.097Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F4F2EE"
+      },
+      "stroke": null,
+      "texture": {
+        "kind": "paper",
+        "color": "#9D9C9A",
+        "scale": 1
+      }
+    },
+    "aside": {
+      "id": "aside",
+      "name": "Hand note",
+      "transform": {
+        "x": 973,
+        "y": 493,
+        "rotation": 4,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 312,
+      "height": 110,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "the hard part",
+      "font": {
+        "family": "Caveat",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 48,
+      "color": "#1B1B1B",
+      "align": "center",
+      "lineHeight": 1.05,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 26
+    },
+    "band": {
+      "id": "band",
+      "name": "Colour block",
+      "transform": {
+        "x": 620,
+        "y": 1542.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1240,
+      "height": 423,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#6B1E23"
+      },
+      "stroke": null
+    },
+    "band-edge": {
+      "id": "band-edge",
+      "name": "Torn edge",
+      "transform": {
+        "x": 620,
+        "y": 1332,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1286,
+      "height": 80,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0 0.052 L0.036 0.035 L0.071 0.085 L0.107 0.027 L0.143 0.074 L0.179 0.057 L0.214 0.026 L0.25 0.071 L0.286 0.024 L0.321 0.063 L0.357 0.027 L0.393 0.029 L0.429 0.062 L0.464 0.103 L0.5 0.032 L0.536 0.042 L0.571 0.083 L0.607 0.115 L0.643 0.078 L0.679 0.06 L0.714 0.118 L0.75 0.025 L0.786 0.106 L0.821 0.049 L0.857 0.034 L0.893 0.032 L0.929 0.051 L0.964 0.102 L1 0.038 L1 0.938 L0.964 0.944 L0.929 0.917 L0.893 0.935 L0.857 0.886 L0.821 0.886 L0.786 0.901 L0.75 0.948 L0.714 0.923 L0.679 0.911 L0.643 0.939 L0.607 0.925 L0.571 0.91 L0.536 0.959 L0.5 0.95 L0.464 0.904 L0.429 0.937 L0.393 0.933 L0.357 0.968 L0.321 0.953 L0.286 0.909 L0.25 0.978 L0.214 0.892 L0.179 0.922 L0.143 0.956 L0.107 0.895 L0.071 0.929 L0.036 0.884 L0 0.947Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#6B1E23"
+      },
+      "stroke": null
+    },
+    "sub": {
+      "id": "sub",
+      "name": "Subhead",
+      "transform": {
+        "x": 436.5,
+        "y": 1408,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 707,
+      "height": 62,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Most things can wait until Monday.",
+      "font": {
+        "family": "Instrument Serif",
+        "weight": 400,
+        "style": "italic"
+      },
+      "size": 46,
+      "color": "#F4F2EE",
+      "align": "left",
+      "lineHeight": 1.15,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 68
+    },
+    "note-1": {
+      "id": "note-1",
+      "name": "Note",
+      "transform": {
+        "x": 248,
+        "y": 1519.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 330,
+      "height": 101,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "01 / Close the laptop",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 22,
+      "color": "#F4F2EE",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 42
+    },
+    "note-2": {
+      "id": "note-2",
+      "name": "Note",
+      "transform": {
+        "x": 615,
+        "y": 1519.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 330,
+      "height": 101,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "02 / Walk without a podcast",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 22,
+      "color": "#F4F2EE",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 54
+    },
+    "note-3": {
+      "id": "note-3",
+      "name": "Note",
+      "transform": {
+        "x": 982,
+        "y": 1519.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 330,
+      "height": 101,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "03 / Eat sitting down",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 22,
+      "color": "#F4F2EE",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 42
+    },
+    "details": {
+      "id": "details",
+      "name": "Details",
+      "transform": {
+        "x": 436.5,
+        "y": 1635.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 707,
+      "height": 71,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Save this for a busy week",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 21,
+      "color": "#F4F2EE",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 50
+    },
+    "disc": {
+      "id": "disc",
+      "name": "Sticker",
+      "transform": {
+        "x": 1025,
+        "y": 1331,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 264,
+      "height": 264,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "ellipse"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#B9B6B0"
+      },
+      "stroke": null
+    },
+    "sticker": {
+      "id": "sticker",
+      "name": "Sticker text",
+      "transform": {
+        "x": 1025,
+        "y": 1331.5,
+        "rotation": -10,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 230,
+      "height": 55,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "READ ME",
+      "font": {
+        "family": "Anton",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 53,
+      "color": "#1B1B1B",
+      "align": "center",
+      "lineHeight": 0.9,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "texture": {
+      "id": "texture",
+      "name": "Texture",
+      "transform": {
+        "x": 620,
+        "y": 877,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1240,
+      "height": 1754,
+      "opacity": 0.08,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": null,
+      "stroke": null,
+      "blend": "multiply",
+      "texture": {
+        "kind": "scanlines",
+        "color": "#1B1B1B",
+        "scale": 1
+      }
+    }
+  },
+  "assets": {
+    "9e79177f-f896-8cf1-869d-2b2b15271459": {
+      "id": "9e79177f-f896-8cf1-869d-2b2b15271459",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1400
+    }
+  },
+  "video": null
+}

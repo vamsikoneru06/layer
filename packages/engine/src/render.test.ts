@@ -425,3 +425,24 @@ describe("renderDoc image background", () => {
     expect(linear.calls.some((c) => c.op === "drawImage")).toBe(false);
   });
 });
+
+describe("blend modes", () => {
+  const ops = (doc: Parameters<typeof renderDoc>[1]) => {
+    const { ctx, calls } = recordingContext();
+    renderScene(ctx, doc, { zoom: 1, panX: 0, panY: 0 }, { measure, image: noImages, dpr: 1 });
+    return calls.filter((c) => c.op === "set:globalCompositeOperation").map((c) => c.args[0]);
+  };
+
+  it("sets a layer's blend mode while it is painted, then goes back to normal", () => {
+    expect(ops(docWith([{ ...rect("a", {}), blend: "multiply" }, rect("b", {})]))).toEqual(["multiply", "source-over"]);
+  });
+
+  it("leaves the composite alone for normal and missing modes", () => {
+    expect(ops(docWith([{ ...rect("a", {}), blend: "normal" }, rect("b", {})]))).toEqual([]);
+  });
+
+  it("gives a group's mode to each child without one of its own", () => {
+    const doc = docWith([{ ...group("g", {}, ["b", "c"]), blend: "screen" }], [rect("b", {}), { ...rect("c", {}), blend: "darken" }]);
+    expect(ops(doc)).toEqual(["screen", "source-over", "darken", "source-over"]);
+  });
+});
