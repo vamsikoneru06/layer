@@ -194,29 +194,32 @@ export async function updateDesignMeta(
 }
 
 export async function duplicateDesign(ctx: ServiceContext, ownerId: string, id: string): Promise<repo.DesignRow> {
-  const source = await repo.getDesign(ctx.db, ownerId, id);
-  if (!source) throw notFound();
   const copyId = randomUUID();
-  const title = truncate(`Copy of ${source.title}`, LIMITS.titleChars);
   const now = ctx.now();
-  const extraPages = await listPageRows(ctx.db, ownerId, id);
-  // The copy gets its extra pages in the same transaction, so a duplicate never loses pages 2..n.
-  return insertWithinQuota(ctx.db, ownerId, "designs", async (tx) => {
-    const copy = await repo.insertDesign(tx, {
-      id: copyId,
-      ownerId,
-      folderId: source.folderId,
-      title,
-      doc: { ...source.doc, id: copyId, meta: { ...source.doc.meta, title } },
-      sourceTemplateId: source.sourceTemplateId,
-      sourceTemplateVersion: source.sourceTemplateVersion,
-      thumbnailAssetId: source.thumbnailAssetId,
-      createdAt: now,
-      updatedAt: now,
+  return ctx.db.transaction(async (tx) => {
+    // The shared lock makes a concurrent thumbnail change or delete wait until this copy commits, so it sees the copy.
+    const source = await repo.getDesignForShare(tx, ownerId, id);
+    if (!source) throw notFound();
+    const title = truncate(`Copy of ${source.title}`, LIMITS.titleChars);
+    const extraPages = await listPageRows(tx, ownerId, id);
+    // The copy gets its extra pages in the same transaction, so a duplicate never loses pages 2..n.
+    return insertWithinQuota(tx, ownerId, "designs", async (within) => {
+      const copy = await repo.insertDesign(within, {
+        id: copyId,
+        ownerId,
+        folderId: source.folderId,
+        title,
+        doc: { ...source.doc, id: copyId, meta: { ...source.doc.meta, title } },
+        sourceTemplateId: source.sourceTemplateId,
+        sourceTemplateVersion: source.sourceTemplateVersion,
+        thumbnailAssetId: source.thumbnailAssetId,
+        createdAt: now,
+        updatedAt: now,
+      });
+      for (const page of extraPages) {
+        await insertPageRow(within, { designId: copyId, ownerId, position: page.position, doc: page.doc, version: 1, createdAt: now, updatedAt: now });
+      }
+      return copy;
     });
-    for (const page of extraPages) {
-      await insertPageRow(tx, { designId: copyId, ownerId, position: page.position, doc: page.doc, version: 1, createdAt: now, updatedAt: now });
-    }
-    return copy;
   });
 }

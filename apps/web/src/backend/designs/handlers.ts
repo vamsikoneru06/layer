@@ -7,9 +7,11 @@ import { endpoint } from "../http/endpoint";
 import { parseId } from "../http/ids";
 import { forbidden, notFound } from "../http/problem";
 import { RATE_LIMITS } from "../rate-limit/rules";
+import type { ObjectStorage } from "../storage/types";
 import { editAccess } from "./access";
 import * as repo from "./repository";
 import * as service from "./service";
+import { deleteDesignAndThumbnail, setDesignThumbnail } from "./thumbnails";
 
 const Title = z.string().trim().min(1).max(LIMITS.titleChars);
 const FolderId = z.uuid().nullable();
@@ -23,6 +25,7 @@ const PatchBody = z
   .strict()
   .refine((b) => b.title !== undefined || b.folderId !== undefined, "Provide title or folderId.");
 const ListQuery = pageQuery.extend({ folderId: z.uuid().optional() });
+const ThumbnailBody = z.object({ assetId: z.uuid().transform((s) => s.toLowerCase()) }).strict();
 const createLimit = { name: "designCreate", rule: RATE_LIMITS.designCreate, by: "user" } as const;
 const writeLimit = { name: "userWrite", rule: RATE_LIMITS.userWrite, by: "user" } as const;
 const readLimit = { name: "userRead", rule: RATE_LIMITS.userRead, by: "user" } as const;
@@ -40,7 +43,7 @@ const listItem = (d: repo.DesignSummary) => ({ ...summary(d), format: d.format, 
 export const toDesignJson = (d: repo.DesignRow) => ({ ...summary(d), doc: d.doc, sourceTemplateId: d.sourceTemplateId, sourceTemplateVersion: d.sourceTemplateVersion });
 const versionMeta = (v: Pick<repo.VersionRow, "id" | "version" | "title" | "createdAt">) => ({ id: v.id, version: v.version, title: v.title, createdAt: v.createdAt.toISOString() });
 
-export function designHandlers(deps: Deps) {
+export function designHandlers(deps: Deps, storage?: ObjectStorage) {
   const ctx = { db: deps.db, now: deps.now };
   /** The owner's id and the caller's role on a design they own or edit, plus a service context acting as the caller. */
   const asEditor = async (userId: string, designId: string) => {
@@ -108,7 +111,17 @@ export function designHandlers(deps: Deps) {
     }),
 
     remove: endpoint(deps, { auth: "user", rateLimit: writeLimit }, async ({ user, params }) => {
-      if (!(await repo.deleteDesign(deps.db, user.id, parseId(params.id)))) throw notFound();
+      const id = parseId(params.id);
+      const deleted = storage ? await deleteDesignAndThumbnail({ ...ctx, storage }, user.id, id) : await repo.deleteDesign(deps.db, user.id, id);
+      if (!deleted) throw notFound();
+      return new Response(null, { status: 204 });
+    }),
+
+    // The editor renders a small preview after saving and points the design at it, for design lists.
+    setThumbnail: endpoint(deps, { auth: "user", rateLimit: writeLimit }, async ({ req, user, params }) => {
+      if (!storage) throw notFound();
+      const { assetId } = await readJson(req, ThumbnailBody);
+      await setDesignThumbnail({ ...ctx, storage }, user.id, parseId(params.id), assetId);
       return new Response(null, { status: 204 });
     }),
 
