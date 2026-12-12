@@ -1,0 +1,463 @@
+{
+  "schemaVersion": 3,
+  "id": "c-book-swap-stack-clay",
+  "kind": "template",
+  "meta": {
+    "title": "Book Swap, clay and sage",
+    "category": "sales",
+    "tags": [
+      "books",
+      "swap",
+      "community",
+      "collage"
+    ],
+    "format": "ig-story"
+  },
+  "artboard": {
+    "width": 1080,
+    "height": 1920,
+    "background": {
+      "type": "solid",
+      "color": "#E9DCCB"
+    }
+  },
+  "root": [
+    "eyebrow",
+    "handle",
+    "block",
+    "photo",
+    "aside",
+    "arrow",
+    "ring",
+    "sticker",
+    "headline",
+    "sparkle",
+    "sub",
+    "underline",
+    "details",
+    "texture"
+  ],
+  "nodes": {
+    "eyebrow": {
+      "id": "eyebrow",
+      "name": "Eyebrow",
+      "transform": {
+        "x": 340,
+        "y": 87,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 536,
+      "height": 30,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "BRING ONE, TAKE ONE",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 18,
+      "color": "#2E2A24",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 38
+    },
+    "handle": {
+      "id": "handle",
+      "name": "Handle",
+      "transform": {
+        "x": 820,
+        "y": 87,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 376,
+      "height": 30,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "@bookswap.club",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 18,
+      "color": "#2E2A24",
+      "align": "right",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 28
+    },
+    "block": {
+      "id": "block",
+      "name": "Colour block",
+      "transform": {
+        "x": 631,
+        "y": 698.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 536,
+      "height": 1073,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0 1 L0 0.5 A0.5 0.5 0 0 1 1 0.5 L1 1 Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#B8644A"
+      },
+      "stroke": null
+    },
+    "photo": {
+      "id": "photo",
+      "name": "Photo",
+      "transform": {
+        "x": 605,
+        "y": 672.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 536,
+      "height": 1073,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "path",
+        "d": "M0 1 L0 0.5 A0.5 0.5 0 0 1 1 0.5 L1 1 Z"
+      },
+      "content": {
+        "assetId": "00df529b-0571-8ec7-9b04-39259028cded",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": -0.05,
+        "saturation": 0,
+        "warmth": 0.12,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0.12,
+        "vignette": 0,
+        "grain": 0.3,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "aside": {
+      "id": "aside",
+      "name": "Hand note",
+      "transform": {
+        "x": 192.5,
+        "y": 728,
+        "rotation": -7,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 241,
+      "height": 110,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "leave a note inside",
+      "font": {
+        "family": "Caveat",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 44,
+      "color": "#B8644A",
+      "align": "left",
+      "lineHeight": 1.05,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 38
+    },
+    "arrow": {
+      "id": "arrow",
+      "name": "Pen arrow",
+      "transform": {
+        "x": 228,
+        "y": 623,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 120,
+      "height": 80,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.04 0.9C0.2 0.4 0.55 0.15 0.92 0.22M0.92 0.22L0.7 0.06M0.92 0.22L0.76 0.42"
+      },
+      "fill": null,
+      "stroke": {
+        "color": "#B8644A",
+        "width": 5
+      }
+    },
+    "ring": {
+      "id": "ring",
+      "name": "Stamp ring",
+      "transform": {
+        "x": 973,
+        "y": 355,
+        "rotation": -14,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 180,
+      "height": 180,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "ellipse"
+      },
+      "fill": null,
+      "stroke": {
+        "color": "#B8644A",
+        "width": 6,
+        "dash": "dashed"
+      }
+    },
+    "sticker": {
+      "id": "sticker",
+      "name": "Sticker text",
+      "transform": {
+        "x": 973,
+        "y": 354.5,
+        "rotation": -14,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 160,
+      "height": 81,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "FREE",
+      "font": {
+        "family": "Bebas Neue",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 77,
+      "color": "#B8644A",
+      "align": "center",
+      "lineHeight": 0.92,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "headline": {
+      "id": "headline",
+      "name": "Headline",
+      "transform": {
+        "x": 605,
+        "y": 1435.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 776,
+      "height": 373,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "BOOK\nSWAP",
+      "font": {
+        "family": "Bebas Neue",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 190,
+      "color": "#2E2A24",
+      "align": "center",
+      "lineHeight": 0.92,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "sparkle": {
+      "id": "sparkle",
+      "name": "Sparkle",
+      "transform": {
+        "x": 447,
+        "y": 1251,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 72,
+      "height": 72,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.5 0Q0.56 0.44 1 0.5Q0.56 0.56 0.5 1Q0.44 0.56 0 0.5Q0.44 0.44 0.5 0Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#B8644A"
+      },
+      "stroke": null
+    },
+    "sub": {
+      "id": "sub",
+      "name": "Subhead",
+      "transform": {
+        "x": 605,
+        "y": 1665,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 616,
+      "height": 54,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Paperbacks, poetry, cookbooks",
+      "font": {
+        "family": "DM Serif Display",
+        "weight": 400,
+        "style": "italic"
+      },
+      "size": 40,
+      "color": "#2E2A24",
+      "align": "center",
+      "lineHeight": 1.15,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 58
+    },
+    "underline": {
+      "id": "underline",
+      "name": "Pen underline",
+      "transform": {
+        "x": 605,
+        "y": 1725,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 340,
+      "height": 46,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.02 0.6 C0.08 0.05 0.15 0.15 0.1 0.6 C0.06 0.95 0.11 0.95 0.15 0.55 C0.19 0.05 0.26 0.15 0.21 0.6 C0.17 0.95 0.22 0.95 0.26 0.55 C0.3 0.05 0.37 0.15 0.32 0.6 C0.28 0.95 0.33 0.95 0.37 0.55 C0.41 0.05 0.48 0.15 0.43 0.6 C0.39 0.95 0.44 0.95 0.48 0.55 C0.52 0.05 0.59 0.15 0.54 0.6 C0.5 0.95 0.55 0.95 0.59 0.55 C0.63 0.05 0.7 0.15 0.65 0.6 C0.61 0.95 0.66 0.95 0.7 0.55 C0.74 0.05 0.81 0.15 0.76 0.6 C0.72 0.95 0.77 0.95 0.81 0.55 C0.85 0.05 0.92 0.15 0.87 0.6 C0.83 0.95 0.88 0.95 0.92 0.55"
+      },
+      "fill": null,
+      "stroke": {
+        "color": "#B8644A",
+        "width": 4
+      }
+    },
+    "details": {
+      "id": "details",
+      "name": "Details",
+      "transform": {
+        "x": 605,
+        "y": 1818,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 616,
+      "height": 60,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "First Sunday of the month\nFree, everyone welcome",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 18,
+      "color": "#2E2A24",
+      "align": "center",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 96
+    },
+    "texture": {
+      "id": "texture",
+      "name": "Texture",
+      "transform": {
+        "x": 540,
+        "y": 960,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1080,
+      "height": 1920,
+      "opacity": 0.18,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": null,
+      "stroke": null,
+      "blend": "multiply",
+      "texture": {
+        "kind": "paper",
+        "color": "#2E2A24",
+        "scale": 1
+      }
+    }
+  },
+  "assets": {
+    "00df529b-0571-8ec7-9b04-39259028cded": {
+      "id": "00df529b-0571-8ec7-9b04-39259028cded",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1095,
+      "height": 1400
+    }
+  },
+  "video": null
+}

@@ -1,12 +1,13 @@
 "use client";
 
-import { House, Images, LayoutGrid, LayoutTemplate, LogIn, LogOut, Plus, Settings, type LucideIcon } from "lucide-react";
+import { Bug, House, Images, LayoutGrid, LayoutTemplate, LogIn, LogOut, Plus, Settings, type LucideIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { Menu } from "@/frontend/components/ui/menu";
 import { GlassSurface } from "@/frontend/components/ui/glass-surface";
+import { useToast } from "@/frontend/components/ui/toast";
 import { signOut } from "@/frontend/lib/api";
 import { cn } from "@/frontend/lib/utils";
 import { Avatar } from "./avatar";
@@ -42,6 +43,7 @@ const ITEM_CLASS =
 function Profile() {
   const session = useSession();
   const router = useRouter();
+  const toast = useToast();
   if (session.status === "loading") return <span className="size-11 animate-[shimmer_1.4s_ease-in-out_infinite] rounded-xl bg-field" />;
   if (session.status !== "user") {
     return (
@@ -63,8 +65,12 @@ function Profile() {
           label: "Sign out",
           icon: <LogOut aria-hidden className="size-4" />,
           onSelect: async () => {
-            await signOut().catch(() => {});
-            window.location.href = "/";
+            try {
+              await signOut();
+              window.location.href = "/";
+            } catch {
+              toast({ message: "Couldn't sign out. Check your connection and try again." });
+            }
           },
         },
       ]}
@@ -127,6 +133,11 @@ export function SideNav() {
         <GlassSurface variant="primary" />
         <Plus aria-hidden className="size-5 transition-[rotate] duration-300 ease-(--ease) group-hover:rotate-90 motion-reduce:transition-none" />
         <Tip>New design</Tip>
+      </Link>
+
+      <Link href={`/report-a-bug?from=${encodeURIComponent(pathname)}`} aria-label="Report a bug" className={ITEM_CLASS}>
+        <Bug aria-hidden className="size-5" strokeWidth={1.75} />
+        <Tip>Report a bug</Tip>
       </Link>
 
       <Profile />

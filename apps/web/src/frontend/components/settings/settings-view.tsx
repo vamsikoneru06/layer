@@ -1,10 +1,10 @@
 "use client";
 
 import { LIMITS } from "@vash/schema";
-import { CircleOff, Download, Flower2, Monitor, Moon, Sun, Trash2, Waves } from "lucide-react";
-import { useId, useState, type FormEvent } from "react";
+import { Bug, CircleOff, Download, Flower2, Monitor, Moon, Sun, Trash2, Waves } from "lucide-react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import { useSession, useSetMe } from "@/frontend/components/app/session";
-import { Button } from "@/frontend/components/ui/button";
+import { Button, ButtonLink } from "@/frontend/components/ui/button";
 import { Dialog } from "@/frontend/components/ui/dialog";
 import { useToast } from "@/frontend/components/ui/toast";
 import { deleteMe, updateMe, type Me } from "@/frontend/lib/api";
@@ -12,7 +12,9 @@ import { getClickEffect, setClickEffect, type ClickEffect } from "@/frontend/lib
 import { bloom } from "@/frontend/lib/glass/bloom";
 import { currentTheme, setTheme, type Theme } from "@/frontend/lib/theme";
 import { cn } from "@/frontend/lib/utils";
+import { AssistantSection } from "./assistant-section";
 import { EditorSection } from "./editor-section";
+import { BrandKitSection } from "./brand-kit-section";
 import { TwoFactorSection } from "./two-factor-section";
 
 function ProfileSection({ me }: { me: Me }) {
@@ -56,9 +58,10 @@ function ProfileSection({ me }: { me: Me }) {
             onChange={(e) => setName(e.target.value)}
             maxLength={LIMITS.nameChars}
             autoComplete="name"
+            placeholder="Your name"
           />
         </label>
-        <Button type="submit" loading={saving} disabled={!canSave}>
+        <Button type="submit" size="lg" loading={saving} disabled={!canSave}>
           {saving ? "Saving…" : "Save"}
         </Button>
       </form>
@@ -91,9 +94,13 @@ const CLICK_EFFECTS = [
 ] as const;
 
 function AppearanceSection() {
-  // The page is rendered with the saved choice, so read it once on the client.
-  const [theme, setChoice] = useState<Theme>(() => (typeof document === "undefined" ? "system" : currentTheme()));
-  const [effect, setEffect] = useState<ClickEffect>(() => (typeof document === "undefined" ? "ripples" : getClickEffect()));
+  // The server can't see the saved choices, so start from the defaults on both sides and read them after hydration.
+  const [theme, setChoice] = useState<Theme>("system");
+  const [effect, setEffect] = useState<ClickEffect>("ripples");
+  useEffect(() => {
+    setChoice(currentTheme());
+    setEffect(getClickEffect());
+  }, []);
 
   return (
     <section className="flex flex-col gap-4">
@@ -189,7 +196,7 @@ function DataSection() {
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
         <h2 className="text-lg font-semibold tracking-[-0.02em]">Your data</h2>
-        <p className="text-sm text-muted">Download a copy of your designs, folders, and profile as a JSON file.</p>
+        <p className="text-sm text-muted">Download a copy of your designs, folders, brand kit and profile as a JSON file.</p>
       </div>
       <div>
         <Button variant="secondary" onClick={downloadExport} loading={downloading} icon={<Download aria-hidden className="size-4" />}>
@@ -268,7 +275,7 @@ function DangerSection({ email }: { email: string }) {
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
         <h2 className="text-lg font-semibold tracking-[-0.02em]">Danger zone</h2>
-        <p className="text-sm text-muted">Deleting your account removes all your data from VASH. Download a backup first if you need one.</p>
+        <p className="text-sm text-muted">Deleting your account removes your designs, photos and profile from VASH. Encrypted database backups keep a copy for up to 7 days. Download your data first if you need it.</p>
       </div>
       <div>
         <Button variant="danger" onClick={() => setDialogOpen(true)} icon={<Trash2 aria-hidden className="size-4" />}>
@@ -276,6 +283,22 @@ function DangerSection({ email }: { email: string }) {
         </Button>
       </div>
       <DeleteConfirmDialog open={dialogOpen} onClose={() => setDialogOpen(false)} email={email} />
+    </section>
+  );
+}
+
+function HelpSection() {
+  return (
+    <section className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <h2 className="text-lg font-semibold tracking-[-0.02em]">Help</h2>
+        <p className="text-sm text-muted">Something not working the way it should? Tell us about it.</p>
+      </div>
+      <div>
+        <ButtonLink href="/report-a-bug?from=%2Fsettings" variant="secondary" icon={<Bug aria-hidden className="size-4" />}>
+          Report a bug
+        </ButtonLink>
+      </div>
     </section>
   );
 }
@@ -308,7 +331,15 @@ export function SettingsView() {
           <Divider />
           <EditorSection />
           <Divider />
-          <p className="text-sm text-muted">Sign in to manage your account.</p>
+          <HelpSection />
+          <Divider />
+          {session.status === "error" ? (
+            <p role="alert" className="text-sm text-danger">
+              {session.message}
+            </p>
+          ) : (
+            <p className="text-sm text-muted">Sign in to manage your account.</p>
+          )}
         </div>
       </div>
     );
@@ -321,6 +352,8 @@ export function SettingsView() {
       <div className="flex max-w-[560px] flex-col gap-8">
         <ProfileSection me={me} />
         <Divider />
+        <BrandKitSection />
+        <Divider />
         <AppearanceSection />
         <Divider />
         <EditorSection />
@@ -331,7 +364,11 @@ export function SettingsView() {
             <Divider />
           </>
         )}
+        <AssistantSection />
+        <Divider />
         <DataSection />
+        <Divider />
+        <HelpSection />
         <Divider />
         <DangerSection email={me.email} />
       </div>

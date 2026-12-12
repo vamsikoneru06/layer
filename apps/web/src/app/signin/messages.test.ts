@@ -45,6 +45,14 @@ describe("formatCountdown", () => {
 });
 
 describe("returnPath", () => {
+  it("allows the assistant connection page with its query, and nothing else on another site", () => {
+    const query = "/oauth/authorize?client_id=vashc_abc&redirect_uri=https%3A%2F%2Fclient.example%2Fcb&state=x";
+    expect(returnPath(query)).toBe(query);
+    for (const bad of ["/oauth/authorize", "https://evil.example/oauth/authorize?x=1", "//evil.example/oauth/authorize?x=1", "/oauth/authorize?x=<script>"]) {
+      expect(returnPath(bad)).toBeNull();
+    }
+  });
+
   it("allows only an invite link", () => {
     expect(returnPath("/invite/AbC123_-xyzAbC123_-xyz")).toBe("/invite/AbC123_-xyzAbC123_-xyz");
     for (const bad of [undefined, "/home", "//evil.example/invite/AbC123_-xyzAbC123_-xyz", "https://evil.example", "/invite/short", "/invite/AbC123_-xyzAbC123_-xyz/x"]) {

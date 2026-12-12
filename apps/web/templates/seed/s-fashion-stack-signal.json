@@ -1,0 +1,266 @@
+{
+  "schemaVersion": 3,
+  "id": "s-fashion-stack-signal",
+  "kind": "template",
+  "meta": {
+    "title": "Fashion poster, signal red",
+    "category": "sales",
+    "tags": [
+      "fashion",
+      "poster",
+      "new season",
+      "shop"
+    ],
+    "format": "poster"
+  },
+  "artboard": {
+    "width": 1240,
+    "height": 1754,
+    "background": {
+      "type": "solid",
+      "color": "#ECE5DA"
+    }
+  },
+  "root": [
+    "season",
+    "top",
+    "photo",
+    "bottom",
+    "note",
+    "web",
+    "texture"
+  ],
+  "nodes": {
+    "season": {
+      "id": "season",
+      "name": "Season",
+      "transform": {
+        "x": 620,
+        "y": 73,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1092,
+      "height": 42,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "NEW SEASON COLLECTION",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 25,
+      "color": "#625D56",
+      "align": "center",
+      "lineHeight": 1.45,
+      "letterSpacing": 5,
+      "fit": "shrink",
+      "maxChars": 42
+    },
+    "top": {
+      "id": "top",
+      "name": "Headline",
+      "transform": {
+        "x": 620,
+        "y": 283,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1092,
+      "height": 330,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "MADE TO",
+      "font": {
+        "family": "Anton",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 294,
+      "color": "#141414",
+      "align": "center",
+      "lineHeight": 0.92,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "photo": {
+      "id": "photo",
+      "name": "Photo",
+      "transform": {
+        "x": 620,
+        "y": 981,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 744,
+      "height": 1112,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "d49cd656-b305-8421-92b7-ab116466d1f8",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.08,
+        "saturation": -0.12,
+        "warmth": 0.1,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "bottom": {
+      "id": "bottom",
+      "name": "Headline",
+      "transform": {
+        "x": 620,
+        "y": 1422,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1092,
+      "height": 330,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "BE SEEN",
+      "font": {
+        "family": "Anton",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 294,
+      "color": "#D4291F",
+      "align": "center",
+      "lineHeight": 0.92,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "note": {
+      "id": "note",
+      "name": "Note",
+      "transform": {
+        "x": 384,
+        "y": 1664.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 620,
+      "height": 47,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Out now in store and online",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 28,
+      "color": "#141414",
+      "align": "left",
+      "lineHeight": 1.45,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 54
+    },
+    "web": {
+      "id": "web",
+      "name": "Web address",
+      "transform": {
+        "x": 893,
+        "y": 1662,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 546,
+      "height": 42,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "yourstore.com",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 25,
+      "color": "#141414",
+      "align": "right",
+      "lineHeight": 1.45,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 26
+    },
+    "texture": {
+      "id": "texture",
+      "name": "Texture",
+      "transform": {
+        "x": 620,
+        "y": 877,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1240,
+      "height": 1754,
+      "opacity": 0.12,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": null,
+      "stroke": null,
+      "blend": "multiply",
+      "texture": {
+        "kind": "grain",
+        "color": "#141414",
+        "scale": 1
+      }
+    }
+  },
+  "assets": {
+    "d49cd656-b305-8421-92b7-ab116466d1f8": {
+      "id": "d49cd656-b305-8421-92b7-ab116466d1f8",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 933,
+      "height": 1400
+    }
+  },
+  "video": null
+}

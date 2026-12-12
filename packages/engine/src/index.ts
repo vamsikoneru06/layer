@@ -3,6 +3,7 @@ export { EditorCore, type EditorState } from "./editor-core";
 export { applyCommand, type Command, type NodePatch } from "./commands";
 export { History, HISTORY_LIMIT } from "./history";
 export { checkPolicy, type EditMode, type PolicyResult } from "./policy";
+export { planBrandKit, type BrandPlan, type BrandStyle } from "./brand";
 export { createInteraction, type Interaction, type PointerInput, type WheelInput } from "./interaction";
 export { handleKey, type KeyInput } from "./shortcuts";
 export { hitTest, nodesInBox, worldBounds } from "./hit-test";
@@ -58,6 +59,7 @@ export {
 } from "./edit-ops";
 export { topLevelSelection, type Plan } from "./selection-utils";
 export { planResize, resizeDesign, type ArtboardSize } from "./resize";
+export { resizeDoc, type ResizeTarget, type ResizeWarning } from "./resize-doc";
 export { clampContent, fillPhotos, frameAt, newPhotoFrame, photoTargets, placePhoto, removePhoto, swapPhotos, zoomPhoto } from "./photos";
 export { planFrameAspect, planReplacePhoto, planResetFilters } from "./photo-ops";
 export { createFilterRenderer, FILTER_KEYS, FILTER_PRESETS, isNeutral, presetFilters, type FilterFn, type FilterValues } from "./filters";
@@ -67,7 +69,7 @@ export { drawNode, renderDoc, renderScene, fontString, spriteFrame, type Ctx, ty
 export { renderOverlay, GUIDE_COLOR, type OverlayState } from "./overlay";
 export { selectionFrame, handlePositions, handleAt, ROTATE_OFFSET, type Handle, type SelectionFrame } from "./handles";
 export { createSnapper, DEFAULT_SNAP, spacingSnap, type Guide, type SnapOptions, type Snapper, type SpacingIndicator, type SpacingSnap } from "./snapping";
-export { fitViewport, toScreen, toWorld, zoomAt, ZOOM_MAX, ZOOM_MIN, type Viewport } from "./viewport";
+export { fitViewport, pinchViewport, toScreen, toWorld, zoomAt, ZOOM_MAX, ZOOM_MIN, type Viewport } from "./viewport";
 export * from "./math";
 export { DEFAULT_EDITOR_PREFS, type EditorPrefs } from "./editor-core";
 export { alignNodes, distributeNodes, flipNodes, movableLayers, resetRotation, rotateNodes, type TransformEdge, type AlignTarget, type TransformAxis } from "./transform-tools";

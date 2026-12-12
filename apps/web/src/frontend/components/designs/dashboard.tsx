@@ -23,11 +23,13 @@ const SIZES = { ...FORMATS, ...VIDEO_FORMATS };
 
 const PRESETS: { format: StaticFormatKey | VideoFormatKey; name: string; w: number; h: number }[] = [
   { format: "ig-post", name: "Instagram post", w: 40, h: 40 },
+  { format: "ig-portrait", name: "Portrait post", w: 40, h: 50 },
   { format: "ig-story", name: "Story", w: 30, h: 52 },
   { format: "yt-thumbnail", name: "YouTube thumbnail", w: 60, h: 34 },
   { format: "poster", name: "Poster", w: 38, h: 52 },
   { format: "invitation", name: "Invitation", w: 38, h: 54 },
   { format: "presentation", name: "Presentation", w: 60, h: 34 },
+  { format: "document", name: "A4 document", w: 37, h: 52 },
   { format: "yt-banner", name: "YouTube banner", w: 60, h: 34 },
   { format: "linkedin-banner", name: "LinkedIn banner", w: 64, h: 16 },
   { format: "x-header", name: "X header", w: 60, h: 20 },
@@ -192,7 +194,7 @@ function GuestRecentDesigns() {
     return (
       <EmptyState
         icon={<Sparkles />}
-        title="Your first design is a minute away"
+        title="No designs yet"
         body="Pick a size above or a template. No account needed: designs are saved in this browser until you sign in."
       />
     );
@@ -213,9 +215,10 @@ function RecentDesigns() {
   }, [session.status]);
 
   if (session.status === "guest") return <GuestRecentDesigns />;
-  if (error) return <p className="text-sm text-danger">{error}</p>;
+  const failure = session.status === "error" ? session.message : error;
+  if (failure) return <p className="text-sm text-danger">{failure}</p>;
   if (designs?.length === 0) {
-    return <EmptyState icon={<Sparkles />} title="Your first design is a minute away" body="Pick a size above to start." />;
+    return <EmptyState icon={<Sparkles />} title="No designs yet" body="Pick a size above to start." />;
   }
   return (
     <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
@@ -226,6 +229,7 @@ function RecentDesigns() {
               width={d.width}
               height={d.height}
               box={{ width: 190, height: 150 }}
+              assetId={d.thumbnailAssetId}
               className="h-[180px] transition-[transform,box-shadow] duration-200 ease-(--ease) group-hover:-translate-y-[3px] group-hover:shadow-[0_14px_30px_rgba(0,0,0,.12),inset_0_0_0_.5px_var(--line)]"
             />
             <span className="flex flex-col gap-0.5 px-0.5">
@@ -250,10 +254,14 @@ export function Dashboard() {
   const { create, busy } = useCreateDesign();
   const [customOpen, setCustomOpen] = useState(false);
   const [hello, setHello] = useState<string | null>(null);
+  const [shortcut, setShortcut] = useState<string | null>(null);
   const search = useRef<HTMLInputElement>(null);
 
-  // Local time decides the greeting, so it is only known in the browser.
-  useEffect(() => setHello(greeting()), []);
+  // Local time decides the greeting, and the platform the shortcut, so both are only known in the browser.
+  useEffect(() => {
+    setHello(greeting());
+    setShortcut(/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K");
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -285,9 +293,11 @@ export function Dashboard() {
         >
           <Search aria-hidden className="size-[17px] flex-none" />
           <input ref={search} name="q" aria-label="Search designs" placeholder="Search designs" className="min-w-0 flex-1 bg-transparent text-text outline-none placeholder:text-muted" />
-          <kbd className="hidden h-5 min-w-5 items-center justify-center rounded-[5px] bg-field px-[5px] font-sans text-[11px] font-medium text-muted shadow-[inset_0_-1px_0_var(--line)] sm:inline-flex">
-            ⌘K
-          </kbd>
+          {shortcut && (
+            <kbd className="hidden h-5 min-w-5 items-center justify-center rounded-[5px] bg-field px-[5px] font-sans text-[11px] font-medium text-muted shadow-[inset_0_-1px_0_var(--line)] sm:inline-flex">
+              {shortcut}
+            </kbd>
+          )}
         </form>
       </div>
 

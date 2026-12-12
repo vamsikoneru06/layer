@@ -20,7 +20,7 @@ import {
   type EditorState,
   type ImageState,
 } from "@vash/engine";
-import { defaultLayerFx, FONT_FAMILIES, LIMITS, type FrameNode, type FxKind, type Node, type NodeId, type ShapeNode, type TextNode } from "@vash/schema";
+import { defaultLayerFx, FONT_FAMILIES, LIMITS, type BlendMode, type FrameNode, type FxKind, type Node, type NodeId, type ShapeNode, type TextNode, type TextureKind } from "@vash/schema";
 import {
   AlignCenter,
   AlignCenterHorizontal,
@@ -35,18 +35,24 @@ import {
   AlignStartVertical,
   AlignVerticalSpaceBetween,
   ArrowDown,
+  ArrowLeftRight,
+  ArrowUpDown,
   ArrowUp,
   BringToFront,
   FlipHorizontal2,
   FlipVertical2,
   Lock,
+  RotateCw,
   SendToBack,
+  SquareRoundCorner,
 } from "lucide-react";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/frontend/components/ui/button";
 import { UPLOAD_TYPES } from "@/frontend/lib/api";
 import { backgroundCommand, imageFill } from "@/frontend/lib/background-image";
 import { designColors } from "@/frontend/lib/design-colors";
+import { fitNote, textLayout } from "@/frontend/lib/text-fit";
+import { ApplyBrandKit } from "./apply-brand-kit";
 import { DocColorsContext } from "./color-picker";
 import { ColorField, NumberField, Row, Section, Segmented, SelectField, Slider, Switch } from "./fields";
 import { FiltersSection } from "./filters-section";
@@ -229,6 +235,7 @@ function PanelBody({
           {!resizable && <p className="text-[12px] text-muted">The template sets this design&apos;s size.</p>}
         </Section>
         <BackgroundSection core={core} doc={doc} change={change} />
+        <ApplyBrandKit core={core} mode={mode} />
       </div>
     );
   }
@@ -303,7 +310,7 @@ function PanelBody({
           <NumberField label="W" name="Width" value={node.width} min={1} max={LIMITS.coordinate} disabled={layoutLocked || node.type === "group"} onCommit={(v) => resize("width", v)} />
           <NumberField label="H" name="Height" value={node.height} min={1} max={LIMITS.coordinate} disabled={layoutLocked || node.type === "group"} onCommit={(v) => resize("height", v)} />
           <NumberField
-            label="↻"
+            label={<RotateCw aria-hidden className="size-3" />}
             name="Rotation in degrees"
             value={t.rotation}
             suffix="°"
@@ -313,6 +320,17 @@ function PanelBody({
           />
           <NumberField label="◐" name="Opacity in percent" value={node.opacity * 100} min={0} max={100} suffix="%" disabled={locked} onCommit={(o) => update({ opacity: o / 100 })} />
         </div>
+        <Row label="Blend">
+          <div className="w-[150px]">
+            <SelectField name="Blend mode" value={node.blend ?? "normal"} disabled={locked} onChange={(blend) => update({ blend: blend as BlendMode })}>
+              {BLEND_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </SelectField>
+          </div>
+        </Row>
       </Section>
 
       <ShadowSection node={node} disabled={locked} update={update} />
@@ -361,6 +379,7 @@ function TextSection({
   authoring: boolean;
 }) {
   const limit = node.maxChars ?? LIMITS.textChars;
+  const note = useMemo(() => fitNote(node, textLayout(node)), [node]);
   const face = FONT_FACES[node.font.family] ?? { weights: [400], italic: false };
   const setFont = (patch: Partial<TextNode["font"]>) => {
     const font = { ...node.font, ...patch };
@@ -417,8 +436,8 @@ function TextSection({
       </div>
       <Segmented name="Alignment" value={node.align} options={ALIGN} disabled={disabled} onChange={(align) => update({ align })} />
       <div className="grid grid-cols-2 gap-2">
-        <NumberField label="↕" name="Line height" value={node.lineHeight} min={0.5} max={5} step={0.05} digits={2} disabled={disabled} onCommit={(lineHeight) => update({ lineHeight })} />
-        <NumberField label="↔" name="Letter spacing" value={node.letterSpacing} min={-100} max={500} step={0.5} digits={1} disabled={disabled} onCommit={(letterSpacing) => update({ letterSpacing })} />
+        <NumberField label={<ArrowUpDown aria-hidden className="size-3" />} name="Line height" value={node.lineHeight} min={0.5} max={5} step={0.05} digits={2} disabled={disabled} onCommit={(lineHeight) => update({ lineHeight })} />
+        <NumberField label={<ArrowLeftRight aria-hidden className="size-3" />} name="Letter spacing" value={node.letterSpacing} min={-100} max={500} step={0.5} digits={1} disabled={disabled} onCommit={(letterSpacing) => update({ letterSpacing })} />
       </div>
       <Row label="Case">
         <div role="group" aria-label="Change case" className="flex gap-1">
@@ -463,6 +482,10 @@ function TextSection({
       <Row label="Shrink text to fit">
         <Switch label="Shrink text to fit" checked={node.fit === "shrink"} disabled={disabled} onChange={(on) => update({ fit: on ? "shrink" : "none" })} />
       </Row>
+      {/* Always mounted: screen readers announce text that changes inside a live region that already exists. */}
+      <p aria-live="polite" className={note?.tone === "warn" ? "text-[12px] text-[var(--warn)]" : "text-[12px] text-muted"}>
+        {note?.text}
+      </p>
     </Section>
   );
 }
@@ -472,6 +495,22 @@ const BORDER_STYLES = [
   { value: "dashed", label: "Dashed" },
   { value: "dotted", label: "Dotted" },
 ] as const;
+
+const BLEND_OPTIONS: readonly { value: BlendMode; label: string }[] = [
+  { value: "normal", label: "Normal" },
+  { value: "multiply", label: "Multiply" },
+  { value: "screen", label: "Screen" },
+  { value: "overlay", label: "Overlay" },
+  { value: "darken", label: "Darken" },
+  { value: "lighten", label: "Lighten" },
+];
+
+const TEXTURES: readonly { value: TextureKind; label: string }[] = [
+  { value: "grain", label: "Grain" },
+  { value: "halftone", label: "Dots" },
+  { value: "paper", label: "Paper" },
+  { value: "scanlines", label: "Lines" },
+];
 
 function ShapeSection({ node, disabled, update }: { node: ShapeNode; disabled: boolean; update: Update }) {
   const g = node.geometry;
@@ -513,9 +552,41 @@ function ShapeSection({ node, disabled, update }: { node: ShapeNode; disabled: b
           <Segmented name="Border style" value={node.stroke?.dash ?? "solid"} options={BORDER_STYLES} disabled={disabled || !node.stroke} onChange={(dash) => update({ stroke: { ...node.stroke!, dash } })} />
         </div>
       </Row>
+      <Row label="Texture">
+        {node.texture ? (
+          <button type="button" disabled={disabled} onClick={() => update({ texture: null })} className="px-1 text-[13px] text-muted hover:text-text disabled:opacity-45">
+            Remove
+          </button>
+        ) : (
+          <button type="button" disabled={disabled} onClick={() => update({ texture: { kind: "grain", color: "#1C1C1E", scale: 1 } })} className="text-[13px] font-medium hover:underline disabled:opacity-45">
+            Add texture
+          </button>
+        )}
+      </Row>
+      {node.texture && (
+        <>
+          <Segmented name="Texture" value={node.texture.kind} options={TEXTURES} disabled={disabled} onChange={(kind) => update({ texture: { ...node.texture!, kind } })} />
+          <div className="grid grid-cols-[1fr_auto] items-center gap-2">
+            <NumberField
+              label="↔"
+              name="Texture size in percent"
+              value={node.texture.scale * 100}
+              min={LIMITS.textureScaleMin * 100}
+              max={LIMITS.textureScaleMax * 100}
+              step={10}
+              suffix="%"
+              disabled={disabled}
+              onCommit={(size) => update({ texture: { ...node.texture!, scale: size / 100 } })}
+            />
+            <div className="w-[110px]">
+              <ColorField name="Texture colour" value={node.texture.color} disabled={disabled} onChange={(color, final) => update({ texture: { ...node.texture!, color } }, final)} />
+            </div>
+          </div>
+        </>
+      )}
       {g.kind === "rect" && (
         <NumberField
-          label="◜"
+          label={<SquareRoundCorner aria-hidden className="size-3" />}
           name="Corner radius"
           value={g.cornerRadius}
           min={0}
@@ -655,7 +726,7 @@ function PhotoSection({
       <Segmented name="Frame shape" value={shapeValue as FrameShapeChoice} options={FRAME_SHAPES} disabled={layoutLocked} onChange={setShape} />
       {node.shape.kind === "rect" && (
         <NumberField
-          label="◜"
+          label={<SquareRoundCorner aria-hidden className="size-3" />}
           name="Corner radius"
           value={node.shape.cornerRadius}
           min={0}

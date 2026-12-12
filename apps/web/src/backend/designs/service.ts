@@ -133,7 +133,7 @@ export async function saveDesignDoc(
     if (input.checkpoint || (await versionDue(tx, ownerId, id, now))) await keepVersion(tx, ownerId, current, now);
     const saved = await repo.updateDesignDoc(tx, ownerId, id, input.version, doc, now);
     if (!saved) throw changedSinceLoad(current.version);
-    return saved;
+    return { ...saved, doc };
   });
 }
 
@@ -154,7 +154,7 @@ export async function restoreVersion(ctx: ServiceContext, ownerId: string, desig
     const restored = await repo.updateDesignDoc(tx, ownerId, designId, expectedVersion, doc, now);
     if (!restored) throw changedSinceLoad(current.version);
     if (pages) await replacePages(tx, ownerId, designId, pages, now);
-    return restored;
+    return { ...restored, doc };
   });
 }
 
@@ -185,38 +185,47 @@ export async function updateDesignMeta(
   ownerId: string,
   id: string,
   patch: { title?: string; folderId?: string | null },
-): Promise<repo.DesignRow> {
-  if ((await repo.getDesignVersion(ctx.db, ownerId, id)) === undefined) throw notFound();
-  await assertFolder(ctx.db, ownerId, patch.folderId);
-  const row = await writingFolder(repo.updateDesignMeta(ctx.db, ownerId, id, patch, ctx.now()));
+  opts: { withDoc: boolean } = { withDoc: true },
+): Promise<Omit<repo.DesignRow, "doc"> & { doc?: Doc }> {
+  // A move checks the design and the folder at once; someone else's design still answers 404 before a bad folder's
+  // 422. A rename needs no check: the owner-scoped update finds nothing for someone else's design.
+  if (patch.folderId) {
+    const [version, folderOk] = await Promise.all([repo.getDesignVersion(ctx.db, ownerId, id), folderExists(ctx.db, ownerId, patch.folderId)]);
+    if (version === undefined) throw notFound();
+    if (!folderOk) throw folderMissing();
+  }
+  const row = await writingFolder(repo.updateDesignMeta(ctx.db, ownerId, id, patch, ctx.now(), opts));
   if (!row) throw notFound();
   return row;
 }
 
 export async function duplicateDesign(ctx: ServiceContext, ownerId: string, id: string): Promise<repo.DesignRow> {
-  const source = await repo.getDesign(ctx.db, ownerId, id);
-  if (!source) throw notFound();
   const copyId = randomUUID();
-  const title = truncate(`Copy of ${source.title}`, LIMITS.titleChars);
   const now = ctx.now();
-  const extraPages = await listPageRows(ctx.db, ownerId, id);
-  // The copy gets its extra pages in the same transaction, so a duplicate never loses pages 2..n.
-  return insertWithinQuota(ctx.db, ownerId, "designs", async (tx) => {
-    const copy = await repo.insertDesign(tx, {
-      id: copyId,
-      ownerId,
-      folderId: source.folderId,
-      title,
-      doc: { ...source.doc, id: copyId, meta: { ...source.doc.meta, title } },
-      sourceTemplateId: source.sourceTemplateId,
-      sourceTemplateVersion: source.sourceTemplateVersion,
-      thumbnailAssetId: source.thumbnailAssetId,
-      createdAt: now,
-      updatedAt: now,
+  return ctx.db.transaction(async (tx) => {
+    // The shared lock makes a concurrent thumbnail change or delete wait until this copy commits, so it sees the copy.
+    const source = await repo.getDesignForShare(tx, ownerId, id);
+    if (!source) throw notFound();
+    const title = truncate(`Copy of ${source.title}`, LIMITS.titleChars);
+    const extraPages = await listPageRows(tx, ownerId, id);
+    // The copy gets its extra pages in the same transaction, so a duplicate never loses pages 2..n.
+    return insertWithinQuota(tx, ownerId, "designs", async (within) => {
+      const copy = await repo.insertDesign(within, {
+        id: copyId,
+        ownerId,
+        folderId: source.folderId,
+        title,
+        doc: { ...source.doc, id: copyId, meta: { ...source.doc.meta, title } },
+        sourceTemplateId: source.sourceTemplateId,
+        sourceTemplateVersion: source.sourceTemplateVersion,
+        thumbnailAssetId: source.thumbnailAssetId,
+        createdAt: now,
+        updatedAt: now,
+      });
+      for (const page of extraPages) {
+        await insertPageRow(within, { designId: copyId, ownerId, position: page.position, doc: page.doc, version: 1, createdAt: now, updatedAt: now });
+      }
+      return copy;
     });
-    for (const page of extraPages) {
-      await insertPageRow(tx, { designId: copyId, ownerId, position: page.position, doc: page.doc, version: 1, createdAt: now, updatedAt: now });
-    }
-    return copy;
   });
 }

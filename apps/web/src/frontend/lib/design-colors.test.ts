@@ -105,6 +105,7 @@ describe("designColors", () => {
         shape("s", {
           fill: { type: "linear", angle: 90, stops: [{ offset: 0, color: "#0000ff" }, { offset: 1, color: "#00ff00" }] },
           stroke: { color: "#123456", width: 4 },
+          texture: { kind: "grain", color: "#654321", scale: 1 },
           shadow: { color: "#00000040", blur: 4, offsetX: 0, offsetY: 2 },
         }),
         frame("f", { duotone: { light: "#ffeedd", dark: "#221100" } }),
@@ -113,7 +114,7 @@ describe("designColors", () => {
     );
     const colors = designColors(doc);
     expect([...colors].sort()).toEqual(
-      ["#00000040", "#0000FF", "#00FF00", "#123456", "#1D1D1F", "#221100", "#AA0000", "#FFEEDD", "#FFF700", "#FFFFFF"].sort(),
+      ["#00000040", "#0000FF", "#00FF00", "#123456", "#1D1D1F", "#221100", "#654321", "#AA0000", "#FFEEDD", "#FFF700", "#FFFFFF"].sort(),
     );
   });
 

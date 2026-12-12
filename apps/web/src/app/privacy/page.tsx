@@ -5,7 +5,7 @@ export const metadata = { title: "Privacy · VASH" };
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="8 December 2026">
+    <LegalPage title="Privacy Policy" updated="9 December 2026">
       <p>
         VASH is a free photo design editor run by an individual based in India, who is responsible for your personal data here (the
         &ldquo;Data Fiduciary&rdquo; under India&apos;s Digital Personal Data Protection Act, 2023). This page explains what we collect,
@@ -20,14 +20,18 @@ export default function PrivacyPage() {
           Google, we receive your name, email address and profile picture link from Google. We never see your Google password.
         </li>
         <li>
-          <strong>Your work:</strong> the designs, folders, photos, graphics and video clips you create or upload, to save them and show them only to you. For
+          <strong>Your work:</strong> the designs, folders, photos, graphics and video clips you create or upload, and your brand kit (saved colours, fonts and
+          logo), to save them and show them only to you. For
           each design we keep up to 30 earlier versions so you can restore them. They are deleted when you delete the design or your
           account, and they are included when you download your data. Videos you export, with their sound, are recorded in your browser and never sent to us. Sound effects are made in your browser, and stickers are files that come with VASH. Removing a photo&apos;s background also runs in your browser; the cutout is saved to your account as a new photo.
+          Your browser also makes a small preview image of each design you save, so your design list can show it.
         </li>
         <li>
-          <strong>Designs made without signing in:</strong> kept only in your browser&apos;s storage on your device. We don&apos;t
-          receive them. When you sign in, VASH moves them to your account and deletes them from the browser. Until then, clearing
-          your browser&apos;s site data deletes them, and you can delete each one on the Designs page.
+          <strong>Designs and photos added without signing in:</strong> kept only in your browser&apos;s storage on your device.
+          We don&apos;t receive them. When you sign in or choose Save to account, VASH uploads the photos those designs use, moves
+          the designs to your account, and removes photos from the browser that are uploaded and no longer used by a design there.
+          Deleting a design doesn&apos;t delete its photos, so they stay in the browser until the next sign-in or Save to account,
+          or until you clear its site data. Photos that were never uploaded stay in the browser until then too.
         </li>
         <li>
           <strong>Sign-in sessions:</strong> a record for each device you sign in on, which can include its IP address and browser name,
@@ -62,6 +66,12 @@ export default function PrivacyPage() {
           which page each person has open and when they were last there, so the others can see it. That record is overwritten every
           few seconds and counts as gone after 30 seconds.
         </li>
+        <li>
+          <strong>Bug reports:</strong> if you use <Link href="/report-a-bug">Report a bug</Link>, we keep what you write, the page you
+          came from (without anything after a &ldquo;?&rdquo; and with share codes removed), and the text your browser sends to identify itself (its name and version, and your operating system). If
+          you&apos;re signed in, the report is linked to your account so we can email you about it. We don&apos;t keep your IP address with
+          it. We use bug reports only to find and fix problems.
+        </li>
       </ul>
       <p>
         We use this data only to provide VASH, keep it secure, and meet legal obligations. You give consent when you create an account,
@@ -84,7 +94,7 @@ export default function PrivacyPage() {
         <li>An appearance cookie, only if you choose Light or Dark in Settings, so the app opens in your chosen theme.</li>
       </ul>
       <p>
-        If you make designs without signing in, they&apos;re kept in this site&apos;s storage in your browser (IndexedDB). That
+        If you make designs or add photos without signing in, they&apos;re kept in this site&apos;s storage in your browser (IndexedDB). That
         storage isn&apos;t a cookie and isn&apos;t sent to us. Your editor preferences (snapping, nudge step, grid and safe area) are kept the same way, in this browser only. There are no advertising or analytics cookies, so there&apos;s no cookie
         banner. Each cookie&apos;s name and how long it lasts are in our <Link href="/cookies">Cookie Policy</Link>.
       </p>
@@ -93,8 +103,8 @@ export default function PrivacyPage() {
       <p>These service providers process data for us, only to provide VASH:</p>
       <ul>
         <li>Vercel hosts the website.</li>
-        <li>Neon hosts the database with your account and designs, and the photos, graphics and video clips you upload unless a separate file store is set up.</li>
-        <li>Supabase stores the photos, graphics and video clips you upload, when it&apos;s set up as that file store.</li>
+        <li>Neon hosts the database with your account and designs, and the photos, graphics, video clips and design previews you upload unless a separate file store is set up.</li>
+        <li>Supabase stores the photos, graphics, video clips and design previews you upload, when it&apos;s set up as that file store.</li>
         <li>Google handles &ldquo;Sign in with Google&rdquo; and sends our sign-in emails.</li>
         <li>Sentry receives the error reports described above.</li>
         <li>GitHub stores encrypted copies of the database, as backups.</li>
@@ -111,14 +121,29 @@ export default function PrivacyPage() {
 
       <h2>Who can see your designs</h2>
       <p>
-        Your designs, photos, graphics and video clips are private to your account. Uploaded files are kept in private storage and are only shown to you
-        through links that expire within an hour. A design becomes public only if you choose to publish it as a template. Comments left on a shared design are shown to its owner and to anyone with the link.
+        Your designs, photos, graphics and video clips are private to your account. Uploaded files and design previews are kept in private storage and are only shown to you
+        through links that expire within an hour. A design becomes public only if you choose to publish it as a template.
+        Publishing copies its photos and preview into public storage, where anyone with the link can see them. Comments left on a shared design are shown to its owner and to anyone with the link.
       </p>
       <p>
         If you invite people to edit a design, they can see and change every page of it and its version history, and see the photos, graphics and video clips in
         it. Everyone editing a design sees the names of the others and which page each of them has open. Nobody sees another
         person&apos;s email address, other designs or other photos. Photos and clips an editor adds to your design are shown to you, the other
         editors and anyone with a share link to the design, until that editor leaves or you remove them.
+      </p>
+
+      <h2>AI assistants you connect</h2>
+      <p>
+        In Settings you can create a connection for an AI assistant you run yourself, such as Claude Code. We store the connection&apos;s
+        name, a short part of its token, the access you gave it, and when it was created, last used and disconnected. We store only a
+        hash of the token, so we can&apos;t show it again.
+      </p>
+      <p>
+        A connection can list and read your designs: their titles, sizes, text, layer names and the ids of your photos. A connection
+        with edit access can also add or change text and place your photos in a design. It never receives your photo files or their
+        links, and VASH doesn&apos;t send your data to any AI provider. What the assistant&apos;s own provider does with what the assistant
+        reads is governed by that provider&apos;s terms and privacy policy. A connection stops working when you disconnect it or after
+        180 days.
       </p>
 
       <h2>How long we keep it</h2>
@@ -138,6 +163,7 @@ export default function PrivacyPage() {
         </li>
         <li>Abuse-limit counters: up to two days.</li>
         <li>Error reports: up to 90 days, then Sentry deletes them.</li>
+        <li>Bug reports: 180 days, or until you delete your account if that&apos;s sooner.</li>
         <li>Encrypted database backups: 7 days.</li>
         <li>
           After you delete your account: your data is removed at once and photo and video files are deleted from storage shortly after. We keep a
