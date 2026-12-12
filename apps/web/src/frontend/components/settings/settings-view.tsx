@@ -2,7 +2,7 @@
 
 import { LIMITS } from "@vash/schema";
 import { CircleOff, Download, Flower2, Monitor, Moon, Sun, Trash2, Waves } from "lucide-react";
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import { useSession, useSetMe } from "@/frontend/components/app/session";
 import { Button } from "@/frontend/components/ui/button";
 import { Dialog } from "@/frontend/components/ui/dialog";
@@ -56,9 +56,10 @@ function ProfileSection({ me }: { me: Me }) {
             onChange={(e) => setName(e.target.value)}
             maxLength={LIMITS.nameChars}
             autoComplete="name"
+            placeholder="Your name"
           />
         </label>
-        <Button type="submit" loading={saving} disabled={!canSave}>
+        <Button type="submit" size="lg" loading={saving} disabled={!canSave}>
           {saving ? "Saving…" : "Save"}
         </Button>
       </form>
@@ -91,9 +92,13 @@ const CLICK_EFFECTS = [
 ] as const;
 
 function AppearanceSection() {
-  // The page is rendered with the saved choice, so read it once on the client.
-  const [theme, setChoice] = useState<Theme>(() => (typeof document === "undefined" ? "system" : currentTheme()));
-  const [effect, setEffect] = useState<ClickEffect>(() => (typeof document === "undefined" ? "ripples" : getClickEffect()));
+  // The server can't see the saved choices, so start from the defaults on both sides and read them after hydration.
+  const [theme, setChoice] = useState<Theme>("system");
+  const [effect, setEffect] = useState<ClickEffect>("ripples");
+  useEffect(() => {
+    setChoice(currentTheme());
+    setEffect(getClickEffect());
+  }, []);
 
   return (
     <section className="flex flex-col gap-4">
@@ -268,7 +273,7 @@ function DangerSection({ email }: { email: string }) {
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
         <h2 className="text-lg font-semibold tracking-[-0.02em]">Danger zone</h2>
-        <p className="text-sm text-muted">Deleting your account removes all your data from VASH. Download a backup first if you need one.</p>
+        <p className="text-sm text-muted">Deleting your account removes your designs, photos and profile from VASH. Encrypted database backups keep a copy for up to 7 days. Download your data first if you need it.</p>
       </div>
       <div>
         <Button variant="danger" onClick={() => setDialogOpen(true)} icon={<Trash2 aria-hidden className="size-4" />}>
@@ -308,7 +313,13 @@ export function SettingsView() {
           <Divider />
           <EditorSection />
           <Divider />
-          <p className="text-sm text-muted">Sign in to manage your account.</p>
+          {session.status === "error" ? (
+            <p role="alert" className="text-sm text-danger">
+              {session.message}
+            </p>
+          ) : (
+            <p className="text-sm text-muted">Sign in to manage your account.</p>
+          )}
         </div>
       </div>
     );
