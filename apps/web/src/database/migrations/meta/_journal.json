@@ -127,6 +127,27 @@
       "when": 1796800017550,
       "tag": "0017_bug_reports",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796837405394,
+      "tag": "0018_api_tokens",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796839059568,
+      "tag": "0019_mcp_oauth",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796897802221,
+      "tag": "0020_oauth_refresh",
+      "breakpoints": true
     }
   ]
 }

@@ -132,6 +132,20 @@ export default function PrivacyPage() {
         editors and anyone with a share link to the design, until that editor leaves or you remove them.
       </p>
 
+      <h2>AI assistants you connect</h2>
+      <p>
+        In Settings you can create a connection for an AI assistant you run yourself, such as Claude Code. We store the connection&apos;s
+        name, a short part of its token, the access you gave it, and when it was created, last used and disconnected. We store only a
+        hash of the token, so we can&apos;t show it again.
+      </p>
+      <p>
+        A connection can list and read your designs: their titles, sizes, text, layer names and the ids of your photos. A connection
+        with edit access can also add or change text and place your photos in a design. It never receives your photo files or their
+        links, and VASH doesn&apos;t send your data to any AI provider. What the assistant&apos;s own provider does with what the assistant
+        reads is governed by that provider&apos;s terms and privacy policy. A connection stops working when you disconnect it or after
+        180 days.
+      </p>
+
       <h2>How long we keep it</h2>
       <ul>
         <li>Your account, designs, photos, graphics and video clips: until you delete them or your account.</li>

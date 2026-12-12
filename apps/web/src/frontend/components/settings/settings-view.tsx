@@ -12,6 +12,7 @@ import { getClickEffect, setClickEffect, type ClickEffect } from "@/frontend/lib
 import { bloom } from "@/frontend/lib/glass/bloom";
 import { currentTheme, setTheme, type Theme } from "@/frontend/lib/theme";
 import { cn } from "@/frontend/lib/utils";
+import { AssistantSection } from "./assistant-section";
 import { EditorSection } from "./editor-section";
 import { BrandKitSection } from "./brand-kit-section";
 import { TwoFactorSection } from "./two-factor-section";
@@ -363,6 +364,8 @@ export function SettingsView() {
             <Divider />
           </>
         )}
+        <AssistantSection />
+        <Divider />
         <DataSection />
         <Divider />
         <HelpSection />

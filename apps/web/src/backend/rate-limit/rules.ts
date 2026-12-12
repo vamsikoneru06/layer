@@ -33,4 +33,14 @@ export const RATE_LIMITS = {
   designLive: { windowSeconds: 3_600, max: 3_600 },
   // The /report-a-bug form: per account, or per IP for guests.
   bugReport: { windowSeconds: 3_600, max: 10 },
+  // An AI assistant's calls, per connection token: a busy session makes a few calls a second at most.
+  mcpRequest: { windowSeconds: 60, max: 120 },
+  // Connection tokens are cheap to make, so a loop of creates is capped per user (the live cap is 10).
+  mcpTokenCreate: { windowSeconds: 3_600, max: 20 },
+  // OAuth client registration is open to anyone, so it is limited per address.
+  oauthRegister: { windowSeconds: 3_600, max: 20 },
+  // Code exchanges per address; a legitimate client exchanges one code per connection.
+  oauthToken: { windowSeconds: 600, max: 60 },
+  // Rendering a page to an image costs far more than a read, so exports are limited per connection token.
+  mcpExport: { windowSeconds: 3_600, max: 60 },
 } as const satisfies Record<string, RateLimitRule>;

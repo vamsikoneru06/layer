@@ -187,6 +187,13 @@ export const saveBrandKit = (kit: BrandKit) => request<BrandKit>("/api/me/brand-
 
 export const deleteMe = (confirm: string) => request<void>("/api/me", { method: "DELETE", json: { confirm } });
 
+/** A connection for an AI assistant. The token itself comes back only from createToken, once. */
+export type ApiToken = { id: string; name: string; prefix: string; access: "read" | "write"; scopes: string[]; createdAt: string; expiresAt: string; lastUsedAt: string | null };
+export const listTokens = () => request<ApiToken[]>("/api/me/tokens");
+export const createToken = (name: string, access: "read" | "write") =>
+  request<ApiToken & { token: string }>("/api/me/tokens", { method: "POST", json: { name, access } });
+export const revokeToken = (id: string) => request<void>(`/api/me/tokens/${id}`, { method: "DELETE" });
+
 /** Better Auth's two-factor routes, behind VASH's rules (server/auth/two-factor.ts). */
 const twoFactorPost = <T,>(path: string, json: unknown = {}) => request<T>(`/api/auth/two-factor/${path}`, { method: "POST", json });
 export const twoFactor = {

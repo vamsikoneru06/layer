@@ -19,6 +19,10 @@ import type { Deps } from "./deps";
 import { healthHandlers } from "./health/handlers";
 import type { Handler } from "./http/types";
 import { createLogger } from "./logging";
+import { mcpHandlers } from "./mcp/handlers";
+import { fontFilesFrom } from "./export/fonts";
+import { oauthHandlers } from "./mcp/oauth-handlers";
+import { tokenHandlers } from "./mcp/token-handlers";
 import { meHandlers } from "./me/handlers";
 import { monitoringHandlers } from "./monitoring/handlers";
 import { cronMonitor, reportError } from "./monitoring/sentry";
@@ -53,6 +57,9 @@ function build() {
     designPages: designPageHandlers(deps),
     me: meHandlers(deps),
     brandKit: brandKitHandlers(deps),
+    tokens: tokenHandlers(deps),
+    mcp: mcpHandlers(deps, { storage, fonts: fontFilesFrom(config.appOrigin) }),
+    oauth: oauthHandlers(deps),
     templates: templateHandlers(deps, storage),
     shares: shareHandlers(deps, storage),
     collab: collabHandlers(deps, storage),

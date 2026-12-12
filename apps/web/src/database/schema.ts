@@ -468,3 +468,63 @@ export const storedObjects = pgTable(
   },
   (t) => [primaryKey({ columns: [t.bucket, t.key] }), check("stored_objects_bucket_check", sql`${t.bucket} in ('private', 'public')`)],
 );
+
+/**
+ * Connection tokens for AI assistants (MCP, backend/mcp). Only the SHA-256 of the token is stored; the token itself
+ * is shown once, when it is created. Revoking sets `revoked_at`, so the row stays for the audit trail.
+ */
+export const apiTokens = pgTable(
+  "api_tokens",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    /** The first characters of the token, so the owner can tell tokens apart. Not enough to use one. */
+    prefix: text("prefix").notNull(),
+    scopes: text("scopes").array().notNull(),
+    expiresAt: ts("expires_at").notNull(),
+    lastUsedAt: ts("last_used_at"),
+    revokedAt: ts("revoked_at"),
+    createdAt: createdAt(),
+    /** OAuth connections only: the client that asked, and the refresh token that renews the access token above. */
+    clientId: text("client_id"),
+    refreshHash: text("refresh_hash").unique(),
+    /** The refresh token it replaced. Presenting it again means the old copy was used: the connection is disconnected. */
+    previousRefreshHash: text("previous_refresh_hash"),
+    refreshRotatedAt: ts("refresh_rotated_at"),
+    refreshExpiresAt: ts("refresh_expires_at"),
+  },
+  (t) => [
+    index("api_tokens_user_idx").on(t.userId, t.createdAt),
+    check("api_tokens_scopes_check", sql`cardinality(${t.scopes}) > 0 and ${t.scopes} <@ array['read', 'write']::text[]`),
+  ],
+);
+
+/**
+ * AI assistants that registered themselves over OAuth (RFC 7591), so a user can connect them from the assistant's own
+ * connector page. Public clients only: no secret, PKCE proves the caller. Holds no user data.
+ */
+export const oauthClients = pgTable("oauth_clients", {
+  clientId: text("client_id").primaryKey(),
+  clientName: text("client_name").notNull(),
+  redirectUris: text("redirect_uris").array().notNull(),
+  createdAt: createdAt(),
+});
+
+/** An authorization code, stored as a hash. Single use, and gone after `expires_at` (see backend/mcp/oauth.ts). */
+export const oauthCodes = pgTable(
+  "oauth_codes",
+  {
+    codeHash: text("code_hash").primaryKey(),
+    clientId: text("client_id").notNull().references(() => oauthClients.clientId, { onDelete: "cascade" }),
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    redirectUri: text("redirect_uri").notNull(),
+    codeChallenge: text("code_challenge").notNull(),
+    scopes: text("scopes").array().notNull(),
+    expiresAt: ts("expires_at").notNull(),
+    usedAt: ts("used_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("oauth_codes_expiry_idx").on(t.expiresAt)],
+);
