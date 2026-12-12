@@ -66,6 +66,12 @@ export default function PrivacyPage() {
           which page each person has open and when they were last there, so the others can see it. That record is overwritten every
           few seconds and counts as gone after 30 seconds.
         </li>
+        <li>
+          <strong>Bug reports:</strong> if you use <Link href="/report-a-bug">Report a bug</Link>, we keep what you write, the page you
+          came from (without anything after a &ldquo;?&rdquo; and with share codes removed), and the text your browser sends to identify itself (its name and version, and your operating system). If
+          you&apos;re signed in, the report is linked to your account so we can email you about it. We don&apos;t keep your IP address with
+          it. We use bug reports only to find and fix problems.
+        </li>
       </ul>
       <p>
         We use this data only to provide VASH, keep it secure, and meet legal obligations. You give consent when you create an account,
@@ -143,6 +149,7 @@ export default function PrivacyPage() {
         </li>
         <li>Abuse-limit counters: up to two days.</li>
         <li>Error reports: up to 90 days, then Sentry deletes them.</li>
+        <li>Bug reports: 180 days, or until you delete your account if that&apos;s sooner.</li>
         <li>Encrypted database backups: 7 days.</li>
         <li>
           After you delete your account: your data is removed at once and photo and video files are deleted from storage shortly after. We keep a

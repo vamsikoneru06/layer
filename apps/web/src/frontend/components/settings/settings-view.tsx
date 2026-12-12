@@ -1,10 +1,10 @@
 "use client";
 
 import { LIMITS } from "@vash/schema";
-import { CircleOff, Download, Flower2, Monitor, Moon, Sun, Trash2, Waves } from "lucide-react";
+import { Bug, CircleOff, Download, Flower2, Monitor, Moon, Sun, Trash2, Waves } from "lucide-react";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { useSession, useSetMe } from "@/frontend/components/app/session";
-import { Button } from "@/frontend/components/ui/button";
+import { Button, ButtonLink } from "@/frontend/components/ui/button";
 import { Dialog } from "@/frontend/components/ui/dialog";
 import { useToast } from "@/frontend/components/ui/toast";
 import { deleteMe, updateMe, type Me } from "@/frontend/lib/api";
@@ -286,6 +286,22 @@ function DangerSection({ email }: { email: string }) {
   );
 }
 
+function HelpSection() {
+  return (
+    <section className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <h2 className="text-lg font-semibold tracking-[-0.02em]">Help</h2>
+        <p className="text-sm text-muted">Something not working the way it should? Tell us about it.</p>
+      </div>
+      <div>
+        <ButtonLink href="/report-a-bug?from=%2Fsettings" variant="secondary" icon={<Bug aria-hidden className="size-4" />}>
+          Report a bug
+        </ButtonLink>
+      </div>
+    </section>
+  );
+}
+
 function Divider() {
   return <div aria-hidden className="h-[.5px] bg-line" />;
 }
@@ -313,6 +329,8 @@ export function SettingsView() {
           <AppearanceSection />
           <Divider />
           <EditorSection />
+          <Divider />
+          <HelpSection />
           <Divider />
           {session.status === "error" ? (
             <p role="alert" className="text-sm text-danger">
@@ -346,6 +364,8 @@ export function SettingsView() {
           </>
         )}
         <DataSection />
+        <Divider />
+        <HelpSection />
         <Divider />
         <DangerSection email={me.email} />
       </div>

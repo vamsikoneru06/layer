@@ -2,6 +2,7 @@ import "server-only";
 import { adminHandlers } from "./admin/handlers";
 import { assetHandlers } from "./assets/handlers";
 import { brandKitHandlers } from "./brand-kit/handlers";
+import { bugReportHandlers } from "./bugs/handlers";
 import { createAuth, createAuthRoute } from "./auth/auth";
 import { createAuthenticator } from "./auth/current-user";
 import { consoleMailer, gmailMailer, resendMailer } from "./auth/mailer";
@@ -58,6 +59,7 @@ function build() {
     comments: commentHandlers(deps),
     users: userHandlers(deps),
     admin: adminHandlers(deps, storage),
+    bugReports: bugReportHandlers(deps),
     assets: assetHandlers(deps, storage),
     cron: cronHandlers(deps, storage, config.cronSecret, config.sentryDsn ? cronMonitor("cleanup", CLEANUP_SCHEDULE) : undefined),
     seo: seoHandlers(deps),

@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 import { getBrandKit } from "../brand-kit/service";
-import { assets, auditLog, designComments, designMembers, designPages, designs, designVersions, folders, storageDeletions, templates, user } from "../../database/schema";
+import { assets, auditLog, bugReports, designComments, designMembers, designPages, designs, designVersions, folders, storageDeletions, templates, user } from "../../database/schema";
 import { isUniqueViolation } from "../../database/errors";
 import type { Db } from "../../database/types";
 import { conflict, notFound, unprocessable } from "../http/problem";
@@ -93,7 +93,7 @@ export const VERSION_EXPORT_PAGE_SIZE = 1;
  */
 export async function* exportAccount(db: Db, userId: string, now: Date): AsyncGenerator<string> {
   const profile = await getProfile(db, userId);
-  const [brandKit, folderRows, assetRows, templateRows, editingRows] = await Promise.all([
+  const [brandKit, folderRows, assetRows, templateRows, editingRows, bugReportRows] = await Promise.all([
     getBrandKit(db, userId),
     db.select({ id: folders.id, name: folders.name, createdAt: folders.createdAt }).from(folders).where(eq(folders.ownerId, userId)).orderBy(asc(folders.createdAt)),
     db
@@ -111,6 +111,11 @@ export async function* exportAccount(db: Db, userId: string, now: Date): AsyncGe
       .innerJoin(designs, eq(designs.id, designMembers.designId))
       .where(eq(designMembers.userId, userId))
       .orderBy(asc(designMembers.addedAt)),
+    db
+      .select({ id: bugReports.id, summary: bugReports.summary, expected: bugReports.expected, steps: bugReports.steps, page: bugReports.page, userAgent: bugReports.userAgent, status: bugReports.status, createdAt: bugReports.createdAt })
+      .from(bugReports)
+      .where(eq(bugReports.reporterId, userId))
+      .orderBy(asc(bugReports.createdAt)),
   ]);
   const head = {
     exportedAt: now.toISOString(),
@@ -120,6 +125,7 @@ export async function* exportAccount(db: Db, userId: string, now: Date): AsyncGe
     assets: assetRows,
     templates: templateRows,
     designsYouEdit: editingRows,
+    bugReports: bugReportRows,
   };
   yield `${JSON.stringify(head).slice(0, -1)},"designs":[`;
 

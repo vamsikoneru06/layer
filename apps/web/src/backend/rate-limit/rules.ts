@@ -31,4 +31,6 @@ export const RATE_LIMITS = {
   commentReport: { windowSeconds: 3_600, max: 20 },
   // An open editor polls every 2 seconds while others are there (1,800 an hour); room for two tabs.
   designLive: { windowSeconds: 3_600, max: 3_600 },
+  // The /report-a-bug form: per account, or per IP for guests.
+  bugReport: { windowSeconds: 3_600, max: 10 },
 } as const satisfies Record<string, RateLimitRule>;
