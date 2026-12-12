@@ -20,3 +20,7 @@ apps/web/public/stickers/a/
 apps/web/public/stickers/o/
 # Editor settings stay on each machine
 .idea/
+# End-to-end runs: server log, traces and report
+apps/web/e2e/.server.log
+apps/web/e2e/.results/
+apps/web/e2e/.report/
