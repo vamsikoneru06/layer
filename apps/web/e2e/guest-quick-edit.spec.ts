@@ -8,6 +8,8 @@ async function openEditorFromGallery(page: Page) {
   await page.getByRole("combobox", { name: "Size" }).click();
   await page.getByRole("option", { name: "Instagram post" }).click();
   await expect(page).toHaveURL(/format=ig-post/);
+  // The gallery shows 20 at a time, newest first, so search for the template.
+  await page.getByRole("textbox", { name: "Search templates" }).fill("Editorial Bloom");
   await page.getByText("Editorial Bloom", { exact: true }).click();
   await expect(page).toHaveURL(/\/templates\/[0-9a-f-]{36}/);
   await page.getByRole("button", { name: "Use this template" }).click();

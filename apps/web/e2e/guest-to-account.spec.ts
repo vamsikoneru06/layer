@@ -4,10 +4,11 @@ import { nextSignInLink, signInEmailCount } from "./support/mail";
 /** Spec §3 journey 2: a guest's design moves to their new account when they sign in with a magic link. */
 test("a guest saves to an account by signing in, and the design moves there", async ({ page }) => {
   await page.goto("/templates");
-  // The gallery shows its first page only, so narrow it to stories first.
+  // The gallery shows 20 at a time, newest first, so narrow it to stories and search for the template.
   await page.getByRole("combobox", { name: "Size" }).click();
   await page.getByRole("option", { name: "Instagram story" }).click();
   await expect(page).toHaveURL(/format=ig-story/);
+  await page.getByRole("textbox", { name: "Search templates" }).fill("Weekend Photo Dump");
   await page.getByText("Weekend Photo Dump", { exact: true }).click();
   await page.getByRole("button", { name: "Use this template" }).click();
   await expect(page).toHaveURL(/\/edit\/[0-9a-f-]{36}/);
