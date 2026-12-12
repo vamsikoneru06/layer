@@ -67,7 +67,7 @@ export { drawNode, renderDoc, renderScene, fontString, spriteFrame, type Ctx, ty
 export { renderOverlay, GUIDE_COLOR, type OverlayState } from "./overlay";
 export { selectionFrame, handlePositions, handleAt, ROTATE_OFFSET, type Handle, type SelectionFrame } from "./handles";
 export { createSnapper, DEFAULT_SNAP, spacingSnap, type Guide, type SnapOptions, type Snapper, type SpacingIndicator, type SpacingSnap } from "./snapping";
-export { fitViewport, toScreen, toWorld, zoomAt, ZOOM_MAX, ZOOM_MIN, type Viewport } from "./viewport";
+export { fitViewport, pinchViewport, toScreen, toWorld, zoomAt, ZOOM_MAX, ZOOM_MIN, type Viewport } from "./viewport";
 export * from "./math";
 export { DEFAULT_EDITOR_PREFS, type EditorPrefs } from "./editor-core";
 export { alignNodes, distributeNodes, flipNodes, movableLayers, resetRotation, rotateNodes, type TransformEdge, type AlignTarget, type TransformAxis } from "./transform-tools";

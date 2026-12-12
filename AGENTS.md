@@ -121,8 +121,8 @@ never log or report tokens, signed URLs or emails (`src/shared/monitoring/scrub.
 - Before a PR: `corepack pnpm -r test`, `corepack pnpm typecheck` and `corepack pnpm lint` all pass.
 - Open a PR; merge (squash) only when CI is green.
 - Match the surrounding code: comment density, naming, small focused files. Change only what the task needs.
-- Check UI changes in a real browser, in light and dark mode, and at phone width (the editor itself needs
-  1024 px or wider; smaller screens get a notice).
+- Check UI changes in a real browser, in light and dark mode, and at phone width. Below 1024 px the editor
+  swaps its side panels for a dock and sheets (`editor/use-compact.ts`, `mobile-dock.tsx`); pinch to zoom.
 
 ## What's next
 

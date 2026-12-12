@@ -33,6 +33,7 @@ import { TimelineBar, type PlayerHandle } from "./timeline-bar";
 import { VideoExportPopover } from "./video-export-popover";
 import { usePhotoDrop } from "./use-photo-drop";
 import { LayersPanel } from "./layers-panel";
+import { MobileDock, MobileSheetPanel, type MobileSheet } from "./mobile-dock";
 import { MoveDialog } from "./move-dialog";
 import { PageStrip } from "./page-strip";
 import { canAddPage, MAIN_PAGE_ID, previousPageId } from "./page-strip-helpers";
@@ -44,6 +45,7 @@ import { ShortcutsDialog } from "./shortcuts-dialog";
 import { TextEditor } from "./text-editor";
 import { ToolSwitch } from "./tool-switch";
 import { useClipboard } from "./use-clipboard";
+import { useCompact } from "./use-compact";
 import { useElementSize } from "./use-element-size";
 import { useFullscreen } from "./use-fullscreen";
 import { VersionHistoryPanel } from "./version-history-panel";
@@ -103,6 +105,9 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
   const statusRef = useRef<SaveStatus>("saved");
   const [panel, setPanel] = useState<"properties" | "layers">("properties");
   const [rail, setRail] = useState<InsertTab | null>(null);
+  // Phones and small tablets: the side panels open one at a time as sheets above a dock.
+  const compact = useCompact();
+  const [sheet, setSheet] = useState<MobileSheet | null>(null);
   const [conflictOpen, setConflictOpen] = useState(true);
   const [conflictBusy, setConflictBusy] = useState(false);
   const [conflictError, setConflictError] = useState<string | null>(null);
@@ -157,6 +162,20 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
 
   useEffect(() => saveView(view), [view]);
   useEffect(() => saveGuides(guideState.designId, guideState.guides), [guideState]);
+  // On a phone a sheet takes about half the screen: fit the design into the space that is left, once the
+  // canvas has been measured at its new size (the frame after next).
+  const sheetOpen = compact && (sheet !== null || historyOpen);
+  useEffect(() => {
+    if (!compact || !editor) return;
+    let inner = 0;
+    const outer = requestAnimationFrame(() => {
+      inner = requestAnimationFrame(() => editor.fit());
+    });
+    return () => {
+      cancelAnimationFrame(outer);
+      cancelAnimationFrame(inner);
+    };
+  }, [compact, sheetOpen, editor]);
   // The engine snaps to guides only while they are shown and snapping to them is on.
   useEffect(() => {
     editor?.core.setSnapOptions({ objects: view.snapObjects, guides: view.snapGuides && view.guides ? guides : { x: [], y: [] } });
@@ -760,6 +779,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
   function showFilters() {
     setPanelsHidden(false);
     setPanel("properties");
+    if (compact) setSheet("edit");
     // After React has shown the Properties panel (a click's state update renders before timers run).
     setTimeout(() => {
       const section = document.getElementById(FILTERS_SECTION_ID);
@@ -836,7 +856,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
         onRenamingChange={setRenaming}
         actions={actions}
         mac={mac}
-        saveToAccount={local ? <SaveToAccount id={design.id} saver={saver} /> : null}
+        saveToAccount={local ? <SaveToAccount id={design.id} saver={saver} compact={compact} /> : null}
         exportControl={
           (state?.doc ?? design.doc).video ? (
             <VideoExportPopover editor={editor} doc={state?.doc ?? design.doc} media={media} player={playerHandle} open={exportOpen} onOpenChange={setExportOpen} />
@@ -846,19 +866,20 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
         pageId={current.pageId}
         presence={<AlsoHere here={here} pageIds={pageIds} />}
         onPresent={(state?.doc ?? design.doc).video ? undefined : () => setPresenting(true)}
+        compact={compact}
       />
 
       <div className="flex min-h-0 flex-1 gap-2">
-        {!panelsHidden && <InsertRail editor={editor} video={!!state?.doc.video} getPlayheadMs={() => playerHandle.current?.timeMs() ?? 0} open={rail} onOpenChange={setRail} />}
+        {!panelsHidden && !compact && <InsertRail editor={editor} video={!!state?.doc.video} getPlayheadMs={() => playerHandle.current?.timeMs() ?? 0} open={rail} onOpenChange={setRail} />}
         <div className="relative flex min-w-0 flex-1 flex-col">
-          {view.rulers && state && (
+          {view.rulers && !compact && state && (
             <div className="flex flex-none">
               <div aria-hidden className="flex-none bg-bg2" style={{ width: RULER_THICKNESS, height: RULER_THICKNESS }} />
               <Ruler axis="x" viewport={state.viewport} length={size.width} page={{ start: 0, end: artboard.width }} onGuideStart={(e) => startGuide("y", e)} />
             </div>
           )}
           <div className="flex min-h-0 flex-1">
-            {view.rulers && state && (
+            {view.rulers && !compact && state && (
               <Ruler axis="y" viewport={state.viewport} length={size.height} page={{ start: 0, end: artboard.height }} onGuideStart={(e) => startGuide("x", e)} />
             )}
             <div ref={container} {...photoDrop} className="relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-[20px]">
@@ -894,6 +915,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
                   onPhotos={() => {
                     setPanelsHidden(false);
                     setRail("photos");
+                    if (compact) setSheet("add");
                   }}
                   onFilters={showFilters}
                 />
@@ -904,7 +926,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
                   <ToolSwitch tool={editor.tool()} onChange={(tool) => editor.setTool(tool)} />
                 </div>
               )}
-              {panelsHidden && (
+              {panelsHidden && !compact && (
                 <button type="button" onClick={() => setPanelsHidden(false)} className="glass-btn glass-secondary absolute top-3 right-3 h-8 rounded-lg px-3 text-[13px]">
                   <GlassSurface variant="secondary" />
                   <span className="glass-label">Show panels</span>
@@ -913,7 +935,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
             </div>
           </div>
           {state?.doc.video && editor && media && <TimelineBar editor={editor} doc={state.doc} media={media} player={player} view={container} handle={playerHandle} loaded={mediaLoaded} />}
-          {!panelsHidden && !state?.doc.video && (
+          {!panelsHidden && !compact && !state?.doc.video && (
             <PageStrip
               pageIds={pageIds}
               activeId={current.pageId}
@@ -925,9 +947,9 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
               onDelete={() => void deleteCurrentPage()}
             />
           )}
-          {!panelsHidden && <BottomBar editor={editor} zoom={zoom} size={artboard} actions={actions} />}
+          {!panelsHidden && !compact && <BottomBar editor={editor} zoom={zoom} size={artboard} actions={actions} />}
         </div>
-        {!panelsHidden && (
+        {!panelsHidden && !compact && (
           <aside className="glass-panel flex w-[288px] flex-none flex-col overflow-hidden rounded-[20px] text-[13px]" aria-label="Design panel">
             {historyOpen ? (
               <div className="flex min-h-0 flex-1 flex-col">
@@ -970,6 +992,66 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
           </aside>
         )}
       </div>
+      {compact && sheet === "add" && (
+        <MobileSheetPanel onClose={() => setSheet(null)}>
+          <InsertRail layout="sheet" editor={editor} video={!!state?.doc.video} getPlayheadMs={() => playerHandle.current?.timeMs() ?? 0} open={rail} onOpenChange={setRail} />
+        </MobileSheetPanel>
+      )}
+      {compact && sheet === "edit" && !historyOpen && (
+        <MobileSheetPanel title="Edit" onClose={() => setSheet(null)}>
+          {state && editor && actions && (
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+              <PropertiesPanel state={state} core={editor.core} actions={actions} mac={mac} image={media?.image} />
+            </div>
+          )}
+        </MobileSheetPanel>
+      )}
+      {compact && sheet === "layers" && !historyOpen && (
+        <MobileSheetPanel title="Layers" onClose={() => setSheet(null)}>
+          {state && editor && <LayersPanel state={state} core={editor.core} />}
+        </MobileSheetPanel>
+      )}
+      {compact && sheet === "pages" && !historyOpen && !state?.doc.video && (
+        <MobileSheetPanel title="Pages" tall={false} onClose={() => setSheet(null)}>
+          <PageStrip
+            pageIds={pageIds}
+            activeId={current.pageId}
+            local={local}
+            busy={pageBusy}
+            onSelect={(pageId) => void openPage(pageId)}
+            onAdd={() => void addPage(false)}
+            onDuplicate={() => void addPage(true)}
+            onDelete={() => void deleteCurrentPage()}
+          />
+        </MobileSheetPanel>
+      )}
+      {compact && historyOpen && (
+        <MobileSheetPanel onClose={() => setHistoryOpen(false)}>
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+            <VersionHistoryPanel
+              designId={design.id}
+              local={local}
+              currentVersion={saver.current?.version ?? design.version}
+              measure={measure}
+              image={previewImage}
+              onRestore={restore}
+              onClose={() => setHistoryOpen(false)}
+            />
+          </div>
+        </MobileSheetPanel>
+      )}
+      {compact && (
+        <MobileDock
+          open={historyOpen ? null : sheet}
+          onOpenChange={(next) => {
+            setHistoryOpen(false);
+            setSheet(next);
+            if (next === "add" && !rail) setRail("text");
+          }}
+          pages={!state?.doc.video}
+          onFit={() => editor?.fit()}
+        />
+      )}
 
       <Dialog open={status === "conflict" && conflictOpen} onClose={() => setConflictOpen(false)} title="This design changed in another tab">
         <p className="text-sm text-muted">

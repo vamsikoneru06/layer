@@ -16,13 +16,14 @@ const STATUS: Record<SaveStatus, { icon: ReactNode; label: string }> = {
 
 const LINK = "font-medium text-text underline-offset-4 hover:underline";
 
-export function SaveIndicator({ status, local, onRetry, onResolve }: { status: SaveStatus; local: boolean; onRetry: () => void; onResolve: () => void }) {
+/** `compact` (phones) shows only the icon while all is well; problems still show their words. */
+export function SaveIndicator({ status, local, onRetry, onResolve, compact = false }: { status: SaveStatus; local: boolean; onRetry: () => void; onResolve: () => void; compact?: boolean }) {
   const s = local && status === "saved" ? { ...STATUS.saved, label: "Saved in this browser" } : STATUS[status];
   const alarming = status === "error" || status === "conflict" || status === "signed-out";
   return (
     <span role="status" className={cn("flex items-center gap-1.5 text-[13px] text-muted [&_svg]:size-4", alarming && "text-danger")}>
       {s.icon}
-      {s.label}
+      {compact && !alarming ? <span className="sr-only">{s.label}</span> : s.label}
       {status === "signed-out" && (
         // A new tab, so this editor and its unsaved changes stay open; saving resumes on return.
         <a href="/signin" target="_blank" rel="noopener" className={LINK}>
