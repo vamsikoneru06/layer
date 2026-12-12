@@ -1,7 +1,6 @@
-import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
-/** Spec §3 journey 1: gallery → template → guest editor → edit → filter → 2× PNG, kept in this browser. */
+/** Spec §3 journey 1: gallery → template → guest editor → edit → filter, kept in this browser. Downloading needs an account. */
 
 async function openEditorFromGallery(page: Page) {
   await page.goto("/templates");
@@ -22,14 +21,7 @@ async function selectLayer(page: Page, name: string) {
   await page.getByText(name, { exact: true }).first().click();
 }
 
-/** Width and height from a PNG's IHDR chunk. */
-function pngSize(file: string): { width: number; height: number } {
-  const png = readFileSync(file);
-  expect(png.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
-  return { width: png.readUInt32BE(16), height: png.readUInt32BE(20) };
-}
-
-test("a guest edits a template and exports a 2× PNG, and the design survives a reload", async ({ page }) => {
+test("a guest edits a template, is asked to sign in to download, and the design survives a reload", async ({ page }) => {
   await openEditorFromGallery(page);
 
   // Edit the headline in place.
@@ -48,13 +40,13 @@ test("a guest edits a template and exports a 2× PNG, and the design survives a 
   await warm.click();
   await expect(warm).toHaveAttribute("aria-pressed", "true");
 
-  // Export at 2×.
+  // Downloading needs an account, so a guest gets the sign-in prompt instead of the export settings.
   await page.getByRole("button", { name: "Export" }).click();
   const dialog = page.getByRole("dialog", { name: "Export" });
-  await dialog.getByRole("radio", { name: /2×/ }).click();
-  const [download] = await Promise.all([page.waitForEvent("download"), dialog.getByRole("button", { name: "Download" }).click()]);
-  expect(download.suggestedFilename()).toMatch(/\.png$/);
-  expect(pngSize(await download.path())).toEqual({ width: 2160, height: 2160 });
+  await expect(dialog.getByRole("heading", { name: "Sign in to download" })).toBeVisible();
+  await expect(dialog.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/signin");
+  await expect(dialog.getByRole("button", { name: "Download" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
 
   // Autosave keeps the edit in this browser.
   await expect(page.getByText("Saved in this browser", { exact: true })).toBeVisible();
