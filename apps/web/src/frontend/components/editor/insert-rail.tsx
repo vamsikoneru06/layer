@@ -234,6 +234,7 @@ export function InsertRail({
   getPlayheadMs,
   open,
   onOpenChange,
+  layout = "rail",
 }: {
   editor: Editor | null;
   video?: boolean;
@@ -241,12 +242,50 @@ export function InsertRail({
   /** The open panel; the workspace owns it so the selection toolbar can open Photos. */
   open: InsertTab | null;
   onOpenChange: (tab: InsertTab | null) => void;
+  /** `rail` beside the canvas (desktop), or `sheet` filling a panel above the dock (phones). */
+  layout?: "rail" | "sheet";
 }) {
+
+  const tabs = TABS.filter((t) => video || (t.key !== "videos" && t.key !== "fx" && t.key !== "sfx"));
+  const panel = (tab: InsertTab) => (
+    <Panel
+      tab={tab}
+      editor={editor}
+      add={(kind) => editor && insertLayer(editor.core, kind)}
+      addShape={(spec) => editor && insertShape(editor.core, spec)}
+      addGrid={(options) => editor && insertGrid(editor.core, options)}
+      getPlayheadMs={getPlayheadMs}
+    />
+  );
+
+  if (layout === "sheet") {
+    // On a phone: the tabs scroll sideways above the open panel, and one tab is always open.
+    const current = open ?? "text";
+    return (
+      <div className="flex min-h-0 flex-1 flex-col">
+        <nav aria-label="Add to design" className="flex flex-none gap-1 overflow-x-auto px-2 pt-2 pb-1">
+          {tabs.map(({ key, label, Icon }) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={current === key}
+              onClick={() => onOpenChange(key)}
+              className={cn("flex h-9 flex-none items-center gap-1.5 rounded-xl px-3 text-[13px] text-muted hover:bg-field hover:text-text", current === key && "bg-field text-text")}
+            >
+              <Icon aria-hidden className="size-4" strokeWidth={1.75} />
+              {label}
+            </button>
+          ))}
+        </nav>
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-2 pb-4">{panel(current)}</div>
+      </div>
+    );
+  }
 
   return (
     <>
       <nav aria-label="Add to design" className="glass-panel flex w-[72px] flex-none flex-col gap-0.5 self-start rounded-[20px] p-1.5">
-        {TABS.filter((t) => video || (t.key !== "videos" && t.key !== "fx" && t.key !== "sfx")).map(({ key, label, Icon }) => (
+        {tabs.map(({ key, label, Icon }) => (
           <button
             key={key}
             type="button"
@@ -262,18 +301,7 @@ export function InsertRail({
           </button>
         ))}
       </nav>
-      {open && (
-        <div className="glass-panel flex w-[260px] flex-none flex-col gap-3 overflow-y-auto rounded-[20px] p-4">
-          <Panel
-            tab={open}
-            editor={editor}
-            add={(kind) => editor && insertLayer(editor.core, kind)}
-            addShape={(spec) => editor && insertShape(editor.core, spec)}
-            addGrid={(options) => editor && insertGrid(editor.core, options)}
-            getPlayheadMs={getPlayheadMs}
-          />
-        </div>
-      )}
+      {open && <div className="glass-panel flex w-[260px] flex-none flex-col gap-3 overflow-y-auto rounded-[20px] p-4">{panel(open)}</div>}
     </>
   );
 }

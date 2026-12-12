@@ -34,11 +34,7 @@ export default function Landing() {
           Pick a template, make it yours, export a PNG. Free, and you can start without an account. Sign in with an email address to keep your designs.
         </p>
         <div className="flex flex-wrap justify-center gap-3">
-          {/* The editor needs 1024 px; narrower screens start from Home instead. */}
-          <TryTemplate className="hidden lg:inline-block" />
-          <ButtonLink href="/home" size="lg" className="px-[26px] lg:hidden">
-            Start designing
-          </ButtonLink>
+          <TryTemplate />
           <ButtonLink href="/templates" variant="secondary" size="lg" className="px-[26px]">
             Browse templates
           </ButtonLink>

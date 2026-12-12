@@ -52,3 +52,23 @@ describe("handles", () => {
     expect(handleAt(f, zoomed, { x: 41, y: 47 })).toBe("nw");
   });
 });
+
+describe("handleAt under touch", () => {
+  it("reaches a handle from further away with a larger radius", () => {
+    const f = selectionFrame(doc, ["a"])!;
+    const corner = handlePositions(f, view).se;
+    const near = { x: corner.x + 12, y: corner.y };
+    expect(handleAt(f, view, near)).toBeNull();
+    expect(handleAt(f, view, near, { radius: 16 })).toBe("se");
+  });
+});
+
+describe("handleAt under touch, inside the box", () => {
+  it("leaves a press inside a small layer to move it, not to resize it", () => {
+    // a is 100 × 50 at (200, 200): its top edge handle is 25 px above the centre, within the touch radius at zoom 0.6.
+    const zoomed = { zoom: 0.6, panX: 0, panY: 0 };
+    const f = selectionFrame(doc, ["a"])!;
+    const centre = { x: 200 * 0.6, y: 200 * 0.6 };
+    expect(handleAt(f, zoomed, centre, { radius: 16 })).toBeNull();
+  });
+});

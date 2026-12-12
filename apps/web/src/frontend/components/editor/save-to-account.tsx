@@ -3,7 +3,9 @@
 import type { Doc } from "@vash/schema";
 import { useRouter } from "next/navigation";
 import { useState, type RefObject } from "react";
+import { CloudUpload } from "lucide-react";
 import { Button } from "@/frontend/components/ui/button";
+import { cn } from "@/frontend/lib/utils";
 import { createDesignFromDoc, getMe } from "@/frontend/lib/api";
 import type { Autosaver } from "@/frontend/lib/autosave";
 import { localDesigns, moveDesign } from "@/frontend/lib/local-designs";
@@ -12,7 +14,7 @@ import { localDesigns, moveDesign } from "@/frontend/lib/local-designs";
  * For a design kept in this browser: signed in, it moves the design to the account and reopens it there;
  * signed out, it goes to sign-in, after which Home moves every design on this device.
  */
-export function SaveToAccount({ id, saver }: { id: string; saver: RefObject<Autosaver<Doc> | null> }) {
+export function SaveToAccount({ id, saver, compact = false }: { id: string; saver: RefObject<Autosaver<Doc> | null>; compact?: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,14 +43,15 @@ export function SaveToAccount({ id, saver }: { id: string; saver: RefObject<Auto
   }
 
   return (
-    <span className="flex items-center gap-2">
+    <span className="relative flex items-center gap-2">
       {error && (
-        <span role="alert" className="max-w-[260px] truncate text-[13px] text-danger" title={error}>
+        <span role="alert" className={cn("text-[13px] text-danger", compact ? "absolute top-full right-0 mt-2 w-[220px] rounded-lg bg-bg p-2 shadow-[0_0_0_.5px_var(--line)]" : "max-w-[260px] truncate")} title={error}>
           {error}
         </span>
       )}
-      <Button variant="secondary" size="sm" loading={busy} onClick={() => void save()}>
-        Save to account
+      {/* A phone has room for the cloud icon only; the name stays for screen readers and as a tooltip. */}
+      <Button variant="secondary" size="sm" loading={busy} onClick={() => void save()} icon={compact ? <CloudUpload aria-hidden /> : undefined} aria-label={compact ? "Save to account" : undefined} title={compact ? "Save to account" : undefined} className={compact ? "px-2.5" : undefined}>
+        {compact ? null : "Save to account"}
       </Button>
     </span>
   );

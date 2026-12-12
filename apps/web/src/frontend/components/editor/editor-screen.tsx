@@ -1,8 +1,8 @@
 "use client";
 
 import { parseDoc } from "@vash/schema";
-import { FileQuestion, LockKeyhole, Monitor } from "lucide-react";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { FileQuestion, LockKeyhole } from "lucide-react";
+import { useEffect, useState } from "react";
 import { ButtonLink } from "@/frontend/components/ui/button";
 import { EmptyState } from "@/frontend/components/ui/empty-state";
 import { ToastProvider } from "@/frontend/components/ui/toast";
@@ -12,20 +12,12 @@ import { Workspace } from "./workspace";
 
 type Load = { status: "loading" } | { status: "ready"; design: Design; local: boolean } | { status: "missing" } | { status: "signed-out" } | { status: "error"; message: string };
 
-const WIDE = "(min-width: 1024px)";
-const subscribeWide = (cb: () => void) => {
-  const m = window.matchMedia(WIDE);
-  m.addEventListener("change", cb);
-  return () => m.removeEventListener("change", cb);
-};
-
 function Centered({ children }: { children: React.ReactNode }) {
   return <main className="flex min-h-svh items-center justify-center bg-bg p-6 text-text">{children}</main>;
 }
 
 export function EditorScreen({ id }: { id: string }) {
   const [load, setLoad] = useState<Load>({ status: "loading" });
-  const wide = useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches, () => true);
 
   useEffect(() => {
     let live = true;
@@ -55,29 +47,7 @@ export function EditorScreen({ id }: { id: string }) {
     };
   }, [id]);
 
-  // Below the breakpoint Workspace stays mounted but hidden, so the document, history and autosaver
-  // survive a resize; remounting it would reopen the design as first loaded.
-  return (
-    <>
-      {!wide && (
-        <Centered>
-          <EmptyState
-            icon={<Monitor />}
-            title="VASH’s editor needs a bigger screen."
-            body={
-              load.status === "ready" && load.local
-                ? "Your design is saved in this browser. Sign in to move it to your account, then open it on a laptop or desktop."
-                : "Your design is saved. Open it on a laptop or desktop to keep editing."
-            }
-            action={<ButtonLink href="/designs" variant="secondary">Back to designs</ButtonLink>}
-          />
-        </Centered>
-      )}
-      <div className={wide ? "contents" : "hidden"}>
-        <Screen load={load} />
-      </div>
-    </>
-  );
+  return <Screen load={load} />;
 }
 
 function Screen({ load }: { load: Load }) {
@@ -88,9 +58,9 @@ function Screen({ load }: { load: Load }) {
           <div className="h-14 border-b-[.5px] border-line" />
           <div className="flex flex-1">
             <div className="flex flex-1 items-center justify-center bg-bg2">
-              <div className="aspect-square w-[min(60vh,50vw)] animate-[shimmer_1.4s_ease-in-out_infinite] rounded-sm bg-bg" />
+              <div className="aspect-square w-[min(60vh,70vw)] animate-[shimmer_1.4s_ease-in-out_infinite] rounded-sm bg-bg" />
             </div>
-            <div className="w-[300px] border-l-[.5px] border-line" />
+            <div className="hidden w-[300px] border-l-[.5px] border-line lg:block" />
           </div>
         </main>
       );
