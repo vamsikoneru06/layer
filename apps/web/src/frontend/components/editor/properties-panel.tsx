@@ -52,6 +52,7 @@ import { UPLOAD_TYPES } from "@/frontend/lib/api";
 import { backgroundCommand, imageFill } from "@/frontend/lib/background-image";
 import { designColors } from "@/frontend/lib/design-colors";
 import { fitNote, textLayout } from "@/frontend/lib/text-fit";
+import { ApplyBrandKit } from "./apply-brand-kit";
 import { DocColorsContext } from "./color-picker";
 import { ColorField, NumberField, Row, Section, Segmented, SelectField, Slider, Switch } from "./fields";
 import { FiltersSection } from "./filters-section";
@@ -234,6 +235,7 @@ function PanelBody({
           {!resizable && <p className="text-[12px] text-muted">The template sets this design&apos;s size.</p>}
         </Section>
         <BackgroundSection core={core} doc={doc} change={change} />
+        <ApplyBrandKit core={core} mode={mode} />
       </div>
     );
   }

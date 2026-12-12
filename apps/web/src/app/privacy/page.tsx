@@ -20,7 +20,8 @@ export default function PrivacyPage() {
           Google, we receive your name, email address and profile picture link from Google. We never see your Google password.
         </li>
         <li>
-          <strong>Your work:</strong> the designs, folders, photos, graphics and video clips you create or upload, to save them and show them only to you. For
+          <strong>Your work:</strong> the designs, folders, photos, graphics and video clips you create or upload, and your brand kit (saved colours, fonts and
+          logo), to save them and show them only to you. For
           each design we keep up to 30 earlier versions so you can restore them. They are deleted when you delete the design or your
           account, and they are included when you download your data. Videos you export, with their sound, are recorded in your browser and never sent to us. Sound effects are made in your browser, and stickers are files that come with VASH. Removing a photo&apos;s background also runs in your browser; the cutout is saved to your account as a new photo.
           Your browser also makes a small preview image of each design you save, so your design list can show it.

@@ -1,6 +1,7 @@
 import "server-only";
 import { adminHandlers } from "./admin/handlers";
 import { assetHandlers } from "./assets/handlers";
+import { brandKitHandlers } from "./brand-kit/handlers";
 import { createAuth, createAuthRoute } from "./auth/auth";
 import { createAuthenticator } from "./auth/current-user";
 import { consoleMailer, gmailMailer, resendMailer } from "./auth/mailer";
@@ -50,12 +51,13 @@ function build() {
     designs: designHandlers(deps, storage),
     designPages: designPageHandlers(deps),
     me: meHandlers(deps),
+    brandKit: brandKitHandlers(deps),
     templates: templateHandlers(deps, storage),
     shares: shareHandlers(deps, storage),
     collab: collabHandlers(deps, storage),
     comments: commentHandlers(deps),
     users: userHandlers(deps),
-    admin: adminHandlers(deps),
+    admin: adminHandlers(deps, storage),
     assets: assetHandlers(deps, storage),
     cron: cronHandlers(deps, storage, config.cronSecret, config.sentryDsn ? cronMonitor("cleanup", CLEANUP_SCHEDULE) : undefined),
     seo: seoHandlers(deps),
