@@ -99,13 +99,13 @@
       "name": "Shade",
       "transform": {
         "x": 540,
-        "y": 1047,
+        "y": 1046.5,
         "rotation": 0,
         "scaleX": 1,
         "scaleY": 1
       },
       "width": 1080,
-      "height": 608,
+      "height": 607,
       "opacity": 1,
       "visible": true,
       "lock": "locked",

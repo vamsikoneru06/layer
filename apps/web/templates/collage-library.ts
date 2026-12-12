@@ -375,7 +375,7 @@ function titleCase(s: string): string {
     .join("\n");
 }
 
-const oneLine = (s: string) => s.replace("\n", " ");
+const oneLine = (s: string) => s.replaceAll("\n", " ");
 
 interface Measured {
   content: string;

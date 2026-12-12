@@ -36,6 +36,7 @@ const FULL_BLEED = 0.95;
 const SEEN_WIDTH: Record<FormatKey, number> = {
   "ig-post": 360,
   "ig-story": 360,
+  "ig-portrait": 360,
   poster: 360,
   invitation: 360,
   custom: 360,
@@ -47,6 +48,7 @@ const SEEN_WIDTH: Record<FormatKey, number> = {
   "fb-cover": 360,
   "video-vertical": 360,
   "video-landscape": 360,
+  document: 360,
 };
 const MIN_POINTS = 9;
 

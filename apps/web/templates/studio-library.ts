@@ -182,7 +182,7 @@ const coverClassic: Layout = {
     return {
       nodes: [
         pic("photo", { x: 0, y: 0, w: W, h: H }, "rect", 0, t.id === "noir" ? BW : FILM),
-        rect("shade", "Shade", box({ x: 0, y: H * 0.55, w: W, h: H * 0.45 }), linear(180, "#00000000", "#000000B3")),
+        rect("shade", "Shade", box({ x: 0, y: H * 0.55, w: W, h: H - px(H * 0.55) }), linear(180, "#00000000", "#000000B3")),
         mast,
         type("issue", "Issue line", F.mono, c.issue!, { x: m, y: issueY, w: W - m * 2, size: px(22 * u) }, { color: "#FFFFFF", align: "center", tracking: px(3 * u) }),
         type("line1", "Cover line", F.interBold, c.l1!, { x: m, y: H * 0.34, w: W * 0.36, size: px(30 * u) }, { color: "#FFFFFF", lh: 1.15 }),
@@ -888,7 +888,7 @@ const saveFull: Layout = {
     return {
       nodes: [
         pic("photo", { x: 0, y: 0, w: W, h: H }, "rect", 0, t.dark ? BW : FILM),
-        rect("shade", "Shade", box({ x: 0, y: H * 0.4, w: W, h: H * 0.6 }), linear(180, "#00000000", "#000000C0")),
+        rect("shade", "Shade", box({ x: 0, y: H * 0.4, w: W, h: H - px(H * 0.4) }), linear(180, "#00000000", "#000000C0")),
         type("save", "Kicker", F.mono, "SAVE THE DATE", { x: m, y: H * 0.6 - 90 * u, w: W - m * 2, size: px(32 * u) }, { color: "#FFFFFF", align: "center", tracking: px(12 * u) }),
         names,
         type("kicker", "Line", F.serifItalic, c.kicker!, { x: m, y: after + 10 * u, w: W - m * 2, size: px(70 * u) }, { color: "#FFFFFFD9", align: "center" }),
