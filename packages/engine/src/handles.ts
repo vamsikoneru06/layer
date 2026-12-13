@@ -1,8 +1,8 @@
 import type { Doc, NodeId } from "@vash/schema";
 import { worldBounds } from "./hit-test";
-import { apply, translation, type Mat, type Point } from "./math";
+import { apply, invert, translation, type Mat, type Point } from "./math";
 import { worldMatrix } from "./scene";
-import { toScreen, type Viewport } from "./viewport";
+import { toScreen, toWorld, type Viewport } from "./viewport";
 
 /** The box drawn around the selection: centred on the local origin of `matrix`, `width` × `height`. */
 export interface SelectionFrame {
@@ -30,6 +30,8 @@ export const HANDLE_DIRECTIONS: Record<ResizeHandle, { x: number; y: number }> =
 
 /** Screen px: handle hit radius, and the rotate handle's distance above the top edge. */
 export const HANDLE_HIT_RADIUS = 7;
+/** A fingertip covers more than a mouse pointer, so handles reach further under touch. */
+export const HANDLE_TOUCH_RADIUS = 16;
 export const ROTATE_OFFSET = 24;
 
 export function selectionFrame(doc: Doc, ids: readonly NodeId[]): SelectionFrame | null {
@@ -74,13 +76,24 @@ export function handlePositions(f: SelectionFrame, v: Viewport): Record<Handle, 
 
 const ORDER: Handle[] = ["rotate", "nw", "ne", "se", "sw", "n", "e", "s", "w"];
 
-/** The handle within reach of `screen`, if any. Layout-locked selections expose no handles. */
-export function handleAt(f: SelectionFrame, v: Viewport, screen: Point, o: { layoutLocked?: boolean } = {}): Handle | null {
+function insideFrame(f: SelectionFrame, v: Viewport, screen: Point): boolean {
+  const inverse = invert(f.matrix);
+  if (!inverse) return false;
+  const p = apply(inverse, toWorld(v, screen));
+  return Math.abs(p.x) <= f.width / 2 && Math.abs(p.y) <= f.height / 2;
+}
+
+/**
+ * The handle within reach of `screen`, if any. Layout-locked selections expose no handles.
+ * `radius` widens the reach for a fingertip, then the nearest handle wins. It applies only outside the box:
+ * inside, a press on a small layer would otherwise land on an edge handle when it means to move the layer.
+ */
+export function handleAt(f: SelectionFrame, v: Viewport, screen: Point, o: { layoutLocked?: boolean; radius?: number } = {}): Handle | null {
   if (o.layoutLocked) return null;
   const positions = handlePositions(f, v);
-  for (const h of ORDER) {
-    const p = positions[h];
-    if (Math.hypot(p.x - screen.x, p.y - screen.y) <= HANDLE_HIT_RADIUS) return h;
-  }
-  return null;
+  const dist = (h: Handle) => Math.hypot(positions[h].x - screen.x, positions[h].y - screen.y);
+  if (o.radius === undefined || insideFrame(f, v, screen)) return ORDER.find((h) => dist(h) <= HANDLE_HIT_RADIUS) ?? null;
+  let best: Handle | null = null;
+  for (const h of ORDER) if (dist(h) <= o.radius && (best === null || dist(h) < dist(best))) best = h;
+  return best;
 }

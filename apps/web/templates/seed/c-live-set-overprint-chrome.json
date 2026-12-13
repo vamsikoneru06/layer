@@ -1,0 +1,498 @@
+{
+  "schemaVersion": 3,
+  "id": "c-live-set-overprint-chrome",
+  "kind": "template",
+  "meta": {
+    "title": "Live Tonight, silver and oxblood",
+    "category": "events",
+    "tags": [
+      "gig",
+      "music",
+      "event",
+      "collage"
+    ],
+    "format": "poster"
+  },
+  "artboard": {
+    "width": 1240,
+    "height": 1754,
+    "background": {
+      "type": "solid",
+      "color": "#E4E1DC"
+    }
+  },
+  "root": [
+    "eyebrow",
+    "handle",
+    "disc",
+    "photo",
+    "plate-a",
+    "plate-b",
+    "aside",
+    "photo-small",
+    "sparkle",
+    "tag",
+    "sticker",
+    "sub",
+    "details",
+    "texture"
+  ],
+  "nodes": {
+    "eyebrow": {
+      "id": "eyebrow",
+      "name": "Eyebrow",
+      "transform": {
+        "x": 390.5,
+        "y": 100,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 615,
+      "height": 34,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "ONE NIGHT ONLY",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 21,
+      "color": "#1B1B1B",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 28
+    },
+    "handle": {
+      "id": "handle",
+      "name": "Handle",
+      "transform": {
+        "x": 941.5,
+        "y": 100,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 431,
+      "height": 34,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "@thevenue",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 21,
+      "color": "#1B1B1B",
+      "align": "right",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "disc": {
+      "id": "disc",
+      "name": "Sticker",
+      "transform": {
+        "x": 482.5,
+        "y": 1209.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 431,
+      "height": 431,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "ellipse"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#B9B6B0"
+      },
+      "stroke": null
+    },
+    "photo": {
+      "id": "photo",
+      "name": "Photo",
+      "transform": {
+        "x": 803.5,
+        "y": 1134.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 707,
+      "height": 705,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "41aee311-73a1-8cfb-bb6c-a25b3f3c6ac9",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.1,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0,
+        "duotone": {
+          "light": "#F4F2EE",
+          "dark": "#1B1B1B"
+        }
+      },
+      "placeholder": true
+    },
+    "plate-a": {
+      "id": "plate-a",
+      "name": "Display type, first plate",
+      "transform": {
+        "x": 611,
+        "y": 484.5,
+        "rotation": -3,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1056,
+      "height": 665,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "LIVE\nTONIGHT",
+      "font": {
+        "family": "Bebas Neue",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 339,
+      "color": "#6B1E23",
+      "align": "left",
+      "lineHeight": 0.92,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24,
+      "blend": "multiply"
+    },
+    "plate-b": {
+      "id": "plate-b",
+      "name": "Display type, second plate",
+      "transform": {
+        "x": 622,
+        "y": 493.5,
+        "rotation": -3,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1056,
+      "height": 665,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "LIVE\nTONIGHT",
+      "font": {
+        "family": "Bebas Neue",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 339,
+      "color": "#1B1B1B",
+      "align": "left",
+      "lineHeight": 0.92,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24,
+      "blend": "multiply"
+    },
+    "aside": {
+      "id": "aside",
+      "name": "Hand note",
+      "transform": {
+        "x": 241.5,
+        "y": 880,
+        "rotation": -6,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 317,
+      "height": 126,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "standing room",
+      "font": {
+        "family": "Caveat",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 51,
+      "color": "#6B1E23",
+      "align": "left",
+      "lineHeight": 1.05,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 26
+    },
+    "photo-small": {
+      "id": "photo-small",
+      "name": "Photo",
+      "transform": {
+        "x": 253,
+        "y": 1501,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 340,
+      "height": 340,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "ellipse"
+      },
+      "content": {
+        "assetId": "4de62209-ae9f-8c33-a66c-3aaea4ed1f6f",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.1,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0,
+        "duotone": {
+          "light": "#F4F2EE",
+          "dark": "#1B1B1B"
+        }
+      },
+      "placeholder": true
+    },
+    "sparkle": {
+      "id": "sparkle",
+      "name": "Sparkle",
+      "transform": {
+        "x": 393.5,
+        "y": 1359.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 103,
+      "height": 103,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.5 0Q0.56 0.44 1 0.5Q0.56 0.56 0.5 1Q0.44 0.56 0 0.5Q0.44 0.44 0.5 0Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#6B1E23"
+      },
+      "stroke": null
+    },
+    "tag": {
+      "id": "tag",
+      "name": "Colour block",
+      "transform": {
+        "x": 1019.5,
+        "y": 1478,
+        "rotation": 4,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 253,
+      "height": 96,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#6B1E23"
+      },
+      "stroke": null
+    },
+    "sticker": {
+      "id": "sticker",
+      "name": "Sticker text",
+      "transform": {
+        "x": 1019,
+        "y": 1478.5,
+        "rotation": 4,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 230,
+      "height": 91,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "LIVE",
+      "font": {
+        "family": "Bebas Neue",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 87,
+      "color": "#F4F2EE",
+      "align": "center",
+      "lineHeight": 0.92,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "sub": {
+      "id": "sub",
+      "name": "Subhead",
+      "transform": {
+        "x": 849.5,
+        "y": 1557,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 615,
+      "height": 62,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "A full band set, doors at 8",
+      "font": {
+        "family": "DM Serif Display",
+        "weight": 400,
+        "style": "italic"
+      },
+      "size": 44,
+      "color": "#1B1B1B",
+      "align": "right",
+      "lineHeight": 1.15,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 54
+    },
+    "details": {
+      "id": "details",
+      "name": "Details",
+      "transform": {
+        "x": 849.5,
+        "y": 1635.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 615,
+      "height": 71,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Saturday, doors 8 pm\nTickets at the door",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 21,
+      "color": "#1B1B1B",
+      "align": "right",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 80
+    },
+    "texture": {
+      "id": "texture",
+      "name": "Texture",
+      "transform": {
+        "x": 620,
+        "y": 877,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1240,
+      "height": 1754,
+      "opacity": 0.08,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": null,
+      "stroke": null,
+      "blend": "multiply",
+      "texture": {
+        "kind": "scanlines",
+        "color": "#1B1B1B",
+        "scale": 1
+      }
+    }
+  },
+  "assets": {
+    "41aee311-73a1-8cfb-bb6c-a25b3f3c6ac9": {
+      "id": "41aee311-73a1-8cfb-bb6c-a25b3f3c6ac9",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1400
+    },
+    "4de62209-ae9f-8c33-a66c-3aaea4ed1f6f": {
+      "id": "4de62209-ae9f-8c33-a66c-3aaea4ed1f6f",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1400
+    }
+  },
+  "video": null
+}

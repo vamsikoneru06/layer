@@ -69,7 +69,7 @@ npx next dev -p 3770
 - Sign in with a test address such as `video-check@example.test`: with no mail keys, the sign-in link is printed in
   the dev server's log.
 - With no `STORAGE_*` keys, uploads are stored in the database (50 MB per user), so uploads work locally.
-- The editor needs a window at least 1024 px wide.
+- Below 1024 px the editor uses a phone layout: a dock at the bottom opens Add, Edit, Layers and Pages as sheets.
 - The editor redraws on `requestAnimationFrame`, so a hidden tab draws nothing. For automated checks use
   `editor.exportPng()` or DOM state, not screenshots.
 

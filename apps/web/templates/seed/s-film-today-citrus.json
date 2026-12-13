@@ -1,0 +1,1118 @@
+{
+  "schemaVersion": 3,
+  "id": "s-film-today-citrus",
+  "kind": "template",
+  "meta": {
+    "title": "Film poster, citrus",
+    "category": "events",
+    "tags": [
+      "film",
+      "poster",
+      "screening",
+      "cinema"
+    ],
+    "format": "ig-story"
+  },
+  "artboard": {
+    "width": 1080,
+    "height": 1920,
+    "background": {
+      "type": "solid",
+      "color": "#F4E8C6"
+    }
+  },
+  "root": [
+    "word",
+    "strip",
+    "hole-t0",
+    "hole-b0",
+    "hole-t1",
+    "hole-b1",
+    "hole-t2",
+    "hole-b2",
+    "hole-t3",
+    "hole-b3",
+    "hole-t4",
+    "hole-b4",
+    "hole-t5",
+    "hole-b5",
+    "hole-t6",
+    "hole-b6",
+    "hole-t7",
+    "hole-b7",
+    "hole-t8",
+    "hole-b8",
+    "hole-t9",
+    "hole-b9",
+    "hole-t10",
+    "hole-b10",
+    "hole-t11",
+    "hole-b11",
+    "hole-t12",
+    "hole-b12",
+    "hole-t13",
+    "hole-b13",
+    "photo1",
+    "photo2",
+    "photo3",
+    "tagline",
+    "credits",
+    "date",
+    "texture"
+  ],
+  "nodes": {
+    "word": {
+      "id": "word",
+      "name": "Title",
+      "transform": {
+        "x": 540,
+        "y": 280.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 940,
+      "height": 421,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "today.",
+      "font": {
+        "family": "Instrument Serif",
+        "weight": 400,
+        "style": "italic"
+      },
+      "size": 366,
+      "color": "#1D1A12",
+      "align": "left",
+      "lineHeight": 0.95,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "strip": {
+      "id": "strip",
+      "name": "Film strip",
+      "transform": {
+        "x": 540,
+        "y": 958.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 940,
+      "height": 883,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#1D1A12"
+      },
+      "stroke": null
+    },
+    "hole-t0": {
+      "id": "hole-t0",
+      "name": "Sprocket hole",
+      "transform": {
+        "x": 103.5,
+        "y": 535,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 27,
+      "height": 14,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 3
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F4E8C6"
+      },
+      "stroke": null
+    },
+    "hole-b0": {
+      "id": "hole-b0",
+      "name": "Sprocket hole",
+      "transform": {
+        "x": 103.5,
+        "y": 1383,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 27,
+      "height": 14,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 3
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F4E8C6"
+      },
+      "stroke": null
+    },
+    "hole-t1": {
+      "id": "hole-t1",
+      "name": "Sprocket hole",
+      "transform": {
+        "x": 170.5,
+        "y": 535,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 27,
+      "height": 14,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 3
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F4E8C6"
+      },
+      "stroke": null
+    },
+    "hole-b1": {
+      "id": "hole-b1",
+      "name": "Sprocket hole",
+      "transform": {
+        "x": 170.5,
+        "y": 1383,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 27,
+      "height": 14,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 3
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F4E8C6"
+      },
+      "stroke": null
+    },
+    "hole-t2": {
+      "id": "hole-t2",
+      "name": "Sprocket hole",
+      "transform": {
+        "x": 237.5,
+        "y": 535,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 27,
+      "height": 14,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 3
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F4E8C6"
+      },
+      "stroke": null
+    },
+    "hole-b2": {
+      "id": "hole-b2",
+      "name": "Sprocket hole",
+      "transform": {
+        "x": 237.5,
+        "y": 1383,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 27,
+      "height": 14,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 3
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F4E8C6"
+      },
+      "stroke": null
+    },
+    "hole-t3": {
+      "id": "hole-t3",
+      "name": "Sprocket hole",
+      "transform": {
+        "x": 305.5,
+        "y": 535,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 27,
+      "height": 14,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 3
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F4E8C6"
+      },
+      "stroke": null
+    },
+    "hole-b3": {
+      "id": "hole-b3",
+      "name": "Sprocket hole",
+      "transform": {
+        "x": 305.5,
+        "y": 1383,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 27,
+      "height": 14,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 3
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F4E8C6"
+      },
+      "stroke": null
+    },
+    "hole-t4": {
+      "id": "hole-t4",
+      "name": "Sprocket hole",
+      "transform": {
+        "x": 372.5,
+        "y": 535,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 27,
+      "height": 14,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 3
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F4E8C6"
+      },
+      "stroke": null
+    },
+    "hole-b4": {
+      "id": "hole-b4",
+      "name": "Sprocket hole",
+      "transform": {
+        "x": 372.5,
+        "y": 1383,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 27,
+      "height": 14,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 3
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F4E8C6"
+      },
+      "stroke": null
+    },
+    "hole-t5": {
+      "id": "hole-t5",
+      "name": "Sprocket hole",
+      "transform": {
+        "x": 439.5,
+        "y": 535,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 27,
+      "height": 14,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 3
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F4E8C6"
+      },
+      "stroke": null
+    },
+    "hole-b5": {
+      "id": "hole-b5",
+      "name": "Sprocket hole",
+      "transform": {
+        "x": 439.5,
+        "y": 1383,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 27,
+      "height": 14,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 3
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F4E8C6"
+      },
+      "stroke": null
+    },
+    "hole-t6": {
+      "id": "hole-t6",
+      "name": "Sprocket hole",
+      "transform": {
+        "x": 506.5,
+        "y": 535,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 27,
+      "height": 14,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 3
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F4E8C6"
+      },
+      "stroke": null
+    },
+    "hole-b6": {
+      "id": "hole-b6",
+      "name": "Sprocket hole",
+      "transform": {
+        "x": 506.5,
+        "y": 1383,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 27,
+      "height": 14,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 3
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F4E8C6"
+      },
+      "stroke": null
+    },
+    "hole-t7": {
+      "id": "hole-t7",
+      "name": "Sprocket hole",
+      "transform": {
+        "x": 573.5,
+        "y": 535,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 27,
+      "height": 14,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 3
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F4E8C6"
+      },
+      "stroke": null
+    },
+    "hole-b7": {
+      "id": "hole-b7",
+      "name": "Sprocket hole",
+      "transform": {
+        "x": 573.5,
+        "y": 1383,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 27,
+      "height": 14,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 3
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F4E8C6"
+      },
+      "stroke": null
+    },
+    "hole-t8": {
+      "id": "hole-t8",
+      "name": "Sprocket hole",
+      "transform": {
+        "x": 640.5,
+        "y": 535,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 27,
+      "height": 14,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 3
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F4E8C6"
+      },
+      "stroke": null
+    },
+    "hole-b8": {
+      "id": "hole-b8",
+      "name": "Sprocket hole",
+      "transform": {
+        "x": 640.5,
+        "y": 1383,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 27,
+      "height": 14,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 3
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F4E8C6"
+      },
+      "stroke": null
+    },
+    "hole-t9": {
+      "id": "hole-t9",
+      "name": "Sprocket hole",
+      "transform": {
+        "x": 707.5,
+        "y": 535,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 27,
+      "height": 14,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 3
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F4E8C6"
+      },
+      "stroke": null
+    },
+    "hole-b9": {
+      "id": "hole-b9",
+      "name": "Sprocket hole",
+      "transform": {
+        "x": 707.5,
+        "y": 1383,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 27,
+      "height": 14,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 3
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F4E8C6"
+      },
+      "stroke": null
+    },
+    "hole-t10": {
+      "id": "hole-t10",
+      "name": "Sprocket hole",
+      "transform": {
+        "x": 775.5,
+        "y": 535,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 27,
+      "height": 14,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 3
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F4E8C6"
+      },
+      "stroke": null
+    },
+    "hole-b10": {
+      "id": "hole-b10",
+      "name": "Sprocket hole",
+      "transform": {
+        "x": 775.5,
+        "y": 1383,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 27,
+      "height": 14,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 3
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F4E8C6"
+      },
+      "stroke": null
+    },
+    "hole-t11": {
+      "id": "hole-t11",
+      "name": "Sprocket hole",
+      "transform": {
+        "x": 842.5,
+        "y": 535,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 27,
+      "height": 14,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 3
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F4E8C6"
+      },
+      "stroke": null
+    },
+    "hole-b11": {
+      "id": "hole-b11",
+      "name": "Sprocket hole",
+      "transform": {
+        "x": 842.5,
+        "y": 1383,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 27,
+      "height": 14,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 3
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F4E8C6"
+      },
+      "stroke": null
+    },
+    "hole-t12": {
+      "id": "hole-t12",
+      "name": "Sprocket hole",
+      "transform": {
+        "x": 909.5,
+        "y": 535,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 27,
+      "height": 14,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 3
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F4E8C6"
+      },
+      "stroke": null
+    },
+    "hole-b12": {
+      "id": "hole-b12",
+      "name": "Sprocket hole",
+      "transform": {
+        "x": 909.5,
+        "y": 1383,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 27,
+      "height": 14,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 3
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F4E8C6"
+      },
+      "stroke": null
+    },
+    "hole-t13": {
+      "id": "hole-t13",
+      "name": "Sprocket hole",
+      "transform": {
+        "x": 976.5,
+        "y": 535,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 27,
+      "height": 14,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 3
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F4E8C6"
+      },
+      "stroke": null
+    },
+    "hole-b13": {
+      "id": "hole-b13",
+      "name": "Sprocket hole",
+      "transform": {
+        "x": 976.5,
+        "y": 1383,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 27,
+      "height": 14,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 3
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F4E8C6"
+      },
+      "stroke": null
+    },
+    "photo1": {
+      "id": "photo1",
+      "name": "Photo",
+      "transform": {
+        "x": 232.5,
+        "y": 959,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 291,
+      "height": 814,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "61ece5a9-65cf-8bd1-aa88-19c28a03f4db",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.08,
+        "saturation": -0.12,
+        "warmth": 0.1,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "photo2": {
+      "id": "photo2",
+      "name": "Photo",
+      "transform": {
+        "x": 539.5,
+        "y": 959,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 291,
+      "height": 814,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "6ac0fc48-6a69-8a14-a559-4df811a23978",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.08,
+        "saturation": -0.12,
+        "warmth": 0.1,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "photo3": {
+      "id": "photo3",
+      "name": "Photo",
+      "transform": {
+        "x": 846.5,
+        "y": 959,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 291,
+      "height": 814,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "f435f08f-034c-81cf-9612-e1bc59fc2f38",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.08,
+        "saturation": -0.12,
+        "warmth": 0.1,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "tagline": {
+      "id": "tagline",
+      "name": "Tagline",
+      "transform": {
+        "x": 540,
+        "y": 1496.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 940,
+      "height": 105,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "A short film about one ordinary, perfect day",
+      "font": {
+        "family": "Playfair Display",
+        "weight": 400,
+        "style": "italic"
+      },
+      "size": 42,
+      "color": "#1D1A12",
+      "align": "left",
+      "lineHeight": 1.05,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 88
+    },
+    "credits": {
+      "id": "credits",
+      "name": "Credits",
+      "transform": {
+        "x": 540,
+        "y": 1711.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 940,
+      "height": 123,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "WRITTEN AND DIRECTED BY AMAN JOSHI\nWITH RIYA KAPOOR AND VIKRAM SEN\nMUSIC BY THE LATE TRAINS",
+      "font": {
+        "family": "Bebas Neue",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 35,
+      "color": "#6B6350",
+      "align": "center",
+      "lineHeight": 1.1,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 182
+    },
+    "date": {
+      "id": "date",
+      "name": "Screening",
+      "transform": {
+        "x": 540,
+        "y": 1834,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 940,
+      "height": 38,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Screening Friday, 7 PM  ·  Little Theatre",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 23,
+      "color": "#E0A21B",
+      "align": "center",
+      "lineHeight": 1.45,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 82
+    },
+    "texture": {
+      "id": "texture",
+      "name": "Texture",
+      "transform": {
+        "x": 540,
+        "y": 960,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1080,
+      "height": 1920,
+      "opacity": 0.14,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": null,
+      "stroke": null,
+      "blend": "multiply",
+      "texture": {
+        "kind": "grain",
+        "color": "#1D1A12",
+        "scale": 1
+      }
+    }
+  },
+  "assets": {
+    "61ece5a9-65cf-8bd1-aa88-19c28a03f4db": {
+      "id": "61ece5a9-65cf-8bd1-aa88-19c28a03f4db",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1400
+    },
+    "6ac0fc48-6a69-8a14-a559-4df811a23978": {
+      "id": "6ac0fc48-6a69-8a14-a559-4df811a23978",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1400
+    },
+    "f435f08f-034c-81cf-9612-e1bc59fc2f38": {
+      "id": "f435f08f-034c-81cf-9612-e1bc59fc2f38",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1000
+    }
+  },
+  "video": null
+}

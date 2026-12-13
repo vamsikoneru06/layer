@@ -1,0 +1,498 @@
+{
+  "schemaVersion": 3,
+  "id": "c-now-open-overprint-graphite",
+  "kind": "template",
+  "meta": {
+    "title": "Now Open, graphite and lime",
+    "category": "announcements",
+    "tags": [
+      "opening",
+      "shop",
+      "announcement",
+      "collage"
+    ],
+    "format": "ig-portrait"
+  },
+  "artboard": {
+    "width": 1080,
+    "height": 1350,
+    "background": {
+      "type": "solid",
+      "color": "#232427"
+    }
+  },
+  "root": [
+    "eyebrow",
+    "handle",
+    "disc",
+    "photo",
+    "plate-a",
+    "plate-b",
+    "aside",
+    "photo-small",
+    "sparkle",
+    "tag",
+    "sticker",
+    "sub",
+    "details",
+    "texture"
+  ],
+  "nodes": {
+    "eyebrow": {
+      "id": "eyebrow",
+      "name": "Eyebrow",
+      "transform": {
+        "x": 340,
+        "y": 87,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 536,
+      "height": 30,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "OPENING WEEK",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 18,
+      "color": "#EDEDED",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "handle": {
+      "id": "handle",
+      "name": "Handle",
+      "transform": {
+        "x": 820,
+        "y": 87,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 376,
+      "height": 30,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "@yourshop",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 18,
+      "color": "#EDEDED",
+      "align": "right",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "disc": {
+      "id": "disc",
+      "name": "Sticker",
+      "transform": {
+        "x": 420,
+        "y": 1022,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 376,
+      "height": 376,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "ellipse"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#FF6A3D"
+      },
+      "stroke": null
+    },
+    "photo": {
+      "id": "photo",
+      "name": "Photo",
+      "transform": {
+        "x": 700,
+        "y": 915,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 616,
+      "height": 406,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "dbd5765f-80ae-8df4-90e5-8c5fdd48c701",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.1,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0,
+        "duotone": {
+          "light": "#D4F25A",
+          "dark": "#232427"
+        }
+      },
+      "placeholder": true
+    },
+    "plate-a": {
+      "id": "plate-a",
+      "name": "Display type, first plate",
+      "transform": {
+        "x": 532,
+        "y": 437,
+        "rotation": -3,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 920,
+      "height": 610,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "NOW\nOPEN",
+      "font": {
+        "family": "Bebas Neue",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 311,
+      "color": "#D4F25A",
+      "align": "left",
+      "lineHeight": 0.92,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24,
+      "blend": "screen"
+    },
+    "plate-b": {
+      "id": "plate-b",
+      "name": "Display type, second plate",
+      "transform": {
+        "x": 542,
+        "y": 445,
+        "rotation": -3,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 920,
+      "height": 610,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "NOW\nOPEN",
+      "font": {
+        "family": "Bebas Neue",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 311,
+      "color": "#FF6A3D",
+      "align": "left",
+      "lineHeight": 0.92,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24,
+      "blend": "screen"
+    },
+    "aside": {
+      "id": "aside",
+      "name": "Hand note",
+      "transform": {
+        "x": 210,
+        "y": 797,
+        "rotation": -6,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 276,
+      "height": 110,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "finally!",
+      "font": {
+        "family": "Caveat",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 44,
+      "color": "#D4F25A",
+      "align": "left",
+      "lineHeight": 1.05,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "photo-small": {
+      "id": "photo-small",
+      "name": "Photo",
+      "transform": {
+        "x": 220,
+        "y": 1130,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 296,
+      "height": 296,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "ellipse"
+      },
+      "content": {
+        "assetId": "b176ed2d-5877-88ec-a024-c10083442da2",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.1,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0,
+        "duotone": {
+          "light": "#D4F25A",
+          "dark": "#232427"
+        }
+      },
+      "placeholder": true
+    },
+    "sparkle": {
+      "id": "sparkle",
+      "name": "Sparkle",
+      "transform": {
+        "x": 343,
+        "y": 1007,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 90,
+      "height": 90,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.5 0Q0.56 0.44 1 0.5Q0.56 0.56 0.5 1Q0.44 0.56 0 0.5Q0.44 0.44 0.5 0Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#D4F25A"
+      },
+      "stroke": null
+    },
+    "tag": {
+      "id": "tag",
+      "name": "Colour block",
+      "transform": {
+        "x": 888,
+        "y": 1110,
+        "rotation": 4,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 220,
+      "height": 84,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#D4F25A"
+      },
+      "stroke": null
+    },
+    "sticker": {
+      "id": "sticker",
+      "name": "Sticker text",
+      "transform": {
+        "x": 888,
+        "y": 1110,
+        "rotation": 4,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 200,
+      "height": 80,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "HELLO",
+      "font": {
+        "family": "Bebas Neue",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 76,
+      "color": "#232427",
+      "align": "center",
+      "lineHeight": 0.92,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "sub": {
+      "id": "sub",
+      "name": "Subhead",
+      "transform": {
+        "x": 740,
+        "y": 1179,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 536,
+      "height": 54,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Come in and have a look around",
+      "font": {
+        "family": "DM Serif Display",
+        "weight": 400,
+        "style": "italic"
+      },
+      "size": 38,
+      "color": "#EDEDED",
+      "align": "right",
+      "lineHeight": 1.15,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 60
+    },
+    "details": {
+      "id": "details",
+      "name": "Details",
+      "transform": {
+        "x": 740,
+        "y": 1247,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 536,
+      "height": 62,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Doors open Friday at 10 am\nOn the corner of Mill Lane",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 18,
+      "color": "#EDEDED",
+      "align": "right",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 106
+    },
+    "texture": {
+      "id": "texture",
+      "name": "Texture",
+      "transform": {
+        "x": 540,
+        "y": 675,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1080,
+      "height": 1350,
+      "opacity": 0.06,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": null,
+      "stroke": null,
+      "blend": "screen",
+      "texture": {
+        "kind": "halftone",
+        "color": "#EDEDED",
+        "scale": 1
+      }
+    }
+  },
+  "assets": {
+    "dbd5765f-80ae-8df4-90e5-8c5fdd48c701": {
+      "id": "dbd5765f-80ae-8df4-90e5-8c5fdd48c701",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 933,
+      "height": 1400
+    },
+    "b176ed2d-5877-88ec-a024-c10083442da2": {
+      "id": "b176ed2d-5877-88ec-a024-c10083442da2",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 933,
+      "height": 1400
+    }
+  },
+  "video": null
+}

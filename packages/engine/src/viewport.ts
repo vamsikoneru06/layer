@@ -27,3 +27,17 @@ export function zoomAt(v: Viewport, screen: Point, zoom: number): Viewport {
   const anchor = toWorld(v, screen);
   return { zoom: next, panX: screen.x - anchor.x * next, panY: screen.y - anchor.y * next };
 }
+
+/**
+ * Two fingers moved from `a0`, `b0` to `a1`, `b1`: zoom by how far they spread or pinched, about the point
+ * between them, and pan as that point moved. `start` is the view when the fingers went down, so the artboard
+ * point that was under the fingers stays under them.
+ */
+export function pinchViewport(start: Viewport, a0: Point, b0: Point, a1: Point, b1: Point): Viewport {
+  const d0 = Math.hypot(b0.x - a0.x, b0.y - a0.y) || 1;
+  const d1 = Math.hypot(b1.x - a1.x, b1.y - a1.y);
+  const m0 = { x: (a0.x + b0.x) / 2, y: (a0.y + b0.y) / 2 };
+  const m1 = { x: (a1.x + b1.x) / 2, y: (a1.y + b1.y) / 2 };
+  const zoomed = zoomAt(start, m0, start.zoom * (d1 / d0));
+  return { zoom: zoomed.zoom, panX: zoomed.panX + m1.x - m0.x, panY: zoomed.panY + m1.y - m0.y };
+}

@@ -34,8 +34,8 @@ export function PageStrip({
 
   if (local) {
     return (
-      <div className="flex h-10 flex-none items-center gap-2 border-t-[.5px] border-line px-3 text-[13px] text-muted">
-        <span className="font-medium text-text">Page 1</span>
+      <div className="flex min-h-10 flex-none items-center gap-2 border-t-[.5px] border-line px-3 py-1.5 text-[13px] text-muted">
+        <span className="flex-none font-medium text-text">Page 1</span>
         <span>Pages need an account. Save to account to add pages.</span>
       </div>
     );

@@ -1,0 +1,498 @@
+{
+  "schemaVersion": 3,
+  "id": "c-hiring-overprint-night",
+  "kind": "template",
+  "meta": {
+    "title": "Now Hiring, navy and citrus",
+    "category": "announcements",
+    "tags": [
+      "hiring",
+      "jobs",
+      "team",
+      "collage"
+    ],
+    "format": "ig-post"
+  },
+  "artboard": {
+    "width": 1080,
+    "height": 1080,
+    "background": {
+      "type": "solid",
+      "color": "#10223B"
+    }
+  },
+  "root": [
+    "eyebrow",
+    "handle",
+    "disc",
+    "photo",
+    "plate-a",
+    "plate-b",
+    "aside",
+    "photo-small",
+    "sparkle",
+    "tag",
+    "sticker",
+    "sub",
+    "details",
+    "texture"
+  ],
+  "nodes": {
+    "eyebrow": {
+      "id": "eyebrow",
+      "name": "Eyebrow",
+      "transform": {
+        "x": 340,
+        "y": 87,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 536,
+      "height": 30,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "JOIN THE TEAM",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 18,
+      "color": "#F3EEE3",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 26
+    },
+    "handle": {
+      "id": "handle",
+      "name": "Handle",
+      "transform": {
+        "x": 820,
+        "y": 87,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 376,
+      "height": 30,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "@yourteam",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 18,
+      "color": "#F3EEE3",
+      "align": "right",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "disc": {
+      "id": "disc",
+      "name": "Sticker",
+      "transform": {
+        "x": 420,
+        "y": 855,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 376,
+      "height": 376,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "ellipse"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#E9572B"
+      },
+      "stroke": null
+    },
+    "photo": {
+      "id": "photo",
+      "name": "Photo",
+      "transform": {
+        "x": 700,
+        "y": 718.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 616,
+      "height": 259,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "d8bfc7ba-e181-865c-87f4-cd3c2096556a",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.1,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0,
+        "duotone": {
+          "light": "#F7B32B",
+          "dark": "#10223B"
+        }
+      },
+      "placeholder": true
+    },
+    "plate-a": {
+      "id": "plate-a",
+      "name": "Display type, first plate",
+      "transform": {
+        "x": 532,
+        "y": 375.5,
+        "rotation": -3,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 920,
+      "height": 487,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "NOW\nHIRING",
+      "font": {
+        "family": "Bebas Neue",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 248,
+      "color": "#F7B32B",
+      "align": "left",
+      "lineHeight": 0.92,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24,
+      "blend": "screen"
+    },
+    "plate-b": {
+      "id": "plate-b",
+      "name": "Display type, second plate",
+      "transform": {
+        "x": 542,
+        "y": 383.5,
+        "rotation": -3,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 920,
+      "height": 487,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "NOW\nHIRING",
+      "font": {
+        "family": "Bebas Neue",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 248,
+      "color": "#E9572B",
+      "align": "left",
+      "lineHeight": 0.92,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24,
+      "blend": "screen"
+    },
+    "aside": {
+      "id": "aside",
+      "name": "Hand note",
+      "transform": {
+        "x": 210,
+        "y": 674,
+        "rotation": -6,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 276,
+      "height": 110,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "say hi at the counter",
+      "font": {
+        "family": "Caveat",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 44,
+      "color": "#F7B32B",
+      "align": "left",
+      "lineHeight": 1.05,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 42
+    },
+    "photo-small": {
+      "id": "photo-small",
+      "name": "Photo",
+      "transform": {
+        "x": 220,
+        "y": 860,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 296,
+      "height": 296,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "ellipse"
+      },
+      "content": {
+        "assetId": "dbd5765f-80ae-8df4-90e5-8c5fdd48c701",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.1,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0,
+        "duotone": {
+          "light": "#F7B32B",
+          "dark": "#10223B"
+        }
+      },
+      "placeholder": true
+    },
+    "sparkle": {
+      "id": "sparkle",
+      "name": "Sparkle",
+      "transform": {
+        "x": 343,
+        "y": 737,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 90,
+      "height": 90,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.5 0Q0.56 0.44 1 0.5Q0.56 0.56 0.5 1Q0.44 0.56 0 0.5Q0.44 0.44 0.5 0Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F7B32B"
+      },
+      "stroke": null
+    },
+    "tag": {
+      "id": "tag",
+      "name": "Colour block",
+      "transform": {
+        "x": 888,
+        "y": 840,
+        "rotation": 4,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 220,
+      "height": 84,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F7B32B"
+      },
+      "stroke": null
+    },
+    "sticker": {
+      "id": "sticker",
+      "name": "Sticker text",
+      "transform": {
+        "x": 888,
+        "y": 840.5,
+        "rotation": 4,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 200,
+      "height": 67,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "HIRING",
+      "font": {
+        "family": "Bebas Neue",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 64,
+      "color": "#10223B",
+      "align": "center",
+      "lineHeight": 0.92,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "sub": {
+      "id": "sub",
+      "name": "Subhead",
+      "transform": {
+        "x": 740,
+        "y": 909,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 536,
+      "height": 54,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Baristas and a weekend cook",
+      "font": {
+        "family": "DM Serif Display",
+        "weight": 400,
+        "style": "italic"
+      },
+      "size": 38,
+      "color": "#F3EEE3",
+      "align": "right",
+      "lineHeight": 1.15,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 54
+    },
+    "details": {
+      "id": "details",
+      "name": "Details",
+      "transform": {
+        "x": 740,
+        "y": 977,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 536,
+      "height": 62,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Part time and full time\nApply in person or by message",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 18,
+      "color": "#F3EEE3",
+      "align": "right",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 106
+    },
+    "texture": {
+      "id": "texture",
+      "name": "Texture",
+      "transform": {
+        "x": 540,
+        "y": 540,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1080,
+      "height": 1080,
+      "opacity": 0.1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": null,
+      "stroke": null,
+      "blend": "screen",
+      "texture": {
+        "kind": "grain",
+        "color": "#F3EEE3",
+        "scale": 1
+      }
+    }
+  },
+  "assets": {
+    "d8bfc7ba-e181-865c-87f4-cd3c2096556a": {
+      "id": "d8bfc7ba-e181-865c-87f4-cd3c2096556a",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1400
+    },
+    "dbd5765f-80ae-8df4-90e5-8c5fdd48c701": {
+      "id": "dbd5765f-80ae-8df4-90e5-8c5fdd48c701",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 933,
+      "height": 1400
+    }
+  },
+  "video": null
+}

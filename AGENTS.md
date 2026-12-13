@@ -35,7 +35,7 @@ Do NOT use:
 Do use: the site favicon (`apps/web/src/app/icon.png`), and keep the Terms (`/terms`) and Privacy (`/privacy`)
 pages accurate when data handling changes.
 
-Copy must be true. Example: guests can create, edit and export designs (kept in the browser, `frontend/lib/local-designs.ts`), but uploading photos and keeping designs across devices need an account, so never claim "everything works without an account".
+Copy must be true. Example: guests can create and edit designs (kept in the browser, `frontend/lib/local-designs.ts`), but downloading (PNG, JPG, PDF), uploading photos and keeping designs across devices need an account, so never claim "everything works without an account". The download gate is in `frontend/components/editor/export-popover.tsx`; export runs in the browser, so it is a product rule, not a security boundary.
 
 The look is "Liquid Glass" and monochrome: colour tokens in `apps/web/src/app/globals.css` (`--bg`, `--text`,
 `--muted`, `--line`, `--field`, `--seg`...), light and dark mode, glass classes (`glass-btn`, `glass-primary`,
@@ -99,6 +99,10 @@ corepack pnpm --filter @vash/web templates:build   # after editing seed template
 corepack pnpm --filter @vash/web stickers:build    # after editing bundled stickers or overlays
 ```
 
+End-to-end journeys (Playwright, `apps/web/e2e`) start their own dev server on port 3123 and need an empty database
+they may migrate and seed. Run `corepack pnpm --filter @vash/web exec playwright install chromium` once, then
+`E2E_DATABASE_URL=postgres://... corepack pnpm --filter @vash/web e2e`. CI runs them in the `e2e` job.
+
 Local database without installing Postgres (in-memory, wiped when it stops):
 
 ```bash
@@ -121,8 +125,8 @@ never log or report tokens, signed URLs or emails (`src/shared/monitoring/scrub.
 - Before a PR: `corepack pnpm -r test`, `corepack pnpm typecheck` and `corepack pnpm lint` all pass.
 - Open a PR; merge (squash) only when CI is green.
 - Match the surrounding code: comment density, naming, small focused files. Change only what the task needs.
-- Check UI changes in a real browser, in light and dark mode, and at phone width (the editor itself needs
-  1024 px or wider; smaller screens get a notice).
+- Check UI changes in a real browser, in light and dark mode, and at phone width. Below 1024 px the editor
+  swaps its side panels for a dock and sheets (`editor/use-compact.ts`, `mobile-dock.tsx`); pinch to zoom.
 
 ## What's next
 

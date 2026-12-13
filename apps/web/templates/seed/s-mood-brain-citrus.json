@@ -1,0 +1,766 @@
+{
+  "schemaVersion": 3,
+  "id": "s-mood-brain-citrus",
+  "kind": "template",
+  "meta": {
+    "title": "Inside my head collage, citrus",
+    "category": "photo-posts",
+    "tags": [
+      "moodboard",
+      "collage",
+      "about me",
+      "aesthetic"
+    ],
+    "format": "ig-portrait"
+  },
+  "artboard": {
+    "width": 1080,
+    "height": 1350,
+    "background": {
+      "type": "solid",
+      "color": "#F4E8C6"
+    }
+  },
+  "root": [
+    "card1",
+    "photo1",
+    "note1",
+    "card2",
+    "photo2",
+    "note2",
+    "card3",
+    "photo3",
+    "note3",
+    "card4",
+    "photo4",
+    "note4",
+    "card5",
+    "photo5",
+    "note5",
+    "card6",
+    "photo6",
+    "note6",
+    "blob",
+    "head",
+    "texture"
+  ],
+  "nodes": {
+    "card1": {
+      "id": "card1",
+      "name": "Photo card",
+      "transform": {
+        "x": 216,
+        "y": 243.5,
+        "rotation": -6,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 250,
+      "height": 305,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#FFF9E8"
+      },
+      "stroke": null
+    },
+    "photo1": {
+      "id": "photo1",
+      "name": "Photo",
+      "transform": {
+        "x": 213.5,
+        "y": 215.5,
+        "rotation": -6,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 215,
+      "height": 215,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "f9e4b2dc-1da2-8793-9adf-4c17ec9cdaa0",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.08,
+        "saturation": -0.12,
+        "warmth": 0.1,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "note1": {
+      "id": "note1",
+      "name": "Caption",
+      "transform": {
+        "x": 228.5,
+        "y": 358.5,
+        "rotation": -6,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 225,
+      "height": 43,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "morning coffee",
+      "font": {
+        "family": "Caveat",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 34,
+      "color": "#1D1A12",
+      "align": "center",
+      "lineHeight": 1.05,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 28
+    },
+    "card2": {
+      "id": "card2",
+      "name": "Photo card",
+      "transform": {
+        "x": 540,
+        "y": 189.5,
+        "rotation": 3,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 250,
+      "height": 305,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#FFF9E8"
+      },
+      "stroke": null
+    },
+    "photo2": {
+      "id": "photo2",
+      "name": "Photo",
+      "transform": {
+        "x": 541.5,
+        "y": 161.5,
+        "rotation": 3,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 215,
+      "height": 215,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "766d9713-f9fc-85c2-bd09-a2f8688af6e8",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.08,
+        "saturation": -0.12,
+        "warmth": 0.1,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "note2": {
+      "id": "note2",
+      "name": "Caption",
+      "transform": {
+        "x": 533.5,
+        "y": 304.5,
+        "rotation": 3,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 225,
+      "height": 43,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "long walks",
+      "font": {
+        "family": "Caveat",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 34,
+      "color": "#1D1A12",
+      "align": "center",
+      "lineHeight": 1.05,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "card3": {
+      "id": "card3",
+      "name": "Photo card",
+      "transform": {
+        "x": 864,
+        "y": 270.5,
+        "rotation": -4,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 250,
+      "height": 305,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#FFF9E8"
+      },
+      "stroke": null
+    },
+    "photo3": {
+      "id": "photo3",
+      "name": "Photo",
+      "transform": {
+        "x": 862.5,
+        "y": 242.5,
+        "rotation": -4,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 215,
+      "height": 215,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "41aee311-73a1-8cfb-bb6c-a25b3f3c6ac9",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.08,
+        "saturation": -0.12,
+        "warmth": 0.1,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "note3": {
+      "id": "note3",
+      "name": "Caption",
+      "transform": {
+        "x": 872.5,
+        "y": 385.5,
+        "rotation": -4,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 225,
+      "height": 43,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "live music",
+      "font": {
+        "family": "Caveat",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 34,
+      "color": "#1D1A12",
+      "align": "center",
+      "lineHeight": 1.05,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "card4": {
+      "id": "card4",
+      "name": "Photo card",
+      "transform": {
+        "x": 216,
+        "y": 1080.5,
+        "rotation": 5,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 250,
+      "height": 305,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#FFF9E8"
+      },
+      "stroke": null
+    },
+    "photo4": {
+      "id": "photo4",
+      "name": "Photo",
+      "transform": {
+        "x": 218.5,
+        "y": 1052.5,
+        "rotation": 5,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 215,
+      "height": 215,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "efc6de05-9c3c-8bb0-b134-c1a51f2e22b5",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.08,
+        "saturation": -0.12,
+        "warmth": 0.1,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "note4": {
+      "id": "note4",
+      "name": "Caption",
+      "transform": {
+        "x": 205.5,
+        "y": 1195.5,
+        "rotation": 5,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 225,
+      "height": 43,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "swimming",
+      "font": {
+        "family": "Caveat",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 34,
+      "color": "#1D1A12",
+      "align": "center",
+      "lineHeight": 1.05,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "card5": {
+      "id": "card5",
+      "name": "Photo card",
+      "transform": {
+        "x": 540,
+        "y": 1134.5,
+        "rotation": -3,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 250,
+      "height": 305,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#FFF9E8"
+      },
+      "stroke": null
+    },
+    "photo5": {
+      "id": "photo5",
+      "name": "Photo",
+      "transform": {
+        "x": 538.5,
+        "y": 1106.5,
+        "rotation": -3,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 215,
+      "height": 215,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "818bcc9e-bfc8-839b-9330-8a6ec9328dee",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.08,
+        "saturation": -0.12,
+        "warmth": 0.1,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "note5": {
+      "id": "note5",
+      "name": "Caption",
+      "transform": {
+        "x": 546.5,
+        "y": 1249.5,
+        "rotation": -3,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 225,
+      "height": 43,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "flowers",
+      "font": {
+        "family": "Caveat",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 34,
+      "color": "#1D1A12",
+      "align": "center",
+      "lineHeight": 1.05,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "card6": {
+      "id": "card6",
+      "name": "Photo card",
+      "transform": {
+        "x": 864,
+        "y": 1066.5,
+        "rotation": 6,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 250,
+      "height": 305,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#FFF9E8"
+      },
+      "stroke": null
+    },
+    "photo6": {
+      "id": "photo6",
+      "name": "Photo",
+      "transform": {
+        "x": 866.5,
+        "y": 1039.5,
+        "rotation": 6,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 215,
+      "height": 215,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "54aa1b02-905a-88c7-87a9-884187ceec48",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.08,
+        "saturation": -0.12,
+        "warmth": 0.1,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "note6": {
+      "id": "note6",
+      "name": "Caption",
+      "transform": {
+        "x": 851.5,
+        "y": 1181.5,
+        "rotation": 6,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 225,
+      "height": 43,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "slow tea",
+      "font": {
+        "family": "Caveat",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 34,
+      "color": "#1D1A12",
+      "align": "center",
+      "lineHeight": 1.05,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "blob": {
+      "id": "blob",
+      "name": "Dot",
+      "transform": {
+        "x": 540,
+        "y": 675,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 600,
+      "height": 340,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "ellipse"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#E0A21B"
+      },
+      "stroke": null
+    },
+    "head": {
+      "id": "head",
+      "name": "Headline",
+      "transform": {
+        "x": 540.5,
+        "y": 675,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 821,
+      "height": 315,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "what’s on\nmy mind",
+      "font": {
+        "family": "Instrument Serif",
+        "weight": 400,
+        "style": "italic"
+      },
+      "size": 150,
+      "color": "#1D1A12",
+      "align": "center",
+      "lineHeight": 0.95,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 34
+    },
+    "texture": {
+      "id": "texture",
+      "name": "Texture",
+      "transform": {
+        "x": 540,
+        "y": 675,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1080,
+      "height": 1350,
+      "opacity": 0.14,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": null,
+      "stroke": null,
+      "blend": "multiply",
+      "texture": {
+        "kind": "paper",
+        "color": "#1D1A12",
+        "scale": 1
+      }
+    }
+  },
+  "assets": {
+    "f9e4b2dc-1da2-8793-9adf-4c17ec9cdaa0": {
+      "id": "f9e4b2dc-1da2-8793-9adf-4c17ec9cdaa0",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1050,
+      "height": 1400
+    },
+    "766d9713-f9fc-85c2-bd09-a2f8688af6e8": {
+      "id": "766d9713-f9fc-85c2-bd09-a2f8688af6e8",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1400
+    },
+    "41aee311-73a1-8cfb-bb6c-a25b3f3c6ac9": {
+      "id": "41aee311-73a1-8cfb-bb6c-a25b3f3c6ac9",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1400
+    },
+    "efc6de05-9c3c-8bb0-b134-c1a51f2e22b5": {
+      "id": "efc6de05-9c3c-8bb0-b134-c1a51f2e22b5",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1400
+    },
+    "818bcc9e-bfc8-839b-9330-8a6ec9328dee": {
+      "id": "818bcc9e-bfc8-839b-9330-8a6ec9328dee",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 933,
+      "height": 1400
+    },
+    "54aa1b02-905a-88c7-87a9-884187ceec48": {
+      "id": "54aa1b02-905a-88c7-87a9-884187ceec48",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 934,
+      "height": 1400
+    }
+  },
+  "video": null
+}

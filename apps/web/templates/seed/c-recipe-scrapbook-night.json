@@ -1,0 +1,479 @@
+{
+  "schemaVersion": 3,
+  "id": "c-recipe-scrapbook-night",
+  "kind": "template",
+  "meta": {
+    "title": "One-Pan Pasta, navy and citrus",
+    "category": "thumbnails",
+    "tags": [
+      "thumbnail",
+      "recipe",
+      "cooking",
+      "collage"
+    ],
+    "format": "yt-thumbnail"
+  },
+  "artboard": {
+    "width": 1280,
+    "height": 720,
+    "background": {
+      "type": "solid",
+      "color": "#10223B"
+    }
+  },
+  "root": [
+    "scrap",
+    "card-1-card",
+    "card-1-photo",
+    "tape-1",
+    "card-2-card",
+    "card-2-photo",
+    "tape-2",
+    "eyebrow",
+    "headline",
+    "aside",
+    "arrow",
+    "circle",
+    "sticker",
+    "texture"
+  ],
+  "nodes": {
+    "scrap": {
+      "id": "scrap",
+      "name": "Torn paper",
+      "transform": {
+        "x": 934.5,
+        "y": 353,
+        "rotation": 3,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 589,
+      "height": 612,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.03 0.038 L0.108 0.029 L0.187 0.044 L0.265 0.016 L0.343 0.035 L0.422 0.03 L0.5 0.029 L0.578 0.023 L0.657 0.042 L0.735 0.047 L0.813 0.024 L0.892 0.033 L0.953 0.03 L0.985 0.097 L0.982 0.164 L1 0.231 L0.991 0.299 L0.964 0.366 L0.969 0.433 L0.983 0.5 L0.951 0.567 L0.973 0.634 L0.958 0.701 L0.956 0.769 L0.953 0.836 L0.988 0.903 L0.97 0.956 L0.892 0.962 L0.813 0.97 L0.735 0.994 L0.657 0.954 L0.578 0.972 L0.5 0.977 L0.422 0.994 L0.343 0.991 L0.265 0.993 L0.187 0.964 L0.108 0.971 L0.018 0.97 L0.044 0.903 L0.048 0.836 L0.008 0.769 L0.009 0.701 L0.012 0.634 L0.012 0.567 L0.024 0.5 L0.029 0.433 L0.013 0.366 L0 0.299 L0.021 0.231 L0.018 0.164 L0.028 0.097Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#E9572B"
+      },
+      "stroke": null,
+      "texture": {
+        "kind": "paper",
+        "color": "#924231",
+        "scale": 1
+      }
+    },
+    "card-1-card": {
+      "id": "card-1-card",
+      "name": "Photo card",
+      "transform": {
+        "x": 806,
+        "y": 346,
+        "rotation": -6,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 420,
+      "height": 504,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F3EEE3"
+      },
+      "stroke": null
+    },
+    "card-1-photo": {
+      "id": "card-1-photo",
+      "name": "Photo",
+      "transform": {
+        "x": 802,
+        "y": 304,
+        "rotation": -6,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 370,
+      "height": 370,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "7a54baef-06f6-8bc5-88c1-a2c3ced19b68",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.15,
+        "saturation": -0.1,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0.25,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "tape-1": {
+      "id": "tape-1",
+      "name": "Tape",
+      "transform": {
+        "x": 807,
+        "y": 94,
+        "rotation": -3,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 190,
+      "height": 46,
+      "opacity": 0.88,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.04 0 L0.96 0 L1 0.1 L0.96 0.2 L1 0.3 L0.96 0.4 L1 0.5 L0.96 0.6 L1 0.7 L0.96 0.8 L1 0.9 L0.96 1 L0.04 1 L0 0.9 L0.04 0.8 L0 0.7 L0.04 0.6 L0 0.5 L0.04 0.4 L0 0.3 L0.04 0.2 L0 0.1Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F7B32B"
+      },
+      "stroke": null
+    },
+    "card-2-card": {
+      "id": "card-2-card",
+      "name": "Photo card",
+      "transform": {
+        "x": 1075,
+        "y": 403,
+        "rotation": 7,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 330,
+      "height": 396,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F3EEE3"
+      },
+      "stroke": null
+    },
+    "card-2-photo": {
+      "id": "card-2-photo",
+      "name": "Photo",
+      "transform": {
+        "x": 1079,
+        "y": 370,
+        "rotation": 7,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 290,
+      "height": 290,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "0fb8e675-8239-8cf9-b056-bb91a68f4c8a",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.15,
+        "saturation": -0.1,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0.25,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "tape-2": {
+      "id": "tape-2",
+      "name": "Tape",
+      "transform": {
+        "x": 1087,
+        "y": 205,
+        "rotation": 9,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 166,
+      "height": 40,
+      "opacity": 0.88,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.04 0 L0.96 0 L1 0.1 L0.96 0.2 L1 0.3 L0.96 0.4 L1 0.5 L0.96 0.6 L1 0.7 L0.96 0.8 L1 0.9 L0.96 1 L0.04 1 L0 0.9 L0.04 0.8 L0 0.7 L0.04 0.6 L0 0.5 L0.04 0.4 L0 0.3 L0.04 0.2 L0 0.1Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#F7B32B"
+      },
+      "stroke": null
+    },
+    "eyebrow": {
+      "id": "eyebrow",
+      "name": "Eyebrow",
+      "transform": {
+        "x": 341,
+        "y": 70,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 512,
+      "height": 36,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "15 MINUTE DINNER",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 21,
+      "color": "#F3EEE3",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 32
+    },
+    "headline": {
+      "id": "headline",
+      "name": "Headline",
+      "transform": {
+        "x": 324,
+        "y": 239,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 478,
+      "height": 248,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "ONE-PAN\nPASTA",
+      "font": {
+        "family": "Anton",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 129,
+      "color": "#F3EEE3",
+      "align": "left",
+      "lineHeight": 0.9,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 26
+    },
+    "aside": {
+      "id": "aside",
+      "name": "Hand note",
+      "transform": {
+        "x": 315.5,
+        "y": 439.5,
+        "rotation": -4,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 461,
+      "height": 95,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "save the pasta water",
+      "font": {
+        "family": "Caveat",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 52,
+      "color": "#F7B32B",
+      "align": "left",
+      "lineHeight": 1.05,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 40
+    },
+    "arrow": {
+      "id": "arrow",
+      "name": "Pen arrow",
+      "transform": {
+        "x": 544,
+        "y": 520.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 166,
+      "height": 119,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.04 0.9C0.2 0.4 0.55 0.15 0.92 0.22M0.92 0.22L0.7 0.06M0.92 0.22L0.76 0.42"
+      },
+      "fill": null,
+      "stroke": {
+        "color": "#F7B32B",
+        "width": 5.93
+      }
+    },
+    "circle": {
+      "id": "circle",
+      "name": "Pen circle",
+      "transform": {
+        "x": 197.5,
+        "y": 599.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 273,
+      "height": 119,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.62 0.04C0.32 0 0.04 0.18 0.03 0.5C0.02 0.82 0.32 0.98 0.55 0.97C0.8 0.96 0.98 0.78 0.97 0.48C0.96 0.2 0.7 0.06 0.4 0.1C0.3 0.12 0.24 0.16 0.2 0.2"
+      },
+      "fill": null,
+      "stroke": {
+        "color": "#F7B32B",
+        "width": 4.74
+      }
+    },
+    "sticker": {
+      "id": "sticker",
+      "name": "Sticker text",
+      "transform": {
+        "x": 197.5,
+        "y": 592.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 225,
+      "height": 47,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "EASY",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 26,
+      "color": "#F3EEE3",
+      "align": "center",
+      "lineHeight": 1.4,
+      "letterSpacing": 2,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "texture": {
+      "id": "texture",
+      "name": "Texture",
+      "transform": {
+        "x": 640,
+        "y": 360,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1280,
+      "height": 720,
+      "opacity": 0.1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": null,
+      "stroke": null,
+      "blend": "screen",
+      "texture": {
+        "kind": "grain",
+        "color": "#F3EEE3",
+        "scale": 1
+      }
+    }
+  },
+  "assets": {
+    "7a54baef-06f6-8bc5-88c1-a2c3ced19b68": {
+      "id": "7a54baef-06f6-8bc5-88c1-a2c3ced19b68",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 933,
+      "height": 1400
+    },
+    "0fb8e675-8239-8cf9-b056-bb91a68f4c8a": {
+      "id": "0fb8e675-8239-8cf9-b056-bb91a68f4c8a",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 933,
+      "height": 1400
+    }
+  },
+  "video": null
+}

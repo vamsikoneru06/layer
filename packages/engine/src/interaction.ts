@@ -1,7 +1,7 @@
 import type { Doc, FrameContent, NodeId, Transform } from "@vash/schema";
 import type { Command } from "./commands";
 import type { EditorCore } from "./editor-core";
-import { handleAt, HANDLE_DIRECTIONS, selectionFrame, type Handle, type ResizeHandle } from "./handles";
+import { handleAt, HANDLE_DIRECTIONS, HANDLE_TOUCH_RADIUS, selectionFrame, type Handle, type ResizeHandle } from "./handles";
 import { hitTest, nodesInBox, worldBounds } from "./hit-test";
 import { aabb, apply, boxCorners, invert, rotation as rotationMat, type Box, type Mat, type Point } from "./math";
 import { frameAt, inFrame, swapPhotos, zoomPhoto } from "./photos";
@@ -16,6 +16,8 @@ export interface PointerInput {
   button: number;
   shift: boolean;
   alt: boolean;
+  /** A finger rather than a mouse or pen: handles reach further and a press must travel further to become a move. */
+  touch?: boolean;
 }
 
 export interface WheelInput {
@@ -50,6 +52,7 @@ export interface Interaction {
 
 /** Screen px a press must travel before it becomes a move. */
 const DRAG_THRESHOLD = 3;
+const TOUCH_DRAG_THRESHOLD = 8;
 const SNAP_PX = 6;
 const NO_SNAP = { dx: 0, dy: 0, guides: [] as Guide[] };
 const MIN_SIZE = 1;
@@ -153,7 +156,7 @@ export function createInteraction(core: EditorCore): Interaction {
     const s = core.getState();
     if (s.selection.length !== 1) return null;
     const frame = selectionFrame(s.doc, s.selection);
-    return frame ? handleAt(frame, s.viewport, e, { layoutLocked: s.layoutLocked }) : null;
+    return frame ? handleAt(frame, s.viewport, e, { layoutLocked: s.layoutLocked, radius: e.touch ? HANDLE_TOUCH_RADIUS : undefined }) : null;
   }
 
   function beginMove(d: Extract<Drag, { kind: "press" }>): Drag {
@@ -335,7 +338,7 @@ export function createInteraction(core: EditorCore): Interaction {
         }
         case "press": {
           const p = world(e);
-          if (Math.hypot(p.x - d.at.x, p.y - d.at.y) * view().zoom < DRAG_THRESHOLD) return;
+          if (Math.hypot(p.x - d.at.x, p.y - d.at.y) * view().zoom < (e.touch ? TOUCH_DRAG_THRESHOLD : DRAG_THRESHOLD)) return;
           const moving = beginMove(d);
           drag = moving;
           return moveTo(moving as Extract<Drag, { kind: "move" }>, e);

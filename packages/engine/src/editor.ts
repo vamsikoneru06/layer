@@ -14,7 +14,7 @@ import { handleKey, type KeyInput } from "./shortcuts";
 import type { Measure } from "./text";
 import { textEditBox, type TextEditBox } from "./text-edit";
 import { renderFrame } from "./timeline";
-import { fitViewport, toWorld, zoomAt } from "./viewport";
+import { fitViewport, pinchViewport, toWorld, zoomAt, type Viewport } from "./viewport";
 
 export interface EditorOptions {
   /** Element the two canvases fill; its size drives the canvas size. */
@@ -224,32 +224,106 @@ export function createEditor(o: EditorOptions): Editor {
 
   const input = (e: PointerEvent | MouseEvent): PointerInput => {
     const r = o.overlay.getBoundingClientRect();
-    return { x: e.clientX - r.left, y: e.clientY - r.top, button: e.button, shift: e.shiftKey, alt: e.altKey };
+    const touch = "pointerType" in e && e.pointerType === "touch";
+    return { x: e.clientX - r.left, y: e.clientY - r.top, button: e.button, shift: e.shiftKey, alt: e.altKey, touch };
+  };
+  // Fingers on the canvas. One finger works like a mouse. A second one turns the gesture into a pinch that
+  // zooms and pans the view, and nothing else happens until every finger is lifted.
+  const fingers = new Map<number, { x: number; y: number }>();
+  let pinch: { start: Viewport; a: { x: number; y: number }; b: { x: number; y: number } } | null = null;
+  // The selection before the first finger landed: that finger may have changed it, which a pinch undoes.
+  let selectionBefore: readonly NodeId[] = [];
+  let pinched = false;
+  // Touch screens don't reliably send dblclick, so a second tap in the same place counts as a double-click.
+  let lastTap: { x: number; y: number; at: number } | null = null;
+  let tapStart: { x: number; y: number } | null = null;
+  let lastWasTouch = false;
+  const pinchPoints = () => {
+    const [a, b] = [...fingers.values()];
+    return a && b ? { a, b } : null;
   };
   const onDown = (e: PointerEvent) => {
     // A press anywhere on the canvas ends typing before it does anything else.
     core.endTextEdit(true);
     o.overlay.setPointerCapture(e.pointerId);
-    ui.pointerDown(input(e));
+    const at = input(e);
+    lastWasTouch = !!at.touch;
+    if (at.touch) {
+      fingers.set(e.pointerId, { x: at.x, y: at.y });
+      if (fingers.size === 1) selectionBefore = core.getState().selection;
+      if (fingers.size === 2) {
+        // The first finger may have started a move or a selection box, or changed the selection: undo it, then pinch.
+        ui.cancel();
+        core.select(selectionBefore);
+        const p = pinchPoints()!;
+        pinch = { start: core.getState().viewport, ...p };
+        pinched = true;
+        lastTap = null;
+        invalidate();
+        return;
+      }
+      if (fingers.size > 2 || pinched) return;
+      tapStart = { x: at.x, y: at.y };
+    }
+    ui.pointerDown(at);
     invalidate();
   };
   const onMove = (e: PointerEvent) => {
-    ui.pointerMove(input(e));
+    const at = input(e);
+    if (at.touch && fingers.has(e.pointerId)) {
+      fingers.set(e.pointerId, { x: at.x, y: at.y });
+      if (pinch) {
+        const p = pinchPoints();
+        if (p) core.setChrome({ viewport: pinchViewport(pinch.start, pinch.a, pinch.b, p.a, p.b) });
+        return;
+      }
+      if (pinched) return;
+    }
+    ui.pointerMove(at);
     invalidate();
   };
   const onUp = (e: PointerEvent) => {
-    ui.pointerUp(input(e));
+    const at = input(e);
+    if (at.touch) {
+      fingers.delete(e.pointerId);
+      if (pinched) {
+        pinch = null;
+        if (fingers.size === 0) pinched = false;
+        return;
+      }
+    }
+    ui.pointerUp(at);
     invalidate();
+    if (at.touch && tapStart && Math.hypot(at.x - tapStart.x, at.y - tapStart.y) < 10) {
+      const now = performance.now();
+      if (lastTap && now - lastTap.at < 350 && Math.hypot(at.x - lastTap.x, at.y - lastTap.y) < 24) {
+        lastTap = null;
+        openAt(at);
+      } else lastTap = { x: at.x, y: at.y, at: now };
+    }
+    tapStart = null;
   };
-  const onCancel = () => ui.cancel();
+  const onCancel = (e: PointerEvent) => {
+    fingers.delete(e.pointerId);
+    if (fingers.size === 0) {
+      pinch = null;
+      pinched = false;
+    }
+    ui.cancel();
+  };
   // Double-clicking text (even inside a group) starts typing into it.
-  const onDoubleClick = (e: MouseEvent) => {
+  const openAt = (at: PointerInput) => {
     if (ui.tool() === "hand") return; // With the hand, clicks do not reach layers.
-    const hit = hitTest(core.doc, toWorld(core.getState().viewport, input(e)));
+    const hit = hitTest(core.doc, toWorld(core.getState().viewport, at));
     const type = hit ? core.doc.nodes[hit]?.type : undefined;
     if (type === "text") core.startTextEdit(hit!);
     // Double-clicking a photo lets you move and zoom it inside its frame.
     else if (type === "frame") core.startCrop(hit!);
+  };
+  const onDoubleClick = (e: MouseEvent) => {
+    // Taps are handled in onUp; some browsers also send a dblclick for a double tap.
+    if (lastWasTouch) return;
+    openAt(input(e));
   };
   const onWheel = (e: WheelEvent) => {
     e.preventDefault();

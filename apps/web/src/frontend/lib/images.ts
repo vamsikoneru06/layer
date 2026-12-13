@@ -51,12 +51,12 @@ function loadSvgImage(url: string, width: number, height: number): Promise<HTMLI
  * Video clips load as video elements (see `video`), which the renderer draws like photos.
  * Bundled self-hosted stickers load directly from `/stickers/<slug>.svg` without an API round trip.
  * `onLoaded` runs only when a batch of assets has arrived (not on every clip frame), for stills that
- * draw once, like scene thumbnails.
+ * draw once, like scene thumbnails. `local` finds photos kept on this device, which are tried before the API.
  */
 /** Where photo urls come from: the signed-in asset lookup by default, or a list the page already has (a shared design). */
 export type PhotoLookup = (ids: string[]) => Promise<{ assets: { id: string; url: string }[] }>;
 
-export function createImageLoader(onChange: () => void, onLoaded?: () => void, lookup: PhotoLookup = resolveAssets) {
+export function createImageLoader(onChange: () => void, onLoaded?: () => void, lookup: PhotoLookup = resolveAssets, local?: (id: string) => Promise<Blob | undefined>) {
   const states = new Map<string, ImageState>();
   const videos = new Map<string, HTMLVideoElement>();
   const waiters: { ids: string[]; done: () => void }[] = [];
@@ -76,7 +76,7 @@ export function createImageLoader(onChange: () => void, onLoaded?: () => void, l
     const ids = [...queued];
     queued = new Set();
     const found = new Set<string>();
-    const remoteIds: string[] = [];
+    const onDevice: string[] = [];
     for (const id of ids) {
       const sticker = bundledStickerById(id);
       if (sticker) {
@@ -88,9 +88,24 @@ export function createImageLoader(onChange: () => void, onLoaded?: () => void, l
           states.set(id, "missing");
         }
       } else {
-        remoteIds.push(id);
+        onDevice.push(id);
       }
     }
+    // Photos kept on this device (guest photos) decode straight from their stored file.
+    const remoteIds: string[] = [];
+    await Promise.all(
+      onDevice.map(async (id) => {
+        const blob = await local?.(id).catch(() => undefined);
+        if (!blob) return void remoteIds.push(id);
+        found.add(id);
+        try {
+          const bitmap = await decode(blob);
+          states.set(id, { source: bitmap, width: bitmap.width, height: bitmap.height });
+        } catch {
+          states.set(id, "missing");
+        }
+      }),
+    );
     if (remoteIds.length > 0) {
       try {
         const { assets } = await lookup(remoteIds);

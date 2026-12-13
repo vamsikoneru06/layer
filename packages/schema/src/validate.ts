@@ -1,4 +1,4 @@
-import { CATEGORIES, CURRENT_SCHEMA_VERSION, FONT_FAMILIES, FORMAT_KEYS, LIMITS, RESERVED_KEYS } from "./constants";
+import { BLEND_MODES, CATEGORIES, CURRENT_SCHEMA_VERSION, FONT_FAMILIES, FORMAT_KEYS, LIMITS, RESERVED_KEYS, TEXTURE_KINDS } from "./constants";
 import { validatePathData } from "./path";
 import type { Doc, ValidationIssue, ValidationResult } from "./types";
 
@@ -99,9 +99,11 @@ const NODE_KEYS: Record<string, readonly string[]> = {
   group: [...BASE_NODE_KEYS, "children"],
 };
 /** Optional on every node type. Omitted means absent, like `null`. */
-const OPTIONAL_NODE_KEYS = ["shadow", "alt"] as const;
+const OPTIONAL_NODE_KEYS = ["shadow", "alt", "blend"] as const;
 /** Optional on text nodes only. */
 const TEXT_OPTIONAL_KEYS = ["outline", "highlight", "list", "curve"] as const;
+/** Optional on shape nodes only. */
+const SHAPE_OPTIONAL_KEYS = ["texture"] as const;
 /** Optional on frame filters. Omitted means absent, like `null`. */
 const FILTER_OPTIONAL_KEYS = ["duotone", "pixelate"] as const;
 const TEXT_LISTS = ["none", "bullet", "number"] as const;
@@ -138,6 +140,14 @@ function checkHighlight(c: Checker, v: unknown, path: string): void {
   if (v === null) return;
   if (!c.object(v, path, ["color"])) return;
   c.color(v.color, join(path, "color"));
+}
+
+function checkTexture(c: Checker, v: unknown, path: string): void {
+  if (v === null) return;
+  if (!c.object(v, path, ["kind", "color", "scale"])) return;
+  c.oneOf(v.kind, join(path, "kind"), TEXTURE_KINDS);
+  c.color(v.color, join(path, "color"));
+  c.number(v.scale, join(path, "scale"), LIMITS.textureScaleMin, LIMITS.textureScaleMax);
 }
 
 function checkAlt(c: Checker, v: unknown, path: string): void {
@@ -223,7 +233,8 @@ function checkNode(c: Checker, key: string, v: unknown, path: string): void {
     c.fail(join(path, "type"), "must be one of: frame, text, shape, sticker, group");
     return;
   }
-  const optional = type === "text" ? [...OPTIONAL_NODE_KEYS, ...TEXT_OPTIONAL_KEYS] : OPTIONAL_NODE_KEYS;
+  const optional =
+    type === "text" ? [...OPTIONAL_NODE_KEYS, ...TEXT_OPTIONAL_KEYS] : type === "shape" ? [...OPTIONAL_NODE_KEYS, ...SHAPE_OPTIONAL_KEYS] : OPTIONAL_NODE_KEYS;
   if (!c.object(v, path, keys, optional)) return;
   if (c.id(v.id, join(path, "id")) && v.id !== key) c.fail(join(path, "id"), "must match its key in nodes");
   c.string(v.name, join(path, "name"), 0, LIMITS.nameChars);
@@ -235,6 +246,7 @@ function checkNode(c: Checker, key: string, v: unknown, path: string): void {
   c.oneOf(v.lock, join(path, "lock"), ["free", "content-only", "locked"] as const);
   if (v.shadow !== undefined) checkShadow(c, v.shadow, join(path, "shadow"));
   if (v.alt !== undefined) checkAlt(c, v.alt, join(path, "alt"));
+  if (v.blend !== undefined) c.oneOf(v.blend, join(path, "blend"), BLEND_MODES);
 
   switch (type) {
     case "frame": {
@@ -310,6 +322,7 @@ function checkNode(c: Checker, key: string, v: unknown, path: string): void {
           if (v.stroke.dash !== undefined) c.oneOf(v.stroke.dash, join(sp, "dash"), STROKE_DASHES);
         }
       }
+      if (v.texture !== undefined) checkTexture(c, v.texture, join(path, "texture"));
       break;
     }
     case "sticker":

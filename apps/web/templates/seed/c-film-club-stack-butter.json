@@ -1,0 +1,463 @@
+{
+  "schemaVersion": 3,
+  "id": "c-film-club-stack-butter",
+  "kind": "template",
+  "meta": {
+    "title": "Film Night, butter and ink",
+    "category": "events",
+    "tags": [
+      "film",
+      "screening",
+      "event",
+      "collage"
+    ],
+    "format": "poster"
+  },
+  "artboard": {
+    "width": 1240,
+    "height": 1754,
+    "background": {
+      "type": "solid",
+      "color": "#F6E7A8"
+    }
+  },
+  "root": [
+    "eyebrow",
+    "handle",
+    "block",
+    "photo",
+    "aside",
+    "arrow",
+    "ring",
+    "sticker",
+    "headline",
+    "sparkle",
+    "sub",
+    "underline",
+    "details",
+    "texture"
+  ],
+  "nodes": {
+    "eyebrow": {
+      "id": "eyebrow",
+      "name": "Eyebrow",
+      "transform": {
+        "x": 390.5,
+        "y": 100,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 615,
+      "height": 34,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "FILM CLUB / SCREENING",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 21,
+      "color": "#1A1A1A",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 1,
+      "fit": "shrink",
+      "maxChars": 42
+    },
+    "handle": {
+      "id": "handle",
+      "name": "Handle",
+      "transform": {
+        "x": 941.5,
+        "y": 100,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 431,
+      "height": 34,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "@filmclub",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 21,
+      "color": "#1A1A1A",
+      "align": "right",
+      "lineHeight": 1.4,
+      "letterSpacing": 1,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "block": {
+      "id": "block",
+      "name": "Colour block",
+      "transform": {
+        "x": 724.5,
+        "y": 573,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 431,
+      "height": 774,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0 1 L0 0.5 A0.5 0.5 0 0 1 1 0.5 L1 1 Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#E2533A"
+      },
+      "stroke": null
+    },
+    "photo": {
+      "id": "photo",
+      "name": "Photo",
+      "transform": {
+        "x": 694.5,
+        "y": 543,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 431,
+      "height": 774,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "path",
+        "d": "M0 1 L0 0.5 A0.5 0.5 0 0 1 1 0.5 L1 1 Z"
+      },
+      "content": {
+        "assetId": "b176ed2d-5877-88ec-a024-c10083442da2",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0.1,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0.25,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "aside": {
+      "id": "aside",
+      "name": "Hand note",
+      "transform": {
+        "x": 267,
+        "y": 607,
+        "rotation": -7,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 368,
+      "height": 126,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "blankets provided",
+      "font": {
+        "family": "Caveat",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 51,
+      "color": "#3D6FB6",
+      "align": "left",
+      "lineHeight": 1.05,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 34
+    },
+    "arrow": {
+      "id": "arrow",
+      "name": "Pen arrow",
+      "transform": {
+        "x": 299,
+        "y": 486,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 138,
+      "height": 92,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.04 0.9C0.2 0.4 0.55 0.15 0.92 0.22M0.92 0.22L0.7 0.06M0.92 0.22L0.76 0.42"
+      },
+      "fill": null,
+      "stroke": {
+        "color": "#3D6FB6",
+        "width": 5.74
+      }
+    },
+    "ring": {
+      "id": "ring",
+      "name": "Stamp ring",
+      "transform": {
+        "x": 1025.5,
+        "y": 352.5,
+        "rotation": -14,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 207,
+      "height": 207,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "ellipse"
+      },
+      "fill": null,
+      "stroke": {
+        "color": "#3D6FB6",
+        "width": 6.89,
+        "dash": "dashed"
+      }
+    },
+    "sticker": {
+      "id": "sticker",
+      "name": "Sticker text",
+      "transform": {
+        "x": 1025,
+        "y": 352.5,
+        "rotation": -14,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 184,
+      "height": 23,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "ADMIT ONE",
+      "font": {
+        "family": "Archivo Black",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 21,
+      "color": "#3D6FB6",
+      "align": "center",
+      "lineHeight": 0.95,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "headline": {
+      "id": "headline",
+      "name": "Headline",
+      "transform": {
+        "x": 694,
+        "y": 1194.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 890,
+      "height": 435,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "FILM\nNIGHT",
+      "font": {
+        "family": "Archivo Black",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 215,
+      "color": "#1A1A1A",
+      "align": "center",
+      "lineHeight": 0.95,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "sparkle": {
+      "id": "sparkle",
+      "name": "Sparkle",
+      "transform": {
+        "x": 277.5,
+        "y": 978.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 83,
+      "height": 83,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.5 0Q0.56 0.44 1 0.5Q0.56 0.56 0.5 1Q0.44 0.56 0 0.5Q0.44 0.44 0.5 0Z"
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#3D6FB6"
+      },
+      "stroke": null
+    },
+    "sub": {
+      "id": "sub",
+      "name": "Subhead",
+      "transform": {
+        "x": 694.5,
+        "y": 1461,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 707,
+      "height": 62,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "A double bill under the arches",
+      "font": {
+        "family": "Playfair Display",
+        "weight": 400,
+        "style": "italic"
+      },
+      "size": 46,
+      "color": "#1A1A1A",
+      "align": "center",
+      "lineHeight": 1.15,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 60
+    },
+    "underline": {
+      "id": "underline",
+      "name": "Pen underline",
+      "transform": {
+        "x": 694,
+        "y": 1529.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 390,
+      "height": 53,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "path",
+        "d": "M0.02 0.6 C0.08 0.05 0.15 0.15 0.1 0.6 C0.06 0.95 0.11 0.95 0.15 0.55 C0.19 0.05 0.26 0.15 0.21 0.6 C0.17 0.95 0.22 0.95 0.26 0.55 C0.3 0.05 0.37 0.15 0.32 0.6 C0.28 0.95 0.33 0.95 0.37 0.55 C0.41 0.05 0.48 0.15 0.43 0.6 C0.39 0.95 0.44 0.95 0.48 0.55 C0.52 0.05 0.59 0.15 0.54 0.6 C0.5 0.95 0.55 0.95 0.59 0.55 C0.63 0.05 0.7 0.15 0.65 0.6 C0.61 0.95 0.66 0.95 0.7 0.55 C0.74 0.05 0.81 0.15 0.76 0.6 C0.72 0.95 0.77 0.95 0.81 0.55 C0.85 0.05 0.92 0.15 0.87 0.6 C0.83 0.95 0.88 0.95 0.92 0.55"
+      },
+      "fill": null,
+      "stroke": {
+        "color": "#3D6FB6",
+        "width": 4.59
+      }
+    },
+    "details": {
+      "id": "details",
+      "name": "Details",
+      "transform": {
+        "x": 694.5,
+        "y": 1636.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 707,
+      "height": 69,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Thursday, first film at 7 pm\nBring a cushion",
+      "font": {
+        "family": "JetBrains Mono",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 21,
+      "color": "#1A1A1A",
+      "align": "center",
+      "lineHeight": 1.4,
+      "letterSpacing": 1,
+      "fit": "shrink",
+      "maxChars": 88
+    },
+    "texture": {
+      "id": "texture",
+      "name": "Texture",
+      "transform": {
+        "x": 620,
+        "y": 877,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1240,
+      "height": 1754,
+      "opacity": 0.08,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": null,
+      "stroke": null,
+      "blend": "multiply",
+      "texture": {
+        "kind": "scanlines",
+        "color": "#1A1A1A",
+        "scale": 1
+      }
+    }
+  },
+  "assets": {
+    "b176ed2d-5877-88ec-a024-c10083442da2": {
+      "id": "b176ed2d-5877-88ec-a024-c10083442da2",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 933,
+      "height": 1400
+    }
+  },
+  "video": null
+}

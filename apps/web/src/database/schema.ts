@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { relations, sql, type SQL } from "drizzle-orm";
 import { boolean, check, customType, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
 import type { Doc } from "@vash/schema";
 
@@ -80,6 +80,10 @@ export const verification = pgTable(
   (t) => [index("verification_identifier_idx").on(t.identifier)],
 );
 
+/** Lets Better Auth read a session and its user in one joined query (`advanced.database.joins`). */
+export const sessionRelations = relations(session, ({ one }) => ({ user: one(user, { fields: [session.userId], references: [user.id] }) }));
+export const userRelations = relations(user, ({ many }) => ({ sessions: many(session) }));
+
 /** Better Auth's two-factor plugin: the TOTP secret and backup codes, both encrypted with BETTER_AUTH_SECRET. */
 export const twoFactor = pgTable(
   "two_factor",
@@ -136,7 +140,8 @@ export const assets = pgTable(
   (t) => [
     index("assets_owner_idx").on(t.ownerId, t.createdAt, t.id),
     index("assets_template_idx").on(t.templateId),
-    check("assets_template_copy_check", sql`${t.templateId} is null or (${t.ownerId} is null and ${t.visibility} = 'public')`),
+    // A template's photo copies belong to no user. They're public while the template is, private while it's hidden.
+    check("assets_template_copy_check", sql`${t.templateId} is null or ${t.ownerId} is null`),
     index("assets_pending_idx").on(t.status, t.createdAt),
     check("assets_kind_check", sql`${t.kind} in ('photo', 'thumbnail', 'sticker', 'video')`),
     check("assets_visibility_check", sql`${t.visibility} in ('private', 'public')`),
@@ -200,6 +205,17 @@ export const templateUses = pgTable(
   (t) => [primaryKey({ columns: [t.templateId, t.userId, t.day] })],
 );
 
+/** A user's saved brand: colours, fonts and a logo to apply to any template in one step (roadmap M4). One per user. */
+export const brandKits = pgTable("brand_kits", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  colors: text("colors").array().notNull().default(emptyTextArray),
+  fonts: text("fonts").array().notNull().default(emptyTextArray),
+  logoAssetId: uuid("logo_asset_id").references(() => assets.id, { onDelete: "set null" }),
+  updatedAt: updatedAt(),
+});
+
 export const designs = pgTable(
   "designs",
   {
@@ -208,6 +224,10 @@ export const designs = pgTable(
     folderId: uuid("folder_id").references(() => folders.id, { onDelete: "set null" }),
     title: text("title").notNull(),
     doc: jsonb("doc").$type<Doc>().notNull(),
+    // Kept by Postgres on every write, so design lists read them without loading whole documents (up to 1 MB each).
+    format: text("format").generatedAlwaysAs((): SQL => sql`${designs.doc} -> 'meta' ->> 'format'`),
+    width: integer("width").generatedAlwaysAs((): SQL => sql`round((${designs.doc} -> 'artboard' ->> 'width')::numeric)::int`),
+    height: integer("height").generatedAlwaysAs((): SQL => sql`round((${designs.doc} -> 'artboard' ->> 'height')::numeric)::int`),
     version: integer("version").notNull().default(1),
     sourceTemplateId: uuid("source_template_id").references(() => templates.id, { onDelete: "set null" }),
     sourceTemplateVersion: integer("source_template_version"),
@@ -340,6 +360,30 @@ export const reports = pgTable(
   ],
 );
 
+/** Bug reports from the /report-a-bug form. Guests send them too (no reporter); deleted with the account and after CLEANUP.bugReportRetentionMs. */
+export const bugReports = pgTable(
+  "bug_reports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    reporterId: text("reporter_id").references(() => user.id, { onDelete: "cascade" }),
+    summary: text("summary").notNull(),
+    expected: text("expected").notNull().default(""),
+    steps: text("steps").notNull().default(""),
+    /** The path the reporter came from, with no query string, fragment or share token. */
+    page: text("page").notNull().default(""),
+    userAgent: text("user_agent").notNull().default(""),
+    status: text("status", { enum: ["open", "fixed", "dismissed"] }).notNull().default("open"),
+    resolvedBy: text("resolved_by").references(() => user.id, { onDelete: "set null" }),
+    resolvedAt: ts("resolved_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("bug_reports_queue_idx").on(t.status, t.createdAt, t.id),
+    index("bug_reports_reporter_idx").on(t.reporterId),
+    check("bug_reports_status_check", sql`${t.status} in ('open', 'fixed', 'dismissed')`),
+  ],
+);
+
 export const shareLinks = pgTable(
   "share_links",
   {
@@ -423,4 +467,64 @@ export const storedObjects = pgTable(
     createdAt: createdAt(),
   },
   (t) => [primaryKey({ columns: [t.bucket, t.key] }), check("stored_objects_bucket_check", sql`${t.bucket} in ('private', 'public')`)],
+);
+
+/**
+ * Connection tokens for AI assistants (MCP, backend/mcp). Only the SHA-256 of the token is stored; the token itself
+ * is shown once, when it is created. Revoking sets `revoked_at`, so the row stays for the audit trail.
+ */
+export const apiTokens = pgTable(
+  "api_tokens",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    /** The first characters of the token, so the owner can tell tokens apart. Not enough to use one. */
+    prefix: text("prefix").notNull(),
+    scopes: text("scopes").array().notNull(),
+    expiresAt: ts("expires_at").notNull(),
+    lastUsedAt: ts("last_used_at"),
+    revokedAt: ts("revoked_at"),
+    createdAt: createdAt(),
+    /** OAuth connections only: the client that asked, and the refresh token that renews the access token above. */
+    clientId: text("client_id"),
+    refreshHash: text("refresh_hash").unique(),
+    /** The refresh token it replaced. Presenting it again means the old copy was used: the connection is disconnected. */
+    previousRefreshHash: text("previous_refresh_hash"),
+    refreshRotatedAt: ts("refresh_rotated_at"),
+    refreshExpiresAt: ts("refresh_expires_at"),
+  },
+  (t) => [
+    index("api_tokens_user_idx").on(t.userId, t.createdAt),
+    check("api_tokens_scopes_check", sql`cardinality(${t.scopes}) > 0 and ${t.scopes} <@ array['read', 'write']::text[]`),
+  ],
+);
+
+/**
+ * AI assistants that registered themselves over OAuth (RFC 7591), so a user can connect them from the assistant's own
+ * connector page. Public clients only: no secret, PKCE proves the caller. Holds no user data.
+ */
+export const oauthClients = pgTable("oauth_clients", {
+  clientId: text("client_id").primaryKey(),
+  clientName: text("client_name").notNull(),
+  redirectUris: text("redirect_uris").array().notNull(),
+  createdAt: createdAt(),
+});
+
+/** An authorization code, stored as a hash. Single use, and gone after `expires_at` (see backend/mcp/oauth.ts). */
+export const oauthCodes = pgTable(
+  "oauth_codes",
+  {
+    codeHash: text("code_hash").primaryKey(),
+    clientId: text("client_id").notNull().references(() => oauthClients.clientId, { onDelete: "cascade" }),
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    redirectUri: text("redirect_uri").notNull(),
+    codeChallenge: text("code_challenge").notNull(),
+    scopes: text("scopes").array().notNull(),
+    expiresAt: ts("expires_at").notNull(),
+    usedAt: ts("used_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("oauth_codes_expiry_idx").on(t.expiresAt)],
 );

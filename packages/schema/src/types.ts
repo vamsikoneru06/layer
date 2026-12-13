@@ -2,9 +2,9 @@
  * The VASH document format (schemaVersion 3).
  *
  * Rules that keep the format safe and predictable:
- * - Every key is required; "absent" is expressed as `null`. The optional keys (`shadow`, `alt`, `stroke.dash`,
- *   the filter `duotone` and `pixelate`, and the text `outline`, `highlight`, `list`, `curve`) may be omitted; designs and
- *   templates written before they existed stay valid.
+ * - Every key is required; "absent" is expressed as `null`. The optional keys (`shadow`, `alt`, `blend`, `stroke.dash`,
+ *   the shape `texture`, the filter `duotone` and `pixelate`, and the text `outline`, `highlight`, `list`, `curve`) may be
+ *   omitted; designs and templates written before they existed stay valid.
  * - Layers live in a flat `nodes` map; `root` and `group.children` hold IDs.
  * - Assets are referenced by ID only. The document never contains a URL.
  * - Filters are parameters; pixels are never baked into the document.
@@ -18,6 +18,7 @@ export type Color = string;
 
 export type StaticFormatKey =
   | "ig-post"
+  | "ig-portrait"
   | "ig-story"
   | "yt-thumbnail"
   | "poster"
@@ -26,7 +27,8 @@ export type StaticFormatKey =
   | "yt-banner"
   | "linkedin-banner"
   | "x-header"
-  | "fb-cover";
+  | "fb-cover"
+  | "document";
 export type VideoFormatKey = "video-vertical" | "video-landscape";
 export type FormatKey = StaticFormatKey | VideoFormatKey | "custom";
 
@@ -58,6 +60,9 @@ export interface Shadow {
   offsetY: number;
 }
 
+/** How a layer mixes with what is under it (Canvas2D composite operations). Omit for `normal`. */
+export type BlendMode = "normal" | "multiply" | "screen" | "overlay" | "darken" | "lighten";
+
 interface BaseNode {
   id: NodeId;
   name: string;
@@ -71,6 +76,8 @@ interface BaseNode {
   shadow?: Shadow | null;
   /** Optional: alt text for the node, plain text without control characters. */
   alt?: string;
+  /** Optional: blend mode. Omit for `normal`. */
+  blend?: BlendMode;
 }
 
 /** Path data is in unit-box coordinates (0..1 on both axes) and scaled to the node size. */
@@ -152,12 +159,26 @@ export type ShapeGeometry =
 
 export type StrokeDash = "solid" | "dashed" | "dotted";
 
+export type TextureKind = "grain" | "halftone" | "paper" | "scanlines";
+
+/**
+ * A printed-matter texture painted inside the shape's outline, over its fill. Generated from a fixed seed, so it looks
+ * the same every time and needs no image. `scale` sizes the pattern (1 = default grain size).
+ */
+export interface Texture {
+  kind: TextureKind;
+  color: Color;
+  scale: number;
+}
+
 export interface ShapeNode extends BaseNode {
   type: "shape";
   geometry: ShapeGeometry;
   fill: Fill | null;
   /** `dash` is optional and defaults to solid. */
   stroke: { color: Color; width: number; dash?: StrokeDash } | null;
+  /** Optional: a texture over the fill. Omit or `null` for none. */
+  texture?: Texture | null;
 }
 
 export interface StickerNode extends BaseNode {

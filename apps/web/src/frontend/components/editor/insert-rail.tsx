@@ -1,25 +1,27 @@
 "use client";
 
 import { insertGrid, insertLayer, insertShape, type Editor, type GridOptions, type InsertKind, type ShapeSpec } from "@vash/engine";
-import { Film, Image as ImageIcon, Shapes, Sparkles, Sticker, Type, Volume2, type LucideIcon } from "lucide-react";
+import { Film, Image as ImageIcon, Scissors, Shapes, Sparkles, Sticker, Type, Volume2, type LucideIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { ICONS } from "@/frontend/lib/icon-paths";
 import { filterByName } from "@/frontend/lib/element-helpers";
 import { LINES, SHAPES, type CatalogShape } from "@/frontend/lib/shape-catalog";
 import { cn } from "@/frontend/lib/utils";
 import { ClipsPanel } from "./clips-panel";
+import { CollagePanel } from "./collage-panel";
 import { FxPanel } from "./fx-panel";
 import { GeometryPreview } from "./geometry-preview";
 import { PhotosPanel } from "./photos-panel";
 import { SfxPanel } from "./sfx-panel";
 import { StickersPanel } from "./stickers-panel";
 
-export type InsertTab = "text" | "shapes" | "stickers" | "photos" | "videos" | "fx" | "sfx";
+export type InsertTab = "text" | "shapes" | "stickers" | "collage" | "photos" | "videos" | "fx" | "sfx";
 
 const TABS: readonly { key: InsertTab; label: string; Icon: LucideIcon }[] = [
   { key: "text", label: "Text", Icon: Type },
   { key: "shapes", label: "Shapes", Icon: Shapes },
   { key: "stickers", label: "Stickers", Icon: Sticker },
+  { key: "collage", label: "Collage", Icon: Scissors },
   { key: "photos", label: "Photos", Icon: ImageIcon },
   { key: "videos", label: "Videos", Icon: Film },
   { key: "fx", label: "Effects", Icon: Sparkles },
@@ -164,6 +166,7 @@ function Panel({
   addGrid,
   editor,
   getPlayheadMs,
+  local,
 }: {
   tab: InsertTab;
   add: (kind: InsertKind) => void;
@@ -171,6 +174,7 @@ function Panel({
   addGrid: (options: GridOptions) => void;
   editor: Editor | null;
   getPlayheadMs?: () => number;
+  local: boolean;
 }) {
   if (tab === "text") {
     return (
@@ -210,8 +214,10 @@ function Panel({
   if (tab === "videos") return <ClipsPanel editor={editor} />;
   if (tab === "fx") return <FxPanel editor={editor} />;
   if (tab === "sfx") return <SfxPanel editor={editor} getPlayheadMs={getPlayheadMs} />;
+  if (tab === "collage") return <CollagePanel add={addShape} />;
   return (
     <PhotosPanel
+      local={local}
       editor={editor}
       frameTiles={
         <div className="grid grid-cols-2 gap-2">
@@ -234,19 +240,62 @@ export function InsertRail({
   getPlayheadMs,
   open,
   onOpenChange,
+  layout = "rail",
+  local = false,
 }: {
   editor: Editor | null;
+  /** A design kept in this browser: its photos are the ones on this device. */
+  local?: boolean;
   video?: boolean;
   getPlayheadMs?: () => number;
   /** The open panel; the workspace owns it so the selection toolbar can open Photos. */
   open: InsertTab | null;
   onOpenChange: (tab: InsertTab | null) => void;
+  /** `rail` beside the canvas (desktop), or `sheet` filling a panel above the dock (phones). */
+  layout?: "rail" | "sheet";
 }) {
+
+  const tabs = TABS.filter((t) => video || (t.key !== "videos" && t.key !== "fx" && t.key !== "sfx"));
+  const panel = (tab: InsertTab) => (
+    <Panel
+      tab={tab}
+      editor={editor}
+      add={(kind) => editor && insertLayer(editor.core, kind)}
+      addShape={(spec) => editor && insertShape(editor.core, spec)}
+      addGrid={(options) => editor && insertGrid(editor.core, options)}
+      getPlayheadMs={getPlayheadMs}
+      local={local}
+    />
+  );
+
+  if (layout === "sheet") {
+    // On a phone: the tabs scroll sideways above the open panel, and one tab is always open.
+    const current = open ?? "text";
+    return (
+      <div className="flex min-h-0 flex-1 flex-col">
+        <nav aria-label="Add to design" className="flex flex-none gap-1 overflow-x-auto px-2 pt-2 pb-1">
+          {tabs.map(({ key, label, Icon }) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={current === key}
+              onClick={() => onOpenChange(key)}
+              className={cn("flex h-9 flex-none items-center gap-1.5 rounded-xl px-3 text-[13px] text-muted hover:bg-field hover:text-text", current === key && "bg-field text-text")}
+            >
+              <Icon aria-hidden className="size-4" strokeWidth={1.75} />
+              {label}
+            </button>
+          ))}
+        </nav>
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-2 pb-4">{panel(current)}</div>
+      </div>
+    );
+  }
 
   return (
     <>
       <nav aria-label="Add to design" className="glass-panel flex w-[72px] flex-none flex-col gap-0.5 self-start rounded-[20px] p-1.5">
-        {TABS.filter((t) => video || (t.key !== "videos" && t.key !== "fx" && t.key !== "sfx")).map(({ key, label, Icon }) => (
+        {tabs.map(({ key, label, Icon }) => (
           <button
             key={key}
             type="button"
@@ -262,18 +311,7 @@ export function InsertRail({
           </button>
         ))}
       </nav>
-      {open && (
-        <div className="glass-panel flex w-[260px] flex-none flex-col gap-3 overflow-y-auto rounded-[20px] p-4">
-          <Panel
-            tab={open}
-            editor={editor}
-            add={(kind) => editor && insertLayer(editor.core, kind)}
-            addShape={(spec) => editor && insertShape(editor.core, spec)}
-            addGrid={(options) => editor && insertGrid(editor.core, options)}
-            getPlayheadMs={getPlayheadMs}
-          />
-        </div>
-      )}
+      {open && <div className="glass-panel flex w-[260px] flex-none flex-col gap-3 overflow-y-auto rounded-[20px] p-4">{panel(open)}</div>}
     </>
   );
 }

@@ -1,6 +1,8 @@
 import "server-only";
 import { adminHandlers } from "./admin/handlers";
 import { assetHandlers } from "./assets/handlers";
+import { brandKitHandlers } from "./brand-kit/handlers";
+import { bugReportHandlers } from "./bugs/handlers";
 import { createAuth, createAuthRoute } from "./auth/auth";
 import { createAuthenticator } from "./auth/current-user";
 import { consoleMailer, gmailMailer, resendMailer } from "./auth/mailer";
@@ -17,6 +19,10 @@ import type { Deps } from "./deps";
 import { healthHandlers } from "./health/handlers";
 import type { Handler } from "./http/types";
 import { createLogger } from "./logging";
+import { mcpHandlers } from "./mcp/handlers";
+import { fontFilesFrom } from "./export/fonts";
+import { oauthHandlers } from "./mcp/oauth-handlers";
+import { tokenHandlers } from "./mcp/token-handlers";
 import { meHandlers } from "./me/handlers";
 import { monitoringHandlers } from "./monitoring/handlers";
 import { cronMonitor, reportError } from "./monitoring/sentry";
@@ -47,15 +53,20 @@ function build() {
     auth: createAuthRoute(auth, { db, config, now, mailer, logger }),
     health: healthHandlers(deps),
     folders: folderHandlers(deps),
-    designs: designHandlers(deps),
+    designs: designHandlers(deps, storage),
     designPages: designPageHandlers(deps),
     me: meHandlers(deps),
+    brandKit: brandKitHandlers(deps),
+    tokens: tokenHandlers(deps),
+    mcp: mcpHandlers(deps, { storage, fonts: fontFilesFrom(config.appOrigin) }),
+    oauth: oauthHandlers(deps),
     templates: templateHandlers(deps, storage),
     shares: shareHandlers(deps, storage),
     collab: collabHandlers(deps, storage),
     comments: commentHandlers(deps),
     users: userHandlers(deps),
-    admin: adminHandlers(deps),
+    admin: adminHandlers(deps, storage),
+    bugReports: bugReportHandlers(deps),
     assets: assetHandlers(deps, storage),
     cron: cronHandlers(deps, storage, config.cronSecret, config.sentryDsn ? cronMonitor("cleanup", CLEANUP_SCHEDULE) : undefined),
     seo: seoHandlers(deps),

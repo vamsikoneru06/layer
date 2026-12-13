@@ -127,7 +127,7 @@ export function Menu({
           ref={list}
           id={id}
           role="menu"
-          className={cn("absolute z-40", MENU_PANEL, align === "end" ? "right-0" : "left-0", side === "bottom" ? "top-full mt-1.5" : "bottom-full mb-1.5")}
+          className={cn("absolute z-40 max-h-[calc(100svh-5rem)] overflow-y-auto", MENU_PANEL, align === "end" ? "right-0" : "left-0", side === "bottom" ? "top-full mt-1.5" : "bottom-full mb-1.5")}
         >
           <MenuItems items={items} onDone={() => setOpen(false)} />
         </div>

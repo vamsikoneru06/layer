@@ -5,7 +5,6 @@
  * `pnpm --filter @vash/web templates:build` writes them to templates/seed/*.json.
  */
 import {
-  defaultFilters,
   defaultLayerFx,
   FORMATS,
   VIDEO_FORMATS,
@@ -21,99 +20,27 @@ import {
   type Node,
   type Scene,
   type SfxCue,
-  type ShapeNode,
-  type StaticFormatKey,
   type StickerNode,
-  type TextNode,
   type Transition,
   type VideoFormatKey,
 } from "@vash/schema";
 import { BUNDLED_STICKERS, toStickerRef } from "../src/shared/stickers";
 import { sampleAssetRef } from "./samples";
 
-interface Box {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  rotation?: number;
-  opacity?: number;
-}
+import {
+  ASTERISK_PATH,
+  PEN_ARROW_PATH,
+  PEN_CIRCLE_PATH,
+  SCRIBBLE_PATH,
+  SPARKLE_PATH,
+  TICKET_PATH,
+  TORN_STRIP_PATH,
+  WASHI_PATH,
+} from "../src/frontend/lib/collage-catalog";
+import { collageLibrary } from "./collage-library";
+import { studioLibrary } from "./studio-library";
+import { ARCH, base, ellipse, linear, path, photo, piece, polygon, rect, solid, template, text, textureLayer, treated, type Box } from "./builders";
 
-const round = (n: number) => Math.round(n * 100) / 100;
-
-/** Boxes are authored by top-left corner; the format stores the centre. */
-function base(id: string, name: string, b: Box, lock: Lock) {
-  return {
-    id,
-    name,
-    transform: { x: round(b.x + b.w / 2), y: round(b.y + b.h / 2), rotation: b.rotation ?? 0, scaleX: 1, scaleY: 1 },
-    width: b.w,
-    height: b.h,
-    opacity: b.opacity ?? 1,
-    visible: true,
-    lock,
-  };
-}
-
-const solid = (color: string): Fill => ({ type: "solid", color });
-const linear = (angle: number, ...colors: string[]): Fill => ({
-  type: "linear",
-  angle,
-  stops: colors.map((color, i) => ({ offset: round(i / (colors.length - 1)), color })),
-});
-
-/** Unit-box arch: straight sides, semicircular top. */
-const ARCH = "M0 1 L0 0.5 A0.5 0.5 0 0 1 1 0.5 L1 1 Z";
-
-function photo(id: string, name: string, b: Box, shape: "rect" | "ellipse" | "arch" = "rect", radius = 0): FrameNode {
-  return {
-    ...base(id, name, b, "content-only"),
-    type: "frame",
-    shape: shape === "arch" ? { kind: "path", d: ARCH } : shape === "ellipse" ? { kind: "ellipse" } : { kind: "rect", cornerRadius: radius },
-    content: null,
-    filters: defaultFilters(),
-    placeholder: true,
-  };
-}
-
-interface TextStyle {
-  family: string;
-  weight?: number;
-  italic?: boolean;
-  size: number;
-  color: string;
-  align?: TextNode["align"];
-  lineHeight?: number;
-  letterSpacing?: number;
-  maxChars?: number;
-}
-
-function text(id: string, name: string, content: string, b: Box, s: TextStyle): TextNode {
-  return {
-    ...base(id, name, b, "content-only"),
-    type: "text",
-    content,
-    font: { family: s.family, weight: s.weight ?? 400, style: s.italic ? "italic" : "normal" },
-    size: s.size,
-    color: s.color,
-    align: s.align ?? "left",
-    lineHeight: s.lineHeight ?? 1.2,
-    letterSpacing: s.letterSpacing ?? 0,
-    fit: "shrink",
-    maxChars: s.maxChars ?? Math.max(24, content.length * 2),
-  };
-}
-
-type ShapeOpts = { radius?: number; stroke?: { color: string; width: number } };
-
-function shape(id: string, name: string, b: Box, geometry: ShapeNode["geometry"], fill: Fill | null, stroke: ShapeOpts["stroke"] = undefined): ShapeNode {
-  return { ...base(id, name, b, "locked"), type: "shape", geometry, fill, stroke: stroke ?? null };
-}
-const rect = (id: string, name: string, b: Box, fill: Fill | null, o: ShapeOpts = {}) =>
-  shape(id, name, b, { kind: "rect", cornerRadius: o.radius ?? 0 }, fill, o.stroke);
-const ellipse = (id: string, name: string, b: Box, fill: Fill | null, o: ShapeOpts = {}) => shape(id, name, b, { kind: "ellipse" }, fill, o.stroke);
-const polygon = (id: string, name: string, b: Box, sides: number, fill: Fill | null) => shape(id, name, b, { kind: "polygon", sides }, fill);
 
 /**
  * A rotated polaroid: white card, photo inset near the top, handwritten caption below.
@@ -140,18 +67,6 @@ function polaroid(prefix: string, cx: number, cy: number, rotation: number, capt
       maxChars: 24,
     }),
   ];
-}
-
-interface Definition {
-  id: string;
-  title: string;
-  format: StaticFormatKey;
-  category: string;
-  tags: string[];
-  background: Fill;
-  nodes: Node[];
-  /** Sample photo keys (templates/samples.json), one per photo frame in the order they appear. */
-  photos?: string[];
 }
 
 const STICKER_BY_SLUG = new Map(BUNDLED_STICKERS.map((s) => [s.slug, s]));
@@ -246,33 +161,12 @@ function videoTemplate(d: VideoDefinition): Doc {
     video: { scenes, current: 0, layers, fx: timelineFx, sfx: d.sfx ?? [] },
   };
 }
-
-function template(d: Definition): Doc {
-  const size = FORMATS[d.format];
-  const frames = d.nodes.filter((n): n is FrameNode => n.type === "frame");
-  const photos = d.photos ?? [];
-  if (photos.length !== frames.length) throw new Error(`${d.id}: ${frames.length} photo frames but ${photos.length} sample photos`);
-  const assets: Record<string, AssetRef> = {};
-  const nodes = d.nodes.map((n) => {
-    if (n.type !== "frame") return n;
-    const ref = sampleAssetRef(photos[frames.indexOf(n)]!);
-    assets[ref.id] = ref;
-    return { ...n, content: { assetId: ref.id, offsetX: 0, offsetY: 0, scale: 1 } };
-  });
-  return {
-    schemaVersion: 3,
-    id: d.id,
-    kind: "template",
-    meta: { title: d.title, category: d.category, tags: d.tags, format: d.format },
-    artboard: { width: size.width, height: size.height, background: d.background },
-    root: nodes.map((n) => n.id),
-    nodes: Object.fromEntries(nodes.map((n) => [n.id, n])),
-    assets,
-    video: null,
-  };
-}
-
 const RUST = "#BC361B";
+
+/** The 4:5 portrait post and its 12-column grid: 72 px margins, 24 px gutters, 56 px columns. */
+const PORTRAIT = { w: FORMATS["ig-portrait"].width, h: FORMATS["ig-portrait"].height };
+const col = (i: number) => 72 + i * 80;
+const span = (n: number) => n * 80 - 24;
 
 export function seedTemplates(): Doc[] {
   return [
@@ -1996,5 +1890,150 @@ export function seedTemplates(): Doc[] {
         },
       ],
     }),
+    // ── Collage set: portrait posts (1080 × 1350) ───────────────────────────
+    // 72 px margins and a 12-column grid with 24 px gutters (col / span below). Each design ends with one texture
+    // layer on top, and each has one piece that is slightly off on purpose (docs/design/collage-set.md).
+    template({
+      id: "portrait-field-notes",
+      photos: ["sunrise-mountains"],
+      title: "Field Notes",
+      format: "ig-portrait",
+      category: "photo-posts",
+      tags: ["collage", "journal", "travel", "scrapbook", "clay"],
+      background: solid("#E9DCCB"),
+      nodes: [
+        text("masthead", "Masthead", "FIELD JOURNAL", { x: col(0), y: 84, w: span(6), h: 28 }, { family: "JetBrains Mono", weight: 600, size: 18, letterSpacing: 3, color: "#2E2A24", maxChars: 30 }),
+        text("page", "Page number", "PAGE 14", { x: col(9), y: 84, w: span(3), h: 28 }, { family: "JetBrains Mono", weight: 600, size: 18, letterSpacing: 3, color: "#2E2A24", align: "right", maxChars: 16 }),
+        rect("block", "Colour block", { x: 100, y: 188, w: span(8), h: 800 }, solid("#8FA58A")),
+        treated(photo("photo", "Photo", { x: col(0), y: 160, w: span(8), h: 800 }), { warmth: 0.12, contrast: -0.08, grain: 0.3, shadows: 0.15 }),
+        piece("tape-1", "Washi tape", { x: 36, y: 128, w: 210, h: 58, rotation: -14, opacity: 0.85 }, path(WASHI_PATH), solid("#B8644A"), { blend: "multiply" }),
+        piece("tape-2", "Masking tape", { x: 540, y: 136, w: 190, h: 54, rotation: 9, opacity: 0.92 }, path(WASHI_PATH), solid("#D9C3A5"), {
+          texture: { kind: "paper", color: "#8A7A5C", scale: 0.6 },
+        }),
+        piece("circle", "Pen circle", { x: 420, y: 560, w: 240, h: 150, rotation: -6 }, path(PEN_CIRCLE_PATH), null, { stroke: { color: "#F4EFE6", width: 5 } }),
+        text("annotation", "Hand note", "the good light", { x: 420, y: 724, w: 250, h: 56, rotation: -4 }, { family: "Caveat", weight: 700, size: 44, color: "#F4EFE6", maxChars: 28 }),
+        piece("arrow", "Pen arrow", { x: 694, y: 296, w: 120, h: 84 }, path(PEN_ARROW_PATH), null, { stroke: { color: "#2E2A24", width: 4 }, flip: true }),
+        text("note-1-label", "Note label", "01 / LIGHT", { x: col(9), y: 176, w: span(3), h: 26 }, { family: "JetBrains Mono", weight: 600, size: 17, letterSpacing: 1, color: "#B8644A", maxChars: 20 }),
+        text("note-1", "Note", "Up before six. The lake held the sky for a few minutes.", { x: col(9), y: 208, w: span(3), h: 150 }, { family: "JetBrains Mono", size: 16, lineHeight: 1.5, color: "#2E2A24", maxChars: 90 }),
+        text("note-2-label", "Note label", "02 / ROUTE", { x: col(9), y: 420, w: span(3), h: 26 }, { family: "JetBrains Mono", weight: 600, size: 17, letterSpacing: 1, color: "#B8644A", maxChars: 20 }),
+        text("note-2", "Note", "North ridge, two wrong turns, one good bench.", { x: col(9), y: 452, w: span(3), h: 130 }, { family: "JetBrains Mono", size: 16, lineHeight: 1.5, color: "#2E2A24", maxChars: 90 }),
+        text("note-3-label", "Note label", "03 / KEPT", { x: col(9), y: 640, w: span(3), h: 26 }, { family: "JetBrains Mono", weight: 600, size: 17, letterSpacing: 1, color: "#B8644A", maxChars: 20 }),
+        text("note-3", "Note", "A pine cone, a bus ticket and this photo.", { x: col(9), y: 672, w: span(3), h: 130 }, { family: "JetBrains Mono", size: 16, lineHeight: 1.5, color: "#2E2A24", maxChars: 90 }),
+        piece("strip", "Torn paper strip", { x: 40, y: 1000, w: 760, h: 190, rotation: -2 }, path(TORN_STRIP_PATH), solid("#F4EFE6"), {
+          texture: { kind: "paper", color: "#A89A82", scale: 1 },
+        }),
+        text("headline", "Headline", "Field notes from the north ridge", { x: 96, y: 1024, w: 660, h: 150, rotation: -2 }, { family: "Instrument Serif", italic: true, size: 72, lineHeight: 1, color: "#2E2A24", maxChars: 48 }),
+        // Off on purpose: the ticket tips past the right margin at 7°.
+        piece("ticket", "Ticket stub", { x: 790, y: 1050, w: 240, h: 110, rotation: 7 }, path(TICKET_PATH), solid("#F2E6C9"), { texture: { kind: "grain", color: "#7A6A4F", scale: 1 } }),
+        text("date", "Date", "14 JUN", { x: 820, y: 1084, w: 180, h: 40, rotation: 7 }, { family: "JetBrains Mono", weight: 700, size: 28, letterSpacing: 2, color: "#B8644A", align: "center", maxChars: 12 }),
+        text("handle", "Handle", "@yourhandle", { x: col(0), y: 1244, w: span(6), h: 30 }, { family: "JetBrains Mono", weight: 500, size: 18, color: "#2E2A24", maxChars: 30 }),
+        textureLayer("texture", "paper", "#2E2A24", 0.18, PORTRAIT),
+      ],
+    }),
+    template({
+      id: "portrait-night-market",
+      photos: ["concert", "fruit"],
+      title: "Night Market",
+      format: "ig-portrait",
+      category: "events",
+      tags: ["collage", "market", "night", "poster", "navy"],
+      background: solid("#10223B"),
+      nodes: [
+        text("night", "Display type", "NIGHT", { x: 40, y: 48, w: 1000, h: 340 }, { family: "Anton", size: 380, lineHeight: 0.88, color: "#F7B32B", maxChars: 10 }),
+        rect("block", "Colour block", { x: 112, y: 276, w: span(7), h: 620 }, solid("#E9572B")),
+        // The photo sits over the foot of NIGHT, so the display type reads as cropped by the frame.
+        treated(photo("photo-1", "Photo", { x: col(0), y: 240, w: span(7), h: 620 }), { contrast: 0.15, saturation: -0.1, grain: 0.25 }),
+        // Off on purpose: the second photo hangs past the right margin, off the grid.
+        treated(photo("photo-2", "Photo", { x: 752, y: 600, w: 300, h: 380, rotation: 3 }), { contrast: 0.1, warmth: 0.1 }),
+        piece("tape", "Washi tape", { x: 820, y: 572, w: 170, h: 50, rotation: -8, opacity: 0.9 }, path(WASHI_PATH), solid("#F7B32B")),
+        piece("ring", "Stamp ring", { x: 830, y: 330, w: 180, h: 180, rotation: -12 }, { kind: "ellipse" }, null, { stroke: { color: "#F7B32B", width: 6, dash: "dashed" } }),
+        text("free", "Stamp text", "FREE\nENTRY", { x: 850, y: 382, w: 140, h: 76, rotation: -12 }, { family: "JetBrains Mono", weight: 800, size: 28, lineHeight: 1.1, color: "#F7B32B", align: "center", maxChars: 16 }),
+        piece("sparkle", "Sparkle", { x: 700, y: 240, w: 96, h: 96, rotation: 12 }, path(SPARKLE_PATH), solid("#F3EEE3")),
+        text("market", "Display type", "MARKET", { x: col(0), y: 930, w: span(8), h: 160 }, { family: "Anton", size: 168, lineHeight: 0.95, color: "#F3EEE3", maxChars: 12 }),
+        text("when", "When", "FRI + SAT / 6 PM TO MIDNIGHT", { x: col(0), y: 1104, w: span(8), h: 32 }, { family: "JetBrains Mono", weight: 600, size: 22, letterSpacing: 2, color: "#F7B32B", maxChars: 40 }),
+        text("where", "Where", "Old Mill Yard, gate three", { x: col(0), y: 1146, w: span(8), h: 62 }, { family: "Instrument Serif", italic: true, size: 48, color: "#F3EEE3", maxChars: 40 }),
+        text("list", "List", "STREET FOOD\nLIVE SETS\nLATE TRAMS", { x: col(9), y: 1104, w: span(3), h: 104 }, { family: "JetBrains Mono", weight: 500, size: 18, lineHeight: 1.6, color: "#F3EEE3", align: "right", maxChars: 40 }),
+        text("handle", "Handle", "@yourmarket", { x: col(0), y: 1240, w: span(6), h: 30 }, { family: "JetBrains Mono", weight: 500, size: 18, color: "#F7B32B", maxChars: 30 }),
+        textureLayer("texture", "halftone", "#F3EEE3", 0.08, PORTRAIT, "screen"),
+      ],
+    }),
+    template({
+      id: "portrait-riso-supper",
+      photos: ["pasta-bowl"],
+      title: "Riso Supper Club",
+      format: "ig-portrait",
+      category: "menus",
+      tags: ["collage", "riso", "menu", "supper club", "pink"],
+      background: solid("#F5F1E8"),
+      nodes: [
+        text("issue", "Eyebrow", "ISSUE 07 / AUTUMN MENU", { x: col(0), y: 84, w: span(8), h: 28 }, { family: "JetBrains Mono", weight: 600, size: 18, letterSpacing: 3, color: "#1F3A93", maxChars: 40 }),
+        // Two plates per word, multiplied and 8 px out of register, like a two-colour risograph print.
+        { ...text("supper-pink", "Display type, pink plate", "SUPPER", { x: 60, y: 210, w: 960, h: 230, rotation: -14 }, { family: "Anton", size: 250, lineHeight: 0.9, color: "#FF48B0", maxChars: 14 }), blend: "multiply" },
+        { ...text("supper-blue", "Display type, blue plate", "SUPPER", { x: 68, y: 216, w: 960, h: 230, rotation: -14, opacity: 0.85 }, { family: "Anton", size: 250, lineHeight: 0.9, color: "#1F3A93", maxChars: 14 }), blend: "multiply" },
+        { ...text("club-pink", "Display type, pink plate", "CLUB", { x: 300, y: 440, w: 720, h: 230, rotation: -14 }, { family: "Anton", size: 250, lineHeight: 0.9, color: "#FF48B0", maxChars: 14 }), blend: "multiply" },
+        { ...text("club-blue", "Display type, blue plate", "CLUB", { x: 308, y: 446, w: 720, h: 230, rotation: -14, opacity: 0.85 }, { family: "Anton", size: 250, lineHeight: 0.9, color: "#1F3A93", maxChars: 14 }), blend: "multiply" },
+        // Off on purpose: the yellow disc sits off the photo's centre and runs into the bottom margin.
+        piece("disc", "Colour block", { x: 118, y: 878, w: 420, h: 420 }, { kind: "ellipse" }, solid("#FFE800"), { blend: "multiply" }),
+        treated(photo("photo", "Photo", { x: col(0), y: 820, w: 420, h: 420 }, "ellipse"), { duotone: { light: "#F5F1E8", dark: "#1F3A93" }, contrast: 0.1 }),
+        piece("sparkle", "Sparkle", { x: 420, y: 790, w: 110, h: 110, rotation: 10 }, path(SPARKLE_PATH), solid("#FF48B0"), { blend: "multiply" }),
+        text("aside", "Hand note", "bring a friend", { x: 640, y: 724, w: 320, h: 60, rotation: -6 }, { family: "Caveat", weight: 700, size: 48, color: "#FF48B0", maxChars: 28 }),
+        piece("arrow", "Pen arrow", { x: 560, y: 760, w: 110, h: 90, rotation: 160 }, path(PEN_ARROW_PATH), null, { stroke: { color: "#FF48B0", width: 4 } }),
+        text("menu", "Menu", "01  Burnt tomato soup\n02  Hand-cut pappardelle\n03  Lemon olive oil cake", { x: col(6), y: 900, w: span(6), h: 110 }, { family: "JetBrains Mono", weight: 500, size: 19, lineHeight: 1.7, color: "#1F3A93", maxChars: 120 }),
+        text("when", "When", "Every Tuesday, 7.30 pm", { x: col(6), y: 1040, w: span(6), h: 64 }, { family: "Instrument Serif", italic: true, size: 50, color: "#1F3A93", maxChars: 36 }),
+        text("book", "Booking", "Book a seat: @yourkitchen", { x: col(6), y: 1120, w: span(6), h: 30 }, { family: "JetBrains Mono", weight: 600, size: 18, color: "#FF48B0", maxChars: 40 }),
+        textureLayer("texture", "grain", "#1F1F1F", 0.16, PORTRAIT),
+      ],
+    }),
+    template({
+      id: "portrait-chrome-note",
+      photos: ["portrait-bw"],
+      title: "Chrome Note",
+      format: "ig-portrait",
+      category: "quotes-tips",
+      tags: ["collage", "quote", "chrome", "oxblood", "editorial"],
+      background: solid("#E4E1DC"),
+      nodes: [
+        piece("block", "Colour block", { x: 484, y: 144, w: 280, h: 380 }, path(ARCH), solid("#6B1E23")),
+        treated(photo("photo", "Photo", { x: 460, y: 120, w: 280, h: 380 }, "arch"), { contrast: 0.2, grain: 0.35 }),
+        // A chrome object: hard-stop metal bands, not a soft gradient.
+        piece("chrome", "Chrome sparkle", { x: 690, y: 84, w: 150, h: 150, rotation: 8 }, path(SPARKLE_PATH), linear(160, "#FFFFFF", "#9AA0A6", "#F2F3F5", "#4E545A", "#D7DADF")),
+        // Off on purpose: the small chrome sparkle sits on the quote's first word.
+        piece("chrome-2", "Chrome sparkle", { x: 252, y: 548, w: 64, h: 64, rotation: -10 }, path(SPARKLE_PATH), linear(200, "#FFFFFF", "#8E9399", "#EDEFF1", "#5B6066")),
+        text("quote", "Quote", "Make the thing\nyou wish someone\nhad made for you.", { x: 220, y: 580, w: 760, h: 320 }, { family: "Instrument Serif", size: 92, lineHeight: 1.02, color: "#1B1B1B", align: "center", maxChars: 90 }),
+        piece("underline", "Pen underline", { x: 420, y: 920, w: 360, h: 44 }, path(SCRIBBLE_PATH), null, { stroke: { color: "#6B1E23", width: 3 } }),
+        text("source", "Attribution", "FROM THE STUDIO WALL", { x: 400, y: 990, w: 400, h: 28 }, { family: "JetBrains Mono", weight: 600, size: 18, letterSpacing: 3, color: "#6B1E23", align: "center", maxChars: 32 }),
+        piece("asterisk", "Asterisk", { x: 576, y: 1060, w: 48, h: 48 }, path(ASTERISK_PATH), null, { stroke: { color: "#6B1E23", width: 4 } }),
+        text("series", "Series", "No. 12 in a series of notes to self", { x: col(0), y: 1244, w: span(7), h: 30 }, { family: "JetBrains Mono", size: 16, color: "#1B1B1B", maxChars: 48 }),
+        text("handle", "Handle", "@yourhandle", { x: col(8), y: 1244, w: span(4), h: 30 }, { family: "JetBrains Mono", weight: 600, size: 16, color: "#6B1E23", align: "right", maxChars: 30 }),
+        textureLayer("texture", "scanlines", "#1B1B1B", 0.1, PORTRAIT),
+      ],
+    }),
+    template({
+      id: "portrait-summer-edit",
+      photos: ["fashion-model"],
+      title: "Summer Edit",
+      format: "ig-portrait",
+      category: "sales",
+      tags: ["collage", "sale", "fashion", "acid", "editorial"],
+      background: solid("#EFE9DD"),
+      nodes: [
+        text("eyebrow", "Eyebrow", "THE SUMMER EDIT", { x: col(0), y: 84, w: span(6), h: 28 }, { family: "JetBrains Mono", weight: 600, size: 18, letterSpacing: 3, color: "#141414", maxChars: 30 }),
+        text("headline", "Display type", "LINEN SEASON", { x: col(0), y: 124, w: span(12), h: 160 }, { family: "Anton", size: 168, lineHeight: 0.95, color: "#141414", maxChars: 20 }),
+        { ...text("subhead", "Subhead", "is open.", { x: col(0), y: 292, w: span(6), h: 84 }, { family: "Instrument Serif", italic: true, size: 72, color: "#141414", maxChars: 24 }), highlight: { color: "#C8F03C" } },
+        treated(photo("photo", "Photo", { x: 0, y: 420, w: 1080, h: 590 }), { contrast: 0.12, saturation: -0.2, grain: 0.2 }),
+        piece("edge-top", "Torn edge", { x: -20, y: 396, w: 1120, h: 56 }, path(TORN_STRIP_PATH), solid("#EFE9DD"), { texture: { kind: "paper", color: "#A89A82", scale: 1 } }),
+        piece("edge-bottom", "Torn edge", { x: -20, y: 980, w: 1120, h: 56, rotation: 180 }, path(TORN_STRIP_PATH), solid("#EFE9DD"), { texture: { kind: "paper", color: "#A89A82", scale: 1 } }),
+        piece("tape", "Washi tape", { x: 40, y: 430, w: 200, h: 56, rotation: -10, opacity: 0.85 }, path(WASHI_PATH), solid("#FF4F1F"), { blend: "multiply" }),
+        // Off on purpose: the sticker straddles the photo band and cuts into the headline band.
+        ellipse("sticker", "Sticker", { x: 800, y: 330, w: 220, h: 220 }, solid("#C8F03C")),
+        text("sticker-text", "Sticker text", "NEW IN", { x: 820, y: 404, w: 180, h: 70, rotation: -8 }, { family: "Anton", size: 58, color: "#141414", align: "center", maxChars: 10 }),
+        text("body", "Body", "Linen shirts, wide trousers and sun hats.", { x: col(0), y: 1064, w: span(7), h: 130 }, { family: "Instrument Serif", size: 56, lineHeight: 1.05, color: "#141414", maxChars: 70 }),
+        text("details", "Details", "IN STORE AND ONLINE\nFROM FRIDAY", { x: col(8), y: 1070, w: span(4), h: 64 }, { family: "JetBrains Mono", weight: 600, size: 18, lineHeight: 1.6, color: "#141414", align: "right", maxChars: 48 }),
+        text("handle", "Handle", "@yourstore", { x: col(8), y: 1244, w: span(4), h: 30 }, { family: "JetBrains Mono", weight: 600, size: 18, color: "#FF4F1F", align: "right", maxChars: 30 }),
+        textureLayer("texture", "halftone", "#141414", 0.12, PORTRAIT),
+      ],
+    }),
+    ...collageLibrary(),
+    ...studioLibrary(),
   ];
 }

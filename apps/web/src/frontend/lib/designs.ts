@@ -2,6 +2,7 @@
 
 const FORMAT_LABELS: Record<string, string> = {
   "ig-post": "Post",
+  "ig-portrait": "Portrait post",
   "ig-story": "Story",
   "yt-thumbnail": "Thumbnail",
   poster: "Poster",
@@ -11,6 +12,7 @@ const FORMAT_LABELS: Record<string, string> = {
   "linkedin-banner": "Banner",
   "x-header": "Header",
   "fb-cover": "Cover",
+  document: "A4 document",
 };
 
 export function formatLabel(format: string): string {

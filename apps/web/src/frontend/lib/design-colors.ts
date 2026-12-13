@@ -22,7 +22,7 @@ export function normaliseColor(input: unknown): string | null {
 }
 
 /**
- * Every colour the design uses (artboard, fills, gradient stops, strokes, text, outlines,
+ * Every colour the design uses (artboard, fills, gradient stops, strokes, textures, text, outlines,
  * highlights, shadows, duotone), most used first. Ties keep the order they first appear in.
  */
 export function designColors(doc: Doc, max = 16): string[] {
@@ -61,6 +61,7 @@ function useNode(node: DocNode, use: (color: unknown) => void, useFill: (fill: F
     case "shape":
       useFill(node.fill);
       use(node.stroke?.color);
+      use(node.texture?.color);
       break;
     case "frame":
       use(node.filters.duotone?.light);

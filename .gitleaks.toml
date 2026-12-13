@@ -9,3 +9,8 @@ useDefault = true
 [allowlist]
 description = "Known fake test secret"
 regexes = ['''^test-secret-that-is-at-least-32-characters-long$''']
+
+# Commit 7330a50 (docs: decision log, 2026-09-24) has a prose table row that
+# generic-api-key flags as a secret. It holds no credential; the line is
+# architecture text. Scoped to this one commit so any new secret still fails.
+commits = ["7330a50189413d35092b5ec747d73f24fc20a7c2"]

@@ -1,4 +1,4 @@
-import type { FormatKey, StaticFormatKey, VideoFormatKey } from "./types";
+import type { BlendMode, FormatKey, StaticFormatKey, TextureKind, VideoFormatKey } from "./types";
 
 export const CURRENT_SCHEMA_VERSION = 3 as const;
 
@@ -46,10 +46,13 @@ export const LIMITS = {
   textOutlineMax: 20,
   curveMax: 100,
   pixelateMax: 100,
+  textureScaleMin: 0.5,
+  textureScaleMax: 4,
 } as const;
 
 export const FORMATS: Record<StaticFormatKey, { width: number; height: number; label: string }> = {
   "ig-post": { width: 1080, height: 1080, label: "Instagram post" },
+  "ig-portrait": { width: 1080, height: 1350, label: "Portrait post" },
   "ig-story": { width: 1080, height: 1920, label: "Instagram story" },
   "yt-thumbnail": { width: 1280, height: 720, label: "YouTube thumbnail" },
   poster: { width: 1240, height: 1754, label: "Poster" },
@@ -61,7 +64,12 @@ export const FORMATS: Record<StaticFormatKey, { width: number; height: number; l
   "linkedin-banner": { width: 1584, height: 396, label: "LinkedIn banner" },
   "x-header": { width: 1500, height: 500, label: "X header" },
   "fb-cover": { width: 1640, height: 624, label: "Facebook cover" },
+  // A4 at 96 px per inch; a 3× export is close to 300 dpi for print.
+  document: { width: 794, height: 1123, label: "A4 document" },
 };
+
+export const BLEND_MODES: readonly BlendMode[] = ["normal", "multiply", "screen", "overlay", "darken", "lighten"];
+export const TEXTURE_KINDS: readonly TextureKind[] = ["grain", "halftone", "paper", "scanlines"];
 
 /** Sizes for video designs. Kept apart from FORMATS, which lists still designs (and template sizes). */
 export const VIDEO_FORMATS: Record<VideoFormatKey, { width: number; height: number; label: string }> = {
@@ -89,6 +97,9 @@ export const FONT_FAMILIES: readonly string[] = [
   "DM Serif Display",
   "Abril Fatface",
   "Lora",
+  "Instrument Serif",
+  "Anton",
+  "JetBrains Mono",
   "Pacifico",
   "Caveat",
   "Dancing Script",
@@ -119,6 +130,14 @@ export const CATEGORY_GROUPS: readonly { label: string; categories: readonly { i
     categories: [
       { id: "thumbnails", label: "Video thumbnails" },
       { id: "quotes-tips", label: "Quotes and tips" },
+      { id: "covers", label: "Magazine covers" },
+    ],
+  },
+  {
+    label: "Work and study",
+    categories: [
+      { id: "presentations", label: "Presentations" },
+      { id: "resumes", label: "Resumes and portfolios" },
     ],
   },
   {
