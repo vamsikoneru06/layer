@@ -1,5 +1,5 @@
 import { CURRENT_SCHEMA_VERSION, FORMATS, isVideoFormat, VIDEO_FORMATS } from "./constants";
-import type { Doc, Filters, FormatKey, LayerFx, Scene } from "./types";
+import type { CaptionStyle, Doc, Filters, FormatKey, LayerFx, Scene } from "./types";
 
 export function defaultFilters(): Filters {
   return {
@@ -29,6 +29,26 @@ export interface EmptyDocOptions {
 
 export function defaultLayerFx(): LayerFx {
   return { kind: "none", intensity: 0.5, secondary: 0.5, color: "#FFFFFF" };
+}
+
+/**
+ * The caption look a video starts with: bold white words with a dark outline near the bottom, the
+ * spoken word in yellow. `artboardWidth` sets the size so captions read the same on every format.
+ */
+export function defaultCaptionStyle(artboardWidth = 1080): CaptionStyle {
+  return {
+    font: { family: "Montserrat", weight: 800, style: "normal" },
+    size: Math.round(Math.max(24, Math.min(160, artboardWidth * 0.06))),
+    color: "#FFFFFF",
+    highlight: "#FFD60A",
+    background: null,
+    outline: { color: "#000000", width: 6 },
+    shadow: true,
+    uppercase: false,
+    position: "bottom",
+    margin: 0.14,
+    maxWords: 4,
+  };
 }
 
 /** A new, empty scene. `current` scenes keep their layers in the document root (see `Scene`). */

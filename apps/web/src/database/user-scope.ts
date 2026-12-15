@@ -40,7 +40,11 @@ const statementText = (config: unknown): string | undefined => {
  * can hide a delete) is treated as a write. The read path also opens the transaction READ ONLY, so a statement
  * misjudged as a read fails instead of writing.
  */
-const isPlainRead = (config: unknown): boolean => /^\s*select\b/i.test(statementText(config) ?? "");
+const isPlainRead = (config: unknown): boolean => {
+  const text = statementText(config) ?? "";
+  // A locking read (FOR UPDATE / FOR SHARE ...) is refused in a read-only transaction.
+  return /^\s*select\b/i.test(text) && !/\bfor\s+(no\s+key\s+update|update|key\s+share|share)\b/i.test(text);
+};
 
 const isBegin = (config: unknown): boolean => /^\s*begin\b/i.test(statementText(config) ?? "");
 
@@ -103,3 +107,7 @@ export class UserScopedPool {
     return client;
   }
 }
+
+// Drizzle only opens a real transaction (one client, BEGIN ... COMMIT) when the class name contains "Pool". The
+// production build renames classes, which made every transaction run statement by statement; pin the name.
+Object.defineProperty(UserScopedPool, "name", { value: "UserScopedPool" });

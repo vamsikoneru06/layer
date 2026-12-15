@@ -5,7 +5,7 @@ export const metadata = { title: "Privacy · VASH" };
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="9 December 2026">
+    <LegalPage title="Privacy Policy" updated="14 December 2026">
       <p>
         VASH is a free photo design editor run by an individual based in India, who is responsible for your personal data here (the
         &ldquo;Data Fiduciary&rdquo; under India&apos;s Digital Personal Data Protection Act, 2023). This page explains what we collect,
@@ -23,7 +23,7 @@ export default function PrivacyPage() {
           <strong>Your work:</strong> the designs, folders, photos, graphics and video clips you create or upload, and your brand kit (saved colours, fonts and
           logo), to save them and show them only to you. For
           each design we keep up to 30 earlier versions so you can restore them. They are deleted when you delete the design or your
-          account, and they are included when you download your data. Videos you export, with their sound, are recorded in your browser and never sent to us. Sound effects are made in your browser, and stickers are files that come with VASH. Removing a photo&apos;s background also runs in your browser; the cutout is saved to your account as a new photo.
+          account, and they are included when you download your data. Videos you export, with their sound, are recorded in your browser and never sent to us. Sound effects are made in your browser, and stickers are files that come with VASH. Removing a photo&apos;s background also runs in your browser; the cutout is saved to your account as a new photo. Auto captions run in your browser too: the first time, your browser downloads a speech recognition model from VASH, and your clips&apos; sound is never sent to us or anyone else. The captions it writes are saved with the design, like its text.
           Your browser also makes a small preview image of each design you save, so your design list can show it.
         </li>
         <li>

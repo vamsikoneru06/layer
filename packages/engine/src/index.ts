@@ -24,6 +24,7 @@ export {
   timelineMedia,
   transitionAt,
   updateScene,
+  fitSceneToClips,
   type ScenePatch,
   type TransitionState,
 } from "./timeline";
@@ -78,3 +79,21 @@ export { DEFAULT_CLIP, addSfxCue, clipHeld, clipSettings, clipTimeFor, clipVolum
 export { applyCanvasFx, FX_PRESETS, fxPresetMeta, fxShakeOffset, type FxPresetMeta } from "./fx";
 export { autoEnhanceFromImageData, ENHANCER_PRESETS, type EnhancerPreset } from "./enhance";
 export { removeBackgroundFromImageData, type BgRemoveOptions } from "./bg-remove";
+export {
+  activeWord,
+  addCaptionCue,
+  captionAt,
+  captionFont,
+  drawCaptions,
+  drawCue,
+  groupWords,
+  layoutCaption,
+  regroup,
+  removeCaptionCue,
+  setCaptions,
+  splitWords,
+  timedWords,
+  updateCaptionCue,
+  updateCaptionStyle,
+  type CaptionCuePatch,
+} from "./captions";

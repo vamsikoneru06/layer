@@ -1,4 +1,4 @@
-import { fillPhotos, type Editor } from "@vash/engine";
+import { applyCommand, fillPhotos, fitSceneToClips, type Command, type Editor } from "@vash/engine";
 import { LIMITS, type AssetRef, type ImageMime, type NodeId, type VideoMime } from "@vash/schema";
 import { ApiError, uploadPhoto, type Photo } from "@/frontend/lib/api";
 import { addLocalPhoto } from "@/frontend/lib/local-photos";
@@ -24,7 +24,10 @@ export function toVideoRef(p: Photo): AssetRef | null {
   return { id: p.id, kind: "video", mime: p.mime as VideoMime, width: p.width, height: p.height, durationMs: p.durationMs };
 }
 
-/** Places photos (see `fillPhotos`) as one undo step and selects the last one placed. */
+/**
+ * Places photos (see `fillPhotos`) as one undo step and selects the last one placed. In a video, the scene's
+ * length changes to fit the clip in the same step (see `fitSceneToClips`).
+ */
 export function placePhotos(editor: Editor, photos: readonly AssetRef[], target?: NodeId | null): boolean {
   if (photos.length === 0) return false;
   const core = editor.core;
@@ -33,8 +36,19 @@ export function placePhotos(editor: Editor, photos: readonly AssetRef[], target?
     core.setChrome({ notice: "This design can't hold any more photos." });
     return false;
   }
-  if (!core.dispatch(command)) return false;
+  // A clip fits its scene: an empty scene takes the clip's length, a fuller one only grows to fit it.
+  const placed = photos.slice(0, filled.length);
+  const doc = core.doc;
+  const exact = !!doc.video && doc.root.length === 0;
+  const stretch = doc.video ? fitSceneToClips(applyCommand(doc, command).doc, placed, { exact }) : null;
+  const step: Command = stretch ? { type: "batch", commands: [command, stretch] } : command;
+  if (!core.dispatch(step)) return false;
   core.select([filled.at(-1)!]);
+  if (stretch) {
+    const video = core.doc.video!;
+    const seconds = (video.scenes[video.current]!.durationMs / 1000).toFixed(1).replace(/\.0$/, "");
+    core.setChrome({ notice: `Scene ${video.current + 1} is now ${seconds} s long to fit the clip. You can change it under Length.` });
+  }
   return true;
 }
 

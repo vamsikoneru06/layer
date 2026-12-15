@@ -463,6 +463,7 @@ function checkVideo(c: Checker, v: unknown, maxNodes: number): void {
   if (typeof v === "object" && v !== null && !Array.isArray(v)) {
     if (Object.hasOwn(v, "fx")) keys.push("fx");
     if (Object.hasOwn(v, "sfx")) keys.push("sfx");
+    if (Object.hasOwn(v, "captions")) keys.push("captions");
   }
   if (!c.object(v, "video", keys)) return;
   if (c.object(v.layers, "video.layers", Object.keys((v.layers ?? {}) as object))) {
@@ -519,6 +520,58 @@ function checkVideo(c: Checker, v: unknown, maxNodes: number): void {
       c.number(cue.volume, join(sp, "volume"), 0, 1);
     });
   }
+  if (Object.hasOwn(v, "captions")) checkCaptions(c, v.captions, "video.captions");
+}
+
+function checkCaptions(c: Checker, v: unknown, path: string): void {
+  if (!c.object(v, path, ["style", "cues"])) return;
+  const sp = join(path, "style");
+  const s = v.style;
+  if (c.object(s, sp, ["font", "size", "color", "highlight", "background", "outline", "shadow", "uppercase", "position", "margin", "maxWords"])) {
+    const fp = join(sp, "font");
+    if (c.object(s.font, fp, ["family", "weight", "style"])) {
+      c.oneOf(s.font.family, join(fp, "family"), FONT_FAMILIES);
+      if (c.integer(s.font.weight, join(fp, "weight"), 100, 900) && (s.font.weight as number) % 100 !== 0) c.fail(join(fp, "weight"), "must be a multiple of 100");
+      c.oneOf(s.font.style, join(fp, "style"), ["normal", "italic"] as const);
+    }
+    c.number(s.size, join(sp, "size"), LIMITS.captionSizeMin, LIMITS.captionSizeMax);
+    c.color(s.color, join(sp, "color"));
+    c.nullable(s.highlight, join(sp, "highlight"), (h, p) => c.color(h, p));
+    c.nullable(s.background, join(sp, "background"), (b, p) => c.color(b, p));
+    c.nullable(s.outline, join(sp, "outline"), (o, p) => {
+      if (!c.object(o, p, ["color", "width"])) return;
+      c.color(o.color, join(p, "color"));
+      c.number(o.width, join(p, "width"), 0, LIMITS.textOutlineMax);
+    });
+    c.boolean(s.shadow, join(sp, "shadow"));
+    c.boolean(s.uppercase, join(sp, "uppercase"));
+    c.oneOf(s.position, join(sp, "position"), ["top", "middle", "bottom"] as const);
+    c.number(s.margin, join(sp, "margin"), 0, 0.4);
+    c.integer(s.maxWords, join(sp, "maxWords"), LIMITS.captionMaxWordsMin, LIMITS.captionMaxWordsMax);
+  }
+  if (!c.array(v.cues, join(path, "cues"), 0, LIMITS.captionCuesMax)) return;
+  const ids = new Set<string>();
+  v.cues.forEach((cue, i) => {
+    const cp = join(join(path, "cues"), i);
+    const keys = typeof cue === "object" && cue !== null && Object.hasOwn(cue, "words") ? ["id", "startMs", "endMs", "text", "words"] : ["id", "startMs", "endMs", "text"];
+    if (!c.object(cue, cp, keys)) return;
+    if (c.id(cue.id, join(cp, "id"))) {
+      if (ids.has(cue.id)) c.fail(join(cp, "id"), "duplicate caption id");
+      ids.add(cue.id);
+    }
+    const timed = c.integer(cue.startMs, join(cp, "startMs"), 0, LIMITS.videoMsMax) && c.integer(cue.endMs, join(cp, "endMs"), 1, LIMITS.videoMsMax);
+    if (timed && (cue.endMs as number) <= (cue.startMs as number)) c.fail(join(cp, "endMs"), "must be after startMs");
+    c.string(cue.text, join(cp, "text"), 1, LIMITS.captionChars);
+    if (keys.length === 5 && c.array(cue.words, join(cp, "words"), 1, LIMITS.captionWordsMax)) {
+      cue.words.forEach((w, j) => {
+        const wp = join(join(cp, "words"), j);
+        if (!c.object(w, wp, ["text", "startMs", "endMs"])) return;
+        c.string(w.text, join(wp, "text"), 1, LIMITS.captionChars);
+        c.integer(w.startMs, join(wp, "startMs"), 0, LIMITS.videoMsMax);
+        c.integer(w.endMs, join(wp, "endMs"), 0, LIMITS.videoMsMax);
+      });
+    }
+  });
 }
 
 /** Structural rules: references resolve, every node is reachable exactly once, no cycles, types match. */

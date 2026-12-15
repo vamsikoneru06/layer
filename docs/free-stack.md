@@ -16,6 +16,7 @@ Keys go in `apps/web/.env.local` (git-ignored), never in code or chat.
 
 | Sentry (Developer plan) | Error reports from the server and browser, cron monitor for the nightly cleanup | `NEXT_PUBLIC_SENTRY_DSN` (public DSN, not a secret) | 5,000 errors a month, 1 cron monitor, 1 user. Reports are scrubbed before sending and relayed through `/api/monitoring`. No tracing or session replay |
 | UptimeRobot | Emails the owner when the site stops answering | No (set up in its dashboard) | 50 monitors, 5-minute checks. Point it at `/api/health/live`, which doesn't wake the database |
+| Whisper base (speech recognition, MIT licence) via transformers.js | Editor › Captions: auto captions from a video's speech, run in the browser | No | Free. The model and its WebAssembly runtime (about 95 MB) are fetched from Hugging Face at build time (`scripts/fetch-models.ts`, pinned and checked by SHA-256) and served from our own `/models/`, so each browser downloads them from VASH once and no audio leaves the device. Each first download counts against Vercel's monthly bandwidth |
 
 Without either, sign-in still works in development: the link is printed in the server log.
 

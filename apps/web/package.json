@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "tsx scripts/build-stickers.ts && next dev",
-    "build": "tsx scripts/build-stickers.ts && next build",
+    "build": "tsx scripts/fetch-models.ts && tsx scripts/build-stickers.ts && next build",
+    "models:fetch": "tsx scripts/fetch-models.ts",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json",
@@ -23,6 +24,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1143.0",
     "@aws-sdk/s3-request-presigner": "^3.1143.0",
+    "@huggingface/transformers": "4.3.2",
     "@napi-rs/canvas": "^1.2.1",
     "@sentry/nextjs": "^11.23.0",
     "@vash/engine": "workspace:*",

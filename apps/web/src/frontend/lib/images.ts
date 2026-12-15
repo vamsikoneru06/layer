@@ -59,6 +59,8 @@ export type PhotoLookup = (ids: string[]) => Promise<{ assets: { id: string; url
 export function createImageLoader(onChange: () => void, onLoaded?: () => void, lookup: PhotoLookup = resolveAssets, local?: (id: string) => Promise<Blob | undefined>) {
   const states = new Map<string, ImageState>();
   const videos = new Map<string, HTMLVideoElement>();
+  // Each clip's file stays reachable (its blob: URL already keeps it in memory) so captions can read its sound.
+  const clipFiles = new Map<string, Blob>();
   const waiters: { ids: string[]; done: () => void }[] = [];
   let queued = new Set<string>();
   let scheduled = false;
@@ -119,6 +121,7 @@ export function createImageLoader(onChange: () => void, onLoaded?: () => void, l
               if (blob.type.startsWith("video/")) {
                 const video = await loadVideo(blob, onChange);
                 videos.set(a.id, video);
+                clipFiles.set(a.id, blob);
                 states.set(a.id, { source: video, width: video.videoWidth, height: video.videoHeight });
                 return;
               }
@@ -155,6 +158,8 @@ export function createImageLoader(onChange: () => void, onLoaded?: () => void, l
     image,
     /** The element playing a loaded clip, for playback to start, stop and seek. */
     video: (assetId: string): HTMLVideoElement | undefined => videos.get(assetId),
+    /** A loaded clip's file, to read its sound. */
+    clipFile: (assetId: string): Blob | undefined => clipFiles.get(assetId),
     /** Stops every clip and frees its memory. */
     dispose() {
       for (const v of videos.values()) {
@@ -164,6 +169,7 @@ export function createImageLoader(onChange: () => void, onLoaded?: () => void, l
         v.load();
       }
       videos.clear();
+      clipFiles.clear();
     },
     /** Resolves once every id has loaded or failed; ids that failed before are tried once more. */
     ready(ids: string[]): Promise<void> {

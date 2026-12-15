@@ -92,17 +92,23 @@ export function zoomPhoto(doc: Doc, frameId: NodeId, change: Partial<Omit<FrameC
   return { type: "update", id: frameId, patch: { content: { ...node.content, ...next } } };
 }
 
-/** A new top-level frame in the photo's proportions (longest side 60% of the design), holding it. */
+/**
+ * A new top-level frame in the photo's proportions (longest side 60% of the design), holding it. In an empty
+ * video scene, a clip or photo fills the whole video instead (cropped to cover), as reels and slideshows do.
+ */
 export function newPhotoFrame(doc: Doc, asset: AssetRef): { command: Command; id: NodeId } {
   const id = newNodeId();
   const base = createNode("frame", doc, id) as FrameNode;
-  const side = Math.round(Math.min(doc.artboard.width, doc.artboard.height) * 0.6);
+  const { width, height } = doc.artboard;
+  const fill = !!doc.video && doc.root.length === 0;
+  const side = Math.round(Math.min(width, height) * 0.6);
   const k = side / Math.max(asset.width, asset.height);
   const node: FrameNode = {
     ...base,
-    name: "Photo",
-    width: Math.max(1, Math.round(asset.width * k)),
-    height: Math.max(1, Math.round(asset.height * k)),
+    name: asset.kind === "video" ? "Clip" : "Photo",
+    ...(fill ? { transform: { ...base.transform, x: width / 2, y: height / 2 } } : {}),
+    width: fill ? width : Math.max(1, Math.round(asset.width * k)),
+    height: fill ? height : Math.max(1, Math.round(asset.height * k)),
     placeholder: false,
     content: { assetId: asset.id, offsetX: 0, offsetY: 0, scale: 1 },
   };

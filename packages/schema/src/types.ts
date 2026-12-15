@@ -376,6 +376,54 @@ export interface SfxCue {
   volume: number;
 }
 
+/** One spoken word of a caption, timed in video milliseconds. */
+export interface CaptionWord {
+  text: string;
+  startMs: number;
+  endMs: number;
+}
+
+/** One caption on screen from `startMs` to `endMs` (video time, across scenes). */
+export interface CaptionCue {
+  id: string;
+  startMs: number;
+  endMs: number;
+  text: string;
+  /**
+   * When each word is spoken, from speech recognition, for the "highlight the word being spoken"
+   * look. Absent after the text is edited by hand; the words are then timed evenly across the cue.
+   */
+  words?: CaptionWord[];
+}
+
+/** Where captions sit: near the top, in the middle or near the bottom of the video. */
+export type CaptionPosition = "top" | "middle" | "bottom";
+
+/** The look of every caption in a video. Sizes are in artboard pixels. */
+export interface CaptionStyle {
+  font: FontSpec;
+  size: number;
+  color: Color;
+  /** Colour of the word being spoken, or null to keep every word in `color`. */
+  highlight: Color | null;
+  /** A rounded box behind each line, or null for none. */
+  background: Color | null;
+  /** An outline around the letters, or null for none. */
+  outline: { color: Color; width: number } | null;
+  shadow: boolean;
+  uppercase: boolean;
+  position: CaptionPosition;
+  /** Space between the captions and the top or bottom edge, as a fraction of the video's height. */
+  margin: number;
+  /** Most words shown at once. Used when captions are made or re-split. */
+  maxWords: number;
+}
+
+export interface Captions {
+  style: CaptionStyle;
+  cues: CaptionCue[];
+}
+
 export interface VideoTimeline {
   scenes: Scene[];
   /** Index of the scene being edited. */
@@ -389,6 +437,8 @@ export interface VideoTimeline {
   fx?: Record<string, LayerFx>;
   /** Synthesized sound-effect cues placed on the timeline. */
   sfx?: SfxCue[];
+  /** Captions shown over every scene, made from the clips' speech or typed. Absent means none. */
+  captions?: Captions;
 }
 
 export interface DocMeta {

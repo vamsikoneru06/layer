@@ -20,6 +20,8 @@ export interface MediaSource extends ClipSource {
 export interface PlayerHandle {
   pause(): void;
   timeMs(): number;
+  /** Moves the playhead; stopped, the scene there becomes the one being edited. */
+  seek(ms: number): void;
 }
 
 const THUMB_HEIGHT = 44;
@@ -311,6 +313,7 @@ export function TimelineBar({
   useImperativeHandle(handle, () => ({
     pause: () => mode.current !== "idle" && settle(),
     timeMs: () => time.current,
+    seek: (ms: number) => seek(ms),
   }));
 
   useEffect(

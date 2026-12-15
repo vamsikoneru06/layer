@@ -3,7 +3,7 @@ export { BLEND_MODES, CATEGORIES, CATEGORY_GROUPS, categoryLabel, CURRENT_SCHEMA
 export { validatePathData } from "./path";
 export { validateDoc, type ValidateOptions } from "./validate";
 export { migrateDoc, MIGRATIONS, V1_CATEGORIES, type Migration, type MigrateResult } from "./migrate";
-export { createEmptyDoc, defaultFilters, defaultLayerFx, emptyScene, type EmptyDocOptions } from "./factory";
+export { createEmptyDoc, defaultCaptionStyle, defaultFilters, defaultLayerFx, emptyScene, type EmptyDocOptions } from "./factory";
 export { lintTemplate, referencedAssetIds, replaceAssetIds, scanForPii, scrubForPublish, type PiiFinding } from "./template";
 
 import { migrateDoc } from "./migrate";
