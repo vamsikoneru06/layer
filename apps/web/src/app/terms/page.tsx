@@ -5,7 +5,7 @@ export const metadata = { title: "Terms · VASH" };
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms and Conditions" updated="9 December 2026">
+    <LegalPage title="Terms and Conditions" updated="15 December 2026">
       <p>
         These terms are an agreement between you and the operator of VASH (&ldquo;we&rdquo;, &ldquo;us&rdquo;), an individual based in
         India. They cover your use of VASH, a free photo and video design editor. By creating an account or using VASH, you agree to them and to
@@ -17,7 +17,7 @@ export default function TermsPage() {
         <li>You must be 18 or older.</li>
         <li>
           You can make and edit designs, and add photos to them, without an account. They&apos;re saved only in your browser, so we can&apos;t recover them if
-          that browser&apos;s data is cleared. Downloading a design (PNG, JPG or PDF), uploading video clips and exporting videos need a
+          that browser&apos;s data is cleared. Downloading a design (PNG, JPG or PDF), uploading video clips or sound files, and exporting videos need a
           free account.
         </li>
         <li>To keep designs in an account you need an email address or a Google account. Keep it secure: anyone who can read your email can sign in as you.</li>
@@ -26,7 +26,7 @@ export default function TermsPage() {
 
       <h2>Your content</h2>
       <ul>
-        <li>The photos, graphics and video clips you upload and the designs and videos you make are yours. We don&apos;t claim ownership of them.</li>
+        <li>The photos, graphics, video clips, sound files and fonts you upload and the designs and videos you make are yours. We don&apos;t claim ownership of them.</li>
         <li>
           While they&apos;re private, you let us store, process and display them only as needed to run VASH for you: saving them, showing
           them to you, and turning them into the files you export.
@@ -42,7 +42,7 @@ export default function TermsPage() {
           part of your design while they remain editors. When you edit someone else&apos;s design, you let its owner and the other
           editors use what you add there in that design.
         </li>
-        <li>Only upload or publish content you have the right to use. If a photo or video shows other people, make sure they agree to it. The same goes for music or other sound in your video clips, and for logos and other graphics: only upload ones you own or may use.</li>
+        <li>Only upload or publish content you have the right to use. If a photo or video shows other people, make sure they agree to it. The same goes for music, voice-overs and other sound files you add to a video, and for logos and other graphics: only upload ones you own or may use. Fonts are the same: only upload a font that your licence lets you embed in designs.</li>
         <li>
           Stock photos from Pexels are covered by the <a href="https://www.pexels.com/license/">Pexels license</a>: free to use and
           change, but not to sell unaltered or to imply the people in them endorse you.
@@ -131,7 +131,7 @@ export default function TermsPage() {
 
       <h2>Ending your use</h2>
       <p>
-        You can stop using VASH and delete your account at any time in Settings. Deleting it removes your designs, photos, graphics and video clips as
+        You can stop using VASH and delete your account at any time in Settings. Deleting it removes your designs, photos, graphics, video clips, sound files and fonts as
         described in our <Link href="/privacy">Privacy Policy</Link>. We may suspend or close accounts that break these terms.
       </p>
 

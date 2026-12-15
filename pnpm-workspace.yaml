@@ -4,6 +4,9 @@ packages:
 
 allowBuilds:
   esbuild: true
+  # Captions run Whisper in the browser (onnxruntime-web); the Node runtime is never used, so its binary download is skipped.
+  onnxruntime-node: false
+  protobufjs: false
 
 overrides:
   "@esbuild-kit/core-utils>esbuild": "^0.25.12"

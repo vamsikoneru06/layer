@@ -110,6 +110,12 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
   // Phones and small tablets: the side panels open one at a time as sheets above a dock.
   const compact = useCompact();
   const [sheet, setSheet] = useState<MobileSheet | null>(null);
+  /** Opens an insert panel: in the side rail, or in the Add sheet on small screens. */
+  const openRail = (tab: InsertTab) => {
+    setPanelsHidden(false);
+    setRail(tab);
+    if (compact) setSheet("add");
+  };
   const [conflictOpen, setConflictOpen] = useState(true);
   const [conflictBusy, setConflictBusy] = useState(false);
   const [conflictError, setConflictError] = useState<string | null>(null);
@@ -903,7 +909,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       />
 
       <div className="flex min-h-0 flex-1 gap-2">
-        {!panelsHidden && !compact && <InsertRail editor={editor} local={local} video={!!state?.doc.video} getPlayheadMs={() => playerHandle.current?.timeMs() ?? 0} open={rail} onOpenChange={setRail} />}
+        {!panelsHidden && !compact && <InsertRail editor={editor} local={local} video={!!state?.doc.video} getPlayheadMs={() => playerHandle.current?.timeMs() ?? 0} media={media} player={playerHandle} open={rail} onOpenChange={setRail} />}
         <div className="relative flex min-w-0 flex-1 flex-col">
           {view.rulers && !compact && state && (
             <div className="flex flex-none">
@@ -921,6 +927,23 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
               <canvas ref={overlay} tabIndex={-1} className="absolute inset-0 touch-none outline-none" aria-label="Design canvas. Use the Layers panel to select layers with the keyboard." />
               {/* The video as it plays, with transitions; shown only while playing or scrubbing. */}
               <canvas ref={player} className="pointer-events-none invisible absolute inset-0 size-full" aria-hidden />
+              {state && state.doc.root.length === 0 && !state.dragging && !(compact && sheet) && state.doc.artboard.background.type !== "image" && (
+                // A blank page says how to start, with buttons for the two usual first steps. Clicks elsewhere pass through.
+                <div
+                  className="pointer-events-none absolute flex max-w-[280px] -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-2.5 rounded-xl bg-bg/90 px-4 py-3 text-center text-[13px] text-muted shadow-[0_1px_8px_rgba(0,0,0,.12)] backdrop-blur-sm"
+                  style={{ left: state.viewport.panX + (artboard.width * state.viewport.zoom) / 2, top: state.viewport.panY + (artboard.height * state.viewport.zoom) / 2 }}
+                >
+                  <p>{state.doc.video ? "This scene is empty." : "This page is empty. You can also drop photos here."}</p>
+                  <div className="pointer-events-auto flex gap-2">
+                    <button type="button" onClick={() => openRail(state.doc.video ? "videos" : "photos")} className="glass-btn glass-primary h-8 rounded-lg px-3 text-[13px]">
+                      {state.doc.video ? "Add a clip" : "Add photos"}
+                    </button>
+                    <button type="button" onClick={() => openRail("text")} className="glass-btn glass-secondary h-8 rounded-lg px-3 text-[13px]">
+                      Add text
+                    </button>
+                  </div>
+                </div>
+              )}
               {state && (
                 <CanvasOverlay
                   viewport={state.viewport}
@@ -945,11 +968,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
                   mac={mac}
                   container={container}
                   focusCanvas={() => overlay.current?.focus()}
-                  onPhotos={() => {
-                    setPanelsHidden(false);
-                    setRail("photos");
-                    if (compact) setSheet("add");
-                  }}
+                  onPhotos={(clip) => openRail(clip ? "videos" : "photos")}
                   onFilters={showFilters}
                 />
               )}
@@ -1027,7 +1046,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       </div>
       {compact && sheet === "add" && (
         <MobileSheetPanel onClose={() => setSheet(null)}>
-          <InsertRail layout="sheet" editor={editor} local={local} video={!!state?.doc.video} getPlayheadMs={() => playerHandle.current?.timeMs() ?? 0} open={rail} onOpenChange={setRail} />
+          <InsertRail layout="sheet" editor={editor} local={local} video={!!state?.doc.video} getPlayheadMs={() => playerHandle.current?.timeMs() ?? 0} media={media} player={playerHandle} open={rail} onOpenChange={setRail} />
         </MobileSheetPanel>
       )}
       {compact && sheet === "edit" && !historyOpen && (

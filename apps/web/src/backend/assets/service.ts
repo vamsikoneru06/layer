@@ -20,7 +20,8 @@ import {
   type AssetRow,
 } from "./repository";
 import { bundledUrl, isBundled } from "./bundled";
-import { SNIFF_BYTES, sniffImageMime } from "./sniff";
+import { SNIFF_BYTES, sniffFontMime, sniffImageMime } from "./sniff";
+import { AUDIO_SNIFF_BYTES, probeAudioDuration, sniffAudioMime } from "./audio-probe";
 import { probeVideoDuration, sniffVideoMime, VIDEO_SNIFF_BYTES } from "./video-probe";
 
 const MB = 1024 * 1024;
@@ -40,9 +41,12 @@ export const UPLOAD_LIMITS = {
  */
 const STAGING_LINGER_MS = (UPLOAD_LIMITS.uploadUrlSeconds + 3600) * 1000;
 
-export const UPLOAD_MIMES = ["image/jpeg", "image/png", "image/webp"] as const;
+export const UPLOAD_MIMES = ["image/jpeg", "image/png", "image/webp", "image/gif"] as const;
 export const VIDEO_MIMES = ["video/mp4", "video/webm"] as const;
-export type UploadMime = (typeof UPLOAD_MIMES)[number] | (typeof VIDEO_MIMES)[number];
+export const AUDIO_MIMES = ["audio/mpeg", "audio/mp4", "audio/wav", "audio/ogg"] as const;
+export const FONT_MIMES = ["font/ttf", "font/otf", "font/woff2"] as const;
+export type UploadMime = (typeof UPLOAD_MIMES)[number] | (typeof VIDEO_MIMES)[number] | (typeof AUDIO_MIMES)[number] | (typeof FONT_MIMES)[number];
+export type UploadKind = "photo" | "thumbnail" | "sticker" | "video" | "audio" | "font";
 
 /** Short clips for video designs. The length is read from the file itself when the upload completes. */
 export const VIDEO_LIMITS = {
@@ -50,6 +54,19 @@ export const VIDEO_LIMITS = {
   maxDurationMs: LIMITS.clipMsMax,
   /** 4K on the long side. */
   maxDimension: 3840,
+} as const;
+
+/** Music and other sound for video designs. The length is read from the file itself when the upload completes. */
+export const AUDIO_LIMITS = {
+  maxBytes: 20 * MB,
+  maxDurationMs: LIMITS.audioMsMax,
+  nameChars: 120,
+} as const;
+
+/** Custom fonts for text layers. Only the file's header is checked here; the browser parses the rest when a design uses it. */
+export const FONT_LIMITS = {
+  maxBytes: 2 * MB,
+  nameChars: 120,
 } as const;
 
 /** The per-user allowance: the spec's 500 MB, or less on a storage backend with little room. */
@@ -71,6 +88,7 @@ export const toAssetJson = (a: AssetRow) => ({
   width: a.width,
   height: a.height,
   durationMs: a.durationMs,
+  name: a.name,
   status: a.status,
   visibility: a.visibility,
   createdAt: a.createdAt.toISOString(),
@@ -79,9 +97,11 @@ export const toAssetJson = (a: AssetRow) => ({
 /** A client may choose the asset id (a device photo's id) so that a retry after a lost response finds the same asset. */
 export interface UploadRequest {
   id?: string;
-  kind: "photo" | "thumbnail" | "sticker" | "video";
+  kind: UploadKind;
   mime: UploadMime;
   bytes: number;
+  /** A sound or font file's name as uploaded. */
+  name?: string;
 }
 
 const UPLOAD_ID_TAKEN = "That upload id is already in use.";
@@ -122,7 +142,7 @@ async function claimUpload(ctx: AssetContext, ownerId: string, input: UploadRequ
           usedBytes: used,
         });
       }
-      const row = await insertPendingAsset(tx, { id: id ?? randomUUID(), ownerId, kind: input.kind, mime: input.mime, bytes: input.bytes, now });
+      const row = await insertPendingAsset(tx, { id: id ?? randomUUID(), ownerId, kind: input.kind, mime: input.mime, bytes: input.bytes, name: input.name ?? null, now });
       // Queued up front, so the staging object is always cleaned up and counts toward the quota once the asset is gone.
       await tx.insert(storageDeletions).values({
         bucket: "private",
@@ -191,13 +211,14 @@ export async function discardAsset(ctx: AssetContext, asset: AssetRow): Promise<
 /** A photo still on any page of the owner's designs can't be deleted: that would leave an empty frame. */
 export async function removeAsset(ctx: AssetContext, ownerId: string, asset: AssetRow): Promise<void> {
   if (await isAssetInDesigns(ctx.db, ownerId, asset.id)) {
-    const noun = asset.kind === "sticker" ? "graphic" : asset.kind === "video" ? "video" : "photo";
+    const noun = asset.kind === "sticker" ? "graphic" : asset.kind === "video" ? "video" : asset.kind === "audio" ? "sound file" : asset.kind === "font" ? "font" : "photo";
     throw conflict(`This ${noun} is used in a design you own or edit. Remove it from every page first, then delete it.`);
   }
   await discardAsset(ctx, asset);
 }
 
-export async function completeUpload(ctx: AssetContext, ownerId: string, id: string, dims: { width: number; height: number }): Promise<AssetRow> {
+/** `dims` is the picture's size; a sound file has none. */
+export async function completeUpload(ctx: AssetContext, ownerId: string, id: string, dims: { width: number; height: number } | null): Promise<AssetRow> {
   const asset = await getOwnedAsset(ctx.db, ownerId, id);
   if (!asset) throw notFound();
   if (asset.status === "ready") return asset;
@@ -219,7 +240,16 @@ export async function completeUpload(ctx: AssetContext, ownerId: string, id: str
     throw unprocessable(sizeMismatch);
   }
   let ready: AssetRow | undefined;
-  if (asset.kind === "video") {
+  if (asset.kind === "audio") {
+    const durationMs = await checkAudio(ctx, asset);
+    ready = await markAssetReady(ctx.db, ownerId, id, { width: null, height: null, durationMs }, ctx.now());
+  } else if (asset.kind === "font") {
+    await checkFont(ctx, asset);
+    ready = await markAssetReady(ctx.db, ownerId, id, { width: null, height: null }, ctx.now());
+  } else if (!dims) {
+    await discardAsset(ctx, asset);
+    throw unprocessable("A photo or video needs its width and height.");
+  } else if (asset.kind === "video") {
     const durationMs = await checkVideo(ctx, asset, dims);
     ready = await markAssetReady(ctx.db, ownerId, id, { ...dims, durationMs }, ctx.now());
   } else {
@@ -259,6 +289,24 @@ async function checkVideo(ctx: AssetContext, asset: AssetRow, dims: { width: num
 }
 
 /**
+ * A sound file must be the MP3, M4A, WAV or Ogg file it claimed to be and at most ten minutes long by
+ * its own headers. Returns its length; discards the asset and throws otherwise.
+ */
+async function checkAudio(ctx: AssetContext, asset: AssetRow): Promise<number> {
+  const refuse = async (message: string): Promise<never> => {
+    await discardAsset(ctx, asset);
+    throw unprocessable(message);
+  };
+  const sniffed = sniffAudioMime(await ctx.storage.readPrefix("private", asset.storageKey, AUDIO_SNIFF_BYTES));
+  if (sniffed !== asset.mime) await refuse("That file isn't the MP3, M4A, WAV or Ogg sound file it claimed to be.");
+  const read = (offset: number, length: number) => ctx.storage.readRange("private", asset.storageKey, offset, length);
+  const durationMs = await probeAudioDuration(sniffed!, read, asset.bytes);
+  if (durationMs === null) return refuse("We couldn't read how long this sound file is. Try saving it again as an MP3.");
+  if (durationMs > AUDIO_LIMITS.maxDurationMs) await refuse(`Sound files can be at most ${AUDIO_LIMITS.maxDurationMs / 60_000} minutes long. Trim it and try again.`);
+  return durationMs;
+}
+
+/**
  * Short-lived URLs for the assets the viewer may see. Bundled assets (sample photos) resolve to the
  * site's own files and need no storage; without storage, other assets are left out.
  */
@@ -285,4 +333,13 @@ export async function signAssets(ctx: Omit<AssetContext, "storage" | "db"> & { s
     }),
   );
   return resolved.filter((r) => r !== null);
+}
+
+/** The font's format must match what was declared. */
+async function checkFont(ctx: AssetContext, asset: AssetRow): Promise<void> {
+  const sniffed = sniffFontMime(await ctx.storage.readPrefix("private", asset.storageKey, SNIFF_BYTES));
+  if (sniffed !== asset.mime) {
+    await discardAsset(ctx, asset);
+    throw unprocessable("That file isn't the TTF, OTF or WOFF2 font it claimed to be.");
+  }
 }

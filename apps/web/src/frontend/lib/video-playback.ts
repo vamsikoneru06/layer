@@ -1,11 +1,13 @@
-import { clipHeld, clipSettings, clipTimeFor, clipVolume, locate, sceneClipFrames } from "@vash/engine";
+import { audioTimeFor, clipHeld, clipSettings, clipTimeFor, clipVolume, locate, sceneClipFrames } from "@vash/engine";
 import type { Doc, SfxCue } from "@vash/schema";
 import { setClipVolume, tapClipAudio } from "./clip-audio";
 import { getSharedAudioContext, playSfxPreset } from "./sfx-synth";
 
-/** Where loaded clips can be found (the image loader). */
+/** Where loaded clips and sound files can be found (the image loader). */
 export interface ClipSource {
   video(assetId: string): HTMLVideoElement | undefined;
+  /** Asking for a sound file that isn't loaded yet may start loading it. */
+  audio?(assetId: string): HTMLAudioElement | undefined;
 }
 
 /** Further apart than this (seconds), a playing clip is moved back in step instead of left to drift. */
@@ -14,7 +16,8 @@ const DRIFT = 0.25;
 /**
  * Puts every clip where it belongs at time `t` (ms): the clips of the scene on screen at their place
  * in it, trimmed, sped up and looped by their frame's settings, playing or paused; every other clip
- * paused. A clip that runs out without loop holds its last frame and stops.
+ * paused. A clip that runs out without loop holds its last frame and stops. Music and other sound
+ * files play the same way, by their audio tracks (see `syncSounds`).
  */
 export function syncClips(doc: Doc, t: number, clips: ClipSource, playing: boolean): void {
   if (!doc.video) return;
@@ -48,11 +51,62 @@ export function syncClips(doc: Doc, t: number, clips: ClipSource, playing: boole
       if (Math.abs(el.currentTime - target) > 0.01) el.currentTime = target;
     }
   }
+  syncSounds(doc, t, clips, playing);
 }
 
-/** Stops every clip in the document. */
+/**
+ * Puts every sound file where its track wants it at `t`. A file has one element, so when two tracks
+ * playing the same file overlap, the first in the list is heard.
+ */
+function syncSounds(doc: Doc, t: number, clips: ClipSource, playing: boolean): void {
+  if (!doc.video || !clips.audio) return;
+  const heard = new Map<string, { time: number; volume: number }>();
+  for (const track of doc.video.audio ?? []) {
+    const asset = doc.assets[track.assetId];
+    if (asset?.kind !== "audio" || heard.has(track.assetId)) continue;
+    const el = clips.audio(track.assetId);
+    if (!el) continue;
+    const length = Number.isFinite(el.duration) && el.duration > 0 ? el.duration * 1000 : asset.durationMs;
+    const time = audioTimeFor(track, t, length);
+    if (time !== null) heard.set(track.assetId, { time, volume: track.volume });
+  }
+  for (const asset of Object.values(doc.assets)) {
+    if (asset.kind !== "audio") continue;
+    const el = clips.audio(asset.id);
+    if (!el) continue;
+    const at = heard.get(asset.id);
+    if (!playing || !at) {
+      if (!el.paused) el.pause();
+      continue;
+    }
+    setClipVolume(el, at.volume);
+    if (el.paused || el.ended) {
+      el.currentTime = at.time;
+      void el.play().catch(() => {});
+    } else if (Math.abs(el.currentTime - at.time) > DRIFT) {
+      el.currentTime = at.time;
+    }
+  }
+}
+
+/** True when the video has any sound of its own: clips, sound effects or music. */
+export function hasSound(doc: Doc): boolean {
+  return Object.values(doc.assets).some((a) => a.kind === "video") || (doc.video?.sfx?.length ?? 0) > 0 || (doc.video?.audio?.length ?? 0) > 0;
+}
+
+/** The media elements of every clip and sound file in the document that is loaded. */
+function mediaElements(doc: Doc, clips: ClipSource): HTMLMediaElement[] {
+  const out: HTMLMediaElement[] = [];
+  for (const asset of Object.values(doc.assets)) {
+    const el = asset.kind === "video" ? clips.video(asset.id) : asset.kind === "audio" ? clips.audio?.(asset.id) : undefined;
+    if (el) out.push(el);
+  }
+  return out;
+}
+
+/** Stops every clip and sound file in the document. */
 export function pauseClips(doc: Doc, clips: ClipSource): void {
-  for (const asset of Object.values(doc.assets)) if (asset.kind === "video") clips.video(asset.id)?.pause();
+  for (const el of mediaElements(doc, clips)) el.pause();
 }
 
 /**
@@ -61,9 +115,8 @@ export function pauseClips(doc: Doc, clips: ClipSource): void {
  */
 export function whenClipsPlaying(doc: Doc, clips: ClipSource, timeoutMs = 1500): Promise<void> {
   const waits: Promise<void>[] = [];
-  for (const asset of Object.values(doc.assets)) {
-    const el = asset.kind === "video" ? clips.video(asset.id) : undefined;
-    if (!el || el.paused) continue;
+  for (const el of mediaElements(doc, clips)) {
+    if (el.paused) continue;
     waits.push(new Promise((done) => el.addEventListener("playing", () => done(), { once: true })));
   }
   if (waits.length === 0) return Promise.resolve();
@@ -115,7 +168,7 @@ export interface RecordOptions {
   /** Awaited after the first frame and before the clock starts, e.g. until the clips are playing. */
   ready?(): Promise<void>;
   sfxCues?: readonly SfxCue[];
-  /** Record the sound of the clips that play (see clip-audio.ts). */
+  /** Record the sound of the clips and sound files that play (see clip-audio.ts). */
   clipSound?: boolean;
   signal?: AbortSignal;
 }

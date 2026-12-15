@@ -3,6 +3,7 @@
 import { Copy, Trash2 } from "lucide-react";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { Button } from "@/frontend/components/ui/button";
+import { Select } from "@/frontend/components/ui/select";
 import { useToast } from "@/frontend/components/ui/toast";
 import { ApiError, createToken, listTokens, revokeToken, type ApiToken } from "@/frontend/lib/api";
 
@@ -82,13 +83,21 @@ export function AssistantSection() {
             placeholder="For example, Claude Code on my laptop"
           />
         </label>
-        <label htmlFor={`${id}-access`} className="flex flex-col gap-2 text-[13px] font-medium">
+        <div className="flex flex-col gap-2 text-[13px] font-medium">
           Access
-          <select id={`${id}-access`} className="field" value={access} onChange={(e) => setAccess(e.target.value as "read" | "write")}>
-            <option value="write">Read and edit</option>
-            <option value="read">Read only</option>
-          </select>
-        </label>
+          <div className="field flex items-center !px-0 focus-within:shadow-[inset_0_0_0_1.5px_var(--text)]">
+            <Select
+              label="Access"
+              value={access}
+              onChange={(v) => setAccess(v as "read" | "write")}
+              className="!px-[18px] !text-[16px] !font-normal"
+              options={[
+                { value: "write", label: "Read and edit" },
+                { value: "read", label: "Read only" },
+              ]}
+            />
+          </div>
+        </div>
         <Button type="submit" loading={creating} disabled={!name.trim()}>
           {creating ? "Creating…" : "Create connection"}
         </Button>

@@ -24,6 +24,7 @@ export {
   timelineMedia,
   transitionAt,
   updateScene,
+  fitSceneToClips,
   type ScenePatch,
   type TransitionState,
 } from "./timeline";
@@ -75,6 +76,26 @@ export { DEFAULT_EDITOR_PREFS, type EditorPrefs } from "./editor-core";
 export { alignNodes, distributeNodes, flipNodes, movableLayers, resetRotation, rotateNodes, type TransformEdge, type AlignTarget, type TransformAxis } from "./transform-tools";
 export { ANIMATION_PRESETS, animateView, BLUR_MAX, CAMERA_PRESETS, cameraContent, layerLooks, loopAt, motionAt, setAnimation, setCamera, textReveal, type LayerLook, type MotionState } from "./animation";
 export { DEFAULT_CLIP, addSfxCue, clipHeld, clipSettings, clipTimeFor, clipVolume, insertStickerLayer, photosToScenes, removeSfxCue, sceneClipFrames, setClipSettings, splitScene, trimSceneAt, updateFx, updateSfxCue, type ClipPatch, type SlideshowOptions } from "./timeline";
+export { DEFAULT_TRACK_VOLUME, addAudioTrack, audioTimeFor, removeAudioTrack, timelineAudio, updateAudioTrack, type AudioTrackPatch } from "./audio";
 export { applyCanvasFx, FX_PRESETS, fxPresetMeta, fxShakeOffset, type FxPresetMeta } from "./fx";
 export { autoEnhanceFromImageData, ENHANCER_PRESETS, type EnhancerPreset } from "./enhance";
 export { removeBackgroundFromImageData, type BgRemoveOptions } from "./bg-remove";
+export {
+  activeWord,
+  addCaptionCue,
+  captionAt,
+  captionFont,
+  drawCaptions,
+  drawCue,
+  groupWords,
+  layoutCaption,
+  regroup,
+  removeCaptionCue,
+  setCaptions,
+  splitWords,
+  timedWords,
+  updateCaptionCue,
+  updateCaptionStyle,
+  type CaptionCuePatch,
+} from "./captions";
+export { customFontFamily, fontAssetIds } from "./font-assets";

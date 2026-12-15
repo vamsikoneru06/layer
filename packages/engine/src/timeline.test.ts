@@ -28,6 +28,7 @@ import {
   timelineMedia,
   transitionAt,
   updateScene,
+  fitSceneToClips,
 } from "./timeline";
 
 const run = (doc: Doc, cmd: Command | null): Doc => {
@@ -141,6 +142,29 @@ describe("switching scenes", () => {
     expect(sceneClips(doc, 1)).toEqual(["clip"]);
     expect(sceneClips(doc, 0)).toEqual([]);
     expect(timelineMedia(doc)).toEqual(["clip"]);
+  });
+});
+
+describe("fitSceneToClips", () => {
+  const clip = (durationMs: number) => ({ id: "c", kind: "video" as const, mime: "video/mp4" as const, width: 1080, height: 1920, durationMs });
+  it("lengthens the scene being edited to the longest clip, and never shortens it", () => {
+    const doc = threeScenes();
+    const longer = valid(run(doc, fitSceneToClips(doc, [clip(4000), clip(9000)])));
+    expect(longer.video!.scenes[0]!.durationMs).toBe(9000);
+    expect(fitSceneToClips(longer, [clip(5000)])).toBeNull();
+  });
+
+  it("shortens to the clip only when asked to fit exactly", () => {
+    const doc = threeScenes();
+    expect(fitSceneToClips(doc, [clip(600)])).toBeNull();
+    expect(run(doc, fitSceneToClips(doc, [clip(600)], { exact: true })).video!.scenes[0]!.durationMs).toBe(600);
+    expect(run(doc, fitSceneToClips(doc, [clip(100)], { exact: true })).video!.scenes[0]!.durationMs).toBe(LIMITS.sceneMsMin);
+  });
+
+  it("ignores photos, and stays inside the scene limit", () => {
+    const doc = threeScenes();
+    expect(fitSceneToClips(doc, [{ id: "p", kind: "photo", mime: "image/jpeg", width: 10, height: 10 }])).toBeNull();
+    expect(run(doc, fitSceneToClips(doc, [clip(LIMITS.sceneMsMax + 5000)])).video!.scenes[0]!.durationMs).toBe(LIMITS.sceneMsMax);
   });
 });
 

@@ -1,11 +1,11 @@
-import type { AssetRef, FrameNode } from "@vash/schema";
+import { createEmptyDoc, type FrameNode, type VisualAssetRef } from "@vash/schema";
 import { describe, expect, it } from "vitest";
 import { applyCommand } from "./commands";
 import { checkPolicy } from "./policy";
 import { clampContent, fillPhotos, frameAt, newPhotoFrame, photoTargets, placePhoto, removePhoto, zoomPhoto } from "./photos";
 import { docWith, frame, rect } from "./test-docs";
 
-const photo = (id: string, width = 400, height = 200): AssetRef => ({ id, kind: "photo", mime: "image/jpeg", width, height });
+const photo = (id: string, width = 400, height = 200): VisualAssetRef => ({ id, kind: "photo", mime: "image/jpeg", width, height });
 
 describe("asset command", () => {
   it("adds, replaces and removes a reference, and undoes each", () => {
@@ -108,6 +108,25 @@ describe("newPhotoFrame", () => {
     expect(node.transform).toMatchObject({ x: 500, y: 500 });
     expect(next.root.at(-1)).toBe(id);
     expect(next.assets.p).toEqual(photo("p", 1600, 900));
+  });
+
+  it("fills the whole video with a clip added to an empty scene, and not once the scene has layers", () => {
+    const clip: VisualAssetRef = { id: "v", kind: "video", mime: "video/mp4", width: 720, height: 1280, durationMs: 4000 };
+    const doc = createEmptyDoc({ id: "d", kind: "design", title: "Reel", format: "video-vertical" });
+    const first = newPhotoFrame(doc, clip);
+    const filled = applyCommand(doc, first.command).doc;
+    expect(filled.nodes[first.id]).toMatchObject({ name: "Clip", width: 1080, height: 1920, transform: { x: 540, y: 960 } });
+    const second = newPhotoFrame(filled, { ...clip, id: "w" });
+    expect((applyCommand(filled, second.command).doc.nodes[second.id] as FrameNode).width).toBeLessThan(1080);
+  });
+
+  it("fills an empty video scene with a photo too, but not an empty design page", () => {
+    const video = createEmptyDoc({ id: "d", kind: "design", title: "Reel", format: "video-vertical" });
+    const inVideo = newPhotoFrame(video, photo("p", 1600, 900));
+    expect(applyCommand(video, inVideo.command).doc.nodes[inVideo.id]).toMatchObject({ width: 1080, height: 1920 });
+    const page = docWith([]);
+    const onPage = newPhotoFrame(page, photo("p", 1600, 900));
+    expect(Math.max((applyCommand(page, onPage.command).doc.nodes[onPage.id] as FrameNode).width, 0)).toBe(600);
   });
 });
 

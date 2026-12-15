@@ -1,4 +1,4 @@
-import { defaultFilters, type AssetRef, type FrameNode } from "@vash/schema";
+import { defaultFilters, type VisualAssetRef, type FrameNode } from "@vash/schema";
 import { describe, expect, it } from "vitest";
 import { EditorCore } from "./editor-core";
 import { runPlan } from "./edit-ops";
@@ -6,7 +6,7 @@ import { LOCKED } from "./policy";
 import { planFrameAspect, planReplacePhoto, planResetFilters } from "./photo-ops";
 import { docWith, frame, rect } from "./test-docs";
 
-const photo = (id: string, width = 400, height = 200): AssetRef => ({ id, kind: "photo", mime: "image/jpeg", width, height });
+const photo = (id: string, width = 400, height = 200): VisualAssetRef => ({ id, kind: "photo", mime: "image/jpeg", width, height });
 
 /** A frame holding `assetId`, with the given filters. */
 const placed = (id: string, assetId: string, t: Partial<FrameNode> = {}): FrameNode => ({

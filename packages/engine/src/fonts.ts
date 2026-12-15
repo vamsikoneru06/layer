@@ -10,5 +10,7 @@ export function fontRequests(doc: Doc): string[] {
   for (const node of Object.values(doc.nodes)) {
     if (node.type === "text") seen.add(`${node.font.style} ${node.font.weight} 16px "${node.font.family}"`);
   }
+  const captions = doc.video?.captions?.style.font;
+  if (captions) seen.add(`${captions.style} ${captions.weight} 16px "${captions.family}"`);
   return [...seen];
 }

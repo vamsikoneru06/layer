@@ -52,6 +52,19 @@ describe("UserScopedPool", () => {
     expect(log).toEqual([`BEGIN; ${scopeStatements("u_1")}`, "insert x", "COMMIT", "release"]);
   });
 
+  it("runs a locking select in a writable transaction, since READ ONLY refuses row locks", async () => {
+    const { log, scoped } = fakePool();
+    await runAsUser("u_1", () => scoped.query('select "id" from "user" where "id" = $1 for no key update'));
+    expect(log[0]).toBe(`BEGIN; ${scopeStatements("u_1")}`);
+  });
+
+  it("keeps a class name Drizzle recognises as a pool even after the production build renames classes", () => {
+    // Drizzle's NodePgSession.transaction only checks out one client for the whole transaction when this holds.
+    const scoped = new UserScopedPool({} as Pool);
+    expect(Object.getPrototypeOf(scoped).constructor.name).toContain("Pool");
+    expect(Object.getOwnPropertyDescriptor(UserScopedPool, "name")?.value).toBe("UserScopedPool");
+  });
+
   it("answers a read before its read-only transaction commits, and releases the client only after", async () => {
     const { log, scoped, finishCommit } = fakePool.withSlowCommit();
     const rows = await runAsUser("u_1", () => scoped.query({ text: "select * from designs" }));

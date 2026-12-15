@@ -2,7 +2,7 @@
 
 import { alignSelection, checkPolicy, handlePositions, selectionFrame, topLevelSelection, type AlignEdge, type Command, type EditorCore, type EditorState } from "@vash/engine";
 import type { NodeId } from "@vash/schema";
-import { Blend, ClipboardPaste, Copy, Crop, Ellipsis, Group, Image as ImageIcon, Layers, Lock, LockOpen, Paintbrush, SlidersHorizontal, Trash2, Type, Ungroup } from "lucide-react";
+import { Blend, ClipboardPaste, Copy, Crop, Ellipsis, Film, Group, Image as ImageIcon, Layers, Lock, LockOpen, Paintbrush, SlidersHorizontal, Trash2, Type, Ungroup } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { placePopover, placeToolbar } from "@/frontend/lib/toolbar-position";
@@ -49,7 +49,8 @@ export function FloatingToolbar({
   container: RefObject<HTMLElement | null>;
   focusCanvas: () => void;
   /** Opens the Photos panel, whose next pick fills the selected frame. */
-  onPhotos: () => void;
+  /** Opens the panel to pick a replacement: Videos when the frame holds a clip, else Photos. */
+  onPhotos: (clip: boolean) => void;
   /** Shows the selected frame's filters in the side panel. */
   onFilters: () => void;
 }) {
@@ -89,7 +90,7 @@ function ToolbarBody({
   view: View;
   points: { x: number; y: number }[];
   focusCanvas: () => void;
-  onPhotos: () => void;
+  onPhotos: (clip: boolean) => void;
   onFilters: () => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
@@ -125,7 +126,9 @@ function ToolbarBody({
   const context: ReactNode[] = [];
   if (single?.type === "text") context.push(<LabelButton key="text" label="Edit text" icon={<Type aria-hidden />} onClick={() => core.startTextEdit(single.id)} />);
   if (single?.type === "frame") {
-    context.push(<LabelButton key="photo" label={single.content ? "Replace photo" : "Add photo"} icon={<ImageIcon aria-hidden />} onClick={onPhotos} />);
+    const clip = !!single.content && state.doc.assets[single.content.assetId]?.kind === "video";
+    const label = clip ? "Replace clip" : single.content ? "Replace photo" : "Add photo";
+    context.push(<LabelButton key="photo" label={label} icon={clip ? <Film aria-hidden /> : <ImageIcon aria-hidden />} onClick={() => onPhotos(clip)} />);
     if (single.content) {
       context.push(<LabelButton key="adjust" label="Adjust" icon={<Crop aria-hidden />} onClick={() => core.startCrop(single.id)} />);
       context.push(<LabelButton key="filters" label="Filters" icon={<SlidersHorizontal aria-hidden />} onClick={onFilters} />);

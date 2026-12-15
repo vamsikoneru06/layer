@@ -18,6 +18,8 @@ apps/web/templates/preview.html
 apps/web/public/stickers/s/
 apps/web/public/stickers/a/
 apps/web/public/stickers/o/
+# Captions speech model and runtime, put there by apps/web/scripts/fetch-models.ts on build (about 91 MB)
+apps/web/public/models/
 # Editor settings stay on each machine
 .idea/
 # End-to-end runs: server log, traces and report

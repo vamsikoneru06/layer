@@ -14,9 +14,10 @@ export function buildCsp({ nonce, isDevelopment, storageOrigins = [] }: { nonce:
     ["media-src", "'self'", "blob:"],
     ["connect-src", "'self'", ...storageOrigins],
     ["object-src", "'none'"],
-    // VASH embeds no frames and starts no workers; saying so stops injected code from adding either.
+    // VASH embeds no frames; saying so stops injected code from adding one. The only worker is VASH's own
+    // speech recognition for captions (a bundled script from this origin), so workers are limited to 'self'.
     ["frame-src", "'none'"],
-    ["worker-src", "'none'"],
+    ["worker-src", "'self'"],
     ["base-uri", "'self'"],
     ["form-action", "'self'"],
     ["frame-ancestors", "'none'"],

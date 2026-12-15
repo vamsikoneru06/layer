@@ -1,7 +1,7 @@
 "use client";
 
 import { photosToScenes, type Editor } from "@vash/engine";
-import type { AssetRef } from "@vash/schema";
+import type { VisualAssetRef } from "@vash/schema";
 import { Film, RotateCw, Upload } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -106,7 +106,7 @@ export function PhotosPanel({ editor, frameTiles, local = false }: { editor: Edi
     const refs = picked
       .map((id) => ready.find((p) => p.id === id))
       .map((p) => (p ? toAssetRef(p) : null))
-      .filter((r): r is AssetRef => r !== null);
+      .filter((r): r is VisualAssetRef => r !== null);
     if (refs.length === 0) return;
     const { command, count } = photosToScenes(editor.core.doc, refs);
     if (!command || count === 0) {

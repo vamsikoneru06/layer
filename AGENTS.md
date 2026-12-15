@@ -97,6 +97,7 @@ corepack pnpm --filter @vash/web dev     # http://localhost:3000
 corepack pnpm --filter @vash/web fonts:sync        # after changing the font allowlist
 corepack pnpm --filter @vash/web templates:build   # after editing seed templates
 corepack pnpm --filter @vash/web stickers:build    # after editing bundled stickers or overlays
+corepack pnpm --filter @vash/web models:fetch       # captions speech model into public/models (build runs it; needed once for dev)
 ```
 
 End-to-end journeys (Playwright, `apps/web/e2e`) start their own dev server on port 3123 and need an empty database

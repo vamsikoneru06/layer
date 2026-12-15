@@ -612,7 +612,7 @@ export function DesignsView() {
       )}
 
       <MakeSetDialog
-        key={setFrom?.design.id ?? "closed"}
+        key={setFrom ? `set-${setFrom.design.id}` : "set-closed"}
         source={setFrom?.source ?? null}
         existingTitles={(designs ?? []).map((d) => d.title)}
         onClose={() => setSetFrom(null)}
@@ -620,7 +620,7 @@ export function DesignsView() {
       />
 
       <MoveDialog
-        key={moving?.join() ?? "closed"}
+        key={moving ? `move-${moving.join()}` : "move-closed"}
         open={moving !== null}
         folders={folders ?? []}
         count={moving?.length ?? 0}

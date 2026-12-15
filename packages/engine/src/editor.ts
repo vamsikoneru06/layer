@@ -1,4 +1,5 @@
 import type { Doc, NodeId } from "@vash/schema";
+import { drawCaptions } from "./captions";
 import { EditorCore, type EditorPrefs, type EditorState } from "./editor-core";
 import { exportImage, exportPng, type ImageFormat } from "./export";
 import { createFilterRenderer, type FilterFn } from "./filters";
@@ -13,6 +14,7 @@ import { frameAt } from "./photos";
 import { handleKey, type KeyInput } from "./shortcuts";
 import type { Measure } from "./text";
 import { textEditBox, type TextEditBox } from "./text-edit";
+import { customFontFamily } from "./font-assets";
 import { renderFrame } from "./timeline";
 import { fitViewport, pinchViewport, toWorld, zoomAt, type Viewport } from "./viewport";
 
@@ -54,6 +56,11 @@ export interface Editor {
    * playback and video export. `base` maps artboard units to device pixels.
    */
   renderFrame(ctx: Ctx, t: number, base: Mat, dpr: number): void;
+  /**
+   * Shows a video's captions on the canvas as they'd be at `t` (ms), or hides them (null, the default).
+   * While editing, the canvas shows the scene, not a moment of the video; the captions panel turns this on.
+   */
+  showCaptionsAt(t: number | null): void;
   /** Placement of the on-canvas text box while a text layer is being edited. */
   textEditBox(): TextEditBox | null;
   /**
@@ -67,7 +74,8 @@ export interface Editor {
 function canvasMeasure(): Measure {
   const ctx = document.createElement("canvas").getContext("2d")!;
   return (text, font, size) => {
-    ctx.font = `${font.style} ${font.weight} ${size}px "${font.family}", system-ui, sans-serif`;
+    const family = font.assetId ? customFontFamily(font.assetId) : font.family;
+    ctx.font = `${font.style} ${font.weight} ${size}px "${family}", system-ui, sans-serif`;
     return ctx.measureText(text).width;
   };
 }
@@ -147,6 +155,7 @@ export function createEditor(o: EditorOptions): Editor {
   let size = { width: 0, height: 0 };
   let frame = 0;
   let fitted = false;
+  let captionTime: number | null = null;
 
   // The WebGL2 filter pipeline starts on first use, so designs without filtered photos never create a context.
   let filters: ReturnType<typeof createFilterRenderer> | null = null;
@@ -173,6 +182,18 @@ export function createEditor(o: EditorOptions): Editor {
       layerFx: s.doc.video?.fx ? (id) => s.doc.video?.fx?.[id] ?? null : undefined,
       fxTimeMs: 600,
     });
+    const captions = s.doc.video?.captions;
+    if (captionTime !== null && captions) {
+      const k = dpr * s.viewport.zoom;
+      const { width, height } = s.doc.artboard;
+      sceneCtx.save();
+      sceneCtx.setTransform(k, 0, 0, k, dpr * s.viewport.panX, dpr * s.viewport.panY);
+      sceneCtx.beginPath();
+      sceneCtx.rect(0, 0, width, height);
+      sceneCtx.clip();
+      drawCaptions(sceneCtx, captions, captionTime, width, height);
+      sceneCtx.restore();
+    }
     // While typing, the text box is the chrome: outline only, no handles.
     const grid = s.prefs.showGrid ? s.prefs.gridSize : null;
     renderOverlay(overlayCtx, s.doc, s.viewport, dpr, { ...s, dragging: s.dragging || s.editing !== null, grid, safeArea: s.prefs.showSafeArea });
@@ -398,6 +419,11 @@ export function createEditor(o: EditorOptions): Editor {
     invalidate,
     exportPng: (e) => exportPng(core.doc, { ...e, measure, image, imagesReady: o.imagesReady, filter }),
     renderFrame: (ctx, t, base, frameDpr) => renderFrame(ctx, core.doc, t, base, { measure, image, filter, dpr: frameDpr }),
+    showCaptionsAt: (t) => {
+      if (t === captionTime) return;
+      captionTime = t;
+      invalidate();
+    },
     exportImage: (e) => exportImage(core.doc, { ...e, measure, image, imagesReady: o.imagesReady, filter }),
     dropTarget: (at) => {
       let id: NodeId | null = null;

@@ -2,7 +2,7 @@
 
 import { addScene, duplicateScene, goToScene, locate, moveScene, newNodeId, removeScene, sceneStarts, splitScene, timelineDuration, trimSceneAt, timelineMedia, updateScene, type Command, type Editor } from "@vash/engine";
 import { LIMITS, type Doc, type Scene } from "@vash/schema";
-import { ArrowLeftToLine, ArrowRightToLine, ChevronLeft, ChevronRight, Copy, Pause, Play, Plus, Repeat, Scissors, Trash2, Volume2 } from "lucide-react";
+import { ArrowLeftToLine, ArrowRightToLine, ChevronLeft, ChevronRight, Copy, Music, Pause, Play, Plus, Repeat, Scissors, Trash2, Volume2 } from "lucide-react";
 import { useEffect, useImperativeHandle, useRef, useState, type Ref, type RefObject } from "react";
 import { GlassSurface } from "@/frontend/components/ui/glass-surface";
 import { getSharedAudioContext, playSfxPreset } from "@/frontend/lib/sfx-synth";
@@ -20,6 +20,8 @@ export interface MediaSource extends ClipSource {
 export interface PlayerHandle {
   pause(): void;
   timeMs(): number;
+  /** Moves the playhead; stopped, the scene there becomes the one being edited. */
+  seek(ms: number): void;
 }
 
 const THUMB_HEIGHT = 44;
@@ -311,6 +313,7 @@ export function TimelineBar({
   useImperativeHandle(handle, () => ({
     pause: () => mode.current !== "idle" && settle(),
     timeMs: () => time.current,
+    seek: (ms: number) => seek(ms),
   }));
 
   useEffect(
@@ -512,6 +515,33 @@ export function TimelineBar({
               <span className="text-muted tabular-nums">{formatTime(cue.timeMs)}</span>
             </button>
           ))}
+        </div>
+      )}
+
+      {(video.audio?.length ?? 0) > 0 && (
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-[11px]">
+          <span className="flex flex-none items-center gap-1 text-muted">
+            <Music aria-hidden className="size-3.5" />
+            Music
+          </span>
+          {video.audio!.map((track) => {
+            const asset = doc.assets[track.assetId];
+            const plays = asset?.kind === "audio" ? (track.trimEndMs ?? asset.durationMs) - track.trimStartMs : 0;
+            const end = Math.min(track.startMs + plays, timelineDuration(video));
+            const when = track.loop ? `from ${formatTime(track.startMs)}, looping` : `${formatTime(track.startMs)} to ${formatTime(end)}`;
+            return (
+              <button
+                key={track.id}
+                type="button"
+                title={`${track.name || "Sound"}: ${when}`}
+                onClick={() => seek(track.startMs)}
+                className="flex max-w-[240px] flex-none items-center gap-1 rounded-md bg-field px-2 py-0.5 text-text hover:bg-line"
+              >
+                <span className="truncate">{track.name || "Sound"}</span>
+                <span className="flex-none text-muted tabular-nums">{when}</span>
+              </button>
+            );
+          })}
         </div>
       )}
 

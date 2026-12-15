@@ -2,10 +2,10 @@ import {
   LIMITS,
   defaultLayerFx,
   emptyScene,
-  type AssetRef,
   type ClipSettings,
   type Doc,
   type FrameNode,
+  type AssetRef,
   type ImageAssetRef,
   type LayerFx,
   type LayerSettings,
@@ -16,7 +16,9 @@ import {
   type StickerNode,
   type Transition,
   type VideoTimeline,
+  type VisualAssetRef,
 } from "@vash/schema";
+import { drawCaptions } from "./captions";
 import { animateView, BLUR_MAX, CAMERA_PRESETS, isEmpty, layerLooks, setCamera, textReveal } from "./animation";
 import { cloneSubtree } from "./clipboard";
 import type { EditorCore } from "./editor-core";
@@ -27,6 +29,7 @@ import type { Command } from "./commands";
 import { applyCommand } from "./commands";
 import { multiply, type Mat } from "./math";
 import { renderDoc, type Ctx, type RenderOptions } from "./render";
+import { fontAssetIds } from "./font-assets";
 import { drawOrder } from "./scene";
 
 /**
@@ -188,6 +191,7 @@ export function timelineMedia(doc: Doc): string[] {
       if (n?.type === "sticker") ids.add(n.assetId);
     }
   }
+  for (const id of fontAssetIds(doc)) ids.add(id);
   return [...ids];
 }
 
@@ -269,12 +273,20 @@ export function renderFrame(ctx: Ctx, doc: Doc, t: number, base: Mat, o: RenderO
           ctx.globalAlpha = state.alpha;
           applyCanvasFx(ctx, scratch.canvas, pw, ph, sceneFx, local);
           ctx.restore();
-          ctx.restore();
-          ctx.globalAlpha = 1;
-          return;
+        } else {
+          renderDoc(ctx, view, shifted, renderOpts);
         }
+      } else {
+        renderDoc(ctx, view, shifted, renderOpts);
       }
-      renderDoc(ctx, view, shifted, renderOpts);
+    }
+    // Captions sit above every scene and its transition, so they read the same all the way through.
+    if (doc.video.captions) {
+      ctx.save();
+      ctx.setTransform(...base);
+      ctx.globalAlpha = 1;
+      drawCaptions(ctx, doc.video.captions, t, width, height);
+      ctx.restore();
     }
   } else {
     renderDoc(ctx, doc, base, o);
@@ -467,7 +479,7 @@ export interface SlideshowOptions {
  * slowly (zooms and pans in turn) and fades in and out. An empty current scene takes the first
  * photo. Stops at the scene, length and layer limits. `count` is how many photos made it in.
  */
-export function photosToScenes(doc: Doc, photos: readonly AssetRef[], o: SlideshowOptions = { sceneMs: 3000, fadeMs: 400 }): { command: Command | null; count: number } {
+export function photosToScenes(doc: Doc, photos: readonly VisualAssetRef[], o: SlideshowOptions = { sceneMs: 3000, fadeMs: 400 }): { command: Command | null; count: number } {
   const video = doc.video;
   if (!video || photos.length === 0) return { command: null, count: 0 };
   const sceneMs = clampMs(o.sceneMs, LIMITS.sceneMsMin, LIMITS.sceneMsMax);
@@ -542,6 +554,20 @@ export function moveScene(doc: Doc, from: number, to: number): Command | null {
 export type ScenePatch = Partial<Pick<Scene, "name" | "durationMs" | "enter" | "exit">>;
 
 const clampMs = (v: number, min: number, max: number) => Math.round(Math.max(min, Math.min(max, v)));
+
+/**
+ * Fits the scene being edited to the longest of these clips, so a clip isn't cut off by a default-length scene.
+ * Normally it only lengthens; with `exact` (the clip went into an empty scene) it also shortens to the clip, so
+ * the scene doesn't hold the clip's last frame. Null when nothing changes. The scene and video limits apply.
+ */
+export function fitSceneToClips(doc: Doc, clips: readonly AssetRef[], o: { exact?: boolean } = {}): Command | null {
+  const video = doc.video;
+  if (!video) return null;
+  const longest = Math.max(0, ...clips.map((c) => (c.kind === "video" ? c.durationMs : 0)));
+  const scene = video.scenes[video.current]!;
+  if (longest === 0 || longest === scene.durationMs || (longest < scene.durationMs && !o.exact)) return null;
+  return updateScene(doc, video.current, { durationMs: Math.round(longest) });
+}
 
 /**
  * Changes a scene's name, length or transitions. Values are clamped to the limits, and transitions

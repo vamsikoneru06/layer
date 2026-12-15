@@ -1,6 +1,6 @@
 "use client";
 
-import { sceneStarts, timelineDuration, timelineMedia, type Editor } from "@vash/engine";
+import { sceneStarts, timelineAudio, timelineDuration, timelineMedia, type Editor } from "@vash/engine";
 import type { Doc } from "@vash/schema";
 import { ChevronDown, Download } from "lucide-react";
 import Link from "next/link";
@@ -10,7 +10,7 @@ import { GlassSurface } from "@/frontend/components/ui/glass-surface";
 import { getMe } from "@/frontend/lib/api";
 import { exportVideoName } from "@/frontend/lib/export-name";
 import { cn } from "@/frontend/lib/utils";
-import { formatTime, pauseClips, pickRecorderType, recordVideo, syncClips, whenClipsPlaying } from "@/frontend/lib/video-playback";
+import { formatTime, hasSound, pauseClips, pickRecorderType, recordVideo, syncClips, whenClipsPlaying } from "@/frontend/lib/video-playback";
 import type { MediaSource, PlayerHandle } from "./timeline-bar";
 
 const SCALES = [
@@ -83,7 +83,7 @@ export function VideoExportPopover({
   }, [open, recording, onOpenChange]);
 
   // Clips and sound effects give the file a sound track.
-  const sound = Object.values(doc.assets).some((a) => a.kind === "video") || (doc.video?.sfx?.length ?? 0) > 0;
+  const sound = hasSound(doc);
   const type = typeof MediaRecorder === "undefined" ? null : pickRecorderType((m) => MediaRecorder.isTypeSupported(m), sound);
   const duration = doc.video ? timelineDuration(doc.video) : 0;
   const width = even(doc.artboard.width * scale);
@@ -98,7 +98,7 @@ export function VideoExportPopover({
     abort.current = controller;
     setProgress(0);
     try {
-      await media.ready(timelineMedia(editor.core.doc));
+      await media.ready([...timelineMedia(editor.core.doc), ...timelineAudio(editor.core.doc)]);
       const s = width / doc.artboard.width;
       const blob = await recordVideo({
         width,
@@ -106,7 +106,7 @@ export function VideoExportPopover({
         durationMs: duration,
         type,
         sfxCues: editor.core.doc.video?.sfx,
-        clipSound: Object.values(editor.core.doc.assets).some((a) => a.kind === "video"),
+        clipSound: Object.values(editor.core.doc.assets).some((a) => a.kind === "video" || a.kind === "audio"),
         signal: controller.signal,
         onFrame: (t) => {
           syncClips(editor.core.doc, t, media, true);
@@ -192,7 +192,7 @@ export function VideoExportPopover({
                 </div>
               </div>
               <p className="text-[12px] text-muted">
-                The video plays once while it records, so this takes {formatTime(duration)}. Keep this tab open and in view. The file includes the sound of clips and sound effects.
+                The video plays once while it records, so this takes {formatTime(duration)}. Keep this tab open and in view. The file includes the sound of clips, sound effects and music.
               </p>
               {recording && (
                 <div className="flex flex-col gap-1.5" aria-live="polite">

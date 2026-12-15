@@ -4,6 +4,7 @@ import { FONT_FAMILIES } from "@vash/schema";
 import { Plus, X } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { Button } from "@/frontend/components/ui/button";
+import { Select } from "@/frontend/components/ui/select";
 import { useToast } from "@/frontend/components/ui/toast";
 import { getBrandKit, listPhotos, resolveAssets, saveBrandKit, type BrandKit, type Photo } from "@/frontend/lib/api";
 import { cn } from "@/frontend/lib/utils";
@@ -109,19 +110,26 @@ export function BrandKitSection() {
         <span className="text-[13px] font-medium">Fonts</span>
         <div className="grid gap-2 sm:grid-cols-2">
           {fontSlots.map((family, i) => (
-            <label key={i} className="flex flex-col gap-1 text-[12px] text-muted">
+            <div key={i} className="flex flex-col gap-1 text-[12px] text-muted">
               {i === 0 ? "Headings" : i === 1 ? "Everything else" : `Font ${i + 1}`}
-              <select className="field" value={family} onChange={(e) => setFont(i, e.target.value)} style={family ? { fontFamily: `"${family}", system-ui` } : undefined}>
-                <option value="">{i === 0 ? "Keep the design’s fonts" : "None"}</option>
-                {FONT_FAMILIES.filter((f) => f === family || !kit.fonts.includes(f)).map((f) => (
-                  <option key={f} value={f}>
-                    {f}
-                  </option>
-                ))}
-              </select>
-            </label>
+              <div className="field flex items-center !px-0 focus-within:shadow-[inset_0_0_0_1.5px_var(--text)]">
+                <Select
+                  searchable
+                  label={i === 0 ? "Headings font" : i === 1 ? "Font for everything else" : `Font ${i + 1}`}
+                  value={family}
+                  onChange={(f) => setFont(i, f)}
+                  className="!px-[18px] !text-[16px] !font-normal"
+                  style={family ? { fontFamily: `"${family}", system-ui` } : undefined}
+                  options={[
+                    { value: "", label: "Not set" },
+                    ...FONT_FAMILIES.filter((f) => f === family || !kit.fonts.includes(f)).map((f) => ({ value: f, label: f, style: { fontFamily: `"${f}", system-ui` } })),
+                  ]}
+                />
+              </div>
+            </div>
           ))}
         </div>
+        <p className="text-[12px] text-muted">Apply brand kit puts the headings font on a design&rsquo;s main font and the second font on the rest. With no fonts set, designs keep their own.</p>
       </div>
 
       <fieldset className="flex flex-col gap-2">
