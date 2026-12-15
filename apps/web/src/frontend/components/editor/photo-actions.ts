@@ -1,5 +1,5 @@
 import { applyCommand, fillPhotos, fitSceneToClips, type Command, type Editor } from "@vash/engine";
-import { LIMITS, type AssetRef, type ImageMime, type NodeId, type VideoMime } from "@vash/schema";
+import { LIMITS, type ImageMime, type NodeId, type VideoMime, type VisualAssetRef } from "@vash/schema";
 import { ApiError, uploadPhoto, type Photo } from "@/frontend/lib/api";
 import { addLocalPhoto } from "@/frontend/lib/local-photos";
 
@@ -9,17 +9,17 @@ export const PHOTOS_UPLOADED = "vash:photos-uploaded";
 /** Drag data for a photo dragged from the Photos panel onto the canvas. */
 export const PHOTO_DRAG_TYPE = "application/x-vash-photo";
 
-const MIMES: readonly string[] = ["image/jpeg", "image/png", "image/webp"];
+const MIMES: readonly string[] = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const VIDEO_MIMES: readonly string[] = ["video/mp4", "video/webm"];
 
 /** The document's record of an uploaded photo, or null while its size isn't known yet. */
-export function toAssetRef(p: Photo): AssetRef | null {
+export function toAssetRef(p: Photo): VisualAssetRef | null {
   if (!p.width || !p.height || !MIMES.includes(p.mime)) return null;
   return { id: p.id, kind: "photo", mime: p.mime as ImageMime, width: p.width, height: p.height };
 }
 
 /** The document's record of an uploaded video clip, or null while its size or length isn't known. */
-export function toVideoRef(p: Photo): AssetRef | null {
+export function toVideoRef(p: Photo): VisualAssetRef | null {
   if (!p.width || !p.height || !p.durationMs || !VIDEO_MIMES.includes(p.mime)) return null;
   return { id: p.id, kind: "video", mime: p.mime as VideoMime, width: p.width, height: p.height, durationMs: p.durationMs };
 }
@@ -28,7 +28,7 @@ export function toVideoRef(p: Photo): AssetRef | null {
  * Places photos (see `fillPhotos`) as one undo step and selects the last one placed. In a video, the scene's
  * length changes to fit the clip in the same step (see `fitSceneToClips`).
  */
-export function placePhotos(editor: Editor, photos: readonly AssetRef[], target?: NodeId | null): boolean {
+export function placePhotos(editor: Editor, photos: readonly VisualAssetRef[], target?: NodeId | null): boolean {
   if (photos.length === 0) return false;
   const core = editor.core;
   const { command, filled } = fillPhotos(core.doc, photos, { target, selected: core.getState().selection });
@@ -53,7 +53,7 @@ export function placePhotos(editor: Editor, photos: readonly AssetRef[], target?
 }
 
 export type UploadResult = {
-  photos: AssetRef[];
+  photos: VisualAssetRef[];
   /** Why files didn't upload, each reason once (one for the rest once storage is full). */
   errors: string[];
   /** Files that failed for a reason that may pass on a second try (connection, server trouble). */
@@ -106,9 +106,9 @@ const ID = /^[A-Za-z0-9_-]{1,64}$/;
  * Reads a photo (or video clip) dragged from the Photos or Videos panel. Drag data can come from any page, so it's checked
  * field by field; anything else is ignored.
  */
-export function parseDraggedPhoto(data: string): AssetRef | null {
+export function parseDraggedPhoto(data: string): VisualAssetRef | null {
   try {
-    const v = JSON.parse(data) as Partial<AssetRef>;
+    const v = JSON.parse(data) as Partial<VisualAssetRef>;
     const size = (n: unknown) => typeof n === "number" && Number.isInteger(n) && n > 0;
     if (typeof v.id !== "string" || !ID.test(v.id) || !size(v.width) || !size(v.height)) return null;
     if (v.kind === "photo" && MIMES.includes(v.mime as string)) return { id: v.id, kind: "photo", mime: v.mime as ImageMime, width: v.width!, height: v.height! };

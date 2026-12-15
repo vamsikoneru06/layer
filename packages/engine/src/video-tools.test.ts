@@ -1,4 +1,4 @@
-import { createEmptyDoc, validateDoc, type AssetRef, type Doc, type LayerAnimation } from "@vash/schema";
+import { createEmptyDoc, validateDoc, type VisualAssetRef, type Doc, type LayerAnimation } from "@vash/schema";
 import { describe, expect, it } from "vitest";
 import { animateView, cameraContent, setAnimation, setCamera, textReveal } from "./animation";
 import { applyCommand, type Command } from "./commands";
@@ -17,8 +17,8 @@ const valid = (doc: Doc) => {
   return doc;
 };
 const video = () => createEmptyDoc({ id: "v", kind: "design", title: "Reel", format: "video-landscape" });
-const clipRef: AssetRef = { id: "clip", kind: "video", mime: "video/mp4", width: 1920, height: 1080, durationMs: 8000 };
-const photoRef = (id: string): AssetRef => ({ id, kind: "photo", mime: "image/jpeg", width: 1600, height: 1200 });
+const clipRef: VisualAssetRef = { id: "clip", kind: "video", mime: "video/mp4", width: 1920, height: 1080, durationMs: 8000 };
+const photoRef = (id: string): VisualAssetRef => ({ id, kind: "photo", mime: "image/jpeg", width: 1600, height: 1200 });
 const fade: LayerAnimation = { in: { kind: "fade", durationMs: 500, delayMs: 0 }, out: { kind: "slide-up", durationMs: 500, delayMs: 0 } };
 
 /** A landscape video whose one 4 s scene holds a full-bleed clip frame "f1" and a text "t1". */

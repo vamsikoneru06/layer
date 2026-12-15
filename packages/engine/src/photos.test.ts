@@ -1,11 +1,11 @@
-import { createEmptyDoc, type AssetRef, type FrameNode } from "@vash/schema";
+import { createEmptyDoc, type FrameNode, type VisualAssetRef } from "@vash/schema";
 import { describe, expect, it } from "vitest";
 import { applyCommand } from "./commands";
 import { checkPolicy } from "./policy";
 import { clampContent, fillPhotos, frameAt, newPhotoFrame, photoTargets, placePhoto, removePhoto, zoomPhoto } from "./photos";
 import { docWith, frame, rect } from "./test-docs";
 
-const photo = (id: string, width = 400, height = 200): AssetRef => ({ id, kind: "photo", mime: "image/jpeg", width, height });
+const photo = (id: string, width = 400, height = 200): VisualAssetRef => ({ id, kind: "photo", mime: "image/jpeg", width, height });
 
 describe("asset command", () => {
   it("adds, replaces and removes a reference, and undoes each", () => {
@@ -111,7 +111,7 @@ describe("newPhotoFrame", () => {
   });
 
   it("fills the whole video with a clip added to an empty scene, and not once the scene has layers", () => {
-    const clip: AssetRef = { id: "v", kind: "video", mime: "video/mp4", width: 720, height: 1280, durationMs: 4000 };
+    const clip: VisualAssetRef = { id: "v", kind: "video", mime: "video/mp4", width: 720, height: 1280, durationMs: 4000 };
     const doc = createEmptyDoc({ id: "d", kind: "design", title: "Reel", format: "video-vertical" });
     const first = newPhotoFrame(doc, clip);
     const filled = applyCommand(doc, first.command).doc;

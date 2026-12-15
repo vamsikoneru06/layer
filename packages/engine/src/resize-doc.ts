@@ -117,7 +117,8 @@ export function resizeDoc(source: Doc, target: ResizeTarget): { doc: Doc; warnin
       if (node.shape.kind === "rect") node.shape = { ...node.shape, cornerRadius: radius(node.shape.cornerRadius * corner) };
       if (node.content) {
         const moved = { ...node.content, offsetX: node.content.offsetX * sx, offsetY: node.content.offsetY * sy };
-        const photo = doc.assets[node.content.assetId];
+        const asset = doc.assets[node.content.assetId];
+        const photo = asset && "width" in asset ? asset : undefined;
         node.content = { ...node.content, ...(photo ? clampContent(node, photo, moved) : { ...moved, offsetX: pos(moved.offsetX), offsetY: pos(moved.offsetY) }) };
       }
     } else if (node.type === "group") {

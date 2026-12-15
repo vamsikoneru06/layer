@@ -194,7 +194,7 @@ export function animateView(view: Doc, layers: VideoTimeline["layers"], local: n
     const node = (nodes ?? view.nodes)[id];
     if (!camera || node?.type !== "frame" || !node.content) continue;
     const asset = view.assets[node.content.assetId];
-    if (!asset) continue;
+    if (!asset || (asset.kind === "audio" || asset.kind === "font")) continue;
     nodes ??= { ...view.nodes };
     nodes[id] = { ...node, content: cameraContent(camera, p, node, asset, node.content) };
   }

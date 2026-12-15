@@ -14,6 +14,7 @@ import { frameAt } from "./photos";
 import { handleKey, type KeyInput } from "./shortcuts";
 import type { Measure } from "./text";
 import { textEditBox, type TextEditBox } from "./text-edit";
+import { customFontFamily } from "./font-assets";
 import { renderFrame } from "./timeline";
 import { fitViewport, pinchViewport, toWorld, zoomAt, type Viewport } from "./viewport";
 
@@ -73,7 +74,8 @@ export interface Editor {
 function canvasMeasure(): Measure {
   const ctx = document.createElement("canvas").getContext("2d")!;
   return (text, font, size) => {
-    ctx.font = `${font.style} ${font.weight} ${size}px "${font.family}", system-ui, sans-serif`;
+    const family = font.assetId ? customFontFamily(font.assetId) : font.family;
+    ctx.font = `${font.style} ${font.weight} ${size}px "${family}", system-ui, sans-serif`;
     return ctx.measureText(text).width;
   };
 }

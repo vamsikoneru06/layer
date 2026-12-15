@@ -1,4 +1,4 @@
-import { referencedAssetIds, replaceAssetIds, type AssetRef, type Doc, type ImageMime } from "@vash/schema";
+import { referencedAssetIds, replaceAssetIds, type Doc, type ImageAssetRef, type ImageMime } from "@vash/schema";
 import { preparePhoto } from "./api";
 import { PHOTO_STORE, runStore } from "./local-designs";
 
@@ -38,10 +38,10 @@ export const localPhotos: LocalPhotoStore = {
 /** The stored file of a device photo, for the image loader; undefined if it isn't on this device. */
 export const localPhotoBlob = (id: string): Promise<Blob | undefined> => localPhotos.get(id).then((p) => p?.blob);
 
-export const toLocalRef = (p: LocalPhoto): AssetRef => ({ id: p.id, kind: "photo", mime: p.mime, width: p.width, height: p.height });
+export const toLocalRef = (p: LocalPhoto): ImageAssetRef => ({ id: p.id, kind: "photo", mime: p.mime, width: p.width, height: p.height });
 
 /** Checks, resizes like an upload, and keeps a photo on this device. Throws a readable error for unusable files. */
-export async function addLocalPhoto(file: File, store: LocalPhotoStore = localPhotos): Promise<AssetRef> {
+export async function addLocalPhoto(file: File, store: LocalPhotoStore = localPhotos): Promise<ImageAssetRef> {
   const { blob, width, height } = await preparePhoto(file);
   const photo: LocalPhoto = { id: crypto.randomUUID(), blob, mime: blob.type as ImageMime, width, height, createdAt: new Date().toISOString() };
   await store.put(photo);

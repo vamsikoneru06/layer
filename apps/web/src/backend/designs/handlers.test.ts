@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestDb, type TestDb } from "../../../tests/support/db";
 import { testDeps, tickingClock } from "../../../tests/support/deps";
 import { BUNDLED_STICKERS, toStickerRef } from "../../shared/stickers";
-import { docWithPhoto, docWithSticker, emptyDoc } from "../../../tests/support/docs";
+import { docWithPhoto, docWithSound, docWithSticker, emptyDoc } from "../../../tests/support/docs";
 import { createAsset, createFolder, createUser } from "../../../tests/support/factories";
 import { call } from "../../../tests/support/invoke";
 import { designs } from "../../database/schema";
@@ -79,6 +79,21 @@ describe("create", () => {
     for (const ok of [own, system]) expect((await call(h.create, { method: "POST", as: alice, body: { doc: docWithPhoto(ok.id) } })).status).toBe(201);
     for (const bad of [pending, bobs, thumb]) {
       const res = await call(h.create, { method: "POST", as: alice, body: { doc: docWithPhoto(bad.id) } });
+      expect(res.status).toBe(422);
+      expect(res.body.assetIds).toEqual([bad.id]);
+    }
+  });
+
+  it("accepts the person's own sound files in a video, but not someone else's or a photo posing as one", async () => {
+    const alice = await createUser(t.db);
+    const bob = await createUser(t.db);
+    const sound = { kind: "audio" as const, mime: "audio/mpeg" as const, width: null, height: null, durationMs: 30_000 };
+    const own = await createAsset(t.db, { ownerId: alice.id, ...sound });
+    const bobs = await createAsset(t.db, { ownerId: bob.id, ...sound });
+    const photo = await createAsset(t.db, { ownerId: alice.id });
+    expect((await call(h.create, { method: "POST", as: alice, body: { doc: docWithSound(own.id) } })).status).toBe(201);
+    for (const bad of [bobs, photo]) {
+      const res = await call(h.create, { method: "POST", as: alice, body: { doc: docWithSound(bad.id) } });
       expect(res.status).toBe(422);
       expect(res.body.assetIds).toEqual([bad.id]);
     }

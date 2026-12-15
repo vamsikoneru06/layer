@@ -47,6 +47,9 @@ export const LIMITS = {
   captionSizeMax: 400,
   captionMaxWordsMin: 1,
   captionMaxWordsMax: 12,
+  audioTracksMax: 4,
+  /** The longest sound file that can be uploaded (10 minutes). */
+  audioMsMax: 600_000,
   altChars: 250,
   shadowBlurMax: 200,
   shadowOffsetMax: 500,
