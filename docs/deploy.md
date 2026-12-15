@@ -39,7 +39,7 @@ Do these in order. Keep every secret in a password manager; never paste one into
 ### 2. Supabase (photos)
 
 Follow the Supabase row in `docs/free-stack.md`: region **South Asia (Mumbai)**, buckets `vash-private` (private) and
-`vash-public` (public), 15 MB limit, JPEG/PNG/WebP only, CORS allowing `PUT` and `GET` from your `APP_ORIGIN`.
+`vash-public` (public), 50 MB limit, the photo, GIF, video, sound and font types listed there, CORS allowing `PUT` and `GET` from your `APP_ORIGIN`.
 
 ### 3. Vercel (app)
 
