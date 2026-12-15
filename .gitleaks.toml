@@ -6,22 +6,11 @@ useDefault = true
 # Only this exact fake value is allowed: the test-only BETTER_AUTH_SECRET in
 # apps/web/tests/support/config.ts, also quoted in the Phase 0 plan. Any other
 # secret still fails the scan.
-[[allowlists]]
+[allowlist]
 description = "Known fake test secret"
 regexes = ['''^test-secret-that-is-at-least-32-characters-long$''']
 
 # Commit 7330a50 (docs: decision log, 2026-09-24) has a prose table row that
 # generic-api-key flags as a secret. It holds no credential; the line is
 # architecture text. Scoped to this one commit so any new secret still fails.
-[[allowlists]]
-description = "Decision log prose"
 commits = ["7330a50189413d35092b5ec747d73f24fc20a7c2"]
-
-# The captions model's file checksums: SHA-256 hashes keyed by file names such as
-# "tokenizer.json", which generic-api-key reads as tokens. Both must match: only a
-# 64-character hex value, and only in this one script.
-[[allowlists]]
-description = "Captions model checksums"
-condition = "AND"
-paths = ['''^apps/web/scripts/fetch-models\.ts$''']
-regexes = ['''^[0-9a-f]{64}$''']
