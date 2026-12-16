@@ -89,22 +89,26 @@ function shiftBy(doc: Doc, id: NodeId, dx: number, dy: number): Command | null {
   return { type: "update", id, patch: { transform: { ...t, x: t.x + local.x, y: t.y + local.y } } };
 }
 
-/** One layer (or any count when `to === "artboard"`) aligns to the artboard; several otherwise align to their shared bounds. */
-export function planAlign(doc: Doc, selection: readonly NodeId[], mode: EditMode, edge: AlignEdge, to: "selection" | "artboard" = "selection"): Plan {
+/** One layer (or any count when `to === "artboard"`) aligns to the artboard; `key` aligns to the first selected layer; several otherwise align to their shared bounds. */
+export function planAlign(doc: Doc, selection: readonly NodeId[], mode: EditMode, edge: AlignEdge, to: "selection" | "artboard" | "key" = "selection"): Plan {
   const roots = topLevelSelection(doc, selection);
   if (roots.length === 0) return refuse(SELECT_FIRST);
   const boxes = roots.map((id) => visibleBox(doc, id));
+  const keyIndex = to === "key" ? Math.max(0, roots.indexOf(selection[0]!)) : -1;
   const target: Box =
-    roots.length === 1 || to === "artboard"
-      ? { minX: 0, minY: 0, maxX: doc.artboard.width, maxY: doc.artboard.height }
-      : {
-          minX: Math.min(...boxes.map((b) => b.minX)),
-          minY: Math.min(...boxes.map((b) => b.minY)),
-          maxX: Math.max(...boxes.map((b) => b.maxX)),
-          maxY: Math.max(...boxes.map((b) => b.maxY)),
-        };
+    to === "key" && roots.length >= 2
+      ? boxes[keyIndex]!
+      : roots.length === 1 || to === "artboard"
+        ? { minX: 0, minY: 0, maxX: doc.artboard.width, maxY: doc.artboard.height }
+        : {
+            minX: Math.min(...boxes.map((b) => b.minX)),
+            minY: Math.min(...boxes.map((b) => b.minY)),
+            maxX: Math.max(...boxes.map((b) => b.maxX)),
+            maxY: Math.max(...boxes.map((b) => b.maxY)),
+          };
 
   const commands = roots.flatMap((id, i): Command[] => {
+    if (to === "key" && i === keyIndex) return [];
     const b = boxes[i]!;
     const dx = edge === "left" ? target.minX - b.minX : edge === "right" ? target.maxX - b.maxX : edge === "center" ? (target.minX + target.maxX - b.minX - b.maxX) / 2 : 0;
     const dy = edge === "top" ? target.minY - b.minY : edge === "bottom" ? target.maxY - b.maxY : edge === "middle" ? (target.minY + target.maxY - b.minY - b.maxY) / 2 : 0;

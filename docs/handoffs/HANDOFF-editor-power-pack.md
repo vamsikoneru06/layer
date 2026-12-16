@@ -8,7 +8,7 @@ Written 2026-12-17 by a Claude Code session. For Antigravity (or anyone) to cont
 - **Committed locally, not pushed:**
   - `cf26120`: doodles (brushes, eraser), all blend modes, shape combining (union, subtract, intersect, exclude), themed scrollbars with smooth scrolling.
   - `b197513`: the 15 extra features, the Insert and Shapes wiring, and the initial handoff note.
-  - Latest commit (see `git log`): all +20 extra features, light-mode and narrow-screen layout fixes (`TitleField`, `SaveIndicator`, `NumberField`, `InsertRail`, `Button`), and full tests.
+  - Latest commit (see `git log`): +20 extra features AND +40 pro features across 4 batches (vector/precision, typography/content/mockups/auto-layout, photo lab/export, video/audio/animation/workflow), light-mode and narrow-screen layout fixes, and full tests.
 - No PR yet. Push or open one only when the owner asks.
 - Read `AGENTS.md` first. Hard rules that matter here:
   - Everything free. No new services without asking. Keys only in `apps/web/.env.local`, never print or copy them.
@@ -30,6 +30,13 @@ The owner asked for four required features, 15 extras, and then "+20 big feature
 | Custom scroll (themed, smooth) | Done, committed (cf26120) |
 | 15 extra features | Done, committed (b197513) |
 | **+20 big features** | **Done, committed on `feat/editor-power-pack`.** |
+| **+40 extra features** | **Done, verified across schema/engine/web, light mode & phone width.** |
+
+The +40 list (4 batches of 10):
+- **Batch 1 (Vector, Shape & Canvas Precision):** Per-corner rect radius (`corners` tuple on shapes & frames), Smooth corners on polygons & paths (`planRoundCorners`), Procedural Star/Spiral/Wave vector generator (`vector-shapes.ts` + dialog + Shapes tile), Simplify & Reverse path direction (`planSimplifyPath`, `planReversePath`), 3D Extrude (`extrude` on shapes & text), Smart Eyedropper tool (`Tool = "eyedropper"`, shortcut `I`), Mirror/Symmetry freehand drawing (`none`, `horizontal`, `vertical`, `quad`, `mandala`), Wireframe outline view (`Ctrl+Shift+Y`), Invert Selection (`Ctrl+Shift+I`) & Select Locked/Hidden/Overlapping (`selectByCondition`), Align to Key Object (`to: "key"`).
+- **Batch 2 (Typography, Content, Mockups & Auto-Layout):** Non-destructive display case (`transformCase`) & decoration (`decoration`: underline/strike), Badge/pill highlight padding & radius (`highlight.padding/radius`), Color Harmony generator (`color-harmony.ts`), Live WCAG contrast checker + 1-click Fix contrast, Sample copy generator (`sample-content.ts`), CSV data import for charts & tables (`csv.ts`), Code 128B vector Barcode generator (`barcode.ts` + dialog), Device & print mockups (Phone, Laptop, Browser, Polaroid in `mockups.ts`), Smart Auto-Layout Stack groups (`GroupNode.layout` + `planSetGroupLayout`), Replace Font across document (`planReplaceFont`) & Match Size to key (`planMatchSize`).
+- **Batch 3 (Photo Lab, Effects & Batch Export):** Split Toning shader (`Filters.splitTone`), Live RGB & luminance histogram (`histogram.ts` + SVG widget), Chromatic Aberration & Posterize filters, Threshold ink stamp / Invert / Sepia filters, Rule-of-thirds crop grid + 1-click Reset crop, Frame borders (`FrameNode.border`), Photo Dominant Palette Extractor (`extractPhotoPaletteFromRgba`), Before/After filter compare toggle (`compareOriginal`), 5 expanded vector patterns (`chevron`, `crosshatch`, `polka`, `bricks`, `diagonal`), Client-side stored ZIP export (`zip.ts` + Export Popover `"ZIP"`).
+- **Batch 4 (Video Timeline, Audio, Animation & Pro Workflow):** Stagger Animation across layers (`planStaggerAnimation`), Animation easing curves (`LayerAnimation.ease`) + 3 combo presets (`Punch`, `Drift`, `Snap`), Audio fade-in & fade-out envelopes (`fadeInMs`/`fadeOutMs`), Audio playback speed & mute (`speed`/`muted`), Layer visibility window (`startMs`/`endMs` in `animateView`), Scene markers / chapters (`VideoTimeline.markers` + `TimelineBar` UI), Video filmstrip contact sheet PNG export (`video-export-popover.tsx`), Project JSON backup export & import (`exportJson`/`importJson`), Design Audit / Preflight modal (`audit.ts` + `AuditDialog`), Layers panel search & type filter chips.
 
 The +20 list (all implemented):
 1. **Skew:** `Transform.skewX` / `Transform.skewY` (`-75°..75°`), applied in `math.ts`, `svg.ts`, `interaction.ts`, and `PropertiesPanel`.

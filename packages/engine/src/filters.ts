@@ -1,7 +1,7 @@
 import { defaultFilters, SELECTIVE_RANGES, type Filters } from "@vash/schema";
 
-/** The numeric adjustments. Optional structured fields (duotone, pixelate, selective, chromaKey) are left out. */
-export type FilterValues = Omit<Filters, "preset" | "duotone" | "pixelate" | "selective" | "chromaKey">;
+/** The numeric adjustments. Optional structured/toggle fields are left out. */
+export type FilterValues = Omit<Filters, "preset" | "duotone" | "pixelate" | "selective" | "chromaKey" | "splitTone" | "chromatic" | "posterize" | "threshold" | "invert" | "sepia">;
 export const FILTER_KEYS = ["brightness", "contrast", "saturation", "warmth", "tint", "highlights", "shadows", "vignette", "grain", "blur", "sharpen"] as const;
 
 /** Presets are parameter sets; picking one replaces every value. Keys match the schema's preset pattern. */
@@ -37,13 +37,29 @@ function selectiveNeutral(sel: Filters["selective"]): boolean {
 
 /** True when the filters leave the photo untouched, so rendering can skip them. */
 export const isNeutral = (f: Filters): boolean =>
-  FILTER_KEYS.every((k) => f[k] === 0) && !f.duotone && (f.pixelate ?? 0) === 0 && selectiveNeutral(f.selective) && !f.chromaKey;
+  FILTER_KEYS.every((k) => f[k] === 0) &&
+  !f.duotone &&
+  (f.pixelate ?? 0) === 0 &&
+  selectiveNeutral(f.selective) &&
+  !f.chromaKey &&
+  !f.splitTone &&
+  (f.chromatic ?? 0) === 0 &&
+  !(f.posterize && f.posterize >= 2) &&
+  f.threshold == null &&
+  !f.invert &&
+  (f.sepia ?? 0) === 0;
 
 const filterHash = (f: Filters) =>
   [
     ...FILTER_KEYS.map((k) => f[k].toFixed(3)),
     (f.pixelate ?? 0).toFixed(3),
+    (f.chromatic ?? 0).toFixed(3),
+    String(f.posterize ?? 0),
+    f.threshold != null ? f.threshold.toFixed(3) : "-",
+    f.invert ? "1" : "0",
+    (f.sepia ?? 0).toFixed(3),
     f.duotone ? `${f.duotone.light}/${f.duotone.dark}` : "-",
+    f.splitTone ? `${f.splitTone.shadows}/${f.splitTone.highlights}/${f.splitTone.balance.toFixed(2)}` : "-",
     f.selective
       ? SELECTIVE_RANGES.map((r) => {
           const v = f.selective?.[r];
@@ -119,6 +135,9 @@ uniform float u_hasSel;
 uniform float u_chroma;
 uniform vec3 u_chromaColor;
 uniform float u_chromaTol, u_chromaSoft;
+uniform float u_chromatic, u_posterize, u_threshold, u_invert, u_sepia;
+uniform float u_splitTone, u_splitBalance;
+uniform vec3 u_splitLight, u_splitShadow;
 uniform vec2 u_aspect;
 uniform vec2 u_size;
 uniform vec4 u_box;
@@ -163,6 +182,11 @@ void main() {
   if (u_pixel > 0.0) suv = (floor(uv * u_size / u_pixel) + 0.5) * u_pixel / u_size;
   vec4 src = texture(u_tex, suv);
   vec3 c = src.rgb;
+  if (u_chromatic > 0.0) {
+    vec2 shift = (suv - 0.5) * u_chromatic * 0.03;
+    c.r = texture(u_tex, suv + shift).r;
+    c.b = texture(u_tex, suv - shift).b;
+  }
   if (u_sharpen > 0.0) c += (c - texture(u_soft, suv).rgb) * u_sharpen * 2.0;
 
   c += u_brightness * 0.25;
@@ -194,6 +218,24 @@ void main() {
 
   // Duotone maps the adjusted luminance onto a dark-to-light ramp. Alpha is kept (src.a below).
   if (u_duotone > 0.0) c = mix(u_dark, u_light, clamp(dot(c, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0));
+
+  if (u_splitTone > 0.5) {
+    float l = clamp(dot(c, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
+    float mid = clamp(0.5 - u_splitBalance * 0.35, 0.1, 0.9);
+    vec3 tintSh = mix(c, c * u_splitShadow + u_splitShadow * 0.25, 0.45 * (1.0 - smoothstep(0.0, mid, l)));
+    vec3 tintHi = mix(tintSh, mix(tintSh, u_splitLight, 0.35), smoothstep(mid, 1.0, l));
+    c = tintHi;
+  }
+  if (u_sepia > 0.0) {
+    vec3 sep = vec3(dot(c, vec3(0.393, 0.769, 0.189)), dot(c, vec3(0.349, 0.686, 0.168)), dot(c, vec3(0.272, 0.534, 0.131)));
+    c = mix(c, clamp(sep, 0.0, 1.0), u_sepia);
+  }
+  if (u_posterize >= 2.0) c = floor(clamp(c, 0.0, 1.0) * (u_posterize - 1.0) + 0.5) / (u_posterize - 1.0);
+  if (u_threshold >= 0.0) {
+    float bw = step(u_threshold, dot(c, vec3(0.2126, 0.7152, 0.0722)));
+    c = vec3(bw);
+  }
+  if (u_invert > 0.5) c = 1.0 - clamp(c, 0.0, 1.0);
 
   if (u_vignette > 0.0) {
     // Centred on the part of the photo the frame shows, and round in that box's proportions.
@@ -404,6 +446,15 @@ export function createFilterRenderer(o: { onRestored?: () => void } = {}): { app
     gl.uniform3f(u("u_chromaColor"), ...(f.chromaKey ? hexToRgb(f.chromaKey.color) : black));
     gl.uniform1f(u("u_chromaTol"), f.chromaKey?.tolerance ?? 0);
     gl.uniform1f(u("u_chromaSoft"), f.chromaKey?.softness ?? 0);
+    gl.uniform1f(u("u_chromatic"), f.chromatic ?? 0);
+    gl.uniform1f(u("u_posterize"), f.posterize ?? 0);
+    gl.uniform1f(u("u_threshold"), f.threshold ?? -1);
+    gl.uniform1f(u("u_invert"), f.invert ? 1 : 0);
+    gl.uniform1f(u("u_sepia"), f.sepia ?? 0);
+    gl.uniform1f(u("u_splitTone"), f.splitTone ? 1 : 0);
+    gl.uniform1f(u("u_splitBalance"), f.splitTone?.balance ?? 0);
+    gl.uniform3f(u("u_splitLight"), ...(f.splitTone ? hexToRgb(f.splitTone.highlights) : black));
+    gl.uniform3f(u("u_splitShadow"), ...(f.splitTone ? hexToRgb(f.splitTone.shadows) : black));
     gl.uniform2f(u("u_aspect"), width / side, height / side);
     gl.uniform2f(u("u_size"), width, height);
     gl.uniform4f(u("u_box"), ...visible);

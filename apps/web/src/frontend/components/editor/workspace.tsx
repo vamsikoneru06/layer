@@ -45,7 +45,7 @@ import { FILTERS_SECTION_ID } from "./filters-section";
 import { PropertiesPanel } from "./properties-panel";
 import { ShortcutsDialog } from "./shortcuts-dialog";
 import { CommandPalette } from "./command-palette";
-import { BlobDialog, FindReplaceDialog, OffsetPathDialog, QrDialog, RepeatDialog, ReplaceColorDialog } from "./tool-dialogs";
+import { AuditDialog, BarcodeDialog, BlobDialog, FindReplaceDialog, OffsetPathDialog, QrDialog, RepeatDialog, ReplaceColorDialog, ReplaceFontDialog, RoundCornersDialog, VectorGeneratorDialog } from "./tool-dialogs";
 import { TextEditor } from "./text-editor";
 import { DrawPanel, PenPanel } from "./draw-panel";
 import { ToolSwitch } from "./tool-switch";
@@ -153,9 +153,15 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
   const [repeatOpen, setRepeatOpen] = useState(false);
   const [findOpen, setFindOpen] = useState(false);
   const [replaceColorOpen, setReplaceColorOpen] = useState(false);
+  const [replaceFontOpen, setReplaceFontOpen] = useState(false);
+  const [auditOpen, setAuditOpen] = useState(false);
+  const jsonInputRef = useRef<HTMLInputElement>(null);
   const [offsetOpen, setOffsetOpen] = useState(false);
+  const [roundCornersOpen, setRoundCornersOpen] = useState(false);
   const [blobOpen, setBlobOpen] = useState(false);
+  const [vectorOpen, setVectorOpen] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
+  const [barcodeOpen, setBarcodeOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [presenting, setPresenting] = useState(false);
   const prefs = useEditorPrefs();
@@ -758,13 +764,29 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
     stepRepeat: () => setRepeatOpen(true),
     findReplace: () => setFindOpen(true),
     replaceColor: () => setReplaceColorOpen(true),
+    replaceFont: () => setReplaceFontOpen(true),
+    auditDesign: () => setAuditOpen(true),
     offsetPath: () => setOffsetOpen(true),
+    roundCorners: () => setRoundCornersOpen(true),
     insertBlob: () => setBlobOpen(true),
+    insertVector: () => setVectorOpen(true),
     insertQr: () => setQrOpen(true),
+    insertBarcode: () => setBarcodeOpen(true),
     commandPalette: () => setPaletteOpen(true),
     share: () => setShareOpen(true),
     save: () => void saveNow(),
     download: () => setExportOpen(true),
+    exportJson: () => {
+      if (!editor) return;
+      const slug = (editor.core.doc.meta.title || "design").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "design";
+      const blob = new Blob([JSON.stringify(editor.core.doc, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = Object.assign(document.createElement("a"), { href: url, download: `${slug}.vash.json` });
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      toast({ message: "Downloaded JSON backup." });
+    },
+    importJson: () => jsonInputRef.current?.click(),
     zoomIn: () => editor?.zoomTo(editor.getState().viewport.zoom * 1.25),
     zoomOut: () => editor?.zoomTo(editor.getState().viewport.zoom / 1.25),
     fit: () => editor?.fit(),
@@ -811,12 +833,19 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       stepRepeat: call("stepRepeat"),
       findReplace: call("findReplace"),
       replaceColor: call("replaceColor"),
+      replaceFont: call("replaceFont"),
+      auditDesign: call("auditDesign"),
       offsetPath: call("offsetPath"),
+      roundCorners: call("roundCorners"),
       insertBlob: call("insertBlob"),
+      insertVector: call("insertVector"),
       insertQr: call("insertQr"),
+      insertBarcode: call("insertBarcode"),
       commandPalette: call("commandPalette"),
       save: call("save"),
       download: call("download"),
+      exportJson: call("exportJson"),
+      importJson: call("importJson"),
       zoomIn: call("zoomIn"),
       zoomOut: call("zoomOut"),
       fit: call("fit"),
@@ -907,13 +936,14 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
   const canUndo = state?.canUndo;
   const canRedo = state?.canRedo;
   const zoomLevel = state?.viewport.zoom;
+  const wireframe = state?.wireframe;
   const copiedStyle = editor ? copiedStyleOf(editor.core) : null;
   const actions = useMemo(
     () =>
       editor && doc && selection && mode && zoomLevel !== undefined
-        ? buildActions({ doc, selection, mode, canUndo: !!canUndo, canRedo: !!canRedo, viewport: { zoom: zoomLevel } }, editor.core, host)
+        ? buildActions({ doc, selection, mode, canUndo: !!canUndo, canRedo: !!canRedo, viewport: { zoom: zoomLevel }, wireframe: !!wireframe }, editor.core, host)
         : null,
-    [editor, doc, selection, mode, canUndo, canRedo, zoomLevel, copiedStyle, host],
+    [editor, doc, selection, mode, canUndo, canRedo, zoomLevel, wireframe, copiedStyle, host],
   );
 
   const zoom = zoomLevel ?? 1;
@@ -950,7 +980,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       />
 
       <div className="flex min-h-0 flex-1 gap-2">
-        {!panelsHidden && !compact && <InsertRail editor={editor} local={local} video={!!state?.doc.video} getPlayheadMs={() => playerHandle.current?.timeMs() ?? 0} media={media} player={playerHandle} open={rail} onOpenChange={setRail} onQr={() => setQrOpen(true)} onBlob={() => setBlobOpen(true)} />}
+        {!panelsHidden && !compact && <InsertRail editor={editor} local={local} video={!!state?.doc.video} getPlayheadMs={() => playerHandle.current?.timeMs() ?? 0} media={media} player={playerHandle} open={rail} onOpenChange={setRail} onQr={() => setQrOpen(true)} onBlob={() => setBlobOpen(true)} onVector={() => setVectorOpen(true)} onBarcode={() => setBarcodeOpen(true)} />}
         <div className="relative flex min-w-0 flex-1 flex-col">
           {view.rulers && !compact && state && (
             <div className="flex flex-none">
@@ -1089,7 +1119,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       </div>
       {compact && sheet === "add" && (
         <MobileSheetPanel onClose={() => setSheet(null)}>
-          <InsertRail layout="sheet" editor={editor} local={local} video={!!state?.doc.video} getPlayheadMs={() => playerHandle.current?.timeMs() ?? 0} media={media} player={playerHandle} open={rail} onOpenChange={setRail} onQr={() => setQrOpen(true)} onBlob={() => setBlobOpen(true)} />
+          <InsertRail layout="sheet" editor={editor} local={local} video={!!state?.doc.video} getPlayheadMs={() => playerHandle.current?.timeMs() ?? 0} media={media} player={playerHandle} open={rail} onOpenChange={setRail} onQr={() => setQrOpen(true)} onBlob={() => setBlobOpen(true)} onVector={() => setVectorOpen(true)} onBarcode={() => setBarcodeOpen(true)} />
         </MobileSheetPanel>
       )}
       {compact && sheet === "edit" && !historyOpen && (
@@ -1182,9 +1212,42 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       <RepeatDialog open={repeatOpen} onClose={() => setRepeatOpen(false)} core={editor?.core ?? null} />
       <FindReplaceDialog open={findOpen} onClose={() => setFindOpen(false)} core={editor?.core ?? null} />
       <ReplaceColorDialog open={replaceColorOpen} onClose={() => setReplaceColorOpen(false)} core={editor?.core ?? null} />
+      <ReplaceFontDialog open={replaceFontOpen} onClose={() => setReplaceFontOpen(false)} core={editor?.core ?? null} />
+      <AuditDialog open={auditOpen} onClose={() => setAuditOpen(false)} core={editor?.core ?? null} />
+      <input
+        ref={jsonInputRef}
+        type="file"
+        accept=".json,application/json"
+        hidden
+        onChange={async (e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (!file || !editor) return;
+          try {
+            const raw = JSON.parse(await file.text()) as unknown;
+            const parsed = parseDoc(raw, { kind: design.doc.kind });
+            if (!parsed.ok) {
+              toast({ message: parsed.issues[0]?.message ?? "That file is not a valid VASH design." });
+              return;
+            }
+            const next = { ...parsed.doc, id: editor.core.doc.id };
+            editor.core.endTextEdit(false);
+            editor.core.select([]);
+            editor.core.history.reset(next);
+            saver.current?.change(next);
+            editor.fit();
+            toast({ message: "Imported design backup." });
+          } catch {
+            toast({ message: "Couldn't read that JSON file." });
+          }
+        }}
+      />
       <OffsetPathDialog open={offsetOpen} onClose={() => setOffsetOpen(false)} core={editor?.core ?? null} />
+      <RoundCornersDialog open={roundCornersOpen} onClose={() => setRoundCornersOpen(false)} core={editor?.core ?? null} />
       <BlobDialog open={blobOpen} onClose={() => setBlobOpen(false)} core={editor?.core ?? null} />
+      <VectorGeneratorDialog open={vectorOpen} onClose={() => setVectorOpen(false)} core={editor?.core ?? null} />
       <QrDialog open={qrOpen} onClose={() => setQrOpen(false)} core={editor?.core ?? null} />
+      <BarcodeDialog open={barcodeOpen} onClose={() => setBarcodeOpen(false)} core={editor?.core ?? null} />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} actions={actions} mac={mac} />
       {presenting && <PresentView doc={state?.doc ?? design.doc} designId={local ? undefined : design.id} pageId={current.pageId} onClose={() => setPresenting(false)} />}
       <DesignInfoDialog open={infoOpen} onClose={() => setInfoOpen(false)} doc={state?.doc ?? design.doc} savedAt={savedAt} />

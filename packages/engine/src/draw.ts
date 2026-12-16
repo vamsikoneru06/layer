@@ -23,6 +23,9 @@ export interface Brush {
   smoothing: number;
 }
 
+/** Symmetry mode applied to live ink strokes around the document centre. */
+export type MirrorMode = "none" | "horizontal" | "vertical" | "quad" | "mandala";
+
 /** What a drag with the draw tool does: lay down a stroke, or erase/retouch parts under it. */
 export interface DrawSettings {
   /** Lay down strokes, erase strokes, erase/restore parts of a photo, or paint blur/pixelate on a photo. */
@@ -32,6 +35,8 @@ export interface DrawSettings {
   eraserSize: number;
   /** When true, completed freehand strokes snap to clean lines, circles, rectangles or polygons when recognised. */
   snapToShape?: boolean;
+  /** Live symmetry mirroring around the artboard centre while drawing ink strokes. */
+  mirror?: MirrorMode;
 }
 
 /** How each brush looks: a highlighter is see-through and multiplies, so the text under it stays readable. */
@@ -483,6 +488,31 @@ export function recognizedShapeNode(points: readonly Point[], brush: Brush, id: 
     stroke: { color: brush.color, width: Math.max(0.5, Math.min(LIMITS.strokeWidthMax, brush.width)), cap: "round" },
     ...(look.blend !== "normal" ? { blend: look.blend } : {}),
   };
+}
+
+/** Returns mirrored polyline arms for `points` around `centre` according to `mirror`. */
+export function mirroredPoints(points: readonly Point[], mirror: MirrorMode | undefined, centre: Point): Point[][] {
+  if (!mirror || mirror === "none") return [[...points]];
+  const flipX = (p: Point): Point => ({ x: 2 * centre.x - p.x, y: p.y });
+  const flipY = (p: Point): Point => ({ x: p.x, y: 2 * centre.y - p.y });
+  if (mirror === "horizontal") return [[...points], points.map(flipX)];
+  if (mirror === "vertical") return [[...points], points.map(flipY)];
+  if (mirror === "quad") return [[...points], points.map(flipX), points.map(flipY), points.map((p) => flipY(flipX(p)))];
+  // 8-arm radial mandala symmetry around the artboard centre.
+  const arms: Point[][] = [];
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    arms.push(
+      points.map((p) => {
+        const dx = p.x - centre.x;
+        const dy = p.y - centre.y;
+        return { x: centre.x + dx * c - dy * s, y: centre.y + dx * s + dy * c };
+      }),
+    );
+  }
+  return arms;
 }
 
 /** Converts a selected hand-drawn path layer into a clean recognised shape, if it matches one. */

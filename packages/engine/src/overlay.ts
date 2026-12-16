@@ -159,6 +159,14 @@ export function renderOverlay(ctx: CanvasRenderingContext2D, doc: Doc, v: Viewpo
 
   const extent = s.cropping ? photoExtent(doc, s.cropping) : null;
   if (extent) haloStroke(ctx, extent.map((p) => toScreen(v, p)), true, INK, true);
+  if (s.cropping && frame) {
+    const fc = boxCorners(frame.width, frame.height, frame.matrix).map((p) => toScreen(v, p));
+    const lerp = (a: Point, b: Point, t: number): Point => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+    for (const t of [1 / 3, 2 / 3]) {
+      haloStroke(ctx, [lerp(fc[0]!, fc[1]!, t), lerp(fc[3]!, fc[2]!, t)], false, INK, true);
+      haloStroke(ctx, [lerp(fc[0]!, fc[3]!, t), lerp(fc[1]!, fc[2]!, t)], false, INK, true);
+    }
+  }
 
   for (const g of s.guides) {
     const [a, b] = g.axis === "x" ? [{ x: g.at, y: g.from }, { x: g.at, y: g.to }] : [{ x: g.from, y: g.at }, { x: g.to, y: g.at }];

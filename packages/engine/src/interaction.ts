@@ -1,7 +1,7 @@
 import { LIMITS, type Doc, type FrameContent, type NodeId, type RetouchKind, type Transform } from "@vash/schema";
 import type { Command } from "./commands";
 import { anchorsOf, anchorsInWorld, corner, moveAnchorPart, penNode, pointsCommand, smooth, type AnchorPath } from "./pen";
-import { DEFAULT_DRAW, eraseCommand, PHOTO_ERASE_FULL, photoEraseCommand, photoRetouchCommand, recognizedShapeNode, strokeNode, type DrawSettings } from "./draw";
+import { DEFAULT_DRAW, eraseCommand, mirroredPoints, PHOTO_ERASE_FULL, photoEraseCommand, photoRetouchCommand, recognizedShapeNode, strokeNode, type DrawSettings } from "./draw";
 import type { EditorCore } from "./editor-core";
 import { handleAt, HANDLE_DIRECTIONS, HANDLE_TOUCH_RADIUS, selectionFrame, type Handle, type ResizeHandle } from "./handles";
 import { hitTest, nodesInBox, worldBounds } from "./hit-test";
@@ -37,7 +37,7 @@ export interface WheelInput {
  * `draw` lays down freehand strokes or erases them (see draw.ts).
  * A view setting like the viewport: not part of the document, so not in the undo history.
  */
-export type Tool = "select" | "hand" | "draw" | "pen";
+export type Tool = "select" | "hand" | "draw" | "pen" | "eyedropper";
 
 export interface Interaction {
   pointerDown(e: PointerInput): void;
@@ -88,8 +88,8 @@ type Drag =
   | { kind: "pan"; last: Point }
   /** Crop mode: moving the photo inside its frame (`linear` maps world deltas into the frame). */
   | { kind: "photo"; id: NodeId; at: Point; start: FrameContent; linear: Mat }
-  /** Draw tool: a stroke being laid down (previewed as the layer `id`). */
-  | { kind: "ink"; id: NodeId; points: Point[]; index: number }
+  /** Draw tool: a stroke being laid down (previewed as the layer(s) `ids`). */
+  | { kind: "ink"; ids: NodeId[]; points: Point[]; index: number }
   /** Draw tool with the eraser: the pointer's path so far. */
   | { kind: "erase"; points: Point[] }
   /** Draw tool painting a photo away (or back): the frame and the pointer's path so far. */
@@ -128,7 +128,7 @@ function otherLayerBounds(doc: Doc, dragged: readonly NodeId[]): Box[] {
   return [...byTop.values()];
 }
 
-export function createInteraction(core: EditorCore): Interaction {
+export function createInteraction(core: EditorCore, hooks?: { onEyedrop?: (pt: Point) => void }): Interaction {
   let drag: Drag | null = null;
   let space = false;
   let lastPointer: PointerInput | null = null;
@@ -281,9 +281,16 @@ export function createInteraction(core: EditorCore): Interaction {
   const eraserRadius = () => drawing.eraserSize / 2 / view().zoom;
 
   function inkTo(d: Extract<Drag, { kind: "ink" }>): void {
-    const node = strokeNode(d.points, drawing.brush, inkTolerance(), d.id);
-    if (!node) return;
-    if (!core.preview({ type: "insert", nodes: [node], parent: null, index: d.index })) finish(false);
+    const ab = core.doc.artboard;
+    const arms = mirroredPoints(d.points, drawing.mirror, { x: ab.width / 2, y: ab.height / 2 });
+    const nodes = arms.flatMap((pts, i) => {
+      const id = d.ids[i];
+      if (!id) return [];
+      const n = strokeNode(pts, drawing.brush, inkTolerance(), id);
+      return n ? [n] : [];
+    });
+    if (nodes.length === 0) return;
+    if (!core.preview({ type: "insert", nodes, parent: null, index: d.index })) finish(false);
   }
 
   function eraseTo(d: Extract<Drag, { kind: "erase" }>): void {
@@ -420,8 +427,8 @@ export function createInteraction(core: EditorCore): Interaction {
   function finish(commit: boolean): void {
     const d = drag;
     drag = null;
-    if (d?.kind === "ink" && commit && drawing.snapToShape) {
-      const snapped = recognizedShapeNode(d.points, drawing.brush, d.id);
+    if (d?.kind === "ink" && commit && drawing.snapToShape && (!drawing.mirror || drawing.mirror === "none")) {
+      const snapped = recognizedShapeNode(d.points, drawing.brush, d.ids[0]!);
       if (snapped) core.preview({ type: "insert", nodes: [snapped], parent: null, index: d.index });
     }
     if (d && (d.kind === "move" || d.kind === "resize" || d.kind === "rotate" || d.kind === "photo" || d.kind === "ink" || d.kind === "erase" || d.kind === "photoErase" || d.kind === "photoRetouch" || d.kind === "point")) {
@@ -442,6 +449,10 @@ export function createInteraction(core: EditorCore): Interaction {
       flushWheel();
       core.setChrome({ notice: null, measureLines: [] });
       const s = core.getState();
+      if (tool === "eyedropper") {
+        hooks?.onEyedrop?.({ x: e.x, y: e.y });
+        return;
+      }
       if (tool === "draw") {
         const p = world(e);
         if (drawing.mode === "eraser") {
@@ -481,8 +492,10 @@ export function createInteraction(core: EditorCore): Interaction {
           return;
         }
         if (s.selection.length) core.select([]);
+        const count = drawing.mirror === "mandala" ? 8 : drawing.mirror === "quad" ? 4 : drawing.mirror === "horizontal" || drawing.mirror === "vertical" ? 2 : 1;
+        const ids = Array.from({ length: count }, () => newNodeId());
         core.beginTransaction();
-        const ink: Drag = { kind: "ink", id: newNodeId(), points: [p], index: s.doc.root.length };
+        const ink: Drag = { kind: "ink", ids, points: [p], index: s.doc.root.length };
         drag = ink;
         return inkTo(ink);
       }
@@ -712,7 +725,7 @@ export function createInteraction(core: EditorCore): Interaction {
       if (drag?.kind === "pan") return "grabbing";
       if (space || tool === "hand") return "grab";
       if (tool === "draw") return drawing.mode === "brush" ? "crosshair" : "none";
-      if (tool === "pen") return "crosshair";
+      if (tool === "pen" || tool === "eyedropper") return "crosshair";
       if (drag?.kind === "point") return "grabbing";
       if (drag?.kind === "photo") return "grabbing";
       if (core.getState().cropping && hoverPhoto) return "grab";

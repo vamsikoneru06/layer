@@ -39,10 +39,16 @@ export interface EditorState {
   penPath: AnchorPath | null;
   /** The path shape whose points are being edited (after a double-click), or null. */
   pointEditing: NodeId | null;
+  /** View-only wireframe outline mode (renders hairlines without fills or images). */
+  wireframe: boolean;
+  /** Most recently sampled `#RRGGBB` hex from the eyedropper tool, if any. */
+  pickedColor: string | null;
+  /** View-only before/after filter compare toggle: temporarily shows photos unfiltered. */
+  compareOriginal: boolean;
   prefs: EditorPrefs;
 }
 
-type Chrome = Pick<EditorState, "hover" | "guides" | "spacing" | "measureLines" | "marquee" | "dragging" | "viewport" | "notice" | "editing" | "cropping" | "brush" | "penPath" | "pointEditing">;
+type Chrome = Pick<EditorState, "hover" | "guides" | "spacing" | "measureLines" | "marquee" | "dragging" | "viewport" | "notice" | "editing" | "cropping" | "brush" | "penPath" | "pointEditing" | "wireframe" | "pickedColor" | "compareOriginal">;
 
 /** Editor display and editing options the app sets (from its preferences). Not part of the document. */
 export interface EditorPrefs {
@@ -65,7 +71,7 @@ export class EditorCore {
   readonly history: History;
   readonly mode: EditMode;
   #selection: readonly NodeId[] = [];
-  #chrome: Chrome = { hover: null, guides: [], spacing: [], measureLines: [], marquee: null, dragging: false, viewport: { zoom: 1, panX: 0, panY: 0 }, notice: null, editing: null, cropping: null, brush: null, penPath: null, pointEditing: null };
+  #chrome: Chrome = { hover: null, guides: [], spacing: [], measureLines: [], marquee: null, dragging: false, viewport: { zoom: 1, panX: 0, panY: 0 }, notice: null, editing: null, cropping: null, brush: null, penPath: null, pointEditing: null, wireframe: false, pickedColor: null, compareOriginal: false };
   #prefs: EditorPrefs;
   #state: EditorState;
   #listeners = new Set<() => void>();

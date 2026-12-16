@@ -1,4 +1,4 @@
-import { type Color, type Doc, type Fill, type Node, type NodeId, type Shadow, type VideoTimeline } from "@vash/schema";
+import { LIMITS, type Color, type Doc, type Fill, type Node, type NodeId, type Shadow, type VideoTimeline } from "@vash/schema";
 import type { Command, NodePatch } from "./commands";
 import type { EditorCore } from "./editor-core";
 import { runPlan } from "./edit-ops";
@@ -264,11 +264,13 @@ export function collectDocColors(doc: Doc, scope: "page" | "all" = "all"): Color
       fillColors(node.fill, out);
       if (node.stroke) out.add(node.stroke.color.toUpperCase());
       if (node.texture) out.add(node.texture.color.toUpperCase());
+      if (node.extrude) out.add(node.extrude.color.toUpperCase());
     } else if (node.type === "text") {
       out.add(node.color.toUpperCase());
       fillColors(node.fill, out);
       if (node.outline) out.add(node.outline.color.toUpperCase());
       if (node.highlight) out.add(node.highlight.color.toUpperCase());
+      if (node.extrude) out.add(node.extrude.color.toUpperCase());
     } else if (node.type === "frame" || node.type === "sticker") {
       if (node.dieCut) out.add(node.dieCut.color.toUpperCase());
     } else if (node.type === "chart") {
@@ -331,6 +333,7 @@ export function planReplaceColor(doc: Doc, fromColor: Color, toColor: Color, mod
       }
       if (node.stroke && sameHex(node.stroke.color, fromColor)) { patch.stroke = { ...node.stroke, color: toColor }; nodeHits++; }
       if (node.texture && sameHex(node.texture.color, fromColor)) { patch.texture = { ...node.texture, color: toColor }; nodeHits++; }
+      if (node.extrude && sameHex(node.extrude.color, fromColor)) { patch.extrude = { ...node.extrude, color: toColor }; nodeHits++; }
     } else if (node.type === "text") {
       if (sameHex(node.color, fromColor)) { patch.color = toColor; nodeHits++; }
       if (node.fill) {
@@ -339,6 +342,7 @@ export function planReplaceColor(doc: Doc, fromColor: Color, toColor: Color, mod
       }
       if (node.outline && sameHex(node.outline.color, fromColor)) { patch.outline = { ...node.outline, color: toColor }; nodeHits++; }
       if (node.highlight && sameHex(node.highlight.color, fromColor)) { patch.highlight = { ...node.highlight, color: toColor }; nodeHits++; }
+      if (node.extrude && sameHex(node.extrude.color, fromColor)) { patch.extrude = { ...node.extrude, color: toColor }; nodeHits++; }
     } else if (node.type === "frame" || node.type === "sticker") {
       if (node.dieCut && sameHex(node.dieCut.color, fromColor)) { patch.dieCut = { ...node.dieCut, color: toColor }; nodeHits++; }
     } else if (node.type === "chart") {
@@ -406,3 +410,78 @@ export const tidyGridSelection = (core: EditorCore, options?: { gapX?: number; g
 
 export const replaceDocColor = (core: EditorCore, fromColor: Color, toColor: Color, scope: "page" | "all" = "all"): boolean =>
   runPlan(core, planReplaceColor(core.doc, fromColor, toColor, core.mode, scope));
+
+/** Selects all top-level layers on the current page not currently in `selection`. */
+export function selectInvert(core: EditorCore): boolean {
+  const doc = core.doc;
+  if (doc.root.length === 0) {
+    core.setChrome({ notice: "Nothing to select." });
+    return false;
+  }
+  const picked = new Set(core.getState().selection);
+  const next = doc.root.filter((id) => !picked.has(id));
+  core.select(next);
+  core.setChrome({ notice: next.length > 0 ? `Selected ${next.length} ${next.length === 1 ? "layer" : "layers"}.` : "Selection cleared." });
+  return true;
+}
+
+export type SelectCondition = "locked" | "hidden" | "overlapping";
+
+/** Selects top-level layers matching `condition` (locked, hidden, or overlapping the current selection). */
+export function selectByCondition(core: EditorCore, kind: SelectCondition): boolean {
+  const doc = core.doc;
+  const sel = core.getState().selection;
+  let ids: NodeId[];
+  if (kind === "locked") {
+    ids = doc.root.filter((id) => {
+      const l = doc.nodes[id]?.lock;
+      return l === "locked" || l === "content-only";
+    });
+  } else if (kind === "hidden") {
+    ids = doc.root.filter((id) => doc.nodes[id]?.visible === false);
+  } else {
+    if (sel.length === 0) {
+      core.setChrome({ notice: "Select a layer first to find overlapping layers." });
+      return false;
+    }
+    const selBoxes = sel.map((id) => worldBounds(doc, id)).filter((b): b is NonNullable<typeof b> => b !== null);
+    const touches = (a: NonNullable<typeof selBoxes[number]>, b: NonNullable<typeof selBoxes[number]>) =>
+      a.minX <= b.maxX && a.maxX >= b.minX && a.minY <= b.maxY && a.maxY >= b.minY;
+    ids = doc.root.filter((id) => {
+      const b = worldBounds(doc, id);
+      return b !== null && selBoxes.some((sb) => touches(sb, b));
+    });
+  }
+  if (ids.length === 0) {
+    core.setChrome({ notice: `No ${kind} layers on this page.` });
+    return false;
+  }
+  core.select(ids);
+  core.setChrome({ notice: `Selected ${ids.length} ${kind} ${ids.length === 1 ? "layer" : "layers"}.` });
+  return true;
+}
+
+export type MatchSizeAxis = "width" | "height" | "both";
+
+/** Resizes selected layers to match the first selected key layer's visual width, height, or both. */
+export function planMatchSize(doc: Doc, ids: readonly NodeId[], mode: EditMode, axis: MatchSizeAxis): Plan {
+  const roots = ids.filter((id) => doc.nodes[id] && parentOf(doc, id) === null);
+  if (roots.length < 2) return refuse("Select at least two top-level layers to match sizes.");
+  const key = doc.nodes[roots[0]!]!;
+  const targetW = Math.max(1, key.width * Math.abs(key.transform.scaleX));
+  const targetH = Math.max(1, key.height * Math.abs(key.transform.scaleY));
+  const commands: Command[] = [];
+  for (const id of roots.slice(1)) {
+    const n = doc.nodes[id]!;
+    const sx = Math.abs(n.transform.scaleX) || 1;
+    const sy = Math.abs(n.transform.scaleY) || 1;
+    const patch: { width?: number; height?: number } = {};
+    if (axis === "width" || axis === "both") patch.width = Math.max(1, Math.min(LIMITS.coordinate, Math.round(targetW / sx)));
+    if (axis === "height" || axis === "both") patch.height = Math.max(1, Math.min(LIMITS.coordinate, Math.round(targetH / sy)));
+    commands.push({ type: "update", id, patch });
+  }
+  return checked(doc, { type: "batch", commands }, mode, roots, `Matched ${axis} to ${key.name}.`);
+}
+
+export const matchSizeSelection = (core: EditorCore, axis: MatchSizeAxis): boolean =>
+  runPlan(core, planMatchSize(core.doc, core.getState().selection, core.mode, axis));

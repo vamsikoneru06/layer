@@ -36,9 +36,14 @@ const host = (over: Partial<ActionHost> = {}): ActionHost => ({
   stepRepeat: vi.fn(),
   findReplace: vi.fn(),
   replaceColor: vi.fn(),
+  replaceFont: vi.fn(),
+  auditDesign: vi.fn(),
   offsetPath: vi.fn(),
+  roundCorners: vi.fn(),
   insertBlob: vi.fn(),
+  insertVector: vi.fn(),
   insertQr: vi.fn(),
+  insertBarcode: vi.fn(),
   commandPalette: vi.fn(),
   copy: vi.fn(),
   cut: vi.fn(),
@@ -54,6 +59,8 @@ const host = (over: Partial<ActionHost> = {}): ActionHost => ({
   resizeDesign: vi.fn(),
   save: vi.fn(),
   download: vi.fn(),
+  exportJson: vi.fn(),
+  importJson: vi.fn(),
   zoomIn: vi.fn(),
   zoomOut: vi.fn(),
   fit: vi.fn(),
@@ -383,6 +390,9 @@ describe("object controls", () => {
       "Distribute vertically",
       "Arrange in a circle",
       "Tidy up into a grid",
+      "Match width to key",
+      "Match height to key",
+      "Match size to key",
       "-",
       "Flip horizontal",
       "Flip vertical",
@@ -393,6 +403,9 @@ describe("object controls", () => {
       "Exclude",
       "Outline stroke",
       "Offset path…",
+      "Round path corners…",
+      "Simplify path",
+      "Reverse path direction",
       "Recognise doodle shape",
       "-",
       "Mask with bottom layer",
@@ -438,10 +451,16 @@ describe("object controls", () => {
       "Exclude",
       "Outline stroke",
       "Offset path…",
+      "Round path corners…",
+      "Simplify path",
+      "Reverse path direction",
       "Recognise doodle shape",
       "-",
       "Arrange in a circle",
       "Tidy up into a grid",
+      "Match width to key",
+      "Match height to key",
+      "Match size to key",
       "Select same fill",
       "-",
       "Mask with bottom layer",
@@ -450,7 +469,7 @@ describe("object controls", () => {
       "Split into words",
       "Step and repeat…",
     ]);
-    expect(labels(toMenuItems(a, CONTEXT_LAYOUTS.canvas, false))).toEqual(["Paste", "Select all", "-", "Chart", "Table", "Blob generator…", "QR code…"]);
+    expect(labels(toMenuItems(a, CONTEXT_LAYOUTS.canvas, false))).toEqual(["Paste", "Select all", "-", "Chart", "Table", "Blob generator…", "Star, spiral or wave…", "QR code…", "Barcode…"]);
   });
 
   it("passes the new shortcuts to the menus and lists them in the shortcuts dialog", () => {
@@ -575,7 +594,7 @@ describe("canvas view switches", () => {
   it("lists Resize design in the File menu after Design info, and hands it to the host", () => {
     const h = host();
     const a = actionsFor(new EditorCore(docOf([])), h);
-    expect(labels(toMenuItems(a, MENUS.file, false))).toEqual(["New design", "Open", "Make a copy", "-", "Rename", "Move to folder", "Design info", "Version history", "Share link", "Resize design", "-", "Save", "Download"]);
+    expect(labels(toMenuItems(a, MENUS.file, false))).toEqual(["New design", "Open", "Make a copy", "-", "Rename", "Move to folder", "Design info", "Version history", "Share link", "Resize design", "-", "Save", "Download", "Export JSON backup", "Import JSON backup…", "-", "Design audit…"]);
     a.resizeDesign.run();
     expect(h.resizeDesign).toHaveBeenCalledOnce();
     expect(a.resizeDesign.disabled).toBeUndefined();
@@ -603,6 +622,7 @@ describe("canvas view switches", () => {
       "Guides",
       "Grid",
       "Layout grid",
+      "Wireframe outlines",
       "-",
       "Snap to objects",
       "Snap to guides",

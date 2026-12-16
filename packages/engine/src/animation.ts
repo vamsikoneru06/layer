@@ -162,12 +162,13 @@ function bounceOut(p: number): number {
  * and 1 is the resting state. "in" runs p from 0 to 1; "out" runs it from 1 to 0, so the out motion is
  * the in motion played backwards.
  */
-function stateAt(kind: MotionKind, p: number): MotionState {
+function stateAt(kind: MotionKind, p: number, ease?: KeyframeEase): MotionState {
   if (p >= 1) return REST;
-  const away = 1 - easeOut(p);
+  const e = ease ? easeCurve(ease, p) : easeOut(p);
+  const away = 1 - e;
   switch (kind) {
     case "fade":
-      return { ...REST, alpha: easeOut(p) };
+      return { ...REST, alpha: e };
     // A slide-up comes in from below and moves up into place; the others follow the same rule.
     case "slide-up":
       return { ...REST, dy: away * SLIDE_OFFSET };
@@ -178,23 +179,23 @@ function stateAt(kind: MotionKind, p: number): MotionState {
     case "slide-right":
       return { ...REST, dx: -away * SLIDE_OFFSET };
     case "zoom-in":
-      return { ...REST, scale: lerp(0.6, 1, easeOut(p)) };
+      return { ...REST, scale: lerp(0.6, 1, e) };
     case "zoom-out":
-      return { ...REST, scale: lerp(1.3, 1, easeOut(p)) };
+      return { ...REST, scale: lerp(1.3, 1, e) };
     case "pop":
       // Grows to 1.1 (the overshoot) and settles back to 1 while fading in.
       return { ...REST, alpha: easeOut(clamp01(p / 0.5)), scale: p < 0.7 ? 1.1 * easeOut(p / 0.7) : lerp(1.1, 1, easeOut((p - 0.7) / 0.3)) };
     case "blur":
       // Comes into focus while fading in, settling from slightly larger.
-      return { ...REST, alpha: easeOut(p), blur: away, scale: lerp(1.06, 1, easeOut(p)) };
+      return { ...REST, alpha: e, blur: away, scale: lerp(1.06, 1, e) };
     case "flip":
       // Turns over a horizontal axis: starts edge-on and opens to full height.
-      return { ...REST, alpha: clamp01(p * 4), flip: easeOut(p) };
+      return { ...REST, alpha: clamp01(p * 4), flip: e };
     case "bounce":
       // Drops in from above and bounces to rest.
       return { ...REST, alpha: clamp01(p * 5), dy: -(1 - bounceOut(p)) * SLIDE_OFFSET * 1.5 };
     case "wipe":
-      return { ...REST, wipe: easeOut(p) };
+      return { ...REST, wipe: e };
     default:
       return REST;
   }
@@ -245,8 +246,8 @@ export function loopAt(kind: LoopKind, ms: number): Pick<MotionState, "dy" | "sc
 export function motionAt(anim: LayerAnimation, local: number, sceneMs: number): MotionState {
   const t = finite(local);
   const end = finite(sceneMs);
-  const a = stateAt(anim.in.kind, progressAt(anim.in, t, end, false));
-  const b = stateAt(anim.out.kind, progressAt(anim.out, t, end, true));
+  const a = stateAt(anim.in.kind, progressAt(anim.in, t, end, false), anim.ease);
+  const b = stateAt(anim.out.kind, progressAt(anim.out, t, end, true), anim.ease);
   // A loop starts with the in motion.
   const delay = Math.max(0, finite(anim.in.delayMs));
   const l = anim.loop && t >= delay ? loopAt(anim.loop, t - delay) : { dy: 0, scale: 1, rotation: 0 };
@@ -276,6 +277,12 @@ export function animateView(view: Doc, layers: VideoTimeline["layers"], local: n
     const settings = layers[id];
     const node = view.nodes[id];
     if (!settings || !node) continue;
+    const inWindow = (settings.startMs === undefined || local >= settings.startMs) && (settings.endMs == null || local <= settings.endMs);
+    if (!inWindow) {
+      nodes ??= { ...view.nodes };
+      nodes[id] = { ...node, opacity: 0 };
+      continue;
+    }
     const m = settings.animation ? motionAt(settings.animation, local, sceneMs) : REST;
     const kf = settings.keyframes?.length ? keyframesAt(settings.keyframes, local) : KF_REST;
     const mp = settings.motionPath && settings.motionPath.points.length >= 2 ? motionPathAt(settings.motionPath, local) : { dx: 0, dy: 0, rotation: 0 };
@@ -428,9 +435,12 @@ export function setAnimation(doc: Doc, id: NodeId, animation: LayerAnimation | n
   const next: LayerSettings = {
     ...video.layers[id],
     animation: animation
-      ? animation.loop && LOOP_KINDS.includes(animation.loop)
-        ? { in: clampMotion(animation.in), out: clampMotion(animation.out), loop: animation.loop }
-        : { in: clampMotion(animation.in), out: clampMotion(animation.out) }
+      ? {
+          in: clampMotion(animation.in),
+          out: clampMotion(animation.out),
+          ...(animation.loop && LOOP_KINDS.includes(animation.loop) ? { loop: animation.loop } : {}),
+          ...(animation.ease ? { ease: animation.ease } : {}),
+        }
       : null,
     clip: video.layers[id]?.clip ?? null,
   };
@@ -441,7 +451,46 @@ export function setAnimation(doc: Doc, id: NodeId, animation: LayerAnimation | n
 }
 
 /** True when a layer has no video settings left, so its entry can go. */
-export const isEmpty = (s: LayerSettings): boolean => s.animation === null && s.clip === null && !s.camera && !(s.keyframes && s.keyframes.length > 0) && !s.motionPath;
+export const isEmpty = (s: LayerSettings): boolean =>
+  s.animation === null && s.clip === null && !s.camera && !(s.keyframes && s.keyframes.length > 0) && !s.motionPath && s.startMs === undefined && s.endMs === undefined;
+
+/** Sets or clears a layer's visibility window (`startMs` / `endMs`) inside its scene. */
+export function setLayerTiming(doc: Doc, id: NodeId, startMs?: number, endMs?: number | null): Command | null {
+  const video = doc.video;
+  if (!video || !doc.nodes[id]) return null;
+  const layers: Record<NodeId, LayerSettings> = { ...video.layers };
+  const prev: LayerSettings = { animation: null, clip: null, ...video.layers[id] };
+  const next: LayerSettings = { ...prev };
+  if (startMs !== undefined && startMs > 0) next.startMs = bounded(startMs, LIMITS.sceneMsMax);
+  else delete next.startMs;
+  if (endMs !== undefined && endMs !== null) next.endMs = bounded(endMs, LIMITS.sceneMsMax);
+  else delete next.endMs;
+  if (isEmpty(next)) delete layers[id];
+  else layers[id] = next;
+  if (JSON.stringify(layers) === JSON.stringify(video.layers)) return null;
+  return { type: "timeline", video: { ...video, layers }, root: doc.root, background: doc.artboard.background };
+}
+
+/** Staggers entrance delays across `ids` by `stepMs` per layer (gives sequential cascades). */
+export function planStaggerAnimation(doc: Doc, ids: readonly NodeId[], stepMs = 150, fallbackIn: MotionKind = "fade"): Command | null {
+  const video = doc.video;
+  const ordered = doc.root.filter((id) => ids.includes(id));
+  if (!video || ordered.length < 2) return null;
+  const layers: Record<NodeId, LayerSettings> = { ...video.layers };
+  const step = Math.max(0, Math.round(stepMs));
+  ordered.forEach((id, idx) => {
+    const prev = layers[id] ?? { animation: null, clip: null };
+    const anim = prev.animation ?? { in: { kind: fallbackIn, durationMs: 500, delayMs: 0 }, out: { kind: "fade", durationMs: 400, delayMs: 0 } };
+    layers[id] = {
+      ...prev,
+      animation: {
+        ...anim,
+        in: { ...anim.in, kind: anim.in.kind === "none" ? fallbackIn : anim.in.kind, durationMs: anim.in.durationMs || 500, delayMs: bounded(idx * step, LIMITS.sceneMsMax) },
+      },
+    };
+  });
+  return { type: "timeline", video: { ...video, layers }, root: doc.root, background: doc.artboard.background };
+}
 
 /** Sets or clears timed property keyframes for top-level layer `id`. */
 export function setKeyframes(doc: Doc, id: NodeId, keyframes: Keyframe[] | null): Command | null {
@@ -531,4 +580,7 @@ export const ANIMATION_PRESETS: { name: string; animation: LayerAnimation }[] = 
   { name: "Bounce", animation: { in: { kind: "bounce", durationMs: 900, delayMs: 0 }, out: { kind: "fade", durationMs: 400, delayMs: 0 } } },
   { name: "Flip", animation: { in: { kind: "flip", durationMs: 600, delayMs: 0 }, out: { kind: "flip", durationMs: 500, delayMs: 0 } } },
   { name: "Wipe", animation: { in: { kind: "wipe", durationMs: 700, delayMs: 0 }, out: { kind: "fade", durationMs: 400, delayMs: 0 } } },
+  { name: "Punch", animation: { in: { kind: "pop", durationMs: 420, delayMs: 0 }, out: { kind: "zoom-out", durationMs: 320, delayMs: 0 }, ease: "ease-out" } },
+  { name: "Drift", animation: { in: { kind: "slide-left", durationMs: 850, delayMs: 0 }, out: { kind: "fade", durationMs: 500, delayMs: 0 }, loop: "float", ease: "ease-in-out" } },
+  { name: "Snap", animation: { in: { kind: "slide-up", durationMs: 360, delayMs: 0 }, out: { kind: "slide-down", durationMs: 300, delayMs: 0 }, ease: "ease-out" } },
 ];

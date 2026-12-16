@@ -1,8 +1,8 @@
 "use client";
 
-import { addScene, duplicateScene, goToScene, locate, moveScene, newNodeId, removeScene, sceneStarts, splitScene, timelineDuration, trimSceneAt, timelineMedia, updateScene, type Command, type Editor } from "@vash/engine";
+import { addMarker, addScene, duplicateScene, goToScene, locate, moveScene, newNodeId, removeMarker, removeScene, sceneStarts, splitScene, timelineDuration, trimSceneAt, timelineMedia, updateScene, type Command, type Editor } from "@vash/engine";
 import { LIMITS, type Doc, type Scene } from "@vash/schema";
-import { ArrowLeftToLine, ArrowRightToLine, ChevronLeft, ChevronRight, Copy, Music, Pause, Play, Plus, Repeat, Scissors, Trash2, Volume2 } from "lucide-react";
+import { ArrowLeftToLine, ArrowRightToLine, ChevronLeft, ChevronRight, Copy, Flag, Music, Pause, Play, Plus, Repeat, Scissors, Trash2, Volume2, X } from "lucide-react";
 import { useEffect, useImperativeHandle, useRef, useState, type Ref, type RefObject } from "react";
 import { GlassSurface } from "@/frontend/components/ui/glass-surface";
 import { getSharedAudioContext, playSfxPreset } from "@/frontend/lib/sfx-synth";
@@ -462,6 +462,9 @@ export function TimelineBar({
             {video.scenes.slice(1).map((scene, i) => (
               <span key={scene.id} className="absolute inset-y-0.5 w-px bg-muted" style={{ left: trackX(starts[i + 1]! / duration) }} />
             ))}
+            {(video.markers ?? []).map((m) => (
+              <span key={m.id} className="absolute top-0 h-2 w-1 -translate-x-1/2 rounded-b-sm bg-text" style={{ left: trackX(m.timeMs / duration) }} />
+            ))}
           </div>
         </div>
         <button
@@ -474,6 +477,13 @@ export function TimelineBar({
         >
           <Repeat aria-hidden />
         </button>
+        <IconButton
+          label="Add chapter marker at playhead"
+          onClick={() => dispatch(addMarker(editor.core.doc, shown, `Marker ${(video.markers?.length ?? 0) + 1}`))}
+          disabled={(video.markers?.length ?? 0) >= LIMITS.markersMax}
+        >
+          <Flag aria-hidden />
+        </IconButton>
         <IconButton
           label={canSplit ? "Split scene at playhead (S)" : "Move playhead inside scene to split"}
           onClick={() => dispatch(splitScene(editor.core.doc, shown, newNodeId()))}
@@ -496,6 +506,25 @@ export function TimelineBar({
           <ArrowRightToLine aria-hidden />
         </IconButton>
       </div>
+
+      {(video.markers?.length ?? 0) > 0 && (
+        <div data-scroll-x className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-[11px]">
+          <span className="flex flex-none items-center gap-1 text-muted">
+            <Flag aria-hidden className="size-3.5" />
+            Markers
+          </span>
+          {video.markers!.map((m) => (
+            <span key={m.id} className="flex flex-none items-center gap-1 rounded-md bg-field px-2 py-0.5 text-text">
+              <button type="button" onClick={() => seek(m.timeMs)} className="hover:underline">
+                {m.label} <span className="text-muted tabular-nums">{formatTime(m.timeMs)}</span>
+              </button>
+              <button type="button" aria-label={`Remove ${m.label}`} onClick={() => dispatch(removeMarker(editor.core.doc, m.id))} className="text-muted hover:text-text">
+                <X aria-hidden className="size-3" />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
 
       {(video.sfx?.length ?? 0) > 0 && (
         <div data-scroll-x className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-[11px]">

@@ -1,6 +1,6 @@
 "use client";
 
-import { insertChart, insertGrid, insertLayer, insertShape, insertTable, type Editor, type GridOptions, type InsertKind, type ShapeSpec } from "@vash/engine";
+import { insertChart, insertGrid, insertLayer, insertMockup, insertShape, insertTable, type Editor, type GridOptions, type InsertKind, type MockupKind, type ShapeSpec } from "@vash/engine";
 import { Captions, Film, Image as ImageIcon, Music, Scissors, Shapes, Sparkles, Sticker, Type, Volume2, type LucideIcon } from "lucide-react";
 import { useState, type ReactNode, type RefObject } from "react";
 import { ICONS } from "@/frontend/lib/icon-paths";
@@ -179,10 +179,14 @@ function Panel({
   player,
   onQr,
   onBlob,
+  onVector,
+  onBarcode,
 }: {
   tab: InsertTab;
   onQr?: () => void;
   onBlob?: () => void;
+  onVector?: () => void;
+  onBarcode?: () => void;
   add: (kind: InsertKind) => void;
   addShape: (spec: ShapeSpec) => void;
   addGrid: (options: GridOptions) => void;
@@ -244,6 +248,33 @@ function Panel({
                 <path d="M24 9c7 0 13 3 14 9 1 7-4 15-11 18-7 3-15 0-17-6-2-6 1-14 7-18 2-2 5-3 7-3z" fill="currentColor" />
               </Tile>
             )}
+            {onVector && (
+              <Tile label="Star / Wave" onClick={onVector}>
+                <polygon points="24,8 28.5,18 39,19.5 31.5,27 33.2,37.5 24,32.5 14.8,37.5 16.5,27 9,19.5 19.5,18" fill="currentColor" />
+              </Tile>
+            )}
+            {onBarcode && (
+              <Tile label="Barcode" onClick={onBarcode}>
+                <path d="M9 14h2v20H9zM13 14h4v20h-4zM19 14h1.5v20H19zM22 14h3v20h-3zM27 14h1.5v20H27zM30 14h4v20h-4zM36 14h3v20h-3z" fill="currentColor" />
+              </Tile>
+            )}
+          </div>
+        </section>
+        <section className="flex flex-col gap-2">
+          <h3 className="text-[12px] font-medium text-muted">Device mockups</h3>
+          <div className="grid grid-cols-2 gap-2">
+            {(
+              [
+                ["phone", "Phone", <rect key="p" x="15" y="7" width="18" height="34" rx="4" fill="none" stroke="currentColor" strokeWidth="1.75" />],
+                ["laptop", "Laptop", <path key="l" d="M10 12h28v19H10zM6 34h36" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />],
+                ["browser", "Browser", <path key="b" d="M8 12h32v24H8zM8 19h32" fill="none" stroke="currentColor" strokeWidth="1.75" />],
+                ["polaroid", "Polaroid", <path key="o" d="M10 8h28v32H10zM13 11h22v20H13z" fill="none" stroke="currentColor" strokeWidth="1.75" />],
+              ] as Array<[MockupKind, string, ReactNode]>
+            ).map(([kind, label, preview]) => (
+              <Tile key={kind} label={label} onClick={() => editor && insertMockup(editor.core, kind)}>
+                {preview}
+              </Tile>
+            ))}
           </div>
         </section>
         <IconsSection add={addShape} />
@@ -286,6 +317,8 @@ export function InsertRail({
   local = false,
   onQr,
   onBlob,
+  onVector,
+  onBarcode,
   media,
   player,
 }: {
@@ -307,6 +340,10 @@ export function InsertRail({
   onQr?: () => void;
   /** Opens the Blob generator dialog. */
   onBlob?: () => void;
+  /** Opens the Star / Spiral / Wave generator dialog. */
+  onVector?: () => void;
+  /** Opens the Code 128B barcode dialog. */
+  onBarcode?: () => void;
 }) {
 
   const tabs = TABS.filter((t) => video || (t.key !== "videos" && t.key !== "captions" && t.key !== "fx" && t.key !== "sfx" && t.key !== "music"));
@@ -323,6 +360,8 @@ export function InsertRail({
       player={player}
       onQr={onQr}
       onBlob={onBlob}
+      onVector={onVector}
+      onBarcode={onBarcode}
     />
   );
 

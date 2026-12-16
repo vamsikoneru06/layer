@@ -230,13 +230,21 @@ export function pathRings(d: string, w: number, h: number, open = false): Ring[]
   return unit.map((ring) => ring.map((q) => ({ x: q.x * w - w / 2, y: q.y * h - h / 2 })));
 }
 
-/** Rounded rectangle centred on the origin; the radius is clamped as render.ts clamps it. */
-export function insideRoundRect(p: Point, w: number, h: number, radius: number, pad: number): boolean {
+/** Rounded rectangle centred on the origin; each corner radius (or [tl,tr,br,bl]) is clamped as render.ts clamps it. */
+export function insideRoundRect(
+  p: Point,
+  w: number,
+  h: number,
+  radius: number | readonly [number, number, number, number],
+  pad: number,
+): boolean {
   const hw = w / 2, hh = h / 2;
-  const r = Math.min(radius, hw, hh);
+  if (Math.abs(p.x) > hw + pad || Math.abs(p.y) > hh + pad) return false;
+  const radii = typeof radius === "number" ? [radius, radius, radius, radius] : radius;
+  const cornerIdx = p.y < 0 ? (p.x < 0 ? 0 : 1) : p.x >= 0 ? 2 : 3;
+  const r = Math.min(radii[cornerIdx] ?? 0, hw, hh);
   const qx = Math.abs(p.x) - (hw - r);
   const qy = Math.abs(p.y) - (hh - r);
-  if (qx > r + pad || qy > r + pad) return false;
   if (qx <= 0 || qy <= 0) return true;
   return Math.hypot(qx, qy) <= r + pad;
 }

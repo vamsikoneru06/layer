@@ -1,7 +1,8 @@
 "use client";
 
 import { FONT_FAMILIES, LIMITS, type TableNode } from "@vash/schema";
-import { AlignCenter, AlignLeft, AlignRight, Plus, Trash2 } from "lucide-react";
+import { csvToTableRows } from "@vash/engine";
+import { AlignCenter, AlignLeft, AlignRight, Plus, Trash2, Upload } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/frontend/components/ui/button";
 import { ColorField, NumberField, Row, Section, Segmented, SelectField, Switch } from "./fields";
@@ -40,8 +41,18 @@ function CellInput({ value, name, disabled, onCommit }: { value: string; name: s
 
 /** Editable table cells, row/column controls, header toggle and table styling. */
 export function TableSection({ node, disabled, update }: { node: TableNode; disabled: boolean; update: Update }) {
+  const [csvOpen, setCsvOpen] = useState(false);
+  const [csvText, setCsvText] = useState("");
   const rowCount = node.rows.length;
   const colCount = node.rows[0]?.length ?? 1;
+
+  const importCsv = () => {
+    const parsed = csvToTableRows(csvText);
+    if (parsed.length === 0) return;
+    update({ rows: parsed });
+    setCsvOpen(false);
+    setCsvText("");
+  };
 
   const setCell = (r: number, c: number, val: string) => {
     update({ rows: node.rows.map((row, ri) => (ri === r ? row.map((cell, ci) => (ci === c ? val : cell)) : row)) });
@@ -79,7 +90,30 @@ export function TableSection({ node, disabled, update }: { node: TableNode; disa
         <Button variant="secondary" size="sm" disabled={disabled || colCount <= 1} onClick={removeCol} icon={<Trash2 aria-hidden className="size-3" />}>
           Col
         </Button>
+        <Button variant="secondary" size="sm" disabled={disabled} onClick={() => setCsvOpen((v) => !v)} icon={<Upload aria-hidden className="size-3" />}>
+          CSV
+        </Button>
       </div>
+      {csvOpen && (
+        <div className="flex flex-col gap-1.5 rounded-lg bg-bg2 p-2">
+          <textarea
+            rows={4}
+            aria-label="Table CSV data"
+            placeholder={"Name,Role,Score\nAsha,Lead,98"}
+            value={csvText}
+            onChange={(e) => setCsvText(e.target.value)}
+            className="w-full rounded-md bg-field p-2 text-[12px] outline-none focus-visible:outline-2 focus-visible:outline-text"
+          />
+          <div className="flex justify-end gap-1.5">
+            <Button variant="secondary" size="sm" onClick={() => setCsvOpen(false)}>
+              Cancel
+            </Button>
+            <Button size="sm" disabled={csvToTableRows(csvText).length === 0} onClick={importCsv}>
+              Load table
+            </Button>
+          </div>
+        </div>
+      )}
 
       <div className="flex max-h-[220px] flex-col gap-1 overflow-auto rounded-lg bg-bg2 p-1.5">
         {node.rows.map((row, r) => (

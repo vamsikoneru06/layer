@@ -9,6 +9,7 @@ type Update = (patch: Record<string, unknown>, final?: boolean) => void;
 const DEFAULT_GLOW = { color: "#FFFFFFCC", blur: 24 };
 const DEFAULT_INNER: Shadow = { color: "#00000059", blur: 16, offsetX: 0, offsetY: 6 };
 const DEFAULT_CUT = { color: "#FFFFFF", width: 12 };
+const DEFAULT_EXTRUDE = { depth: 12, angle: 135, color: "#1C1C1E" };
 
 /** A gradient, pattern or two-colour fill for text letters, in place of the plain text colour. */
 export function TextFillSection({ node, disabled, update }: { node: TextNode; disabled: boolean; update: Update }) {
@@ -33,6 +34,7 @@ export function EffectsSection({ node, disabled, update }: { node: Node; disable
   const inner = node.innerShadow ?? null;
   const canInner = node.type === "shape" || node.type === "frame";
   const cut = node.type === "frame" || node.type === "sticker" ? (node.dieCut ?? null) : undefined;
+  const extrude = node.type === "shape" || node.type === "text" ? (node.extrude ?? null) : undefined;
   return (
     <Section title="Effects">
       <Row label="Glow">
@@ -97,6 +99,38 @@ export function EffectsSection({ node, disabled, update }: { node: Node; disable
             readout={(v) => String(Math.round(v))}
             valueText={(v) => `${Math.round(v)} pixels`}
             onChange={(width, final) => update({ dieCut: { ...cut, width } }, final)}
+          />
+        </>
+      )}
+      {extrude !== undefined && (
+        <Row label="3D extrude">
+          <Switch label="3D extrude" checked={!!extrude} disabled={disabled} onChange={(on) => update({ extrude: on ? { ...DEFAULT_EXTRUDE } : null })} />
+        </Row>
+      )}
+      {extrude && (
+        <>
+          <ColorField name="Extrude" value={extrude.color} disabled={disabled} onChange={(color, final) => update({ extrude: { ...extrude, color } }, final)} />
+          <Slider
+            label="Extrude depth"
+            value={extrude.depth}
+            min={1}
+            max={LIMITS.extrudeDepthMax}
+            step={1}
+            disabled={disabled}
+            readout={(v) => `${Math.round(v)} px`}
+            valueText={(v) => `${Math.round(v)} pixels`}
+            onChange={(depth, final) => update({ extrude: { ...extrude, depth } }, final)}
+          />
+          <Slider
+            label="Extrude angle"
+            value={extrude.angle}
+            min={-180}
+            max={180}
+            step={1}
+            disabled={disabled}
+            readout={(v) => `${Math.round(v)}°`}
+            valueText={(v) => `${Math.round(v)} degrees`}
+            onChange={(angle, final) => update({ extrude: { ...extrude, angle } }, final)}
           />
         </>
       )}

@@ -1,8 +1,8 @@
 "use client";
 
 import { CHART_KINDS, LIMITS, type ChartKind, type ChartNode, type NodeId } from "@vash/schema";
-import { planReleaseMask, runPlan, type EditorCore } from "@vash/engine";
-import { Plus, X } from "lucide-react";
+import { csvToChartData, planReleaseMask, runPlan, type EditorCore } from "@vash/engine";
+import { Plus, Upload, X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/frontend/components/ui/button";
 import { ColorField, NumberField, Row, Section, SelectField, Switch } from "./fields";
@@ -43,8 +43,17 @@ function LabelInput({ value, name, disabled, onCommit }: { value: string; name: 
 
 /** A chart's type, its rows of labels and values, its colours and what it shows. Every row is edited in place. */
 export function ChartSection({ node, disabled, update }: { node: ChartNode; disabled: boolean; update: Update }) {
+  const [csvOpen, setCsvOpen] = useState(false);
+  const [csvText, setCsvText] = useState("");
   const pie = node.chart === "pie" || node.chart === "donut";
   const setRow = (i: number, patch: Partial<ChartNode["data"][number]>) => update({ data: node.data.map((d, j) => (j === i ? { ...d, ...patch } : d)) });
+  const importCsv = () => {
+    const parsed = csvToChartData(csvText);
+    if (parsed.length === 0) return;
+    update({ data: pie ? parsed.map((d) => ({ ...d, value: Math.max(0, d.value) })) : parsed });
+    setCsvOpen(false);
+    setCsvText("");
+  };
   return (
     <Section title="Chart">
       <Row label="Type">
@@ -90,15 +99,46 @@ export function ChartSection({ node, disabled, update }: { node: ChartNode; disa
         ))}
       </ol>
       {node.data.length < LIMITS.chartValues && (
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={() => update({ data: [...node.data, { label: `Item ${node.data.length + 1}`, value: node.data[node.data.length - 1]?.value ?? 1 }] })}
-          className="flex items-center gap-1 self-start text-[13px] font-medium hover:underline disabled:opacity-45"
-        >
-          <Plus aria-hidden className="size-3.5" />
-          Add row
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => update({ data: [...node.data, { label: `Item ${node.data.length + 1}`, value: node.data[node.data.length - 1]?.value ?? 1 }] })}
+            className="flex items-center gap-1 self-start text-[13px] font-medium hover:underline disabled:opacity-45"
+          >
+            <Plus aria-hidden className="size-3.5" />
+            Add row
+          </button>
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => setCsvOpen((v) => !v)}
+            className="flex items-center gap-1 text-[12px] text-muted hover:text-text disabled:opacity-45"
+          >
+            <Upload aria-hidden className="size-3" />
+            Import CSV
+          </button>
+        </div>
+      )}
+      {csvOpen && (
+        <div className="flex flex-col gap-1.5 rounded-lg bg-bg2 p-2">
+          <textarea
+            rows={4}
+            aria-label="Chart CSV data"
+            placeholder={"Label,Value\nJan,42\nFeb,68"}
+            value={csvText}
+            onChange={(e) => setCsvText(e.target.value)}
+            className="w-full rounded-md bg-field p-2 text-[12px] outline-none focus-visible:outline-2 focus-visible:outline-text"
+          />
+          <div className="flex justify-end gap-1.5">
+            <Button variant="secondary" size="sm" onClick={() => setCsvOpen(false)}>
+              Cancel
+            </Button>
+            <Button size="sm" disabled={csvToChartData(csvText).length === 0} onClick={importCsv}>
+              Load data
+            </Button>
+          </div>
+        </div>
       )}
       <p className="text-[13px] text-muted">Colours</p>
       <ol className="flex flex-col gap-1.5" aria-label="Chart colours">

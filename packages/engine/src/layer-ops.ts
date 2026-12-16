@@ -291,3 +291,54 @@ export const splitTextSelection = (core: EditorCore, by: SplitBy, measure: Measu
   runPlan(core, planSplitText(core.doc, core.getState().selection, core.mode, by, measure));
 export const replaceText = (core: EditorCore, query: string, replacement: string, matchCase: boolean): boolean =>
   runPlan(core, planReplaceText(core.doc, query, replacement, matchCase, core.mode));
+
+function pageNodeSet(doc: Doc): Set<NodeId> {
+  const ids = new Set<NodeId>();
+  const stack = [...doc.root];
+  while (stack.length) {
+    const id = stack.pop()!;
+    if (ids.has(id)) continue;
+    ids.add(id);
+    const n = doc.nodes[id];
+    if (n?.type === "group") stack.push(...n.children);
+  }
+  return ids;
+}
+
+/** Unique font family names currently used on text/chart/table layers across the active page or every scene. */
+export function collectDocFonts(doc: Doc, scope: "page" | "all" = "all"): string[] {
+  const active = scope === "page" ? pageNodeSet(doc) : null;
+  const found = new Set<string>();
+  for (const node of Object.values(doc.nodes)) {
+    if (active && !active.has(node.id)) continue;
+    if (node.type === "text" || node.type === "chart" || node.type === "table") {
+      found.add(node.font.family);
+    }
+  }
+  return [...found];
+}
+
+/** Replaces every occurrence of `fromFamily` with `toFamily` across text/chart/table layers in one undo step. */
+export function planReplaceFont(doc: Doc, fromFamily: string, toFamily: string, mode: EditMode, scope: "page" | "all" = "all"): Plan {
+  if (!fromFamily || !toFamily || fromFamily === toFamily) return refuse("Choose two different fonts to replace.");
+  const active = scope === "page" ? pageNodeSet(doc) : null;
+  const commands: Command[] = [];
+  let skipped = 0;
+  for (const node of Object.values(doc.nodes)) {
+    if (active && !active.has(node.id)) continue;
+    if (node.type !== "text" && node.type !== "chart" && node.type !== "table") continue;
+    if (node.font.family !== fromFamily) continue;
+    const cmd: Command = { type: "update", id: node.id, patch: { font: { family: toFamily, weight: node.font.weight, style: node.font.style } } };
+    if (!checked(doc, cmd, mode, []).ok) {
+      skipped++;
+      continue;
+    }
+    commands.push(cmd);
+  }
+  if (commands.length === 0) return refuse(skipped > 0 ? "Matching layers are locked." : "That font isn't used in this design.");
+  const notice = `Replaced ${fromFamily} with ${toFamily} on ${commands.length} ${commands.length === 1 ? "layer" : "layers"}${skipped > 0 ? ` (${skipped} locked skipped)` : ""}.`;
+  return { ok: true, command: { type: "batch", commands }, select: [], notice };
+}
+
+export const replaceDocFont = (core: EditorCore, fromFamily: string, toFamily: string, scope: "page" | "all" = "all"): boolean =>
+  runPlan(core, planReplaceFont(core.doc, fromFamily, toFamily, core.mode, scope));

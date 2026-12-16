@@ -48,7 +48,7 @@ export function VideoExportPopover({
   onOpenChange: (open: boolean) => void;
 }) {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
-  const [format, setFormat] = useState<"video" | "gif">("video");
+  const [format, setFormat] = useState<"video" | "gif" | "sheet">("video");
   const [fps, setFps] = useState<number>(15);
   const [scale, setScale] = useState<number>(1);
   const [progress, setProgress] = useState<number | null>(null);
@@ -177,6 +177,52 @@ export function VideoExportPopover({
     }
   }
 
+  async function exportFilmstrip() {
+    if (!editor || !media || !doc.video) return;
+    setError(null);
+    setDone(false);
+    player.current?.pause();
+    setProgress(0);
+    try {
+      await media.ready(timelineMedia(editor.core.doc));
+      const cols = 4;
+      const rows = 2;
+      const count = cols * rows;
+      const fw = Math.min(480, even(doc.artboard.width * 0.4));
+      const fh = even((fw * doc.artboard.height) / doc.artboard.width);
+      const s = fw / doc.artboard.width;
+      const tile = Object.assign(document.createElement("canvas"), { width: fw, height: fh });
+      const tctx = tile.getContext("2d");
+      const sheet = Object.assign(document.createElement("canvas"), { width: fw * cols, height: fh * rows });
+      const sctx = sheet.getContext("2d");
+      if (!tctx || !sctx) throw new Error("Canvas is unavailable.");
+      sctx.fillStyle = "#111111";
+      sctx.fillRect(0, 0, sheet.width, sheet.height);
+      for (let i = 0; i < count; i++) {
+        const t = count > 1 ? Math.round((i / (count - 1)) * Math.max(0, duration - 1)) : 0;
+        setProgress(t);
+        syncClips(editor.core.doc, t, media, false);
+        editor.renderFrame(tctx, t, [s, 0, 0, s, 0, 0], 1);
+        sctx.drawImage(tile, (i % cols) * fw, Math.floor(i / cols) * fh);
+      }
+      const blob = await new Promise<Blob>((resolve, reject) =>
+        sheet.toBlob((b) => (b ? resolve(b) : reject(new Error("Filmstrip encoding failed."))), "image/png"),
+      );
+      save(blob, exportVideoName(`${doc.meta.title}-filmstrip`, "png"));
+      setDone(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Filmstrip export failed.");
+    } finally {
+      setProgress(null);
+      const now = editor.core.doc;
+      if (now.video) {
+        pauseClips(now, media);
+        syncClips(now, sceneStarts(now.video)[now.video.current]!, media, false);
+      }
+      editor.invalidate();
+    }
+  }
+
   return (
     <div ref={root} className="relative">
       <button type="button" className={buttonClass("primary", "sm")} aria-haspopup="dialog" aria-expanded={open} aria-controls={id} onClick={() => onOpenChange(!open)}>
@@ -193,7 +239,7 @@ export function VideoExportPopover({
         >
           <div className="flex items-baseline justify-between">
             <h2 className="text-sm font-semibold">Export video</h2>
-            <span className="text-[13px] text-muted">{format === "gif" ? "GIF" : type ? type.ext.toUpperCase() : "Video"}</span>
+            <span className="text-[13px] text-muted">{format === "gif" ? "GIF" : format === "sheet" ? "PNG" : type ? type.ext.toUpperCase() : "Video"}</span>
           </div>
 
           {signedIn === false ? (
@@ -224,6 +270,7 @@ export function VideoExportPopover({
                     [
                       { value: "video", label: type ? type.ext.toUpperCase() : "Video" },
                       { value: "gif", label: "GIF" },
+                      { value: "sheet", label: "Filmstrip" },
                     ] as const
                   ).map((f) => (
                     <button
@@ -301,7 +348,9 @@ export function VideoExportPopover({
               <p className="text-[12px] text-muted">
                 {format === "gif"
                   ? "Animated GIF plays on a continuous loop with no sound."
-                  : `The video plays once while it records, so this takes ${formatTime(duration)}. Keep this tab open and in view. The file includes the sound of clips, sound effects and music.`}
+                  : format === "sheet"
+                    ? "Exports 8 evenly spaced frames as a 4 × 2 PNG contact sheet."
+                    : `The video plays once while it records, so this takes ${formatTime(duration)}. Keep this tab open and in view. The file includes the sound of clips, sound effects and music.`}
               </p>
               {recording && (
                 <div className="flex flex-col gap-1.5" aria-live="polite">
@@ -323,8 +372,8 @@ export function VideoExportPopover({
                   Cancel
                 </Button>
               ) : (
-                <Button onClick={() => void (format === "gif" ? exportGif() : exportVideo())} disabled={!editor || !media || signedIn !== true} icon={<Download aria-hidden className="size-4" />}>
-                  {done ? "Downloaded. Export again" : format === "gif" ? "Export GIF" : "Export video"}
+                <Button onClick={() => void (format === "gif" ? exportGif() : format === "sheet" ? exportFilmstrip() : exportVideo())} disabled={!editor || !media || signedIn !== true} icon={<Download aria-hidden className="size-4" />}>
+                  {done ? "Downloaded. Export again" : format === "gif" ? "Export GIF" : format === "sheet" ? "Export filmstrip" : "Export video"}
                 </Button>
               )}
             </>

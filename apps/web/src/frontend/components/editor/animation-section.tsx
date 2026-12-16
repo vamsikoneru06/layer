@@ -1,6 +1,6 @@
 "use client";
 
-import { ANIMATION_PRESETS, MOTION_PATH_PRESETS, setAnimation, setKeyframes, setMotionPath, type EditorCore, type EditorState } from "@vash/engine";
+import { ANIMATION_PRESETS, MOTION_PATH_PRESETS, setAnimation, setKeyframes, setLayerTiming, setMotionPath, type EditorCore, type EditorState } from "@vash/engine";
 import { KEYFRAME_EASES, LIMITS, type Keyframe, type KeyframeEase, type LayerAnimation, type LayerMotion, type LoopKind, type MotionKind, type MotionPath } from "@vash/schema";
 import { Plus, X } from "lucide-react";
 import { Button } from "@/frontend/components/ui/button";
@@ -114,9 +114,12 @@ export function AnimationSection({ state, core }: { state: EditorState; core: Ed
     if (cmd) core.dispatch(cmd);
   };
   const loop = current?.loop;
+  const ease = current?.ease ?? "ease-out";
   // Both motions set to None and no loop means no animation at all.
-  const update = (next: { in: LayerMotion; out: LayerMotion; loop?: LoopKind }) =>
-    apply(next.in.kind === "none" && next.out.kind === "none" && !next.loop ? null : next.loop ? next : { in: next.in, out: next.out });
+  const update = (next: { in: LayerMotion; out: LayerMotion; loop?: LoopKind; ease?: KeyframeEase }) =>
+    apply(next.in.kind === "none" && next.out.kind === "none" && !next.loop ? null : { in: next.in, out: next.out, ...(next.loop ? { loop: next.loop } : {}), ...(next.ease ? { ease: next.ease } : {}) });
+  const settings = doc.video.layers[id];
+  const sceneDurS = (doc.video.scenes[doc.video.current]?.durationMs ?? 3000) / 1000;
 
   return (
     <Section title="Animation">
@@ -128,14 +131,25 @@ export function AnimationSection({ state, core }: { state: EditorState; core: Ed
           </button>
         ))}
       </div>
-      <MotionRows label="In" delayLabel="Starts after" value={motionIn} kinds={kinds} onChange={(m) => update({ in: m, out: motionOut, loop })} />
-      <MotionRows label="Out" delayLabel="Ends before end" value={motionOut} kinds={kinds} onChange={(m) => update({ in: motionIn, out: m, loop })} />
+      <MotionRows label="In" delayLabel="Starts after" value={motionIn} kinds={kinds} onChange={(m) => update({ in: m, out: motionOut, loop, ease })} />
+      <MotionRows label="Out" delayLabel="Ends before end" value={motionOut} kinds={kinds} onChange={(m) => update({ in: motionIn, out: m, loop, ease })} />
+      <Row label="Easing">
+        <div className="w-[132px]">
+          <SelectField name="Animation easing" value={ease} onChange={(v) => update({ in: motionIn, out: motionOut, loop, ease: v as KeyframeEase })}>
+            {KEYFRAME_EASES.map((k) => (
+              <option key={k} value={k}>
+                {k}
+              </option>
+            ))}
+          </SelectField>
+        </div>
+      </Row>
       <Row label="Loop">
         <div className="w-[132px]">
           <SelectField
             name="Loop motion"
             value={loop ?? "none"}
-            onChange={(v) => update({ in: motionIn, out: motionOut, loop: v === "none" ? undefined : (v as LoopKind) })}
+            onChange={(v) => update({ in: motionIn, out: motionOut, loop: v === "none" ? undefined : (v as LoopKind), ease })}
           >
             {LOOPS.map((l) => (
               <option key={l.value} value={l.value}>
@@ -145,6 +159,40 @@ export function AnimationSection({ state, core }: { state: EditorState; core: Ed
           </SelectField>
         </div>
       </Row>
+      <div className="flex flex-col gap-1.5 border-t border-line pt-2">
+        <span className="text-[12px] font-medium text-muted">Visible in scene</span>
+        <div className="grid grid-cols-2 gap-2">
+          <NumberField
+            label="From"
+            suffix="s"
+            name="Layer show time in seconds"
+            value={(settings?.startMs ?? 0) / 1000}
+            min={0}
+            max={sceneDurS}
+            step={0.1}
+            digits={1}
+            onCommit={(s) => {
+              const cmd = setLayerTiming(core.doc, id, Math.round(s * 1000), settings?.endMs ?? null);
+              if (cmd) core.dispatch(cmd);
+            }}
+          />
+          <NumberField
+            label="To"
+            suffix="s"
+            name="Layer hide time in seconds"
+            value={(settings?.endMs ?? doc.video.scenes[doc.video.current]?.durationMs ?? 3000) / 1000}
+            min={0}
+            max={sceneDurS}
+            step={0.1}
+            digits={1}
+            onCommit={(s) => {
+              const ms = Math.round(s * 1000);
+              const cmd = setLayerTiming(core.doc, id, settings?.startMs ?? 0, ms >= Math.round(sceneDurS * 1000) ? null : ms);
+              if (cmd) core.dispatch(cmd);
+            }}
+          />
+        </div>
+      </div>
       <div className="flex items-center justify-between gap-3">
         <p className="text-[12px] text-muted">Motions play from the start of the scene and before its end. A loop repeats in between.</p>
         <button type="button" onClick={() => apply(null)} disabled={!current} className="flex-none text-[13px] text-muted underline disabled:opacity-40">

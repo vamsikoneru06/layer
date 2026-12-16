@@ -1,4 +1,5 @@
 import type { Doc, NodeId } from "@vash/schema";
+import type { Command } from "./commands";
 import { drawCaptions } from "./captions";
 import { EditorCore, type EditorPrefs, type EditorState } from "./editor-core";
 import { exportImage, exportPng, exportSvg, type ImageFormat } from "./export";
@@ -156,12 +157,35 @@ export const pointerFocusAfterFocusIn = (p: PointerFocus | null, target: unknown
  */
 export function createEditor(o: EditorOptions): Editor {
   const core = new EditorCore(o.doc, { mode: o.mode ?? "design", prefs: o.prefs });
-  const ui = createInteraction(core);
   const sceneCtx = o.scene.getContext("2d")!;
   const overlayCtx = o.overlay.getContext("2d")!;
+  let dpr = window.devicePixelRatio || 1;
+  const onEyedrop = (pt: { x: number; y: number }) => {
+    const px = Math.max(0, Math.min(o.scene.width - 1, Math.round(pt.x * dpr)));
+    const py = Math.max(0, Math.min(o.scene.height - 1, Math.round(pt.y * dpr)));
+    const data = sceneCtx.getImageData(px, py, 1, 1).data;
+    const hex = `#${[data[0] ?? 0, data[1] ?? 0, data[2] ?? 0].map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase()}`;
+    const s = core.getState();
+    const sel = s.selection;
+    const cmds: Command[] = sel.flatMap((id): Command[] => {
+      const n = s.doc.nodes[id];
+      if (!n) return [];
+      if (n.type === "shape") return [{ type: "update", id, patch: { fill: { type: "solid", color: hex } } }];
+      if (n.type === "text") return [{ type: "update", id, patch: { color: hex } }];
+      return [];
+    });
+    if (cmds.length > 0 && core.dispatch({ type: "batch", commands: cmds })) {
+      core.setChrome({ pickedColor: hex, notice: `Applied ${hex}` });
+    } else {
+      core.setChrome({ pickedColor: hex, notice: `Picked ${hex}` });
+    }
+    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(hex).catch(() => {});
+    }
+  };
+  const ui = createInteraction(core, { onEyedrop });
   const image = o.image ?? (() => "loading" as const);
   let measure = canvasMeasure();
-  let dpr = window.devicePixelRatio || 1;
   let size = { width: 0, height: 0 };
   let frame = 0;
   let fitted = false;
@@ -186,9 +210,10 @@ export function createEditor(o: EditorOptions): Editor {
     renderScene(sceneCtx, s.doc, s.viewport, {
       measure,
       image,
-      filter,
+      filter: s.compareOriginal ? undefined : filter,
       dpr,
       hidden: s.editing,
+      wireframe: s.wireframe,
       layerFx: s.doc.video?.fx ? (id) => s.doc.video?.fx?.[id] ?? null : undefined,
       fxTimeMs: 600,
     });
@@ -420,7 +445,7 @@ export function createEditor(o: EditorOptions): Editor {
       e.preventDefault();
       return;
     }
-    if (e.key === "Escape" && (ui.tool() === "draw" || ui.tool() === "pen")) {
+    if (e.key === "Escape" && (ui.tool() === "draw" || ui.tool() === "pen" || ui.tool() === "eyedropper")) {
       ui.setTool("select");
       e.preventDefault();
       return;

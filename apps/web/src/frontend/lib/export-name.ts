@@ -1,4 +1,4 @@
-export type ExportFormat = "png" | "jpg" | "pdf" | "svg";
+export type ExportFormat = "png" | "jpg" | "pdf" | "svg" | "zip";
 
 const slug = (title: string) =>
   title

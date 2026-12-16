@@ -4,6 +4,7 @@ import { combineSelection, copyStyleOfSelection, duplicateSelection, groupSelect
 import type { EditorCore } from "./editor-core";
 import type { Tool } from "./interaction";
 import { maskSelection } from "./layer-ops";
+import { selectInvert } from "./layout-ops";
 
 /** A key press; `mod` is ⌘ on macOS and Ctrl elsewhere. */
 export interface KeyInput {
@@ -29,6 +30,14 @@ export function handleKey(core: EditorCore, e: KeyInput, setTool?: (tool: Tool) 
   if (e.mod && k === "z") {
     if (e.shift) core.redo();
     else core.undo();
+    return true;
+  }
+  if (e.mod && e.shift && k === "y") {
+    core.setChrome({ wireframe: !core.getState().wireframe });
+    return true;
+  }
+  if (e.mod && e.shift && k === "i") {
+    selectInvert(core);
     return true;
   }
   if (e.mod && k === "y") {
@@ -80,8 +89,8 @@ export function handleKey(core: EditorCore, e: KeyInput, setTool?: (tool: Tool) 
     return true;
   }
   // Tool keys work with or without a selection. Ctrl, Cmd and Alt combinations are left alone.
-  if (setTool && !e.mod && !e.alt && !e.shift && (k === "v" || k === "h" || k === "b" || k === "p")) {
-    setTool(k === "v" ? "select" : k === "h" ? "hand" : k === "b" ? "draw" : "pen");
+  if (setTool && !e.mod && !e.alt && !e.shift && (k === "v" || k === "h" || k === "b" || k === "p" || k === "i")) {
+    setTool(k === "v" ? "select" : k === "h" ? "hand" : k === "b" ? "draw" : k === "p" ? "pen" : "eyedropper");
     return true;
   }
   if (e.key === "Escape") {

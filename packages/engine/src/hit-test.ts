@@ -28,7 +28,7 @@ function containsLocal(node: Node, p: Point, pad: number): boolean {
     case "ellipse":
       return hw > 0 && hh > 0 && (p.x / hw) ** 2 + (p.y / hh) ** 2 <= 1;
     case "rect":
-      return insideRoundRect(p, w, h, outline.cornerRadius, pad);
+      return insideRoundRect(p, w, h, outline.corners ?? outline.cornerRadius, pad);
     case "polygon": {
       const rings = [polygonRing(outline.sides, w, h)];
       return insideRings(rings, p) || nearRings(rings, p, pad);

@@ -52,6 +52,10 @@ export const LIMITS = {
   audioTracksMax: 4,
   /** The longest sound file that can be uploaded (10 minutes). */
   audioMsMax: 600_000,
+  audioFadeMsMax: 30_000,
+  audioSpeedMin: 0.5,
+  audioSpeedMax: 2,
+  markersMax: 40,
   altChars: 250,
   shadowBlurMax: 200,
   shadowOffsetMax: 500,
@@ -63,6 +67,11 @@ export const LIMITS = {
   patternScaleMin: 0.25,
   patternScaleMax: 8,
   glowBlurMax: 200,
+  extrudeDepthMax: 120,
+  highlightPaddingMax: 40,
+  highlightRadiusMax: 40,
+  autoLayoutGapMax: 200,
+  autoLayoutPaddingMax: 200,
   dieCutMax: 60,
   eraseStrokes: 300,
   erasePoints: 4_000,
@@ -119,9 +128,25 @@ export const BLEND_MODES: readonly BlendMode[] = [
 ];
 export const TEXTURE_KINDS: readonly TextureKind[] = ["grain", "halftone", "paper", "scanlines"];
 
-export const PATTERN_KINDS: readonly PatternKind[] = ["stripes", "dots", "checks", "grid", "waves"];
+export const PATTERN_KINDS: readonly PatternKind[] = [
+  "stripes",
+  "dots",
+  "checks",
+  "grid",
+  "waves",
+  "chevron",
+  "crosshatch",
+  "polka",
+  "bricks",
+  "diagonal",
+];
 
 export const CHART_KINDS: readonly ChartKind[] = ["bar", "line", "pie", "donut"];
+
+export const TEXT_CASES: readonly ["none", "uppercase", "lowercase", "capitalize"] = ["none", "uppercase", "lowercase", "capitalize"];
+export const TEXT_DECORATIONS: readonly ["none", "underline", "strike"] = ["none", "underline", "strike"];
+export const AUTO_LAYOUT_DIRECTIONS: readonly ["row", "column"] = ["row", "column"];
+export const AUTO_LAYOUT_ALIGNS: readonly ["start", "center", "end"] = ["start", "center", "end"];
 
 /** Sizes for video designs. Kept apart from FORMATS, which lists still designs (and template sizes). */
 export const VIDEO_FORMATS: Record<VideoFormatKey, { width: number; height: number; label: string }> = {

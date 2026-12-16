@@ -80,6 +80,7 @@ function syncSounds(doc: Doc, t: number, clips: ClipSource, playing: boolean): v
       continue;
     }
     setClipVolume(el, at.volume);
+    el.playbackRate = doc.video.audio?.find((tr) => tr.assetId === asset.id && !tr.muted)?.speed ?? 1;
     if (el.paused || el.ended) {
       el.currentTime = at.time;
       void el.play().catch(() => {});

@@ -14,6 +14,7 @@ import {
   type Scene,
   type SfxCue,
   type StickerNode,
+  type TimelineMarker,
   type Transition,
   type VideoTimeline,
   type VisualAssetRef,
@@ -800,4 +801,30 @@ export function updateSfxCue(doc: Doc, cueId: string, patch: Partial<Pick<SfxCue
   };
   const sfx = existing.map((c, i) => (i === idx ? next : c)).sort((a, b) => a.timeMs - b.timeMs);
   return timeline({ ...video, sfx }, doc.root, doc.artboard.background);
+}
+
+/** Adds a named timeline marker / chapter flag at `timeMs`. */
+export function addMarker(doc: Doc, timeMs: number, label: string, color?: string): Command | null {
+  const video = doc.video;
+  const existing = video?.markers ?? [];
+  if (!video || existing.length >= LIMITS.markersMax) return null;
+  const cleanLabel = label.trim().slice(0, LIMITS.nameChars) || `Marker ${existing.length + 1}`;
+  const marker: TimelineMarker = {
+    id: newNodeId(),
+    timeMs: clampMs(timeMs, 0, Math.max(0, timelineDuration(video))),
+    label: cleanLabel,
+    ...(color ? { color } : {}),
+  };
+  const markers = [...existing, marker].sort((a, b) => a.timeMs - b.timeMs);
+  return timeline({ ...video, markers }, doc.root, doc.artboard.background);
+}
+
+/** Removes a timeline marker by ID. */
+export function removeMarker(doc: Doc, markerId: string): Command | null {
+  const video = doc.video;
+  const existing = video?.markers ?? [];
+  if (!video) return null;
+  const markers = existing.filter((m) => m.id !== markerId);
+  if (markers.length === existing.length) return null;
+  return timeline({ ...video, markers }, doc.root, doc.artboard.background);
 }

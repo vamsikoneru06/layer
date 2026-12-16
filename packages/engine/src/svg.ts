@@ -20,12 +20,12 @@ export interface SvgOptions {
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const n = (v: number) => String(Math.round(v * 1000) / 1000);
 
-/** Whether a layer needs to be a picture in SVG: charts, tables, curved text, photos with filters or brush strokes, die-cuts and angle gradients. */
+/** Whether a layer needs to be a picture in SVG: charts, tables, curved text, photos with filters or brush strokes, die-cuts, 3D extrude and angle gradients. */
 export function needsRaster(node: Node): boolean {
   if (node.type === "chart" || node.type === "table" || node.type === "sticker") return true;
-  if (node.type === "text") return Boolean(node.curve) || node.fill?.type === "conic";
+  if (node.type === "text") return Boolean(node.curve) || Boolean(node.extrude?.depth) || node.fill?.type === "conic";
   if (node.type === "frame") return !isNeutral(node.filters) || Boolean(node.erase?.length) || Boolean(node.retouch?.length) || Boolean(node.dieCut?.width);
-  if (node.type === "shape") return node.fill?.type === "conic" || Boolean(node.texture);
+  if (node.type === "shape") return node.fill?.type === "conic" || Boolean(node.texture) || Boolean(node.extrude?.depth);
   return false;
 }
 
@@ -78,10 +78,17 @@ export function buildSvg(doc: Doc, o: SvgOptions): string {
     return ` filter="url(#${id})"`;
   };
 
-  const outline = (shape: { kind: string; cornerRadius?: number; sides?: number; d?: string }, w: number, h: number, attrs: string): string => {
+  const outline = (shape: { kind: string; cornerRadius?: number; corners?: readonly [number, number, number, number]; sides?: number; d?: string }, w: number, h: number, attrs: string): string => {
     switch (shape.kind) {
-      case "rect":
+      case "rect": {
+        if (shape.corners) {
+          const [tl, tr, br, bl] = shape.corners.map((v) => Math.min(v, w / 2, h / 2)) as [number, number, number, number];
+          const x0 = -w / 2, y0 = -h / 2, x1 = w / 2, y1 = h / 2;
+          const d = `M${n(x0 + tl)} ${n(y0)}H${n(x1 - tr)}A${n(tr)} ${n(tr)} 0 0 1 ${n(x1)} ${n(y0 + tr)}V${n(y1 - br)}A${n(br)} ${n(br)} 0 0 1 ${n(x1 - br)} ${n(y1)}H${n(x0 + bl)}A${n(bl)} ${n(bl)} 0 0 1 ${n(x0)} ${n(y1 - bl)}V${n(y0 + tl)}A${n(tl)} ${n(tl)} 0 0 1 ${n(x0 + tl)} ${n(y0)}Z`;
+          return `<path d="${d}"${attrs}/>`;
+        }
         return `<rect x="${n(-w / 2)}" y="${n(-h / 2)}" width="${n(w)}" height="${n(h)}" rx="${n(Math.min(shape.cornerRadius ?? 0, w / 2, h / 2))}"${attrs}/>`;
+      }
       case "ellipse":
         return `<ellipse cx="0" cy="0" rx="${n(w / 2)}" ry="${n(h / 2)}"${attrs}/>`;
       case "polygon": {
@@ -114,16 +121,22 @@ export function buildSvg(doc: Doc, o: SvgOptions): string {
         return outline(node.geometry, w, h, fill + stroke);
       }
       case "frame": {
-        if (!node.content) return "";
-        const asset = doc.assets[node.content.assetId];
-        const href = o.href(node.content.assetId);
-        if (!href || !asset || !("width" in asset)) return "";
-        const clip = uid("c");
-        defs.push(`<clipPath id="${clip}">${outline(node.shape, w, h, "")}</clipPath>`);
-        const scale = Math.max(w / asset.width, h / asset.height) * node.content.scale;
-        const dw = asset.width * scale;
-        const dh = asset.height * scale;
-        return `<g clip-path="url(#${clip})"><image href="${esc(href)}" x="${n(node.content.offsetX - dw / 2)}" y="${n(node.content.offsetY - dh / 2)}" width="${n(dw)}" height="${n(dh)}" preserveAspectRatio="none"/></g>`;
+        if (!node.content && !node.border?.width) return "";
+        let photo = "";
+        if (node.content) {
+          const asset = doc.assets[node.content.assetId];
+          const href = o.href(node.content.assetId);
+          if (href && asset && "width" in asset) {
+            const clip = uid("c");
+            defs.push(`<clipPath id="${clip}">${outline(node.shape, w, h, "")}</clipPath>`);
+            const scale = Math.max(w / asset.width, h / asset.height) * node.content.scale;
+            const dw = asset.width * scale;
+            const dh = asset.height * scale;
+            photo = `<g clip-path="url(#${clip})"><image href="${esc(href)}" x="${n(node.content.offsetX - dw / 2)}" y="${n(node.content.offsetY - dh / 2)}" width="${n(dw)}" height="${n(dh)}" preserveAspectRatio="none"/></g>`;
+          }
+        }
+        const border = node.border && node.border.width > 0 ? outline(node.shape, w, h, ` fill="none" stroke="${node.border.color}" stroke-width="${n(node.border.width)}" stroke-linejoin="round"`) : "";
+        return `${photo}${border}`;
       }
       case "text": {
         const layout = layoutText(node, o.measure);
@@ -135,12 +148,25 @@ export function buildSvg(doc: Doc, o: SvgOptions): string {
           ? layout.lines
               .filter((l) => l.text !== "")
               .map((l) => {
-                const pad = 0.15 * size;
+                const pad = node.highlight!.padding ?? 0.15 * size;
+                const rad = node.highlight!.radius ?? 0.2 * size;
                 const lw = l.width + l.wordSpacing * (l.text.split(" ").length - 1);
-                return `<rect x="${n(left + l.x - pad)}" y="${n(top + l.y + layout.lineHeight / 2 - size / 2 - pad)}" width="${n(lw + 2 * pad)}" height="${n(size + 2 * pad)}" rx="${n(0.2 * size)}" fill="${node.highlight!.color}"/>`;
+                return `<rect x="${n(left + l.x - pad)}" y="${n(top + l.y + layout.lineHeight / 2 - size / 2 - pad)}" width="${n(lw + 2 * pad)}" height="${n(size + 2 * pad)}" rx="${n(rad)}" fill="${node.highlight!.color}"/>`;
               })
               .join("")
           : "";
+        const decoration =
+          node.decoration && node.decoration !== "none"
+            ? layout.lines
+                .filter((l) => l.text.trim() !== "")
+                .map((l) => {
+                  const dy = node.decoration === "underline" ? size * 0.44 : 0;
+                  const lw = l.width + l.wordSpacing * (l.text.split(" ").length - 1);
+                  const y = top + l.y + layout.lineHeight / 2 + dy;
+                  return `<line x1="${n(left + l.x)}" y1="${n(y)}" x2="${n(left + l.x + lw)}" y2="${n(y)}" stroke="${fill}" stroke-width="${n(Math.max(1, size * 0.075))}"/>`;
+                })
+                .join("")
+            : "";
         const outlineAttrs = node.outline && node.outline.width > 0 ? ` stroke="${node.outline.color}" stroke-width="${n(node.outline.width * 2)}" stroke-linejoin="round" paint-order="stroke"` : "";
         const font = ` font-family="${esc(node.font.family)}, system-ui, sans-serif" font-size="${n(size)}" font-weight="${node.font.weight}" font-style="${node.font.style}"`;
         const spans = layout.lines
@@ -152,7 +178,7 @@ export function buildSvg(doc: Doc, o: SvgOptions): string {
           })
           .join("");
         const ls = node.letterSpacing ? ` letter-spacing="${n(node.letterSpacing)}"` : "";
-        return `${highlight}<text${font} fill="${fill}" dominant-baseline="central" xml:space="preserve"${ls}${outlineAttrs}>${spans}</text>`;
+        return `${highlight}<text${font} fill="${fill}" dominant-baseline="central" xml:space="preserve"${ls}${outlineAttrs}>${spans}</text>${decoration}`;
       }
       default:
         return "";
@@ -220,6 +246,16 @@ function patternTile(fill: Extract<Fill, { type: "pattern" }>, s: number): strin
       const pts = Array.from({ length: 33 }, (_, i) => `${n((i / 32) * s)},${n(s / 2 + Math.sin((i / 32) * Math.PI * 2) * s * 0.2)}`);
       return `${bg}<polyline points="${pts.join(" ")}" fill="none" stroke="${c}" stroke-width="${n(s * 0.12)}"/>`;
     }
+    case "chevron":
+      return `${bg}<polyline points="0,${n(s * 0.72)} ${n(s / 2)},${n(s * 0.28)} ${n(s)},${n(s * 0.72)}" fill="none" stroke="${c}" stroke-width="${n(s * 0.12)}"/>`;
+    case "crosshatch":
+      return `${bg}<path d="M0 0L${n(s)} ${n(s)}M${n(s)} 0L0 ${n(s)}" stroke="${c}" stroke-width="${n(Math.max(1, s * 0.08))}"/>`;
+    case "polka":
+      return `${bg}<circle cx="${n(s * 0.25)}" cy="${n(s * 0.25)}" r="${n(s * 0.14)}" fill="${c}"/><circle cx="${n(s * 0.75)}" cy="${n(s * 0.75)}" r="${n(s * 0.14)}" fill="${c}"/>`;
+    case "bricks":
+      return `${bg}<path d="M0 ${n(s / 2)}H${n(s)}M0 ${n(s)}H${n(s)}M${n(s / 2)} 0V${n(s / 2)}M${n(s)} ${n(s / 2)}V${n(s)}" stroke="${c}" stroke-width="${n(Math.max(1, s * 0.08))}"/>`;
+    case "diagonal":
+      return `${bg}<line x1="${n(-s * 0.2)}" y1="${n(s * 1.2)}" x2="${n(s * 1.2)}" y2="${n(-s * 0.2)}" stroke="${c}" stroke-width="${n(Math.max(1, s * 0.18))}"/>`;
   }
 }
 

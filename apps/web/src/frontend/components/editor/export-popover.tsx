@@ -1,6 +1,6 @@
 "use client";
 
-import { checkExport, type Editor } from "@vash/engine";
+import { buildZip, checkExport, createFilterRenderer, exportPng, type Editor, type FilterFn } from "@vash/engine";
 import type { Doc } from "@vash/schema";
 import { Check, ChevronDown, Download, LockKeyhole } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
@@ -21,6 +21,7 @@ const FILE_TYPES: { value: ExportFormat; label: string }[] = [
   { value: "jpg", label: "JPG" },
   { value: "pdf", label: "PDF" },
   { value: "svg", label: "SVG" },
+  { value: "zip", label: "ZIP" },
 ];
 /** The id the API gives a design's first page (its own document). */
 const MAIN_PAGE = "main";
@@ -152,6 +153,30 @@ export function ExportPopover({
       let file: Blob;
       if (fileType === "svg") {
         file = await editor.exportSvg();
+      } else if (fileType === "zip") {
+        const docsToZip = pageCount > 1 && pages ? pages.map((p) => (p.id === pageId ? doc : p.doc)) : [doc];
+        const loader = (await import("@/frontend/lib/images")).createImageLoader(() => {}, undefined, designId ? designPhotoLookup(designId) : undefined);
+        const measureCtx = document.createElement("canvas").getContext("2d")!;
+        const measure = (text: string, font: { family: string; weight: number; style: "normal" | "italic" }, sz: number) => {
+          measureCtx.font = `${font.style === "italic" ? "italic " : ""}${font.weight} ${sz}px "${font.family}", system-ui, sans-serif`;
+          return measureCtx.measureText(text).width;
+        };
+        let filters: ReturnType<typeof createFilterRenderer> | null = null;
+        const filter: FilterFn = (src, w, h, f, vis) => {
+          filters ??= createFilterRenderer();
+          return filters.apply(src, w, h, f, vis);
+        };
+        const entries = [];
+        for (let i = 0; i < docsToZip.length; i++) {
+          const d = docsToZip[i]!;
+          const blob = i === 0 && docsToZip.length === 1
+            ? await editor.exportPng({ scale, transparent, ...print })
+            : await exportPng(d, { scale, transparent, ...print, measure, image: loader.image, imagesReady: loader.ready, filter });
+          entries.push({ name: `page-${i + 1}.png`, data: new Uint8Array(await blob.arrayBuffer()) });
+        }
+        (filters as ReturnType<typeof createFilterRenderer> | null)?.destroy();
+        loader.dispose();
+        file = new Blob([buildZip(entries).buffer as ArrayBuffer], { type: "application/zip" });
       } else if (fileType === "png") {
         file = await editor.exportPng({ scale, transparent, ...print });
       } else if (fileType === "jpg") {
@@ -264,7 +289,7 @@ export function ExportPopover({
               </div>
               )}
 
-              {fileType === "png" && (
+              {(fileType === "png" || fileType === "zip") && (
                 <div className="flex items-center justify-between text-[13px] font-medium">
                   Transparent background
                   <Switch label="Transparent background" checked={transparent} onChange={setTransparent} />

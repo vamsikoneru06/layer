@@ -1,26 +1,37 @@
 "use client";
 
 import {
+  alignSelection,
   apply,
   applyCommand,
   checkPolicy,
+  contrastRatio,
   FX_PRESETS,
   fxPresetMeta,
+  generateHarmony,
+  nextSampleCopy,
   placePhoto,
   planFrameAspect,
   planReplacePhoto,
   planResetFilters,
+  planSetGroupLayout,
+  planStaggerAnimation,
   removePhoto,
   rotation,
   runPlan,
+  suggestContrastColor,
   updateFx,
+  wcagGrade,
   zoomPhoto,
+  type AlignEdge,
   type Command,
   type EditorCore,
   type EditorState,
+  type HarmonyKind,
   type ImageState,
+  type SampleCategory,
 } from "@vash/engine";
-import { defaultLayerFx, FONT_FAMILIES, LIMITS, type BlendMode, type FrameNode, type FxKind, type Node, type NodeId, type ShapeNode, type TextNode, type TextureKind } from "@vash/schema";
+import { defaultLayerFx, FONT_FAMILIES, LIMITS, type AutoLayout, type BlendMode, type FrameNode, type FxKind, type GroupNode, type Node, type NodeId, type ShapeNode, type TextCase, type TextDecoration, type TextNode, type TextureKind } from "@vash/schema";
 import {
   AlignCenter,
   AlignCenterHorizontal,
@@ -49,6 +60,8 @@ import {
   SquaresIntersect,
   SquaresSubtract,
   SquaresUnite,
+  Strikethrough,
+  Underline,
 } from "lucide-react";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/frontend/components/ui/button";
@@ -149,7 +162,17 @@ export const ARRANGE_ROWS: readonly { name: string; buttons: readonly { id: Acti
   },
 ];
 
+const ALIGN_EDGE_BY_ACTION: Partial<Record<ActionId, AlignEdge>> = {
+  alignLeft: "left",
+  alignCenter: "center",
+  alignRight: "right",
+  alignTop: "top",
+  alignMiddle: "middle",
+  alignBottom: "bottom",
+};
+
 function ArrangeSection({ actions, mac, state, core }: { actions: Actions; mac: boolean; state: EditorState; core: EditorCore }) {
+  const [alignKey, setAlignKey] = useState(false);
   return (
     <Section title="Arrange">
       <div className="flex flex-col gap-1">
@@ -158,14 +181,27 @@ function ArrangeSection({ actions, mac, state, core }: { actions: Actions; mac: 
           <div key={row.name} role="group" aria-label={row.name} className="flex gap-1">
             {row.buttons.map(({ id, icon }) => {
               const a = actions[id];
+              const edge = ALIGN_EDGE_BY_ACTION[id];
+              const useKey = alignKey && state.selection.length > 1 && edge !== undefined;
               return (
-                <IconButton key={id} label={a.label} title={actionTitle(a, mac)} onClick={a.run} unavailable={a.disabled}>
+                <IconButton
+                  key={id}
+                  label={useKey ? `${a.label} to key object` : a.label}
+                  title={useKey ? `${a.label} to first selected layer` : actionTitle(a, mac)}
+                  onClick={useKey ? () => void alignSelection(core, edge, "key") : a.run}
+                  unavailable={a.disabled}
+                >
                   {icon}
                 </IconButton>
               );
             })}
           </div>
         ))}
+        {state.selection.length > 1 && (
+          <Row label="Align to key object">
+            <Switch label="Align to first selected layer" checked={alignKey} onChange={setAlignKey} />
+          </Row>
+        )}
         <RotateRow state={state} core={core} />
       </div>
     </Section>
@@ -218,6 +254,26 @@ function PanelBody({
     return (
       <div className="flex flex-col gap-3.5">
         <p className="text-muted">{selection.length} layers selected. Select one layer to edit its properties.</p>
+        {doc.video && (
+          <Section title="Stagger animation">
+            <p className="text-[12px] text-muted">Cascade entrance delays across the selected layers in stacking order.</p>
+            <div className="flex flex-wrap gap-1.5">
+              {[100, 150, 250].map((ms) => (
+                <Button
+                  key={ms}
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    const cmd = planStaggerAnimation(doc, selection, ms);
+                    if (cmd) core.dispatch(cmd);
+                  }}
+                >
+                  Stagger {ms} ms
+                </Button>
+              ))}
+            </div>
+          </Section>
+        )}
         {actions && <ArrangeSection actions={actions} mac={mac} state={state} core={core} />}
       </div>
     );
@@ -256,6 +312,7 @@ function PanelBody({
           {!resizable && <p className="text-[12px] text-muted">The template sets this design&apos;s size.</p>}
         </Section>
         <BackgroundSection core={core} doc={doc} change={change} />
+        <ColorHarmonySection core={core} doc={doc} change={change} />
         <LayoutGridSection doc={doc} disabled={!allowed({ type: "artboard", patch: { layoutGrid: art.layoutGrid ?? null } })} change={(patch, final) => change({ type: "artboard", patch }, final)} />
         <ApplyBrandKit core={core} mode={mode} />
       </div>
@@ -301,7 +358,17 @@ function PanelBody({
         </div>
       )}
 
-      {node.type === "text" && <TextSection node={node} core={core} disabled={locked} update={update} artboard={doc.artboard} authoring={mode === "template"} />}
+      {node.type === "text" && (
+        <TextSection
+          node={node}
+          core={core}
+          disabled={locked}
+          update={update}
+          artboard={doc.artboard}
+          pageBg={doc.artboard.background.type === "solid" ? doc.artboard.background.color : doc.artboard.background.type === "linear" ? (doc.artboard.background.stops[0]?.color ?? "#FFFFFF") : "#FFFFFF"}
+          authoring={mode === "template"}
+        />
+      )}
       {node.type === "text" && (
         <TextEffectsSection
           node={node}
@@ -314,6 +381,7 @@ function PanelBody({
       {node.type === "chart" && <ChartSection node={node} disabled={locked} update={update} />}
       {node.type === "table" && <TableSection node={node} disabled={locked} update={update} />}
       {node.type === "group" && node.mask && <MaskSection core={core} id={node.id} disabled={locked} />}
+      {node.type === "group" && !node.mask && <GroupLayoutSection core={core} node={node} disabled={layoutLocked} />}
       {node.type === "shape" && <ShapeSection node={node} disabled={locked} update={update} />}
       {node.type === "frame" && <PhotoSection node={node} disabled={locked} layoutLocked={layoutLocked} doc={doc} change={change} core={core} image={image} />}
       {node.type === "frame" && (
@@ -322,6 +390,8 @@ function PanelBody({
           disabled={locked}
           update={update}
           image={image}
+          core={core}
+          compareOriginal={state.compareOriginal}
           resetReason={reset.ok ? null : reset.reason}
           onReset={() => runPlan(core, planResetFilters(core.doc, [id], core.mode))}
         />
@@ -416,25 +486,53 @@ const CASES: readonly { value: Case; label: string; name: string }[] = [
   { value: "lower", label: "aa", name: "Lowercase" },
 ];
 
+const TRANSFORM_CASES: readonly { value: TextCase; label: string }[] = [
+  { value: "none", label: "As typed" },
+  { value: "uppercase", label: "AA" },
+  { value: "lowercase", label: "aa" },
+  { value: "capitalize", label: "Aa" },
+];
+
+const DECORATIONS: readonly { value: TextDecoration; label: string; icon?: ReactNode }[] = [
+  { value: "none", label: "None" },
+  { value: "underline", label: "Underline", icon: <Underline aria-hidden className="size-3.5" /> },
+  { value: "strike", label: "Strikethrough", icon: <Strikethrough aria-hidden className="size-3.5" /> },
+];
+
+const SAMPLE_CATEGORIES: readonly { value: SampleCategory; label: string }[] = [
+  { value: "headline", label: "Headline" },
+  { value: "tagline", label: "Tagline" },
+  { value: "price", label: "Price tag" },
+  { value: "date", label: "Event date" },
+  { value: "cta", label: "Button CTA" },
+  { value: "bio", label: "Short bio" },
+];
+
 function TextSection({
   core,
   node,
   disabled,
   update,
   artboard,
+  pageBg,
   authoring,
 }: {
   node: TextNode;
   disabled: boolean;
   update: Update;
   artboard: { width: number; height: number };
+  pageBg: string;
   /** Author Mode: the character limit is the author's to set. */
   authoring: boolean;
   core: EditorCore;
 }) {
+  const [sampleCat, setSampleCat] = useState<SampleCategory>("headline");
   const limit = node.maxChars ?? LIMITS.textChars;
   const note = useMemo(() => fitNote(node, textLayout(node)), [node]);
   const face = FONT_FACES[node.font.family] ?? { weights: [400], italic: false };
+  const contrastBg = node.highlight?.color ?? pageBg;
+  const ratio = contrastRatio(node.color, contrastBg);
+  const grade = wcagGrade(ratio, node.size >= 24);
   const setFont = (patch: Partial<TextNode["font"]>) => {
     const font = { ...node.font, ...patch };
     font.weight = nearestWeight(font.family, font.weight);
@@ -512,6 +610,32 @@ function TextSection({
           ))}
         </div>
       </Row>
+      <Segmented name="Display case" value={node.transformCase ?? "none"} options={TRANSFORM_CASES} disabled={disabled} onChange={(transformCase) => update({ transformCase })} />
+      <Row label="Decoration">
+        <Segmented name="Text decoration" value={node.decoration ?? "none"} options={DECORATIONS} disabled={disabled} onChange={(decoration) => update({ decoration })} />
+      </Row>
+      <div className="flex items-center justify-between gap-2 rounded-lg bg-bg2 px-2.5 py-1.5 text-[12px]">
+        <span className="text-muted">
+          Contrast <strong className="font-semibold text-text tabular-nums">{ratio.toFixed(1)}:1</strong> ({grade})
+        </span>
+        {grade === "Fail" && (
+          <Button variant="secondary" size="sm" disabled={disabled} onClick={() => update({ color: suggestContrastColor(node.color, contrastBg) })}>
+            Fix contrast
+          </Button>
+        )}
+      </div>
+      <div className="grid grid-cols-[1fr_auto] items-center gap-1.5">
+        <SelectField name="Sample copy category" value={sampleCat} disabled={disabled} onChange={(v) => setSampleCat(v as SampleCategory)}>
+          {SAMPLE_CATEGORIES.map((c) => (
+            <option key={c.value} value={c.value}>
+              {c.label}
+            </option>
+          ))}
+        </SelectField>
+        <Button variant="secondary" size="sm" disabled={disabled} onClick={() => update({ content: nextSampleCopy(sampleCat, node.content).slice(0, limit) })}>
+          Fill copy
+        </Button>
+      </div>
       {authoring ? (
         <Row label="Character limit">
           <div className="flex items-center gap-2">
@@ -604,6 +728,68 @@ const TEXTURES: readonly { value: TextureKind; label: string }[] = [
   { value: "scanlines", label: "Lines" },
 ];
 
+const CORNER_LABELS = ["TL", "TR", "BR", "BL"] as const;
+
+/** Shared uniform vs per-corner [TL, TR, BR, BL] corner radius inputs for rectangle shapes and photo frames. */
+function RectCornerControls({
+  cornerRadius,
+  corners,
+  disabled,
+  onChange,
+}: {
+  cornerRadius: number;
+  corners?: readonly [number, number, number, number];
+  disabled: boolean;
+  onChange: (cornerRadius: number, corners: [number, number, number, number] | undefined) => void;
+}) {
+  const split = corners !== undefined;
+  const tuple: [number, number, number, number] = corners ? [...corners] as [number, number, number, number] : [cornerRadius, cornerRadius, cornerRadius, cornerRadius];
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="grid grid-cols-[1fr_auto] items-center gap-2">
+        <NumberField
+          label={<SquareRoundCorner aria-hidden className="size-3" />}
+          name="Corner radius"
+          value={cornerRadius}
+          min={0}
+          max={LIMITS.coordinate}
+          disabled={disabled}
+          onCommit={(r) => onChange(r, split ? [r, r, r, r] : undefined)}
+        />
+        <button
+          type="button"
+          disabled={disabled}
+          aria-pressed={split}
+          onClick={() => onChange(cornerRadius, split ? undefined : [cornerRadius, cornerRadius, cornerRadius, cornerRadius])}
+          className="h-7 rounded-md bg-field px-2 text-[11px] font-medium text-muted transition hover:bg-line hover:text-text disabled:opacity-45 aria-pressed:bg-text aria-pressed:text-bg"
+        >
+          Per corner
+        </button>
+      </div>
+      {split && (
+        <div className="grid grid-cols-2 gap-2">
+          {CORNER_LABELS.map((label, i) => (
+            <NumberField
+              key={label}
+              label={label}
+              name={`${label} corner radius`}
+              value={tuple[i]!}
+              min={0}
+              max={LIMITS.coordinate}
+              disabled={disabled}
+              onCommit={(v) => {
+                const next = [...tuple] as [number, number, number, number];
+                next[i] = v;
+                onChange(next[0], next);
+              }}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ShapeSection({ node, disabled, update }: { node: ShapeNode; disabled: boolean; update: Update }) {
   const g = node.geometry;
   return (
@@ -682,15 +868,104 @@ function ShapeSection({ node, disabled, update }: { node: ShapeNode; disabled: b
         </>
       )}
       {g.kind === "rect" && (
-        <NumberField
-          label={<SquareRoundCorner aria-hidden className="size-3" />}
-          name="Corner radius"
-          value={g.cornerRadius}
-          min={0}
-          max={LIMITS.coordinate}
+        <RectCornerControls
+          cornerRadius={g.cornerRadius}
+          corners={g.corners}
           disabled={disabled}
-          onCommit={(cornerRadius) => update({ geometry: { ...g, cornerRadius } })}
+          onChange={(cornerRadius, corners) => update({ geometry: corners ? { kind: "rect", cornerRadius, corners } : { kind: "rect", cornerRadius } })}
         />
+      )}
+    </Section>
+  );
+}
+
+function ColorHarmonySection({ core, doc, change }: { core: EditorCore; doc: EditorState["doc"]; change: (cmd: Command, final?: boolean) => void }) {
+  const [seed, setSeed] = useState<string>(() => (doc.artboard.background.type === "solid" ? doc.artboard.background.color : "#2563EB"));
+  const [kind, setKind] = useState<HarmonyKind>("complementary");
+  const swatches = useMemo(() => generateHarmony(seed, kind), [seed, kind]);
+
+  const applyFirst = (color: string) => {
+    const firstShape = doc.root.map((id) => doc.nodes[id]).find((n) => n?.type === "shape");
+    if (firstShape) change({ type: "update", id: firstShape.id, patch: { fill: { type: "solid", color } } });
+    else change(backgroundCommand(doc, { type: "solid", color }));
+    core.setChrome({ notice: `Applied ${color}` });
+  };
+
+  return (
+    <Section title="Colour harmony">
+      <div className="grid grid-cols-[1fr_auto] items-center gap-2">
+        <SelectField name="Harmony rule" value={kind} onChange={(v) => setKind(v as HarmonyKind)}>
+          <option value="complementary">Complementary</option>
+          <option value="analogous">Analogous</option>
+          <option value="triadic">Triadic</option>
+          <option value="split-complementary">Split complementary</option>
+          <option value="tetradic">Tetradic</option>
+          <option value="monochrome">Monochrome</option>
+        </SelectField>
+        <div className="w-[108px]">
+          <ColorField name="Harmony seed" value={seed} onChange={setSeed} />
+        </div>
+      </div>
+      <div className="grid grid-cols-4 gap-1.5">
+        {swatches.map((hex, i) => (
+          <button
+            key={`${i}-${hex}`}
+            type="button"
+            title={`Apply ${hex}`}
+            aria-label={`Apply ${hex}`}
+            onClick={() => applyFirst(hex)}
+            className="flex h-8 flex-col items-center justify-end rounded-lg border border-line p-1 text-[9px] font-medium transition hover:scale-[1.03]"
+            style={{ backgroundColor: hex, color: contrastRatio("#FFFFFF", hex) >= 4.5 ? "#FFFFFF" : "#111111" }}
+          >
+            {hex}
+          </button>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+function GroupLayoutSection({ core, node, disabled }: { core: EditorCore; node: GroupNode; disabled: boolean }) {
+  const layout = node.layout ?? null;
+  const setLayout = (next: AutoLayout | null) => runPlan(core, planSetGroupLayout(core.doc, [node.id], core.mode, next));
+  return (
+    <Section title="Auto layout">
+      <Row label="Stack children">
+        <Switch
+          label="Auto layout stack"
+          checked={!!layout}
+          disabled={disabled}
+          onChange={(on) => setLayout(on ? { direction: "row", gap: 16, padding: 16, align: "center" } : null)}
+        />
+      </Row>
+      {layout && (
+        <>
+          <Segmented
+            name="Direction"
+            value={layout.direction}
+            disabled={disabled}
+            options={[
+              { value: "row", label: "Row" },
+              { value: "column", label: "Column" },
+            ]}
+            onChange={(direction) => setLayout({ ...layout, direction })}
+          />
+          <div className="grid grid-cols-2 gap-2">
+            <NumberField label="Gap" name="Stack gap" value={layout.gap} min={0} max={LIMITS.autoLayoutGapMax} disabled={disabled} onCommit={(gap) => setLayout({ ...layout, gap })} />
+            <NumberField label="Pad" name="Stack padding" value={layout.padding} min={0} max={LIMITS.autoLayoutPaddingMax} disabled={disabled} onCommit={(padding) => setLayout({ ...layout, padding })} />
+          </div>
+          <Segmented
+            name="Cross align"
+            value={layout.align}
+            disabled={disabled}
+            options={[
+              { value: "start", label: "Start" },
+              { value: "center", label: "Centre" },
+              { value: "end", label: "End" },
+            ]}
+            onChange={(align) => setLayout({ ...layout, align })}
+          />
+        </>
       )}
     </Section>
   );
@@ -822,14 +1097,11 @@ function PhotoSection({
     <Section title="Photo">
       <Segmented name="Frame shape" value={shapeValue as FrameShapeChoice} options={FRAME_SHAPES} disabled={layoutLocked} onChange={setShape} />
       {node.shape.kind === "rect" && (
-        <NumberField
-          label={<SquareRoundCorner aria-hidden className="size-3" />}
-          name="Corner radius"
-          value={node.shape.cornerRadius}
-          min={0}
-          max={LIMITS.coordinate}
+        <RectCornerControls
+          cornerRadius={node.shape.cornerRadius}
+          corners={node.shape.corners}
           disabled={layoutLocked}
-          onCommit={(cornerRadius) => change({ type: "update", id: node.id, patch: { shape: { kind: "rect", cornerRadius } } })}
+          onChange={(cornerRadius, corners) => change({ type: "update", id: node.id, patch: { shape: corners ? { kind: "rect", cornerRadius, corners } : { kind: "rect", cornerRadius } } })}
         />
       )}
       <div className="flex flex-col gap-1.5">
@@ -870,11 +1142,49 @@ function PhotoSection({
             <Button variant="secondary" size="sm" disabled={disabled} onClick={() => zoom({ offsetX: 0, offsetY: 0 })}>
               Centre photo
             </Button>
+            <Button variant="secondary" size="sm" disabled={disabled} onClick={() => zoom({ offsetX: 0, offsetY: 0, scale: 1 })}>
+              Reset crop
+            </Button>
             <ReplacePhotoButton core={core} frameId={node.id} disabled={disabled} />
             <Button variant="secondary" size="sm" disabled={disabled} onClick={() => change(removePhoto(doc, node.id))}>
               Remove photo
             </Button>
           </div>
+        </>
+      )}
+      <Row label="Frame border">
+        <Switch
+          label="Frame border"
+          checked={Boolean(node.border)}
+          disabled={disabled}
+          onChange={(on) => change({ type: "update", id: node.id, patch: { border: on ? { color: "#1D1D1F", width: 4 } : null } })}
+        />
+      </Row>
+      {node.border && (
+        <div className="grid grid-cols-[1fr_auto] items-center gap-2">
+          <NumberField
+            label="W"
+            name="Border width"
+            value={node.border.width}
+            min={0}
+            max={LIMITS.strokeWidthMax}
+            step={0.5}
+            digits={1}
+            disabled={disabled}
+            onCommit={(width) => change({ type: "update", id: node.id, patch: { border: { ...node.border!, width } } })}
+          />
+          <div className="w-[116px]">
+            <ColorField
+              name="Border colour"
+              value={node.border.color}
+              disabled={disabled}
+              onChange={(color, final) => change({ type: "update", id: node.id, patch: { border: { ...node.border!, color } } }, final)}
+            />
+          </div>
+        </div>
+      )}
+      {content && (
+        <>
           {isPhoto && !cutting && (
             <Button variant="secondary" size="sm" disabled={disabled || !image} onClick={() => setCutting(true)}>
               Remove background

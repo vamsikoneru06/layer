@@ -60,6 +60,8 @@ export interface RenderOptions {
   /** Optional per-layer optical/stylize FX at `fxTimeMs`. */
   layerFx?: (nodeId: string) => LayerFx | null;
   fxTimeMs?: number;
+  /** Wireframe / outline mode: draws every layer as a 1px hairline outline. */
+  wireframe?: boolean;
 }
 
 const PLACEHOLDER_FILL = "#ECECEE";
@@ -114,6 +116,49 @@ function patternTile(kind: PatternKind, color: string, background: string, px: n
         if (i === 0) t.moveTo(x, y);
         else t.lineTo(x, y);
       }
+      t.stroke();
+      break;
+    case "chevron":
+      t.lineWidth = s * 0.12;
+      t.beginPath();
+      t.moveTo(0, s * 0.72);
+      t.lineTo(s / 2, s * 0.28);
+      t.lineTo(s, s * 0.72);
+      t.stroke();
+      break;
+    case "crosshatch":
+      t.lineWidth = Math.max(1, s * 0.08);
+      t.beginPath();
+      t.moveTo(0, 0);
+      t.lineTo(s, s);
+      t.moveTo(s, 0);
+      t.lineTo(0, s);
+      t.stroke();
+      break;
+    case "polka":
+      t.beginPath();
+      t.arc(s * 0.25, s * 0.25, s * 0.14, 0, Math.PI * 2);
+      t.arc(s * 0.75, s * 0.75, s * 0.14, 0, Math.PI * 2);
+      t.fill();
+      break;
+    case "bricks":
+      t.lineWidth = Math.max(1, s * 0.08);
+      t.beginPath();
+      t.moveTo(0, s / 2);
+      t.lineTo(s, s / 2);
+      t.moveTo(0, s);
+      t.lineTo(s, s);
+      t.moveTo(s / 2, 0);
+      t.lineTo(s / 2, s / 2);
+      t.moveTo(s, s / 2);
+      t.lineTo(s, s);
+      t.stroke();
+      break;
+    case "diagonal":
+      t.lineWidth = Math.max(1, s * 0.18);
+      t.beginPath();
+      t.moveTo(-s * 0.2, s * 1.2);
+      t.lineTo(s * 1.2, -s * 0.2);
       t.stroke();
       break;
   }
@@ -202,16 +247,25 @@ function unitPath(d: string, w: number, h: number): Path2D | null {
   return p;
 }
 
-type Outline = { kind: "rect"; cornerRadius: number } | { kind: "ellipse" } | { kind: "polygon"; sides: number } | { kind: "path"; d: string };
+type Outline =
+  | { kind: "rect"; cornerRadius: number; corners?: readonly [number, number, number, number] }
+  | { kind: "ellipse" }
+  | { kind: "polygon"; sides: number }
+  | { kind: "path"; d: string };
 
 /** Traces the outline on the current path; returns a Path2D instead for SVG paths. */
 function trace(ctx: Ctx, shape: Outline, w: number, h: number): Path2D | null {
   ctx.beginPath();
   switch (shape.kind) {
     case "rect": {
-      const r = Math.min(shape.cornerRadius, w / 2, h / 2);
-      if (r > 0) ctx.roundRect(-w / 2, -h / 2, w, h, r);
-      else ctx.rect(-w / 2, -h / 2, w, h);
+      if (shape.corners) {
+        const radii = shape.corners.map((v) => Math.min(v, w / 2, h / 2)) as [number, number, number, number];
+        ctx.roundRect(-w / 2, -h / 2, w, h, radii);
+      } else {
+        const r = Math.min(shape.cornerRadius, w / 2, h / 2);
+        if (r > 0) ctx.roundRect(-w / 2, -h / 2, w, h, r);
+        else ctx.rect(-w / 2, -h / 2, w, h);
+      }
       return null;
     }
     case "ellipse":
@@ -232,9 +286,56 @@ function trace(ctx: Ctx, shape: Outline, w: number, h: number): Path2D | null {
   }
 }
 
+function extrudeSteps(extrude: { depth: number; angle: number; color: string }): Array<{ dx: number; dy: number }> {
+  const depth = Math.max(0, extrude.depth);
+  if (depth <= 0) return [];
+  const count = Math.min(48, Math.max(2, Math.ceil(depth)));
+  const rad = (extrude.angle * Math.PI) / 180;
+  const ux = Math.cos(rad);
+  const uy = Math.sin(rad);
+  const out: Array<{ dx: number; dy: number }> = [];
+  for (let i = count; i >= 1; i--) {
+    const d = (i / count) * depth;
+    out.push({ dx: ux * d, dy: uy * d });
+  }
+  return out;
+}
+
 function drawShape(ctx: Ctx, n: ShapeNode): void {
   const path = trace(ctx, n.geometry, n.width, n.height);
   if (n.geometry.kind === "path" && !path) return;
+  if (n.extrude && n.extrude.depth > 0) {
+    const steps = extrudeSteps(n.extrude);
+    ctx.save();
+    ctx.fillStyle = n.extrude.color;
+    ctx.strokeStyle = n.extrude.color;
+    if (n.stroke && n.stroke.width > 0) ctx.lineWidth = n.stroke.width;
+    if (n.stroke?.cap === "round") {
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+    }
+    for (const s of steps) {
+      ctx.save();
+      ctx.translate(s.dx, s.dy);
+      if (n.fill) {
+        if (path) ctx.fill(path);
+        else {
+          trace(ctx, n.geometry, n.width, n.height);
+          ctx.fill();
+        }
+      }
+      if (n.stroke && n.stroke.width > 0) {
+        if (path) ctx.stroke(path);
+        else {
+          trace(ctx, n.geometry, n.width, n.height);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+    trace(ctx, n.geometry, n.width, n.height);
+  }
   if (n.fill) {
     ctx.fillStyle = paint(ctx, n.fill, n.width, n.height);
     if (path) ctx.fill(path);
@@ -512,6 +613,16 @@ function drawFrame(ctx: Ctx, n: FrameNode, o: RenderOptions, assets?: Doc["asset
     drawPlaceholder(ctx, w, h, "Drop a photo");
   }
   ctx.restore();
+  if (n.border && n.border.width > 0) {
+    ctx.save();
+    ctx.strokeStyle = n.border.color;
+    ctx.lineWidth = n.border.width;
+    ctx.lineJoin = "round";
+    const borderPath = trace(ctx, n.shape, w, h);
+    if (borderPath) ctx.stroke(borderPath);
+    else ctx.stroke();
+    ctx.restore();
+  }
 }
 
 /** Highlight padding and corner radius, as fractions of the font size. */
@@ -593,6 +704,15 @@ function drawCurvedText(ctx: Ctx, n: TextNode, layout: TextLayout, o: RenderOpti
       ctx.restore();
     }
   };
+  if (n.extrude && n.extrude.depth > 0) {
+    ctx.fillStyle = n.extrude.color;
+    for (const s of extrudeSteps(n.extrude)) {
+      ctx.save();
+      ctx.translate(s.dx, s.dy);
+      paintGlyphs("fillText");
+      ctx.restore();
+    }
+  }
   if (n.outline && n.outline.width > 0) {
     ctx.lineWidth = n.outline.width * 2;
     ctx.lineJoin = "round";
@@ -664,7 +784,8 @@ function drawText(ctx: Ctx, n: TextNode, o: RenderOptions): void {
   if ("letterSpacing" in ctx) ctx.letterSpacing = `${n.letterSpacing}px`;
 
   if (n.highlight) {
-    const pad = HIGHLIGHT_PAD * size;
+    const pad = n.highlight.padding ?? HIGHLIGHT_PAD * size;
+    const radius = n.highlight.radius ?? HIGHLIGHT_RADIUS * size;
     const h = size + 2 * pad;
     ctx.fillStyle = n.highlight.color;
     for (const line of layout.lines) {
@@ -673,8 +794,15 @@ function drawText(ctx: Ctx, n: TextNode, o: RenderOptions): void {
       const w = line.width + line.wordSpacing * (line.text.split(" ").length - 1);
       const y = top + line.y + layout.lineHeight / 2;
       ctx.beginPath();
-      ctx.roundRect(left + line.x - pad, y - h / 2, w + 2 * pad, h, HIGHLIGHT_RADIUS * size);
+      ctx.roundRect(left + line.x - pad, y - h / 2, w + 2 * pad, h, radius);
       ctx.fill();
+    }
+  }
+
+  if (n.extrude && n.extrude.depth > 0) {
+    ctx.fillStyle = n.extrude.color;
+    for (const s of extrudeSteps(n.extrude)) {
+      for (const r of runs) ctx.fillText(r.text, r.x + s.dx, r.y + s.dy);
     }
   }
 
@@ -686,8 +814,24 @@ function drawText(ctx: Ctx, n: TextNode, o: RenderOptions): void {
     for (const r of runs) ctx.strokeText(r.text, r.x, r.y);
   }
 
-  ctx.fillStyle = n.fill ? paint(ctx, n.fill, n.width, n.height) : n.color;
+  const textPaint = n.fill ? paint(ctx, n.fill, n.width, n.height) : n.color;
+  ctx.fillStyle = textPaint;
   for (const r of runs) ctx.fillText(r.text, r.x, r.y);
+
+  if (n.decoration && n.decoration !== "none") {
+    ctx.strokeStyle = textPaint;
+    ctx.lineWidth = Math.max(1, size * 0.075);
+    const dy = n.decoration === "underline" ? size * 0.44 : 0;
+    for (const line of layout.lines) {
+      if (line.text.trim() === "") continue;
+      const lw = line.width + line.wordSpacing * (line.text.split(" ").length - 1);
+      const y = top + line.y + layout.lineHeight / 2 + dy;
+      ctx.beginPath();
+      ctx.moveTo(left + line.x, y);
+      ctx.lineTo(left + line.x + lw, y);
+      ctx.stroke();
+    }
+  }
   ctx.restore();
 }
 
@@ -1046,6 +1190,20 @@ function paintLayer(ctx: Ctx, doc: Doc, base: Mat, o: RenderOptions, id: string)
   const full = multiply(base, mat);
   const scale = Math.hypot(full[0], full[1]);
   ctx.setTransform(...full);
+  if (o.wireframe) {
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = "#1D1D1F";
+    ctx.lineWidth = 1 / Math.max(0.01, scale);
+    if (node.type === "shape" || node.type === "frame") {
+      const outline = node.type === "shape" ? node.geometry : node.shape;
+      const path = trace(ctx, outline, node.width, node.height);
+      if (path) ctx.stroke(path);
+      else ctx.stroke();
+    } else if ("width" in node) {
+      ctx.strokeRect(-node.width / 2, -node.height / 2, node.width, node.height);
+    }
+    return;
+  }
   ctx.globalAlpha = effectiveOpacity(doc, id) * alpha;
   const blend = effectiveBlend(doc, id);
   if (blend !== "normal") ctx.globalCompositeOperation = blend;

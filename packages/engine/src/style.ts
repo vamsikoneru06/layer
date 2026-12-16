@@ -19,9 +19,9 @@ type NodeOf<T extends NodeType> = Extract<Node, { type: T }>;
  * - chart: `chart` and `data` (what it shows).
  */
 export const STYLE_FIELDS: { readonly [T in NodeType]: readonly (keyof NodeOf<T>)[] } = {
-  frame: ["opacity", "shadow", "glow", "innerShadow", "filters", "dieCut"],
-  text: ["opacity", "shadow", "glow", "innerShadow", "font", "size", "color", "fill", "align", "lineHeight", "letterSpacing", "fit", "outline", "highlight", "list"],
-  shape: ["opacity", "shadow", "glow", "innerShadow", "fill", "stroke"],
+  frame: ["opacity", "shadow", "glow", "innerShadow", "filters", "border", "dieCut"],
+  text: ["opacity", "shadow", "glow", "innerShadow", "font", "size", "color", "fill", "align", "lineHeight", "letterSpacing", "fit", "outline", "highlight", "list", "transformCase", "decoration", "extrude"],
+  shape: ["opacity", "shadow", "glow", "innerShadow", "fill", "stroke", "extrude"],
   sticker: ["opacity", "shadow", "glow", "innerShadow", "dieCut"],
   group: ["opacity", "shadow", "glow", "innerShadow"],
   chart: ["opacity", "shadow", "glow", "innerShadow", "colors", "textColor", "font", "labels", "values"],
@@ -38,8 +38,11 @@ export interface Style {
 export function styleOf(node: Node): Style {
   const source = node as unknown as Record<string, unknown>;
   const fields: Record<string, unknown> = {};
-  // An absent optional field copies as null, except a list: its schema type has no null, so it copies as "none".
-  for (const key of STYLE_FIELDS[node.type] as readonly string[]) fields[key] = structuredClone(source[key] ?? (key === "list" ? "none" : null));
+  // An absent optional field copies as null, except enum fields whose schema type has no null.
+  for (const key of STYLE_FIELDS[node.type] as readonly string[]) {
+    const fallback = key === "list" || key === "transformCase" || key === "decoration" ? "none" : null;
+    fields[key] = structuredClone(source[key] ?? fallback);
+  }
   return { type: node.type, fields };
 }
 

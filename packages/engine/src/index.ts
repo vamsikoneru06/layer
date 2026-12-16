@@ -110,16 +110,18 @@ export {
   motionAt,
   motionPathAt,
   MOTION_PATH_PRESETS,
+  planStaggerAnimation,
   setAnimation,
   setCamera,
   setKeyframes,
+  setLayerTiming,
   setMotionPath,
   textReveal,
   type KeyframeSample,
   type LayerLook,
   type MotionState,
 } from "./animation";
-export { DEFAULT_CLIP, addSfxCue, clipHeld, clipSettings, clipTimeFor, clipVolume, insertStickerLayer, photosToScenes, removeSfxCue, sceneClipFrames, setClipSettings, splitScene, trimSceneAt, updateFx, updateSfxCue, type ClipPatch, type SlideshowOptions } from "./timeline";
+export { DEFAULT_CLIP, addMarker, addSfxCue, clipHeld, clipSettings, clipTimeFor, clipVolume, insertStickerLayer, photosToScenes, removeMarker, removeSfxCue, sceneClipFrames, setClipSettings, splitScene, trimSceneAt, updateFx, updateSfxCue, type ClipPatch, type SlideshowOptions } from "./timeline";
 export { DEFAULT_TRACK_VOLUME, addAudioTrack, audioTimeFor, isSpeechActiveAt, removeAudioTrack, timelineAudio, trackVolumeAt, updateAudioTrack, type AudioTrackPatch } from "./audio";
 export { applyCanvasFx, FX_PRESETS, fxPresetMeta, fxShakeOffset, type FxPresetMeta } from "./fx";
 export { autoEnhanceFromImageData, ENHANCER_PRESETS, type EnhancerPreset } from "./enhance";
@@ -172,7 +174,7 @@ export { createTable, insertTable } from "./table";
 export { encodeGif, type GifFrame, type GifOptions } from "./gif";
 export { fillColors, mapFillColors } from "./fill";
 export { chartColor, formatValue } from "./chart";
-export { offsetPathBlocker, outlineStrokeBlocker, planOffsetPath, planOutlineStroke } from "./path-ops";
+export { offsetPathBlocker, outlineStrokeBlocker, planOffsetPath, planOutlineStroke, planReversePath, planRoundCorners, planSimplifyPath } from "./path-ops";
 export {
   arrangeCircleSelection,
   collectDocColors,
@@ -180,8 +182,40 @@ export {
   planReplaceColor,
   planTidyGrid,
   replaceDocColor,
+  selectByCondition,
+  selectInvert,
   selectSame,
   selectSameIds,
   tidyGridSelection,
+  type SelectCondition,
   type SelectSameBy,
 } from "./layout-ops";
+export { createVectorShape, insertVectorShape, spiralPath, starPath, wavePath, type VectorGeneratorSpec } from "./vector-shapes";
+export { mirroredPoints, type MirrorMode } from "./draw";
+export {
+  contrastRatio,
+  extractPhotoPaletteFromRgba,
+  generateHarmony,
+  hexToRgb,
+  hslToHex,
+  relativeLuminance,
+  rgbToHex,
+  rgbToHsl,
+  suggestContrastColor,
+  wcagGrade,
+  type HarmonyKind,
+  type HslColor,
+  type RgbColor,
+  type WcagGrade,
+} from "./color-harmony";
+export { nextSampleCopy, SAMPLE_COPY, type SampleCategory } from "./sample-content";
+export { csvToChartData, csvToTableRows, parseCsv } from "./csv";
+export { BARCODE_MAX_CHARS, barcodePath, createBarcode, insertBarcode } from "./barcode";
+export { insertMockup, type MockupKind } from "./mockups";
+export { formatTextContent } from "./text";
+export { planSetGroupLayout, relayoutGroupCommands } from "./structure";
+export { collectDocFonts, planReplaceFont, replaceDocFont } from "./layer-ops";
+export { planMatchSize, matchSizeSelection, type MatchSizeAxis } from "./layout-ops";
+export { computeHistogram, type Histogram } from "./histogram";
+export { buildZip, type ZipEntry } from "./zip";
+export { auditDesign, type AuditIssue } from "./audit";

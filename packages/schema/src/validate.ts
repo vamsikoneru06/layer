@@ -1,4 +1,21 @@
-import { BLEND_MODES, CATEGORIES, CHART_KINDS, PATTERN_KINDS, CURRENT_SCHEMA_VERSION, FONT_FAMILIES, FORMAT_KEYS, KEYFRAME_EASES, LIMITS, RESERVED_KEYS, SELECTIVE_RANGES, TEXTURE_KINDS } from "./constants";
+import {
+  AUTO_LAYOUT_ALIGNS,
+  AUTO_LAYOUT_DIRECTIONS,
+  BLEND_MODES,
+  CATEGORIES,
+  CHART_KINDS,
+  CURRENT_SCHEMA_VERSION,
+  FONT_FAMILIES,
+  FORMAT_KEYS,
+  KEYFRAME_EASES,
+  LIMITS,
+  PATTERN_KINDS,
+  RESERVED_KEYS,
+  SELECTIVE_RANGES,
+  TEXT_CASES,
+  TEXT_DECORATIONS,
+  TEXTURE_KINDS,
+} from "./constants";
 import { validatePathData } from "./path";
 import type { Doc, ValidationIssue, ValidationResult } from "./types";
 
@@ -104,14 +121,14 @@ const NODE_KEYS: Record<string, readonly string[]> = {
 const OPTIONAL_NODE_KEYS = ["shadow", "alt", "blend", "glow", "innerShadow"] as const;
 /** Optional keys of one node type only. */
 const TYPE_OPTIONAL_KEYS: Record<string, readonly string[]> = {
-  text: ["outline", "highlight", "list", "curve", "fill"],
-  shape: ["texture"],
-  frame: ["dieCut", "erase", "retouch"],
+  text: ["outline", "highlight", "list", "transformCase", "decoration", "curve", "fill", "extrude"],
+  shape: ["texture", "extrude"],
+  frame: ["border", "dieCut", "erase", "retouch"],
   sticker: ["dieCut"],
-  group: ["mask"],
+  group: ["mask", "layout"],
 };
 /** Optional on frame filters. Omitted means absent, like `null`. */
-const FILTER_OPTIONAL_KEYS = ["duotone", "pixelate", "selective", "chromaKey"] as const;
+const FILTER_OPTIONAL_KEYS = ["duotone", "pixelate", "selective", "chromaKey", "splitTone", "chromatic", "posterize", "threshold", "invert", "sepia"] as const;
 const TEXT_LISTS = ["none", "bullet", "number"] as const;
 const FILTER_SIGNED = ["brightness", "contrast", "saturation", "warmth", "tint", "highlights", "shadows"] as const;
 const FILTER_UNSIGNED = ["vignette", "grain", "blur", "sharpen"] as const;
@@ -143,11 +160,31 @@ function checkOutline(c: Checker, v: unknown, path: string): void {
   c.number(v.width, join(path, "width"), 0, LIMITS.textOutlineMax);
 }
 
+function checkFrameBorder(c: Checker, v: unknown, path: string): void {
+  if (v === null) return;
+  if (!c.object(v, path, ["color", "width"])) return;
+  c.color(v.color, join(path, "color"));
+  c.number(v.width, join(path, "width"), 0, LIMITS.strokeWidthMax);
+}
+
 function checkGlow(c: Checker, v: unknown, path: string): void {
   if (v === null) return;
   if (!c.object(v, path, ["color", "blur"])) return;
   c.color(v.color, join(path, "color"));
   c.number(v.blur, join(path, "blur"), 0, LIMITS.glowBlurMax);
+}
+
+function checkExtrude(c: Checker, v: unknown, path: string): void {
+  if (v === null) return;
+  if (!c.object(v, path, ["depth", "angle", "color"])) return;
+  c.number(v.depth, join(path, "depth"), 0, LIMITS.extrudeDepthMax);
+  c.number(v.angle, join(path, "angle"), -360, 360);
+  c.color(v.color, join(path, "color"));
+}
+
+function checkRectCorners(c: Checker, v: unknown, path: string): void {
+  if (!c.array(v, path, 4, 4)) return;
+  v.forEach((r, i) => c.number(r, join(path, i), 0, LIMITS.coordinate));
 }
 
 function checkDieCut(c: Checker, v: unknown, path: string): void {
@@ -204,8 +241,19 @@ function checkFont(c: Checker, v: unknown, fp: string, allowUpload = true): void
 
 function checkHighlight(c: Checker, v: unknown, path: string): void {
   if (v === null) return;
-  if (!c.object(v, path, ["color"])) return;
+  if (!c.object(v, path, ["color"], ["padding", "radius"])) return;
   c.color(v.color, join(path, "color"));
+  if (v.padding !== undefined) c.number(v.padding, join(path, "padding"), 0, LIMITS.highlightPaddingMax);
+  if (v.radius !== undefined) c.number(v.radius, join(path, "radius"), 0, LIMITS.highlightRadiusMax);
+}
+
+function checkAutoLayout(c: Checker, v: unknown, path: string): void {
+  if (v === null) return;
+  if (!c.object(v, path, ["direction", "gap", "padding", "align"])) return;
+  c.oneOf(v.direction, join(path, "direction"), AUTO_LAYOUT_DIRECTIONS);
+  c.number(v.gap, join(path, "gap"), 0, LIMITS.autoLayoutGapMax);
+  c.number(v.padding, join(path, "padding"), 0, LIMITS.autoLayoutPaddingMax);
+  c.oneOf(v.align, join(path, "align"), AUTO_LAYOUT_ALIGNS);
 }
 
 function checkTexture(c: Checker, v: unknown, path: string): void {
@@ -328,6 +376,14 @@ function checkChromaKey(c: Checker, v: unknown, path: string): void {
   c.number(v.softness, join(path, "softness"), 0, 1);
 }
 
+function checkSplitTone(c: Checker, v: unknown, path: string): void {
+  if (v === null) return;
+  if (!c.object(v, path, ["highlights", "shadows", "balance"])) return;
+  c.color(v.highlights, join(path, "highlights"));
+  c.color(v.shadows, join(path, "shadows"));
+  c.number(v.balance, join(path, "balance"), -1, 1);
+}
+
 function checkFilters(c: Checker, v: unknown, path: string): void {
   if (!c.object(v, path, ["preset", ...FILTER_SIGNED, ...FILTER_UNSIGNED], FILTER_OPTIONAL_KEYS)) return;
   if (v.preset !== null && (typeof v.preset !== "string" || !PRESET.test(v.preset))) {
@@ -339,6 +395,14 @@ function checkFilters(c: Checker, v: unknown, path: string): void {
   if (v.pixelate !== undefined) c.number(v.pixelate, join(path, "pixelate"), 0, LIMITS.pixelateMax);
   if (v.selective !== undefined) checkSelective(c, v.selective, join(path, "selective"));
   if (v.chromaKey !== undefined) checkChromaKey(c, v.chromaKey, join(path, "chromaKey"));
+  if (v.splitTone !== undefined) checkSplitTone(c, v.splitTone, join(path, "splitTone"));
+  if (v.chromatic !== undefined) c.number(v.chromatic, join(path, "chromatic"), 0, 1);
+  if (v.posterize !== undefined && c.integer(v.posterize, join(path, "posterize"), 0, 16) && v.posterize === 1) {
+    c.fail(join(path, "posterize"), "must be 0 (off) or between 2 and 16");
+  }
+  if (v.threshold !== undefined) c.nullable(v.threshold, join(path, "threshold"), (n, p) => c.number(n, p, 0, 1));
+  if (v.invert !== undefined) c.boolean(v.invert, join(path, "invert"));
+  if (v.sepia !== undefined) c.number(v.sepia, join(path, "sepia"), 0, 1);
 }
 
 function checkNode(c: Checker, key: string, v: unknown, path: string): void {
@@ -374,7 +438,10 @@ function checkNode(c: Checker, key: string, v: unknown, path: string): void {
       const shape = v.shape as Obj | null;
       const kind = shape && typeof shape === "object" ? shape.kind : undefined;
       if (kind === "rect") {
-        if (c.object(shape, sp, ["kind", "cornerRadius"])) c.number(shape.cornerRadius, join(sp, "cornerRadius"), 0, LIMITS.coordinate);
+        if (c.object(shape, sp, ["kind", "cornerRadius"], ["corners"])) {
+          c.number(shape.cornerRadius, join(sp, "cornerRadius"), 0, LIMITS.coordinate);
+          if (shape.corners !== undefined) checkRectCorners(c, shape.corners, join(sp, "corners"));
+        }
       } else if (kind === "ellipse") {
         c.object(shape, sp, ["kind"]);
       } else if (kind === "path") {
@@ -393,6 +460,7 @@ function checkNode(c: Checker, key: string, v: unknown, path: string): void {
       }
       checkFilters(c, v.filters, join(path, "filters"));
       c.boolean(v.placeholder, join(path, "placeholder"));
+      if (v.border !== undefined) checkFrameBorder(c, v.border, join(path, "border"));
       if (v.dieCut !== undefined) checkDieCut(c, v.dieCut, join(path, "dieCut"));
       if (v.erase !== undefined) checkErase(c, v.erase, join(path, "erase"));
       if (v.retouch !== undefined) checkRetouch(c, v.retouch, join(path, "retouch"));
@@ -411,9 +479,12 @@ function checkNode(c: Checker, key: string, v: unknown, path: string): void {
       if (v.outline !== undefined) checkOutline(c, v.outline, join(path, "outline"));
       if (v.highlight !== undefined) checkHighlight(c, v.highlight, join(path, "highlight"));
       if (v.list !== undefined) c.oneOf(v.list, join(path, "list"), TEXT_LISTS);
+      if (v.transformCase !== undefined) c.oneOf(v.transformCase, join(path, "transformCase"), TEXT_CASES);
+      if (v.decoration !== undefined) c.oneOf(v.decoration, join(path, "decoration"), TEXT_DECORATIONS);
       if (v.curve !== undefined) c.number(v.curve, join(path, "curve"), -LIMITS.curveMax, LIMITS.curveMax);
       // Letters take gradients and patterns; a photo fill is only for the artboard.
       if (v.fill !== undefined) c.nullable(v.fill, join(path, "fill"), (f, p) => checkFill(c, f, p));
+      if (v.extrude !== undefined) checkExtrude(c, v.extrude, join(path, "extrude"));
       break;
     }
     case "shape": {
@@ -421,7 +492,10 @@ function checkNode(c: Checker, key: string, v: unknown, path: string): void {
       const geometry = v.geometry as Obj | null;
       const kind = geometry && typeof geometry === "object" ? geometry.kind : undefined;
       if (kind === "rect") {
-        if (c.object(geometry, gp, ["kind", "cornerRadius"])) c.number(geometry.cornerRadius, join(gp, "cornerRadius"), 0, LIMITS.coordinate);
+        if (c.object(geometry, gp, ["kind", "cornerRadius"], ["corners"])) {
+          c.number(geometry.cornerRadius, join(gp, "cornerRadius"), 0, LIMITS.coordinate);
+          if (geometry.corners !== undefined) checkRectCorners(c, geometry.corners, join(gp, "corners"));
+        }
       } else if (kind === "ellipse") {
         c.object(geometry, gp, ["kind"]);
       } else if (kind === "polygon") {
@@ -442,6 +516,7 @@ function checkNode(c: Checker, key: string, v: unknown, path: string): void {
         }
       }
       if (v.texture !== undefined) checkTexture(c, v.texture, join(path, "texture"));
+      if (v.extrude !== undefined) checkExtrude(c, v.extrude, join(path, "extrude"));
       break;
     }
     case "sticker":
@@ -456,6 +531,7 @@ function checkNode(c: Checker, key: string, v: unknown, path: string): void {
         c.boolean(v.mask, join(path, "mask"));
         if (v.mask === true && Array.isArray(v.children) && v.children.length < 2) c.fail(join(path, "mask"), "a mask group needs a mask and at least one layer");
       }
+      if (v.layout !== undefined) checkAutoLayout(c, v.layout, join(path, "layout"));
       break;
     case "chart": {
       c.oneOf(v.chart, join(path, "chart"), CHART_KINDS);
@@ -649,7 +725,9 @@ function checkMotion(c: Checker, v: unknown, path: string): void {
 }
 
 function checkLayerSettings(c: Checker, v: unknown, path: string): void {
-  if (!c.object(v, path, ["animation", "clip"], ["camera", "keyframes", "motionPath"])) return;
+  if (!c.object(v, path, ["animation", "clip"], ["camera", "keyframes", "motionPath", "startMs", "endMs"])) return;
+  if (v.startMs !== undefined) c.integer(v.startMs, join(path, "startMs"), 0, LIMITS.sceneMsMax);
+  if (v.endMs !== undefined) c.nullable(v.endMs, join(path, "endMs"), (end, ep) => c.integer(end, ep, 0, LIMITS.sceneMsMax));
   if (v.camera !== undefined) {
     c.nullable(v.camera, join(path, "camera"), (cam, p) => {
       if (!c.object(cam, p, ["kind", "amount"])) return;
@@ -688,9 +766,9 @@ function checkLayerSettings(c: Checker, v: unknown, path: string): void {
     });
   }
   c.nullable(v.animation, join(path, "animation"), (a, p) => {
-    const loops = typeof a === "object" && a !== null && Object.hasOwn(a, "loop");
-    if (!c.object(a, p, loops ? ["in", "out", "loop"] : ["in", "out"])) return;
-    if (loops) c.oneOf(a.loop, join(p, "loop"), LOOPS);
+    if (!c.object(a, p, ["in", "out"], ["loop", "ease"])) return;
+    if (a.loop !== undefined) c.oneOf(a.loop, join(p, "loop"), LOOPS);
+    if (a.ease !== undefined) c.oneOf(a.ease, join(p, "ease"), KEYFRAME_EASES);
     checkMotion(c, a.in, join(p, "in"));
     checkMotion(c, a.out, join(p, "out"));
   });
@@ -712,6 +790,7 @@ function checkVideo(c: Checker, v: unknown, maxNodes: number): void {
   if (typeof v === "object" && v !== null && !Array.isArray(v)) {
     if (Object.hasOwn(v, "fx")) keys.push("fx");
     if (Object.hasOwn(v, "sfx")) keys.push("sfx");
+    if (Object.hasOwn(v, "markers")) keys.push("markers");
     if (Object.hasOwn(v, "captions")) keys.push("captions");
     if (Object.hasOwn(v, "audio")) keys.push("audio");
   }
@@ -770,11 +849,25 @@ function checkVideo(c: Checker, v: unknown, maxNodes: number): void {
       c.number(cue.volume, join(sp, "volume"), 0, 1);
     });
   }
+  if (Object.hasOwn(v, "markers") && c.array(v.markers, "video.markers", 0, LIMITS.markersMax)) {
+    const markerIds = new Set<string>();
+    v.markers.forEach((m, i) => {
+      const mp = `video.markers.${i}`;
+      if (!c.object(m, mp, ["id", "timeMs", "label"], ["color"])) return;
+      if (c.id(m.id, join(mp, "id"))) {
+        if (markerIds.has(m.id)) c.fail(join(mp, "id"), "duplicate marker id");
+        markerIds.add(m.id);
+      }
+      c.integer(m.timeMs, join(mp, "timeMs"), 0, LIMITS.videoMsMax);
+      c.string(m.label, join(mp, "label"), 1, LIMITS.nameChars);
+      if (m.color !== undefined) c.color(m.color, join(mp, "color"));
+    });
+  }
   if (Object.hasOwn(v, "audio") && c.array(v.audio, "video.audio", 0, LIMITS.audioTracksMax)) {
     const trackIds = new Set<string>();
     v.audio.forEach((track, i) => {
       const ap = `video.audio.${i}`;
-      if (!c.object(track, ap, ["id", "assetId", "name", "startMs", "trimStartMs", "trimEndMs", "volume", "loop"], ["duck"])) return;
+      if (!c.object(track, ap, ["id", "assetId", "name", "startMs", "trimStartMs", "trimEndMs", "volume", "loop"], ["duck", "fadeInMs", "fadeOutMs", "muted", "speed"])) return;
       if (c.id(track.id, join(ap, "id"))) {
         if (trackIds.has(track.id)) c.fail(join(ap, "id"), "duplicate audio track id");
         trackIds.add(track.id);
@@ -789,6 +882,10 @@ function checkVideo(c: Checker, v: unknown, maxNodes: number): void {
       c.number(track.volume, join(ap, "volume"), 0, 1);
       c.boolean(track.loop, join(ap, "loop"));
       if (track.duck !== undefined) c.boolean(track.duck, join(ap, "duck"));
+      if (track.fadeInMs !== undefined) c.integer(track.fadeInMs, join(ap, "fadeInMs"), 0, LIMITS.audioFadeMsMax);
+      if (track.fadeOutMs !== undefined) c.integer(track.fadeOutMs, join(ap, "fadeOutMs"), 0, LIMITS.audioFadeMsMax);
+      if (track.muted !== undefined) c.boolean(track.muted, join(ap, "muted"));
+      if (track.speed !== undefined) c.number(track.speed, join(ap, "speed"), LIMITS.audioSpeedMin, LIMITS.audioSpeedMax);
     });
   }
   if (Object.hasOwn(v, "captions")) checkCaptions(c, v.captions, "video.captions");

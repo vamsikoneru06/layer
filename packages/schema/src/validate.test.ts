@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BLEND_MODES, createEmptyDoc, parseDoc, validateDoc } from "./index";
+import { BLEND_MODES, createEmptyDoc, parseDoc, PATTERN_KINDS, validateDoc } from "./index";
 import { sampleTemplate } from "./fixtures";
 import type { Doc } from "./types";
 
@@ -571,7 +571,7 @@ describe("gradients, patterns, glow, masks, die-cuts, the photo eraser and chart
   it("rejects a bad pattern and a photo fill on text", () => {
     expect(issuesOf(withNodes((d) => { d.nodes.box.fill = { type: "pattern", pattern: "zigzag", color: "#000000", background: "#FFFFFF", scale: 99, angle: 0 }; })))
       .toEqual([
-        { path: "nodes.box.fill.pattern", message: "must be one of: stripes, dots, checks, grid, waves" },
+        { path: "nodes.box.fill.pattern", message: `must be one of: ${PATTERN_KINDS.join(", ")}` },
         { path: "nodes.box.fill.scale", message: "must be between 0.25 and 8" },
       ]);
     expect(issuesOf(withNodes((d) => { d.nodes.heading.fill = { type: "image", assetId: "asset1", fit: "cover" }; })))

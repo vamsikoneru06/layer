@@ -1,4 +1,18 @@
-import type { FontSpec, TextNode } from "@vash/schema";
+import type { FontSpec, TextCase, TextNode } from "@vash/schema";
+
+/** Applies non-destructive display case (`uppercase`, `lowercase`, `capitalize`) without changing stored `node.content`. */
+export function formatTextContent(text: string, transformCase?: TextCase): string {
+  switch (transformCase) {
+    case "uppercase":
+      return text.toLocaleUpperCase();
+    case "lowercase":
+      return text.toLocaleLowerCase();
+    case "capitalize":
+      return text.replace(/(^|\s)\S/g, (m) => m.toLocaleUpperCase());
+    default:
+      return text;
+  }
+}
 
 /** Width in px of `text` set in `font` at `size`, without letter spacing. The browser passes canvas measureText. */
 export type Measure = (text: string, font: FontSpec, size: number) => number;
@@ -72,7 +86,7 @@ function wrap(node: TextNode, size: number, measure: Measure, maxWidth: number):
   const list = node.list ?? "none";
   const lines: RawLine[] = [];
   let number = 0;
-  for (const paragraph of node.content.split("\n")) {
+  for (const paragraph of formatTextContent(node.content, node.transformCase).split("\n")) {
     const first = lines.length;
     const words = paragraph.split(" ").filter((w, i, all) => w !== "" || all.length === 1);
     let current = "";

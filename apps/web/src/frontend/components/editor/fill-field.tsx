@@ -14,7 +14,18 @@ const TYPES: readonly { value: Fill["type"]; label: string }[] = [
   { value: "pattern", label: "Pattern" },
 ];
 
-const PATTERN_NAMES: Record<PatternKind, string> = { stripes: "Stripes", dots: "Dots", checks: "Checks", grid: "Grid", waves: "Waves" };
+const PATTERN_NAMES: Record<PatternKind, string> = {
+  stripes: "Stripes",
+  dots: "Dots",
+  checks: "Checks",
+  grid: "Grid",
+  waves: "Waves",
+  chevron: "Chevron",
+  crosshatch: "Crosshatch",
+  polka: "Polka dots",
+  bricks: "Bricks",
+  diagonal: "Diagonal",
+};
 
 /** Offered only where a photo can be set (the artboard background). */
 const IMAGE_TYPE = { value: "image", label: "Image" } as const;

@@ -1,9 +1,20 @@
 "use client";
 
-import { autoEnhanceFromImageData, ENHANCER_PRESETS, FILTER_PRESETS, isNeutral, presetFilters, type FilterValues, type ImageState } from "@vash/engine";
+import {
+  autoEnhanceFromImageData,
+  computeHistogram,
+  ENHANCER_PRESETS,
+  extractPhotoPaletteFromRgba,
+  FILTER_PRESETS,
+  isNeutral,
+  presetFilters,
+  type EditorCore,
+  type FilterValues,
+  type ImageState,
+} from "@vash/engine";
 import { defaultFilters, SELECTIVE_RANGES, type FrameNode, type SelectiveRange } from "@vash/schema";
-import { Sparkles, Wand2 } from "lucide-react";
-import { useState } from "react";
+import { Eye, Palette, Sparkles, Wand2 } from "lucide-react";
+import { useMemo, useState } from "react";
 import { Button } from "@/frontend/components/ui/button";
 import { GlassSurface } from "@/frontend/components/ui/glass-surface";
 import { ColorField, Row, Section, Slider, Switch } from "./fields";
@@ -27,8 +38,7 @@ const SLIDERS: readonly { key: keyof FilterValues; label: string; signed: boolea
 /** The Filters section's id, which the selection toolbar scrolls to. */
 export const FILTERS_SECTION_ID = "editor-filters";
 
-/** Auto enhance looks at a small copy of the photo and suggests adjustments for it. */
-function sampleImageAutoEnhance(source: CanvasImageSource, width: number, height: number): Partial<FilterValues> | null {
+function sampleImageData(source: CanvasImageSource, width: number, height: number): { data: Uint8ClampedArray; w: number; h: number } | null {
   if (typeof document === "undefined" || width <= 0 || height <= 0) return null;
   const size = 256;
   const scale = Math.min(1, size / Math.max(width, height));
@@ -38,9 +48,14 @@ function sampleImageAutoEnhance(source: CanvasImageSource, width: number, height
   const ctx = c.getContext("2d");
   if (!ctx) return null;
   ctx.drawImage(source, 0, 0, w, h);
-  const img = ctx.getImageData(0, 0, w, h);
-  return autoEnhanceFromImageData(img.data, w, h);
+  return { data: ctx.getImageData(0, 0, w, h).data, w, h };
 }
+
+function histPolyline(bins: number[], w: number, h: number): string {
+  return bins.map((v, i) => `${((i / Math.max(1, bins.length - 1)) * w).toFixed(1)},${(h - v * (h - 4) - 2).toFixed(1)}`).join(" ");
+}
+
+const SPLIT_START = { highlights: "#FFE8B3", shadows: "#1E3A5F", balance: 0 };
 
 const RANGE_META: Record<SelectiveRange, { label: string; swatch: string }> = {
   reds: { label: "Reds", swatch: "#EF4444" },
@@ -65,6 +80,8 @@ export function FiltersSection({
   resetReason,
   onReset,
   image,
+  core,
+  compareOriginal = false,
 }: {
   node: FrameNode;
   disabled: boolean;
@@ -72,11 +89,22 @@ export function FiltersSection({
   resetReason: string | null;
   onReset: () => void;
   image?: (assetId: string) => ImageState;
+  core?: EditorCore;
+  compareOriginal?: boolean;
 }) {
   const [selRange, setSelRange] = useState<SelectiveRange>("reds");
+  const [palette, setPalette] = useState<string[] | null>(null);
   const f = node.filters;
   const duotone = f.duotone ?? null;
+  const splitTone = f.splitTone ?? null;
   const chroma = f.chromaKey ?? null;
+  const loaded = node.content && image ? image(node.content.assetId) : null;
+  const loadedObj = loaded && loaded !== "loading" && loaded !== "missing" ? loaded : null;
+  const sampled = useMemo(
+    () => (loadedObj ? sampleImageData(loadedObj.source, loadedObj.width, loadedObj.height) : null),
+    [loadedObj],
+  );
+  const histogram = useMemo(() => (sampled ? computeHistogram(sampled.data) : null), [sampled]);
   const sel = f.selective?.[selRange] ?? { hue: 0, saturation: 0, lightness: 0 };
   const setSel = (patch: Partial<{ hue: number; saturation: number; lightness: number }>, final: boolean) => {
     const nextRange = { ...sel, ...patch };
@@ -87,26 +115,79 @@ export function FiltersSection({
     `h-8 rounded-lg px-2 text-[12px] font-medium disabled:opacity-45 ${selected ? "bg-text text-bg" : "bg-field text-text hover:bg-line"}`;
 
   const applyAutoEnhance = () => {
-    if (!node.content || !image) return;
-    const loaded = image(node.content.assetId);
-    if (loaded === "loading" || loaded === "missing") return;
-    const patch = sampleImageAutoEnhance(loaded.source, loaded.width, loaded.height);
+    if (!sampled) return;
+    const patch = autoEnhanceFromImageData(sampled.data, sampled.w, sampled.h);
     if (patch) update({ filters: { ...defaultFilters(), ...patch, preset: null } });
+  };
+
+  const extractPalette = () => {
+    if (!sampled) return;
+    setPalette(extractPhotoPaletteFromRgba(sampled.data, 5));
   };
 
   return (
     <Section title="Filters and enhancers" id={FILTERS_SECTION_ID}>
       {!node.content && <p className="text-[12px] text-muted">Add a photo or clip to this frame to use enhancers and filters.</p>}
-      <button
-        type="button"
-        disabled={disabled || !node.content || !image}
-        onClick={applyAutoEnhance}
-        className="glass-btn glass-secondary flex h-8 items-center justify-center gap-1.5 rounded-lg px-2.5 text-[12px] font-medium disabled:opacity-45"
-      >
-        <GlassSurface variant="secondary" />
-        <Wand2 aria-hidden className="size-3.5" />
-        <span className="glass-label">Auto enhance</span>
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={disabled || !sampled}
+          onClick={applyAutoEnhance}
+          className="glass-btn glass-secondary flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 text-[12px] font-medium disabled:opacity-45"
+        >
+          <GlassSurface variant="secondary" />
+          <Wand2 aria-hidden className="size-3.5" />
+          <span className="glass-label">Auto enhance</span>
+        </button>
+        {core && (
+          <Button
+            variant={compareOriginal ? "primary" : "secondary"}
+            size="sm"
+            disabled={!node.content}
+            onClick={() => core.setChrome({ compareOriginal: !compareOriginal })}
+            icon={<Eye aria-hidden className="size-3.5" />}
+          >
+            {compareOriginal ? "Showing original" : "Compare"}
+          </Button>
+        )}
+      </div>
+      {histogram && (
+        <div className="flex flex-col gap-1.5 rounded-lg bg-bg2 p-2">
+          <div className="flex items-center justify-between text-[11px] text-muted">
+            <span>RGB Histogram</span>
+            <button
+              type="button"
+              disabled={!sampled}
+              onClick={extractPalette}
+              className="flex items-center gap-1 font-medium text-text hover:underline disabled:opacity-45"
+            >
+              <Palette aria-hidden className="size-3" />
+              Extract palette
+            </button>
+          </div>
+          <svg viewBox="0 0 180 44" className="h-[44px] w-full rounded bg-field/60" aria-label="RGB luminance histogram">
+            <polyline fill="none" stroke="#EF4444" strokeWidth="1.2" strokeOpacity="0.8" points={histPolyline(histogram.r, 180, 44)} />
+            <polyline fill="none" stroke="#22C55E" strokeWidth="1.2" strokeOpacity="0.8" points={histPolyline(histogram.g, 180, 44)} />
+            <polyline fill="none" stroke="#3B82F6" strokeWidth="1.2" strokeOpacity="0.8" points={histPolyline(histogram.b, 180, 44)} />
+            <polyline fill="none" stroke="currentColor" strokeWidth="1" strokeOpacity="0.45" points={histPolyline(histogram.lum, 180, 44)} />
+          </svg>
+          {palette && palette.length > 0 && (
+            <div className="flex items-center gap-1 pt-1">
+              {palette.map((hex) => (
+                <button
+                  key={hex}
+                  type="button"
+                  title={`Apply ${hex} to background`}
+                  aria-label={`Apply ${hex} to design background`}
+                  onClick={() => core?.dispatch({ type: "artboard", patch: { background: { type: "solid", color: hex } } })}
+                  className="h-6 flex-1 rounded border border-line transition hover:scale-105"
+                  style={{ backgroundColor: hex }}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
       <div className="flex flex-col gap-1">
         <span className="flex items-center gap-1 text-[11px] font-medium text-muted">
           <Sparkles aria-hidden className="size-3" />
@@ -182,6 +263,51 @@ export function FiltersSection({
             </Row>
           </>
         )}
+        <Row label="Split tone">
+          <Switch
+            label="Split tone"
+            checked={splitTone !== null}
+            disabled={disabled}
+            onChange={(on) => update({ filters: { ...f, splitTone: on ? SPLIT_START : null, preset: null } })}
+          />
+        </Row>
+        {splitTone && (
+          <>
+            <Row label="Highlights">
+              <ColorField name="Split highlights" value={splitTone.highlights} disabled={disabled} onChange={(highlights, final) => update({ filters: { ...f, splitTone: { ...splitTone, highlights }, preset: null } }, final)} />
+            </Row>
+            <Row label="Shadows">
+              <ColorField name="Split shadows" value={splitTone.shadows} disabled={disabled} onChange={(shadows, final) => update({ filters: { ...f, splitTone: { ...splitTone, shadows }, preset: null } }, final)} />
+            </Row>
+            <Slider label="Balance" value={splitTone.balance} min={-1} max={1} disabled={disabled} onChange={(balance, final) => update({ filters: { ...f, splitTone: { ...splitTone, balance }, preset: null } }, final)} />
+          </>
+        )}
+        <Slider label="Chromatic" value={f.chromatic ?? 0} min={0} max={1} disabled={disabled} onChange={(chromatic, final) => update({ filters: { ...f, chromatic, preset: null } }, final)} />
+        <Slider
+          label="Posterize"
+          value={f.posterize ?? 0}
+          min={0}
+          max={16}
+          step={1}
+          disabled={disabled}
+          readout={(v) => (v < 2 ? "Off" : `${Math.round(v)} levels`)}
+          onChange={(v, final) => update({ filters: { ...f, posterize: v < 2 ? 0 : Math.round(v), preset: null } }, final)}
+        />
+        <Slider label="Sepia" value={f.sepia ?? 0} min={0} max={1} disabled={disabled} onChange={(sepia, final) => update({ filters: { ...f, sepia, preset: null } }, final)} />
+        <Row label="Ink threshold">
+          <Switch
+            label="Ink threshold"
+            checked={f.threshold !== undefined && f.threshold !== null}
+            disabled={disabled}
+            onChange={(on) => update({ filters: { ...f, threshold: on ? 0.5 : null, preset: null } })}
+          />
+        </Row>
+        {f.threshold !== undefined && f.threshold !== null && (
+          <Slider label="Cutoff" value={f.threshold} min={0} max={1} disabled={disabled} onChange={(threshold, final) => update({ filters: { ...f, threshold, preset: null } }, final)} />
+        )}
+        <Row label="Invert colours">
+          <Switch label="Invert colours" checked={Boolean(f.invert)} disabled={disabled} onChange={(invert) => update({ filters: { ...f, invert, preset: null } })} />
+        </Row>
         <div className="flex flex-col gap-2 border-t border-line pt-2.5">
           <span className="text-[12px] font-medium text-muted">Selective colour</span>
           <div role="group" aria-label="Colour range" className="grid grid-cols-6 gap-1">

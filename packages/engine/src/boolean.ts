@@ -31,19 +31,25 @@ const SNAP = 1e-6;
 export function outlineRings(geometry: ShapeGeometry, w: number, h: number): Ring[] {
   switch (geometry.kind) {
     case "rect": {
-      const r = Math.min(geometry.cornerRadius, w / 2, h / 2);
-      if (r <= 0) return [[{ x: -w / 2, y: -h / 2 }, { x: w / 2, y: -h / 2 }, { x: w / 2, y: h / 2 }, { x: -w / 2, y: h / 2 }]];
+      const radii = (geometry.corners ?? [geometry.cornerRadius, geometry.cornerRadius, geometry.cornerRadius, geometry.cornerRadius]).map((v) =>
+        Math.min(v, w / 2, h / 2),
+      );
+      if (radii.every((r) => r <= 0)) return [[{ x: -w / 2, y: -h / 2 }, { x: w / 2, y: -h / 2 }, { x: w / 2, y: h / 2 }, { x: -w / 2, y: h / 2 }]];
       const ring: Ring = [];
       const corners = [
-        { cx: w / 2 - r, cy: -h / 2 + r, from: -Math.PI / 2 },
-        { cx: w / 2 - r, cy: h / 2 - r, from: 0 },
-        { cx: -w / 2 + r, cy: h / 2 - r, from: Math.PI / 2 },
-        { cx: -w / 2 + r, cy: -h / 2 + r, from: Math.PI },
+        { cx: w / 2 - radii[1]!, cy: -h / 2 + radii[1]!, r: radii[1]!, from: -Math.PI / 2 },
+        { cx: w / 2 - radii[2]!, cy: h / 2 - radii[2]!, r: radii[2]!, from: 0 },
+        { cx: -w / 2 + radii[3]!, cy: h / 2 - radii[3]!, r: radii[3]!, from: Math.PI / 2 },
+        { cx: -w / 2 + radii[0]!, cy: -h / 2 + radii[0]!, r: radii[0]!, from: Math.PI },
       ];
       for (const c of corners) {
+        if (c.r <= 0) {
+          ring.push({ x: c.cx, y: c.cy });
+          continue;
+        }
         for (let i = 0; i <= CORNER_STEPS; i++) {
           const t = c.from + (i / CORNER_STEPS) * (Math.PI / 2);
-          ring.push({ x: c.cx + r * Math.cos(t), y: c.cy + r * Math.sin(t) });
+          ring.push({ x: c.cx + c.r * Math.cos(t), y: c.cy + c.r * Math.sin(t) });
         }
       }
       return [ring];

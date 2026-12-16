@@ -1,28 +1,42 @@
 "use client";
 
 import {
+  auditDesign,
+  BARCODE_MAX_CHARS,
+  barcodePath,
   collectDocColors,
+  collectDocFonts,
   findText,
   generateBlobPath,
+  insertBarcode,
   insertBlob,
   insertQr,
+  insertVectorShape,
   offsetPathBlocker,
   planOffsetPath,
   planRepeat,
   planReplaceColor,
+  planReplaceFont,
+  planRoundCorners,
   QR_MAX_BYTES,
   REPEAT_MAX,
   repeatSelection,
   replaceDocColor,
+  replaceDocFont,
   replaceText,
   runPlan,
+  spiralPath,
+  starPath,
+  wavePath,
   type EditorCore,
   type RepeatSpec,
+  type VectorGeneratorSpec,
 } from "@vash/engine";
+import { FONT_FAMILIES } from "@vash/schema";
 import { useState } from "react";
 import { Button } from "@/frontend/components/ui/button";
 import { Dialog } from "@/frontend/components/ui/dialog";
-import { ColorField, NumberField, Row, Segmented, Slider, Switch } from "./fields";
+import { ColorField, NumberField, Row, Segmented, SelectField, Slider, Switch } from "./fields";
 
 const INPUT =
   "h-9 w-full min-w-0 rounded-lg bg-field px-3 text-[14px] outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-text disabled:cursor-not-allowed";
@@ -333,6 +347,298 @@ function BlobForm({ onClose, core }: { onClose: () => void; core: EditorCore }) 
           </Button>
           <Button onClick={add}>Add blob</Button>
         </div>
+      </div>
+    </Dialog>
+  );
+}
+
+/** Procedural Star, Spiral and Wave vector generator with live SVG preview. */
+export function VectorGeneratorDialog({ open, onClose, core }: { open: boolean; onClose: () => void; core: EditorCore | null }) {
+  return open && core ? <VectorGeneratorForm onClose={onClose} core={core} /> : null;
+}
+
+function VectorGeneratorForm({ onClose, core }: { onClose: () => void; core: EditorCore }) {
+  const [kind, setKind] = useState<VectorGeneratorSpec["kind"]>("star");
+  const [points, setPoints] = useState(5);
+  const [innerRadius, setInnerRadius] = useState(44);
+  const [turns, setTurns] = useState(3);
+  const [cycles, setCycles] = useState(3);
+  const [amplitude, setAmplitude] = useState(40);
+  const [color, setColor] = useState("#1D1D1F");
+
+  const previewD =
+    kind === "star"
+      ? starPath(points, innerRadius / 100)
+      : kind === "spiral"
+        ? spiralPath(turns)
+        : wavePath(cycles, amplitude / 100);
+
+  const spec: VectorGeneratorSpec =
+    kind === "star"
+      ? { kind: "star", points, innerRatio: innerRadius / 100, color }
+      : kind === "spiral"
+        ? { kind: "spiral", turns, color }
+        : { kind: "wave", cycles, amplitude: amplitude / 100, color };
+
+  const add = () => {
+    if (insertVectorShape(core, spec)) onClose();
+  };
+
+  return (
+    <Dialog open onClose={onClose} title="Star, spiral and wave">
+      <Segmented<VectorGeneratorSpec["kind"]>
+        name="Shape kind"
+        value={kind}
+        options={[
+          { value: "star", label: "Star" },
+          { value: "spiral", label: "Spiral" },
+          { value: "wave", label: "Wave" },
+        ]}
+        onChange={setKind}
+      />
+      <div className="grid h-[140px] place-items-center rounded-xl bg-bg2">
+        <svg viewBox="0 0 1 1" className="size-[110px]" aria-hidden>
+          {kind === "star" ? (
+            <path d={previewD} fill={color} />
+          ) : (
+            <path d={previewD} fill="none" stroke={color} strokeWidth={0.04} strokeLinecap="round" strokeLinejoin="round" />
+          )}
+        </svg>
+      </div>
+      {kind === "star" && (
+        <>
+          <Slider label="Points" value={points} min={3} max={24} step={1} readout={(v) => String(Math.round(v))} onChange={(v) => setPoints(Math.round(v))} />
+          <Slider label="Inner radius" value={innerRadius} min={15} max={85} step={1} readout={(v) => `${Math.round(v)}%`} onChange={(v) => setInnerRadius(Math.round(v))} />
+        </>
+      )}
+      {kind === "spiral" && <Slider label="Turns" value={turns} min={1} max={8} step={0.5} readout={(v) => `${v}`} onChange={setTurns} />}
+      {kind === "wave" && (
+        <>
+          <Slider label="Waves" value={cycles} min={1} max={10} step={1} readout={(v) => String(Math.round(v))} onChange={(v) => setCycles(Math.round(v))} />
+          <Slider label="Amplitude" value={amplitude} min={10} max={90} step={1} readout={(v) => `${Math.round(v)}%`} onChange={(v) => setAmplitude(Math.round(v))} />
+        </>
+      )}
+      <Row label="Colour">
+        <ColorField name="Shape" value={color} onChange={setColor} />
+      </Row>
+      <div className="flex justify-end gap-2">
+        <Button variant="secondary" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button onClick={add}>Add shape</Button>
+      </div>
+    </Dialog>
+  );
+}
+
+/** Rounds corners on the selected polygon or path shapes into smooth Beziers. */
+export function RoundCornersDialog({ open, onClose, core }: { open: boolean; onClose: () => void; core: EditorCore | null }) {
+  return open && core ? <RoundCornersForm onClose={onClose} core={core} /> : null;
+}
+
+function RoundCornersForm({ onClose, core }: { onClose: () => void; core: EditorCore }) {
+  const [radius, setRadius] = useState(16);
+  const plan = planRoundCorners(core.doc, core.getState().selection, core.mode, radius);
+  const error = plan.ok ? null : plan.reason;
+
+  const applyRound = () => {
+    if (runPlan(core, planRoundCorners(core.doc, core.getState().selection, core.mode, radius))) onClose();
+  };
+
+  return (
+    <Dialog open onClose={onClose} title="Round path corners">
+      <Slider label="Corner radius" value={radius} min={1} max={120} step={1} readout={(v) => `${Math.round(v)} px`} onChange={(v) => setRadius(Math.round(v))} />
+      <p className="text-[12px] text-muted">Converts sharp polygon or path vertices into smooth rounded corners.</p>
+      {error && (
+        <p role="alert" className="text-[13px] text-danger">
+          {error}
+        </p>
+      )}
+      <div className="flex justify-end gap-2">
+        <Button variant="secondary" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button disabled={Boolean(error)} onClick={applyRound}>
+          Round corners
+        </Button>
+      </div>
+    </Dialog>
+  );
+}
+
+/** Generates an editable vector Code 128B barcode layer. */
+export function BarcodeDialog({ open, onClose, core }: { open: boolean; onClose: () => void; core: EditorCore | null }) {
+  return open && core ? <BarcodeForm onClose={onClose} core={core} /> : null;
+}
+
+function BarcodeForm({ onClose, core }: { onClose: () => void; core: EditorCore }) {
+  const [text, setText] = useState("VASH-2026");
+  const [color, setColor] = useState("#1D1D1F");
+  const clean = text.trim().slice(0, BARCODE_MAX_CHARS);
+  const d = clean ? barcodePath(clean) : "";
+
+  const add = () => {
+    if (d && insertBarcode(core, clean, color)) onClose();
+  };
+
+  return (
+    <Dialog open onClose={onClose} title="Barcode">
+      <label className="flex flex-col gap-1.5 text-[13px] text-muted">
+        Code text (Code 128B)
+        <input autoFocus className={INPUT} value={text} maxLength={BARCODE_MAX_CHARS} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && d && add()} />
+      </label>
+      <div className="grid h-[96px] place-items-center rounded-xl bg-white p-3">
+        {d ? (
+          <svg viewBox="0 0 1 1" preserveAspectRatio="none" className="h-14 w-56" aria-hidden>
+            <path d={d} fill={color} />
+          </svg>
+        ) : (
+          <span className="text-[12px] text-muted">Enter characters to preview</span>
+        )}
+      </div>
+      <Row label="Bar colour">
+        <ColorField name="Barcode" value={color} onChange={setColor} />
+      </Row>
+      <div className="flex justify-end gap-2">
+        <Button variant="secondary" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button disabled={!d} onClick={add}>
+          Add barcode
+        </Button>
+      </div>
+    </Dialog>
+  );
+}
+
+/** Finds every layer using one font family across the design and swaps it to another font. */
+export function ReplaceFontDialog({ open, onClose, core }: { open: boolean; onClose: () => void; core: EditorCore | null }) {
+  return open && core ? <ReplaceFontForm onClose={onClose} core={core} /> : null;
+}
+
+function ReplaceFontForm({ onClose, core }: { onClose: () => void; core: EditorCore }) {
+  const [scope, setScope] = useState<"page" | "all">(core.doc.video ? "all" : "page");
+  const used = collectDocFonts(core.doc, scope);
+  const [fromFont, setFromFont] = useState<string>(() => used[0] ?? FONT_FAMILIES[0]!);
+  const [toFont, setToFont] = useState<string>(() => FONT_FAMILIES.find((f) => f !== (used[0] ?? "")) ?? FONT_FAMILIES[1]!);
+  const [message, setMessage] = useState<string | null>(null);
+  const plan = planReplaceFont(core.doc, fromFont, toFont, core.mode, scope);
+
+  const applyFont = () => {
+    const ok = replaceDocFont(core, fromFont, toFont, scope);
+    setMessage(core.getState().notice ?? (ok ? "Font replaced." : null));
+  };
+
+  return (
+    <Dialog open onClose={onClose} title="Replace font">
+      <Row label="Current font">
+        <SelectField name="Find font" value={fromFont} onChange={(v) => { setFromFont(v); setMessage(null); }}>
+          {(used.length ? used : [...FONT_FAMILIES]).map((f) => (
+            <option key={f} value={f}>
+              {f}
+            </option>
+          ))}
+        </SelectField>
+      </Row>
+      <Row label="Replace with">
+        <SelectField name="Replace with font" searchable value={toFont} onChange={(v) => { setToFont(v); setMessage(null); }}>
+          {FONT_FAMILIES.map((f) => (
+            <option key={f} value={f}>
+              {f}
+            </option>
+          ))}
+        </SelectField>
+      </Row>
+      {core.doc.video && (
+        <Segmented
+          name="Scope"
+          value={scope}
+          options={[
+            { value: "page", label: "Current scene" },
+            { value: "all", label: "Every scene" },
+          ]}
+          onChange={(v) => {
+            setScope(v);
+            setMessage(null);
+          }}
+        />
+      )}
+      {(message || !plan.ok) && (
+        <p role="status" className="text-[13px] text-muted">
+          {message ?? (!plan.ok ? plan.reason : "")}
+        </p>
+      )}
+      <div className="flex justify-end gap-2">
+        <Button variant="secondary" onClick={onClose}>
+          Close
+        </Button>
+        <Button disabled={!plan.ok} onClick={applyFont}>
+          Replace font
+        </Button>
+      </div>
+    </Dialog>
+  );
+}
+
+/** Preflight / Design Audit modal scanning contrast, small text, missing alt text, empty frames and off-canvas layers. */
+export function AuditDialog({ open, onClose, core }: { open: boolean; onClose: () => void; core: EditorCore | null }) {
+  return open && core ? <AuditBody onClose={onClose} core={core} /> : null;
+}
+
+function AuditBody({ onClose, core }: { onClose: () => void; core: EditorCore }) {
+  const [, setTick] = useState(0);
+  const issues = auditDesign(core.doc);
+
+  return (
+    <Dialog open onClose={onClose} title="Design audit">
+      {issues.length === 0 ? (
+        <p className="rounded-xl bg-bg2 p-3 text-[13px] text-muted">
+          No accessibility or layout issues found on this page. Contrast, font sizes, bounds and alt text look good.
+        </p>
+      ) : (
+        <ul className="flex max-h-[320px] flex-col gap-2 overflow-y-auto pr-1">
+          {issues.map((item) => (
+            <li key={item.id} className="flex flex-col gap-1.5 rounded-xl bg-bg2 p-2.5 text-[12px]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-text">{item.title}</span>
+                <span className={item.severity === "warn" ? "rounded bg-field px-1.5 py-0.5 text-[10px] font-medium text-text" : "rounded bg-field px-1.5 py-0.5 text-[10px] text-muted"}>
+                  {item.severity === "warn" ? "Warning" : "Note"}
+                </span>
+              </div>
+              <p className="text-muted">{item.detail}</p>
+              <div className="flex flex-wrap gap-1.5 pt-0.5">
+                {item.nodeId && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      core.select([item.nodeId!]);
+                      onClose();
+                    }}
+                  >
+                    Select
+                  </Button>
+                )}
+                {item.nodeId && item.fixColor && (
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      core.dispatch({ type: "update", id: item.nodeId!, patch: { color: item.fixColor } });
+                      setTick((n) => n + 1);
+                    }}
+                  >
+                    Fix contrast ({item.fixColor})
+                  </Button>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex justify-end">
+        <Button variant="secondary" onClick={onClose}>
+          Close
+        </Button>
       </div>
     </Dialog>
   );

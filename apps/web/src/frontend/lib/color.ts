@@ -50,11 +50,16 @@ export function fillCss(fill: Fill): string {
     const b = fill.background;
     switch (fill.pattern) {
       case "dots":
+      case "polka":
         return `radial-gradient(${c} 22%, transparent 24%) 0 0 / ${s}px ${s}px, ${b}`;
       case "checks":
         return `repeating-conic-gradient(${c} 0 25%, ${b} 0 50%) 0 0 / ${s}px ${s}px`;
       case "grid":
+      case "bricks":
+      case "crosshatch":
         return `linear-gradient(${c} 1px, transparent 1px) 0 0 / ${s}px ${s}px, linear-gradient(90deg, ${c} 1px, ${b} 1px) 0 0 / ${s}px ${s}px`;
+      case "diagonal":
+        return `repeating-linear-gradient(-45deg, ${c} 0 2px, ${b} 2px ${s}px)`;
       default:
         return `repeating-linear-gradient(${fill.angle + 90}deg, ${c} 0 ${s / 2}px, ${b} ${s / 2}px ${s}px)`;
     }

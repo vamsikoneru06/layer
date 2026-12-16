@@ -15,13 +15,18 @@ import {
   insertTable,
   lockLabel,
   maskSelection,
+  matchSizeSelection,
   offsetPathBlocker,
   outlineStrokeBlocker,
   planArrangeCircle,
   planMask,
+  planMatchSize,
   planOutlineStroke,
   planRecognizeShape,
   planReleaseMask,
+  planReversePath,
+  planRoundCorners,
+  planSimplifyPath,
   planSplitText,
   planTidyGrid,
   releaseMaskSelection,
@@ -38,6 +43,8 @@ import {
   planUngroup,
   reorderSelection,
   runPlan,
+  selectByCondition,
+  selectInvert,
   selectSame,
   selectSameIds,
   tidyGridSelection,
@@ -68,6 +75,10 @@ export const ACTION_IDS = [
   "duplicate",
   "delete",
   "selectAll",
+  "selectInvert",
+  "selectLocked",
+  "selectHidden",
+  "selectOverlapping",
   "group",
   "ungroup",
   "copyStyle",
@@ -99,20 +110,31 @@ export const ACTION_IDS = [
   "stepRepeat",
   "findReplace",
   "replaceColor",
+  "replaceFont",
+  "auditDesign",
   "selectSameFill",
   "selectSameStroke",
   "selectSameFont",
   "selectSameType",
   "arrangeCircle",
   "tidyGrid",
+  "matchWidth",
+  "matchHeight",
+  "matchBoth",
   "outlineStroke",
   "offsetPath",
+  "roundCorners",
+  "simplifyPath",
+  "reversePath",
   "recognizeShape",
   "toggleLayoutGrid",
+  "toggleWireframe",
   "insertChart",
   "insertTable",
   "insertBlob",
+  "insertVector",
   "insertQr",
+  "insertBarcode",
   "commandPalette",
   "newDesign",
   "open",
@@ -125,6 +147,8 @@ export const ACTION_IDS = [
   "resizeDesign",
   "save",
   "download",
+  "exportJson",
+  "importJson",
   "zoomIn",
   "zoomOut",
   "fit",
@@ -188,13 +212,20 @@ export interface ActionHost {
   stepRepeat(): void;
   findReplace(): void;
   replaceColor(): void;
+  replaceFont(): void;
+  auditDesign(): void;
   offsetPath(): void;
+  roundCorners(): void;
   insertBlob(): void;
+  insertVector(): void;
   /** Asks for the link or text, then adds a QR code. */
   insertQr(): void;
+  insertBarcode(): void;
   commandPalette(): void;
   save(): void;
   download(): void;
+  exportJson(): void;
+  importJson(): void;
   zoomIn(): void;
   zoomOut(): void;
   fit(): void;
@@ -259,7 +290,10 @@ const FLIP = [
 ] as const satisfies readonly (readonly [ActionId, string, Axis])[];
 
 /** The parts of the editor state that decide what the actions offer. */
-export type ActionState = Pick<EditorState, "doc" | "selection" | "mode" | "canUndo" | "canRedo"> & { viewport: Pick<EditorState["viewport"], "zoom"> };
+export type ActionState = Pick<EditorState, "doc" | "selection" | "mode" | "canUndo" | "canRedo"> & {
+  viewport: Pick<EditorState["viewport"], "zoom">;
+  wireframe?: boolean;
+};
 
 /** Every editor action with its current enabled state. Rebuilt when `state` or the clipboard style changes. */
 export function buildActions(state: ActionState, core: EditorCore, host: ActionHost): Record<ActionId, Action> {
@@ -281,6 +315,10 @@ export function buildActions(state: ActionState, core: EditorCore, host: ActionH
     { id: "duplicate", label: "Duplicate", shortcut: "mod+d", disabled: reasonOf(planDuplicate(doc, selection, state.mode)), run: () => void duplicateSelection(core) },
     { id: "delete", label: "Delete", shortcut: "delete", disabled: deleteRefusal(), run: () => void handleKey(core, DELETE_KEY) },
     { id: "selectAll", label: "Select all", shortcut: "mod+a", disabled: doc.root.length === 0 ? "Nothing to select." : undefined, run: () => core.select(core.doc.root) },
+    { id: "selectInvert", label: "Invert selection", shortcut: "mod+shift+i", disabled: doc.root.length === 0 ? "Nothing on this page." : undefined, run: () => selectInvert(core) },
+    { id: "selectLocked", label: "Select locked layers", disabled: doc.root.length === 0 ? "Nothing on this page." : undefined, run: () => selectByCondition(core, "locked") },
+    { id: "selectHidden", label: "Select hidden layers", disabled: doc.root.length === 0 ? "Nothing on this page." : undefined, run: () => selectByCondition(core, "hidden") },
+    { id: "selectOverlapping", label: "Select overlapping layers", disabled: selection.length > 0 ? undefined : "Select a layer first.", run: () => selectByCondition(core, "overlapping") },
     { id: "group", label: "Group", shortcut: "mod+g", disabled: reasonOf(planGroup(doc, selection, state.mode)), run: () => void groupSelection(core) },
     { id: "ungroup", label: "Ungroup", shortcut: "mod+shift+g", disabled: reasonOf(planUngroup(doc, selection, state.mode)), run: () => void ungroupSelection(core) },
     { id: "copyStyle", label: "Copy style", shortcut: "mod+alt+c", disabled: selection.length === 1 ? undefined : "Select one layer to copy its style.", run: () => void copyStyleOfSelection(core) },
@@ -297,15 +335,24 @@ export function buildActions(state: ActionState, core: EditorCore, host: ActionH
     { id: "stepRepeat", label: "Step and repeat…", disabled: selection.length === 1 ? undefined : "Select one layer to repeat.", run: host.stepRepeat },
     { id: "findReplace", label: "Find and replace…", shortcut: "mod+shift+f", run: host.findReplace },
     { id: "replaceColor", label: "Replace colour…", run: host.replaceColor },
+    { id: "replaceFont", label: "Replace font…", run: host.replaceFont },
+    { id: "auditDesign", label: "Design audit…", run: host.auditDesign },
     { id: "selectSameFill", label: "Select same fill", disabled: (() => { const r = selectSameIds(doc, selection, "fill"); return r.ok ? undefined : r.reason; })(), run: () => void selectSame(core, "fill") },
     { id: "selectSameStroke", label: "Select same stroke", disabled: (() => { const r = selectSameIds(doc, selection, "stroke"); return r.ok ? undefined : r.reason; })(), run: () => void selectSame(core, "stroke") },
     { id: "selectSameFont", label: "Select same font", disabled: (() => { const r = selectSameIds(doc, selection, "font"); return r.ok ? undefined : r.reason; })(), run: () => void selectSame(core, "font") },
     { id: "selectSameType", label: "Select same layer type", disabled: (() => { const r = selectSameIds(doc, selection, "type"); return r.ok ? undefined : r.reason; })(), run: () => void selectSame(core, "type") },
     { id: "arrangeCircle", label: "Arrange in a circle", disabled: reasonOf(planArrangeCircle(doc, selection, state.mode)), run: () => void arrangeCircleSelection(core) },
     { id: "tidyGrid", label: "Tidy up into a grid", disabled: reasonOf(planTidyGrid(doc, selection, state.mode)), run: () => void tidyGridSelection(core) },
+    { id: "matchWidth", label: "Match width to key", disabled: reasonOf(planMatchSize(doc, selection, state.mode, "width")), run: () => void matchSizeSelection(core, "width") },
+    { id: "matchHeight", label: "Match height to key", disabled: reasonOf(planMatchSize(doc, selection, state.mode, "height")), run: () => void matchSizeSelection(core, "height") },
+    { id: "matchBoth", label: "Match size to key", disabled: reasonOf(planMatchSize(doc, selection, state.mode, "both")), run: () => void matchSizeSelection(core, "both") },
     { id: "outlineStroke", label: "Outline stroke", disabled: outlineStrokeBlocker(doc, selection) ?? undefined, run: () => void runPlan(core, planOutlineStroke(doc, selection, state.mode)) },
     { id: "offsetPath", label: "Offset path…", disabled: offsetPathBlocker(doc, selection) ?? undefined, run: host.offsetPath },
+    { id: "roundCorners", label: "Round path corners…", disabled: reasonOf(planRoundCorners(doc, selection, state.mode, 12)), run: host.roundCorners },
+    { id: "simplifyPath", label: "Simplify path", disabled: reasonOf(planSimplifyPath(doc, selection, state.mode)), run: () => void runPlan(core, planSimplifyPath(doc, selection, state.mode)) },
+    { id: "reversePath", label: "Reverse path direction", disabled: reasonOf(planReversePath(doc, selection, state.mode)), run: () => void runPlan(core, planReversePath(doc, selection, state.mode)) },
     { id: "recognizeShape", label: "Recognise doodle shape", disabled: reasonOf(planRecognizeShape(doc, selection, state.mode)), run: () => void runPlan(core, planRecognizeShape(doc, selection, state.mode)) },
+    { id: "toggleWireframe", label: "Wireframe outlines", shortcut: "mod+shift+y", checked: Boolean(state.wireframe), run: () => core.setChrome({ wireframe: !core.getState().wireframe }) },
     {
       id: "toggleLayoutGrid",
       label: "Layout grid",
@@ -321,7 +368,9 @@ export function buildActions(state: ActionState, core: EditorCore, host: ActionH
     { id: "insertChart", label: "Chart", run: () => void insertChart(core) },
     { id: "insertTable", label: "Table", run: () => void insertTable(core) },
     { id: "insertBlob", label: "Blob generator…", run: host.insertBlob },
+    { id: "insertVector", label: "Star, spiral or wave…", run: host.insertVector },
     { id: "insertQr", label: "QR code…", run: host.insertQr },
+    { id: "insertBarcode", label: "Barcode…", run: host.insertBarcode },
     { id: "commandPalette", label: "Search actions…", shortcut: "mod+k", run: host.commandPalette },
     { id: "newDesign", label: "New design", run: host.newDesign },
     { id: "open", label: "Open", run: host.open },
@@ -339,6 +388,8 @@ export function buildActions(state: ActionState, core: EditorCore, host: ActionH
     { id: "resizeDesign", label: "Resize design", run: host.resizeDesign },
     { id: "save", label: "Save", shortcut: "mod+s", run: host.save },
     { id: "download", label: "Download", run: host.download },
+    { id: "exportJson", label: "Export JSON backup", run: host.exportJson },
+    { id: "importJson", label: "Import JSON backup…", run: host.importJson },
     { id: "zoomIn", label: "Zoom in", shortcut: "mod+=", disabled: state.viewport.zoom >= ZOOM_MAX - 1e-9 ? "Already at the largest zoom." : undefined, run: host.zoomIn },
     { id: "zoomOut", label: "Zoom out", shortcut: "mod+-", disabled: state.viewport.zoom <= ZOOM_MIN + 1e-9 ? "Already at the smallest zoom." : undefined, run: host.zoomOut },
     { id: "fit", label: "Fit to screen", shortcut: "mod+0", run: host.fit },
@@ -364,9 +415,9 @@ export function buildActions(state: ActionState, core: EditorCore, host: ActionH
 type Layout = readonly (ActionId | "separator")[];
 
 export const MENUS = {
-  file: ["newDesign", "open", "makeCopy", "separator", "rename", "moveToFolder", "designInfo", "versionHistory", "share", "resizeDesign", "separator", "save", "download"],
-  edit: ["undo", "redo", "separator", "cut", "copy", "paste", "copyStyle", "pasteStyle", "duplicate", "stepRepeat", "delete", "separator", "selectAll", "selectSameFill", "selectSameStroke", "selectSameFont", "selectSameType", "group", "ungroup", "separator", "findReplace", "replaceColor", "commandPalette"],
-  insert: ["insertChart", "insertTable", "insertBlob", "insertQr"],
+  file: ["newDesign", "open", "makeCopy", "separator", "rename", "moveToFolder", "designInfo", "versionHistory", "share", "resizeDesign", "separator", "save", "download", "exportJson", "importJson", "separator", "auditDesign"],
+  edit: ["undo", "redo", "separator", "cut", "copy", "paste", "copyStyle", "pasteStyle", "duplicate", "stepRepeat", "delete", "separator", "selectAll", "selectInvert", "selectLocked", "selectHidden", "selectOverlapping", "selectSameFill", "selectSameStroke", "selectSameFont", "selectSameType", "group", "ungroup", "separator", "findReplace", "replaceColor", "replaceFont", "auditDesign", "commandPalette"],
+  insert: ["insertChart", "insertTable", "insertBlob", "insertVector", "insertQr", "insertBarcode"],
   text: ["splitLetters", "splitWords", "splitLines"],
   arrange: [
     "bringForward",
@@ -385,6 +436,9 @@ export const MENUS = {
     "distributeVertical",
     "arrangeCircle",
     "tidyGrid",
+    "matchWidth",
+    "matchHeight",
+    "matchBoth",
     "separator",
     "flipHorizontal",
     "flipVertical",
@@ -395,6 +449,9 @@ export const MENUS = {
     "exclude",
     "outlineStroke",
     "offsetPath",
+    "roundCorners",
+    "simplifyPath",
+    "reversePath",
     "recognizeShape",
     "separator",
     "mask",
@@ -413,6 +470,7 @@ export const MENUS = {
     "toggleGuides",
     "toggleGrid",
     "toggleLayoutGrid",
+    "toggleWireframe",
     "separator",
     "toggleSnapObjects",
     "toggleSnapGuides",
@@ -458,10 +516,16 @@ export const CONTEXT_LAYOUTS = {
     "exclude",
     "outlineStroke",
     "offsetPath",
+    "roundCorners",
+    "simplifyPath",
+    "reversePath",
     "recognizeShape",
     "separator",
     "arrangeCircle",
     "tidyGrid",
+    "matchWidth",
+    "matchHeight",
+    "matchBoth",
     "selectSameFill",
     "separator",
     "mask",
@@ -470,7 +534,7 @@ export const CONTEXT_LAYOUTS = {
     "splitWords",
     "stepRepeat",
   ],
-  canvas: ["paste", "selectAll", "separator", "insertChart", "insertTable", "insertBlob", "insertQr"],
+  canvas: ["paste", "selectAll", "separator", "insertChart", "insertTable", "insertBlob", "insertVector", "insertQr", "insertBarcode"],
 } as const satisfies Record<string, Layout>;
 
 const KEY_NAMES: Record<string, string> = { arrows: "Arrow keys", escape: "Esc" };
@@ -514,7 +578,7 @@ export function toMenuItems(actions: Record<ActionId, Action>, layout: Layout, m
 }
 
 /** Actions listed in the shortcuts dialog, in order. */
-export const SHORTCUT_ACTIONS: readonly ActionId[] = ["undo", "redo", "cut", "copy", "paste", "duplicate", "delete", "selectAll", "group", "ungroup", "copyStyle", "pasteStyle", "bringForward", "bringToFront", "sendBackward", "sendToBack", "union", "subtract", "intersect", "exclude", "mask", "toggleLock", "findReplace", "commandPalette", "save", "toggleRulers", "zoomIn", "zoomOut", "fit", "actualSize"];
+export const SHORTCUT_ACTIONS: readonly ActionId[] = ["undo", "redo", "cut", "copy", "paste", "duplicate", "delete", "selectAll", "selectInvert", "group", "ungroup", "copyStyle", "pasteStyle", "bringForward", "bringToFront", "sendBackward", "sendToBack", "union", "subtract", "intersect", "exclude", "mask", "toggleLock", "findReplace", "commandPalette", "save", "toggleRulers", "toggleWireframe", "zoomIn", "zoomOut", "fit", "actualSize"];
 
 /** Names for the shortcuts dialog where an action's own label changes with the selection and would mislead there. */
 export const SHORTCUT_NAMES: Partial<Record<ActionId, string>> = { toggleLock: "Lock or unlock" };
@@ -526,6 +590,7 @@ export const OTHER_SHORTCUTS: readonly { spec: string; does: string }[] = [
   { spec: "h", does: "Hand tool (drag to move around)" },
   { spec: "b", does: "Draw tool (pen, marker, highlighter, eraser, photo eraser)" },
   { spec: "p", does: "Pen tool (click for corners, drag for curves, Enter to finish)" },
+  { spec: "i", does: "Eyedropper tool (pick colour from canvas)" },
   { spec: "shift+arrows", does: "Move the selection 10 px" },
   { spec: "enter", does: "Edit the selected text" },
   { spec: "escape", does: "Deselect, or show the panels again" },

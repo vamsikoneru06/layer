@@ -42,7 +42,17 @@ export type Lock = "free" | "content-only" | "locked";
 export type GradientStop = { offset: number; color: Color };
 
 /** A repeating pattern drawn in vectors, so it stays sharp at every size. */
-export type PatternKind = "stripes" | "dots" | "checks" | "grid" | "waves";
+export type PatternKind =
+  | "stripes"
+  | "dots"
+  | "checks"
+  | "grid"
+  | "waves"
+  | "chevron"
+  | "crosshatch"
+  | "polka"
+  | "bricks"
+  | "diagonal";
 
 /**
  * `radial` spreads from the centre to the farthest corner; `conic` sweeps round the centre starting at `angle`
@@ -148,7 +158,7 @@ export interface RetouchStroke {
 
 /** Path data is in unit-box coordinates (0..1 on both axes) and scaled to the node size. */
 export type FrameShape =
-  | { kind: "rect"; cornerRadius: number }
+  | { kind: "rect"; cornerRadius: number; corners?: [number, number, number, number] }
   | { kind: "ellipse" }
   | { kind: "path"; d: string };
 
@@ -165,6 +175,13 @@ export interface ChromaKey {
   color: Color;
   tolerance: number;
   softness: number;
+}
+
+/** Optional split toning: independent shadow and highlight colour tints with balance (`-1..1`). */
+export interface SplitTone {
+  highlights: Color;
+  shadows: Color;
+  balance: number;
 }
 
 export interface Filters {
@@ -188,6 +205,18 @@ export interface Filters {
   selective?: Partial<Record<SelectiveRange, SelectiveAdjust>> | null;
   /** Optional: chroma key colour removal. */
   chromaKey?: ChromaKey | null;
+  /** Optional: split toning for highlights and shadows. */
+  splitTone?: SplitTone | null;
+  /** Optional: chromatic aberration RGB shift (0..1). */
+  chromatic?: number;
+  /** Optional: posterize colour levels (0 = off, or 2..16). */
+  posterize?: number;
+  /** Optional: black/white ink threshold cutoff (0..1) or null for off. */
+  threshold?: number | null;
+  /** Optional: invert photo colours. */
+  invert?: boolean;
+  /** Optional: sepia tone strength (0..1). */
+  sepia?: number;
 }
 
 export interface FrameContent {
@@ -205,6 +234,8 @@ export interface FrameNode extends BaseNode {
   content: FrameContent | null;
   filters: Filters;
   placeholder: boolean;
+  /** Optional: stroke border around the frame edge. Omit or `null` for none. */
+  border?: { color: Color; width: number } | null;
   /** Optional: die-cut outline around the photo's see-through edge. Omit or `null` for none. */
   dieCut?: DieCut | null;
   /** Optional: eraser and restore strokes over the photo, in order. Omit for none. */
@@ -222,6 +253,22 @@ export interface FontSpec {
 }
 
 export type TextList = "none" | "bullet" | "number";
+export type TextCase = "none" | "uppercase" | "lowercase" | "capitalize";
+export type TextDecoration = "none" | "underline" | "strike";
+
+export interface AutoLayout {
+  direction: "row" | "column";
+  gap: number;
+  padding: number;
+  align: "start" | "center" | "end";
+}
+
+/** 3D block extrusion behind a shape or text layer. */
+export interface Extrude {
+  depth: number;
+  angle: number;
+  color: Color;
+}
 
 export interface TextNode extends BaseNode {
   type: "text";
@@ -237,17 +284,23 @@ export interface TextNode extends BaseNode {
   /** Optional: text outline, or omit / `null` for none. */
   outline?: { color: Color; width: number } | null;
   /** Optional: background highlight behind the text, or omit / `null` for none. */
-  highlight?: { color: Color } | null;
+  highlight?: { color: Color; padding?: number; radius?: number } | null;
   /** Optional: list markers per line. Omit for none. */
   list?: TextList;
+  /** Optional: non-destructive case transform applied at render time. */
+  transformCase?: TextCase;
+  /** Optional: underline or strikethrough text decoration. */
+  decoration?: TextDecoration;
   /** Optional: arch (positive) or smile (negative) curve, -100 to 100. Omit for straight text. */
   curve?: number;
   /** Optional: a gradient or pattern for the letters, used instead of `color`. Omit or `null` for the plain colour. */
   fill?: Fill | null;
+  /** Optional: 3D extrusion behind letters. Omit or `null` for none. */
+  extrude?: Extrude | null;
 }
 
 export type ShapeGeometry =
-  | { kind: "rect"; cornerRadius: number }
+  | { kind: "rect"; cornerRadius: number; corners?: [number, number, number, number] }
   | { kind: "ellipse" }
   | { kind: "polygon"; sides: number }
   | { kind: "path"; d: string };
@@ -277,6 +330,8 @@ export interface ShapeNode extends BaseNode {
   stroke: { color: Color; width: number; dash?: StrokeDash; cap?: StrokeCap } | null;
   /** Optional: a texture over the fill. Omit or `null` for none. */
   texture?: Texture | null;
+  /** Optional: 3D extrusion behind the shape. Omit or `null` for none. */
+  extrude?: Extrude | null;
 }
 
 export interface StickerNode extends BaseNode {
@@ -291,6 +346,8 @@ export interface GroupNode extends BaseNode {
   children: NodeId[];
   /** Optional: the bottom child is a mask, and the other children show only inside it. Omit for a plain group. */
   mask?: boolean;
+  /** Optional: stacks children along a row or column automatically. */
+  layout?: AutoLayout | null;
 }
 
 export type ChartKind = "bar" | "line" | "pie" | "donut";
@@ -442,6 +499,8 @@ export interface LayerAnimation {
   out: LayerMotion;
   /** Absent means no loop. */
   loop?: LoopKind;
+  /** Optional easing curve for in/out transitions. */
+  ease?: KeyframeEase;
 }
 
 /** How a video clip in a frame plays. */
@@ -499,6 +558,10 @@ export interface LayerSettings {
   keyframes?: Keyframe[];
   /** Optional motion path the layer follows. */
   motionPath?: MotionPath | null;
+  /** Optional visibility start time in scene ms. */
+  startMs?: number;
+  /** Optional visibility end time in scene ms (`null` for end of scene). */
+  endMs?: number | null;
 }
 
 /** Optical, lens, glitch and stylize effects (keyed by node id or scene id). */
@@ -631,6 +694,21 @@ export interface AudioTrack {
   loop: boolean;
   /** Optional: automatically lower this track's volume when a clip or caption speaks. */
   duck?: boolean;
+  /** Optional fade-in duration in ms. */
+  fadeInMs?: number;
+  /** Optional fade-out duration in ms. */
+  fadeOutMs?: number;
+  /** Optional mute toggle. */
+  muted?: boolean;
+  /** Optional playback speed multiplier (`0.5` to `2`). */
+  speed?: number;
+}
+
+export interface TimelineMarker {
+  id: string;
+  timeMs: number;
+  label: string;
+  color?: Color;
 }
 
 export interface VideoTimeline {
@@ -646,6 +724,8 @@ export interface VideoTimeline {
   fx?: Record<string, LayerFx>;
   /** Synthesized sound-effect cues placed on the timeline. */
   sfx?: SfxCue[];
+  /** Named timeline chapter markers / cue flags. */
+  markers?: TimelineMarker[];
   /** Captions shown over every scene, made from the clips' speech or typed. Absent means none. */
   captions?: Captions;
   /** Music and other sound files playing under the video. */

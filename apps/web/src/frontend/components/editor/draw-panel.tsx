@@ -1,8 +1,8 @@
 "use client";
 
-import { BRUSH_LOOKS, type BrushKind, type DrawSettings, type Editor } from "@vash/engine";
+import { BRUSH_LOOKS, type BrushKind, type DrawSettings, type Editor, type MirrorMode } from "@vash/engine";
 import { Eraser, Highlighter, PenLine, Brush } from "lucide-react";
-import { ColorField, Row, Segmented, Slider, Switch } from "./fields";
+import { ColorField, Row, Segmented, SelectField, Slider, Switch } from "./fields";
 
 type DrawChoice = BrushKind | "eraser";
 
@@ -12,6 +12,14 @@ const CHOICES = [
   { value: "highlighter", label: "Highlighter", icon: <Highlighter aria-hidden /> },
   { value: "eraser", label: "Erase / Fix", icon: <Eraser aria-hidden /> },
 ] as const;
+
+const MIRRORS: readonly { value: MirrorMode; label: string }[] = [
+  { value: "none", label: "Off" },
+  { value: "horizontal", label: "Left / Right" },
+  { value: "vertical", label: "Top / Bottom" },
+  { value: "quad", label: "4-way mirror" },
+  { value: "mandala", label: "Radial mandala" },
+];
 
 const px = (v: number) => `${Math.round(v)} px`;
 
@@ -71,6 +79,15 @@ export function DrawPanel({ editor }: { editor: Editor }) {
           <Slider label="Smoothing" value={settings.brush.smoothing} min={0} max={1} step={0.05} onChange={(smoothing) => set({ brush: { ...settings.brush, smoothing } })} />
           <Row label="Snap to shape">
             <Switch label="Recognise shapes" checked={Boolean(settings.snapToShape)} onChange={(snapToShape) => set({ snapToShape })} />
+          </Row>
+          <Row label="Symmetry">
+            <SelectField name="Drawing symmetry" value={settings.mirror ?? "none"} onChange={(mirror) => set({ mirror: mirror as MirrorMode })}>
+              {MIRRORS.map((m) => (
+                <option key={m.value} value={m.value}>
+                  {m.label}
+                </option>
+              ))}
+            </SelectField>
           </Row>
         </>
       )}

@@ -2,7 +2,7 @@
 
 import { moveLayer, parentOf, renameLayer, toggleLockOfLayer, type EditorCore, type EditorState } from "@vash/engine";
 import { LIMITS, type Node, type NodeId } from "@vash/schema";
-import { ChartColumn, ChevronDown, ChevronRight, Eye, EyeOff, Group, Image as ImageIcon, Lock, LockOpen, Shapes, Sticker, Table2, Type } from "lucide-react";
+import { ChartColumn, ChevronDown, ChevronRight, Eye, EyeOff, Group, Image as ImageIcon, Lock, LockOpen, Search, Shapes, Sticker, Table2, Type } from "lucide-react";
 import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { useToast } from "@/frontend/components/ui/toast";
 import { dropIndex, layerName } from "@/frontend/lib/layer-order";
@@ -16,6 +16,16 @@ const DRAG_TYPE = "application/x-vash-layer";
 /** Where a dragged layer would land: the line is drawn on this side of this row. */
 type Drop = { id: NodeId; edge: "above" | "below" };
 
+type LayerFilter = "all" | "text" | "photos" | "shapes" | "locked";
+
+const FILTERS: readonly { value: LayerFilter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "text", label: "Text" },
+  { value: "photos", label: "Photos" },
+  { value: "shapes", label: "Shapes" },
+  { value: "locked", label: "Locked" },
+];
+
 /** The accessible mirror of the canvas: every layer, top first, selectable by keyboard. Drag a row, or press Alt+Up or Alt+Down on it, to reorder among its siblings. */
 export function LayersPanel({ state, core }: { state: EditorState; core: EditorCore }) {
   const { doc, selection } = state;
@@ -24,6 +34,8 @@ export function LayersPanel({ state, core }: { state: EditorState; core: EditorC
   const [collapsed, setCollapsed] = useState<ReadonlySet<NodeId>>(new Set());
   const [dragging, setDragging] = useState<NodeId | null>(null);
   const [drop, setDrop] = useState<Drop | null>(null);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<LayerFilter>("all");
   const toast = useToast();
   // A row that was moved or renamed is drawn again as a new element in the list, so focus is put back on it afterwards.
   const focusAfter = useRef<NodeId | null>(null);
@@ -98,10 +110,24 @@ export function LayersPanel({ state, core }: { state: EditorState; core: EditorC
     setDrop(null);
   };
 
+  const matchesNode = (n: Node, q: string): boolean => {
+    const typeOk =
+      filter === "all" ||
+      (filter === "text" && n.type === "text") ||
+      (filter === "photos" && n.type === "frame") ||
+      (filter === "shapes" && n.type === "shape") ||
+      (filter === "locked" && n.lock !== "free");
+    const nameOk = !q || layerName(n).toLowerCase().includes(q) || (n.type === "text" && n.content.toLowerCase().includes(q));
+    if (typeOk && nameOk) return true;
+    if (n.type === "group") return n.children.some((cid) => doc.nodes[cid] && matchesNode(doc.nodes[cid]!, q));
+    return false;
+  };
+  const q = query.trim().toLowerCase();
+
   const rows = (ids: readonly NodeId[], depth: number): React.ReactNode[] =>
     [...ids].reverse().flatMap((id) => {
       const n = doc.nodes[id];
-      if (!n) return [];
+      if (!n || ((q || filter !== "all") && !matchesNode(n, q))) return [];
       const Icon = ICONS[n.type];
       const selected = selection.includes(id);
       const name = layerName(n);
@@ -222,16 +248,47 @@ export function LayersPanel({ state, core }: { state: EditorState; core: EditorC
     return <p className="px-4 text-[13px] text-muted">No layers yet. Text, shapes and photos you add will show up here.</p>;
   }
   return (
-    <ul
-      ref={list}
-      aria-label="Layers"
-      onDragLeave={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as globalThis.Node | null)) setDrop(null);
-      }}
-      className="flex flex-col gap-0.5 overflow-y-auto px-2 pt-1 pb-4"
-    >
-      {rows(doc.root, 0)}
-    </ul>
+    <div className="flex min-h-0 flex-1 flex-col gap-1.5">
+      <div className="flex flex-col gap-1.5 px-3 pt-1">
+        <label className="relative flex items-center">
+          <Search aria-hidden className="pointer-events-none absolute left-2.5 size-3.5 text-muted" />
+          <input
+            type="search"
+            aria-label="Search layers"
+            placeholder="Search layers…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="h-8 w-full rounded-lg bg-field pr-2.5 pl-8 text-[12px] outline-none placeholder:text-muted focus-visible:outline-2 focus-visible:outline-text"
+          />
+        </label>
+        <div role="group" aria-label="Filter layers" className="flex flex-wrap gap-1">
+          {FILTERS.map((f) => (
+            <button
+              key={f.value}
+              type="button"
+              aria-pressed={filter === f.value}
+              onClick={() => setFilter(f.value)}
+              className={cn(
+                "h-6 rounded-md px-2 text-[11px] font-medium transition",
+                filter === f.value ? "bg-text text-bg" : "bg-field text-muted hover:text-text",
+              )}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <ul
+        ref={list}
+        aria-label="Layers"
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as globalThis.Node | null)) setDrop(null);
+        }}
+        className="flex flex-col gap-0.5 overflow-y-auto px-2 pt-0.5 pb-4"
+      >
+        {rows(doc.root, 0)}
+      </ul>
+    </div>
   );
 }
 

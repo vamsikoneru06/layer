@@ -257,6 +257,42 @@ export function AudioPanel({ editor, getPlayheadMs }: { editor: Editor | null; g
                   </div>
                 </Row>
                 <Slider label="Volume" value={track.volume} min={0} max={1} step={0.05} onChange={(volume) => set({ volume })} />
+                <div className="grid grid-cols-2 gap-2">
+                  <NumberField
+                    label="In"
+                    suffix="s"
+                    name={`Fade in of ${track.name || "sound"} in seconds`}
+                    value={(track.fadeInMs ?? 0) / 1000}
+                    min={0}
+                    max={LIMITS.audioFadeMsMax / 1000}
+                    step={0.5}
+                    digits={1}
+                    onCommit={(s) => set({ fadeInMs: Math.round(s * 1000) })}
+                  />
+                  <NumberField
+                    label="Out"
+                    suffix="s"
+                    name={`Fade out of ${track.name || "sound"} in seconds`}
+                    value={(track.fadeOutMs ?? 0) / 1000}
+                    min={0}
+                    max={LIMITS.audioFadeMsMax / 1000}
+                    step={0.5}
+                    digits={1}
+                    onCommit={(s) => set({ fadeOutMs: Math.round(s * 1000) })}
+                  />
+                </div>
+                <Slider
+                  label="Speed"
+                  value={track.speed ?? 1}
+                  min={LIMITS.audioSpeedMin}
+                  max={LIMITS.audioSpeedMax}
+                  step={0.05}
+                  readout={(v) => `${v.toFixed(2)}×`}
+                  onChange={(speed) => set({ speed })}
+                />
+                <Row label="Mute">
+                  <Switch checked={Boolean(track.muted)} label="Mute this track" onChange={(muted) => set({ muted })} />
+                </Row>
                 <Row label="Duck under speech">
                   <Switch checked={Boolean(track.duck)} label="Duck volume under speech and clips" onChange={(duck) => set({ duck })} />
                 </Row>

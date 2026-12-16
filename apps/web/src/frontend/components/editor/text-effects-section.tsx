@@ -65,7 +65,31 @@ export function TextEffectsSection({ node, page, disabled, update }: { node: Tex
         <Switch label="Highlight" checked={!!h} disabled={disabled || curved} onChange={(on) => update({ highlight: on ? { color: DEFAULT_HIGHLIGHT } : null })} />
       </Row>
       {curved && <p className="text-[12px] text-muted">Highlight works on straight text.</p>}
-      {h && <ColorField name="Highlight" value={h.color} disabled={disabled || curved} onChange={(color, final) => update({ highlight: { color } }, final)} />}
+      {h && <ColorField name="Highlight" value={h.color} disabled={disabled || curved} onChange={(color, final) => update({ highlight: { ...h, color } }, final)} />}
+      {h && !curved && (
+        <>
+          <Slider
+            label="Badge padding"
+            value={h.padding ?? Math.round(node.size * 0.15)}
+            min={0}
+            max={LIMITS.highlightPaddingMax}
+            step={1}
+            disabled={disabled}
+            readout={(v) => `${Math.round(v)} px`}
+            onChange={(padding, final) => update({ highlight: { ...h, padding } }, final)}
+          />
+          <Slider
+            label="Badge radius"
+            value={h.radius ?? Math.round(node.size * 0.2)}
+            min={0}
+            max={LIMITS.highlightRadiusMax}
+            step={1}
+            disabled={disabled}
+            readout={(v) => `${Math.round(v)} px`}
+            onChange={(radius, final) => update({ highlight: { ...h, radius } }, final)}
+          />
+        </>
+      )}
       <Segmented name="List" value={node.list ?? "none"} options={LIST_OPTIONS} disabled={disabled} onChange={(list) => update({ list })} />
       <Slider
         label="Curve"
