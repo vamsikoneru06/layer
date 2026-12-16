@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createEmptyDoc, parseDoc, validateDoc } from "./index";
+import { BLEND_MODES, createEmptyDoc, parseDoc, validateDoc } from "./index";
 import { sampleTemplate } from "./fixtures";
 import type { Doc } from "./types";
 
@@ -492,7 +492,7 @@ describe("optional blend mode and shape texture", () => {
   }
 
   it("accepts every blend mode on every node and every texture kind on a shape", () => {
-    for (const blend of ["normal", "multiply", "screen", "overlay", "darken", "lighten"]) {
+    for (const blend of BLEND_MODES) {
       expect(issuesOf(withShape((d) => { for (const id of Object.keys(d.nodes)) d.nodes[id].blend = blend; }))).toEqual([]);
     }
     for (const kind of ["grain", "halftone", "paper", "scanlines"]) {
@@ -502,8 +502,15 @@ describe("optional blend mode and shape texture", () => {
   });
 
   it("rejects an unknown blend mode", () => {
-    expect(issuesOf(withShape((d) => { d.nodes.box.blend = "difference"; })))
-      .toEqual([{ path: "nodes.box.blend", message: "must be one of: normal, multiply, screen, overlay, darken, lighten" }]);
+    expect(issuesOf(withShape((d) => { d.nodes.box.blend = "source-over"; })))
+      .toEqual([{ path: "nodes.box.blend", message: `must be one of: ${BLEND_MODES.join(", ")}` }]);
+  });
+
+  it("accepts the ten modes added after the first six", () => {
+    expect(BLEND_MODES).toHaveLength(16);
+    for (const blend of ["difference", "exclusion", "soft-light", "hard-light", "color-dodge", "color-burn", "hue", "saturation", "color", "luminosity"]) {
+      expect(issuesOf(withShape((d) => { d.nodes.box.blend = blend; }))).toEqual([]);
+    }
   });
 
   it("rejects a texture on anything but a shape", () => {

@@ -78,7 +78,24 @@ export const FORMATS: Record<StaticFormatKey, { width: number; height: number; l
   document: { width: 794, height: 1123, label: "A4 document" },
 };
 
-export const BLEND_MODES: readonly BlendMode[] = ["normal", "multiply", "screen", "overlay", "darken", "lighten"];
+export const BLEND_MODES: readonly BlendMode[] = [
+  "normal",
+  "multiply",
+  "screen",
+  "overlay",
+  "darken",
+  "lighten",
+  "color-dodge",
+  "color-burn",
+  "hard-light",
+  "soft-light",
+  "difference",
+  "exclusion",
+  "hue",
+  "saturation",
+  "color",
+  "luminosity",
+];
 export const TEXTURE_KINDS: readonly TextureKind[] = ["grain", "halftone", "paper", "scanlines"];
 
 /** Sizes for video designs. Kept apart from FORMATS, which lists still designs (and template sizes). */

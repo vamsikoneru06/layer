@@ -4,7 +4,9 @@ export { applyCommand, type Command, type NodePatch } from "./commands";
 export { History, HISTORY_LIMIT } from "./history";
 export { checkPolicy, type EditMode, type PolicyResult } from "./policy";
 export { planBrandKit, type BrandPlan, type BrandStyle } from "./brand";
-export { createInteraction, type Interaction, type PointerInput, type WheelInput } from "./interaction";
+export { createInteraction, type Interaction, type PointerInput, type Tool, type WheelInput } from "./interaction";
+export { BOOLEAN_LABELS, booleanBlocker, combineRings, outlineRings, planBoolean, type BooleanOp } from "./boolean";
+export { BRUSH_LOOKS, DEFAULT_DRAW, eraseCommand, fitStroke, isErasable, pathThrough, simplify, smoothPoints, strokeNode, type Brush, type BrushKind, type DrawSettings } from "./draw";
 export { handleKey, type KeyInput } from "./shortcuts";
 export { hitTest, nodesInBox, worldBounds } from "./hit-test";
 export { drawOrder, isPlaced, parentOf, topLevelOf, worldMatrix } from "./scene";
@@ -39,6 +41,7 @@ export { STYLE_FIELDS, planPasteStyle, styleOf, type Style } from "./style";
 export {
   INVALID_CHANGE,
   alignSelection,
+  combineSelection,
   copySelection,
   copiedStyleOf,
   copyStyleOfSelection,

@@ -330,7 +330,18 @@ describe("renderDoc shadows and stroke dashes", () => {
     expect(calls.filter((c) => c.op === "setLineDash" || c.op === "set:lineCap").map((c) => [c.op, c.args[0]])).toEqual([
       ["setLineDash", [6, 4]],
       ["setLineDash", []],
+    ]);
+  });
+
+  it("draws round-capped strokes with round ends and corners, then puts the defaults back", () => {
+    const { ctx, calls } = recordingContext();
+    const n = { ...rect("a", {}), stroke: { color: "#000000", width: 6, cap: "round" as const } };
+    renderDoc(ctx, docWith([n]), identity, opts, { background: false });
+    expect(calls.filter((c) => c.op === "set:lineCap" || c.op === "set:lineJoin").map((c) => [c.op, c.args[0]])).toEqual([
+      ["set:lineCap", "round"],
+      ["set:lineJoin", "round"],
       ["set:lineCap", "butt"],
+      ["set:lineJoin", "miter"],
     ]);
   });
 
@@ -435,6 +446,12 @@ describe("blend modes", () => {
 
   it("sets a layer's blend mode while it is painted, then goes back to normal", () => {
     expect(ops(docWith([{ ...rect("a", {}), blend: "multiply" }, rect("b", {})]))).toEqual(["multiply", "source-over"]);
+  });
+
+  it("passes the newer modes straight to Canvas2D", () => {
+    for (const blend of ["difference", "soft-light", "luminosity"] as const) {
+      expect(ops(docWith([{ ...rect("a", {}), blend }]))).toEqual([blend, "source-over"]);
+    }
   });
 
   it("leaves the composite alone for normal and missing modes", () => {

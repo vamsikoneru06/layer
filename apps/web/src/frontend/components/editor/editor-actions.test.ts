@@ -377,6 +377,11 @@ describe("object controls", () => {
       "Flip horizontal",
       "Flip vertical",
       "-",
+      "Union",
+      "Subtract",
+      "Intersect",
+      "Exclude",
+      "-",
       "Lock",
     ]);
   });
@@ -410,6 +415,11 @@ describe("object controls", () => {
       "Flip horizontal",
       "Flip vertical",
       "Lock",
+      "-",
+      "Union",
+      "Subtract",
+      "Intersect",
+      "Exclude",
     ]);
     expect(labels(toMenuItems(a, CONTEXT_LAYOUTS.canvas, false))).toEqual(["Paste", "Select all"]);
   });

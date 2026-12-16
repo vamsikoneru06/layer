@@ -109,6 +109,7 @@ const FILTER_OPTIONAL_KEYS = ["duotone", "pixelate"] as const;
 const TEXT_LISTS = ["none", "bullet", "number"] as const;
 const FILTER_SIGNED = ["brightness", "contrast", "saturation", "warmth", "tint", "highlights", "shadows"] as const;
 const FILTER_UNSIGNED = ["vignette", "grain", "blur", "sharpen"] as const;
+const STROKE_CAPS = ["butt", "round"] as const;
 const STROKE_DASHES = ["solid", "dashed", "dotted"] as const;
 
 /** C0 and C1 control characters (tab and newline included). Written as a loop: a regex would trip no-control-regex. */
@@ -322,10 +323,11 @@ function checkNode(c: Checker, key: string, v: unknown, path: string): void {
       c.nullable(v.fill, join(path, "fill"), (f, p) => checkFill(c, f, p));
       if (v.stroke !== null) {
         const sp = join(path, "stroke");
-        if (c.object(v.stroke, sp, ["color", "width"], ["dash"])) {
+        if (c.object(v.stroke, sp, ["color", "width"], ["dash", "cap"])) {
           c.color(v.stroke.color, join(sp, "color"));
           c.number(v.stroke.width, join(sp, "width"), 0, LIMITS.strokeWidthMax);
           if (v.stroke.dash !== undefined) c.oneOf(v.stroke.dash, join(sp, "dash"), STROKE_DASHES);
+          if (v.stroke.cap !== undefined) c.oneOf(v.stroke.cap, join(sp, "cap"), STROKE_CAPS);
         }
       }
       if (v.texture !== undefined) checkTexture(c, v.texture, join(path, "texture"));

@@ -1,7 +1,7 @@
 import { LIMITS, type Doc, type NodeId } from "@vash/schema";
 import type { Command } from "./commands";
 import { History } from "./history";
-import type { Box } from "./math";
+import type { Box, Point } from "./math";
 import { checkPolicy, LOCKED, type EditMode } from "./policy";
 import { isPlaced } from "./scene";
 import { DEFAULT_SNAP, type Guide, type SnapOptions, type SpacingIndicator } from "./snapping";
@@ -30,10 +30,12 @@ export interface EditorState {
   editing: NodeId | null;
   /** The frame whose photo is being moved and zoomed (after a double-click), if any. */
   cropping: NodeId | null;
+  /** The eraser's outline under the pointer (artboard units) while the draw tool erases; null otherwise. */
+  brush: { at: Point; radius: number } | null;
   prefs: EditorPrefs;
 }
 
-type Chrome = Pick<EditorState, "hover" | "guides" | "spacing" | "marquee" | "dragging" | "viewport" | "notice" | "editing" | "cropping">;
+type Chrome = Pick<EditorState, "hover" | "guides" | "spacing" | "marquee" | "dragging" | "viewport" | "notice" | "editing" | "cropping" | "brush">;
 
 /** Editor display and editing options the app sets (from its preferences). Not part of the document. */
 export interface EditorPrefs {
@@ -56,7 +58,7 @@ export class EditorCore {
   readonly history: History;
   readonly mode: EditMode;
   #selection: readonly NodeId[] = [];
-  #chrome: Chrome = { hover: null, guides: [], spacing: [], marquee: null, dragging: false, viewport: { zoom: 1, panX: 0, panY: 0 }, notice: null, editing: null, cropping: null };
+  #chrome: Chrome = { hover: null, guides: [], spacing: [], marquee: null, dragging: false, viewport: { zoom: 1, panX: 0, panY: 0 }, notice: null, editing: null, cropping: null, brush: null };
   #prefs: EditorPrefs;
   #state: EditorState;
   #listeners = new Set<() => void>();

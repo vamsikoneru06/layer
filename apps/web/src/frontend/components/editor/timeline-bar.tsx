@@ -498,7 +498,7 @@ export function TimelineBar({
       </div>
 
       {(video.sfx?.length ?? 0) > 0 && (
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-[11px]">
+        <div data-scroll-x className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-[11px]">
           <span className="flex flex-none items-center gap-1 text-muted">
             <Volume2 aria-hidden className="size-3.5" />
             Sounds
@@ -519,7 +519,7 @@ export function TimelineBar({
       )}
 
       {(video.audio?.length ?? 0) > 0 && (
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-[11px]">
+        <div data-scroll-x className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-[11px]">
           <span className="flex flex-none items-center gap-1 text-muted">
             <Music aria-hidden className="size-3.5" />
             Music
@@ -546,7 +546,7 @@ export function TimelineBar({
       )}
 
       <div className="flex items-center gap-2">
-        <ol aria-label="Scenes" className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto py-0.5">
+        <ol aria-label="Scenes" data-scroll-x className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto py-0.5">
           {video.scenes.map((scene, i) => (
             <SceneTile
               key={scene.id}

@@ -22,6 +22,8 @@ export interface OverlayState {
   grid?: number | null;
   /** A dashed guide 5% in from each artboard edge. */
   safeArea?: boolean;
+  /** The eraser's outline at the pointer, in artboard units. */
+  brush?: { at: Point; radius: number } | null;
 }
 
 export const GUIDE_COLOR = "#FF3EA5";
@@ -144,5 +146,18 @@ export function renderOverlay(ctx: CanvasRenderingContext2D, doc: Doc, v: Viewpo
     ctx.closePath();
     ctx.fill();
     haloStroke(ctx, p, true, INK, true);
+  }
+
+  if (s.brush) {
+    const c = toScreen(v, s.brush.at);
+    const r = Math.max(2, s.brush.radius * v.zoom);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = HALO;
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = INK;
+    ctx.stroke();
   }
 }

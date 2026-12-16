@@ -4,6 +4,7 @@ import { EditorCore, type EditorPrefs, type EditorState } from "./editor-core";
 import { exportImage, exportPng, type ImageFormat } from "./export";
 import { createFilterRenderer, type FilterFn } from "./filters";
 import { fontRequests } from "./fonts";
+import type { DrawSettings } from "./draw";
 import { createInteraction, type PointerInput, type Tool } from "./interaction";
 import { renderOverlay } from "./overlay";
 import type { EditMode } from "./policy";
@@ -43,6 +44,9 @@ export interface Editor {
   /** The pointer tool: `select` (default) or `hand` (drag to pan). Not part of the document or the undo history. */
   tool(): Tool;
   setTool(tool: Tool): void;
+  /** The draw tool's brush and eraser (see draw.ts). Not part of the document. */
+  draw(): DrawSettings;
+  setDraw(settings: DrawSettings): void;
   /** Redraw on the next frame (e.g. after fonts or images load). Changed options are read from `getState().prefs`. */
   invalidate(): void;
   /** Changes display and editing options (snapping, nudge step, grid, safe area); only the keys given change. */
@@ -375,6 +379,11 @@ export function createEditor(o: EditorOptions): Editor {
       e.preventDefault();
       return;
     }
+    if (e.key === "Escape" && ui.tool() === "draw") {
+      ui.setTool("select");
+      e.preventDefault();
+      return;
+    }
     if (e.getModifierState?.("AltGraph")) return; // AltGr types a character, it is not a shortcut
     if (handleKey(core, keyInputOf(e, navigator.platform.startsWith("Mac")), ui.setTool)) e.preventDefault();
   };
@@ -416,6 +425,8 @@ export function createEditor(o: EditorOptions): Editor {
     zoomTo: (zoom) => core.setChrome({ viewport: zoomAt(core.getState().viewport, { x: size.width / 2, y: size.height / 2 }, zoom) }),
     tool: () => ui.tool(),
     setTool: (tool) => ui.setTool(tool),
+    draw: () => ui.draw(),
+    setDraw: (settings) => ui.setDraw(settings),
     invalidate,
     exportPng: (e) => exportPng(core.doc, { ...e, measure, image, imagesReady: o.imagesReady, filter }),
     renderFrame: (ctx, t, base, frameDpr) => renderFrame(ctx, core.doc, t, base, { measure, image, filter, dpr: frameDpr }),

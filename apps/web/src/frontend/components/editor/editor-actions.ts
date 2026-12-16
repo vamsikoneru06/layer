@@ -1,5 +1,7 @@
 import {
   alignSelection,
+  booleanBlocker,
+  combineSelection,
   checkPolicy,
   copiedStyleOf,
   copyStyleOfSelection,
@@ -26,6 +28,7 @@ import {
   ZOOM_MIN,
   type AlignEdge,
   type Axis,
+  type BooleanOp,
   type Command,
   type EditorCore,
   type EditorState,
@@ -62,6 +65,10 @@ export const ACTION_IDS = [
   "distributeVertical",
   "flipHorizontal",
   "flipVertical",
+  "union",
+  "subtract",
+  "intersect",
+  "exclude",
   "toggleLock",
   "newDesign",
   "open",
@@ -180,6 +187,12 @@ const DISTRIBUTE = [
   ["distributeHorizontal", "Distribute horizontally", "horizontal"],
   ["distributeVertical", "Distribute vertically", "vertical"],
 ] as const satisfies readonly (readonly [ActionId, string, Axis])[];
+const COMBINE = [
+  ["union", "Union", "union", "mod+alt+u"],
+  ["subtract", "Subtract", "subtract", "mod+alt+s"],
+  ["intersect", "Intersect", "intersect", "mod+alt+i"],
+  ["exclude", "Exclude", "exclude", "mod+alt+e"],
+] as const satisfies readonly (readonly [ActionId, string, BooleanOp, string])[];
 const FLIP = [
   ["flipHorizontal", "Flip horizontal", "horizontal"],
   ["flipVertical", "Flip vertical", "vertical"],
@@ -216,6 +229,7 @@ export function buildActions(state: ActionState, core: EditorCore, host: ActionH
     ...ALIGN.map(([id, label, edge]): Action => ({ id, label, disabled: reasonOf(planAlign(doc, selection, state.mode, edge)), run: () => void alignSelection(core, edge) })),
     ...DISTRIBUTE.map(([id, label, axis]): Action => ({ id, label, disabled: reasonOf(planDistribute(doc, selection, state.mode, axis)), run: () => void distributeSelection(core, axis) })),
     ...FLIP.map(([id, label, axis]): Action => ({ id, label, disabled: reasonOf(planFlip(doc, selection, state.mode, axis)), run: () => void flipSelection(core, axis) })),
+    ...COMBINE.map(([id, label, op, shortcut]): Action => ({ id, label, shortcut, disabled: booleanBlocker(doc, selection) ?? undefined, run: () => void combineSelection(core, op) })),
     { id: "toggleLock", label: lockLabel(doc, selection), shortcut: "alt+shift+l", disabled: reasonOf(planToggleLock(doc, selection, state.mode)), run: () => void toggleLockSelection(core) },
     { id: "newDesign", label: "New design", run: host.newDesign },
     { id: "open", label: "Open", run: host.open },
@@ -279,6 +293,11 @@ export const MENUS = {
     "flipHorizontal",
     "flipVertical",
     "separator",
+    "union",
+    "subtract",
+    "intersect",
+    "exclude",
+    "separator",
     "toggleLock",
   ],
   view: [
@@ -329,6 +348,11 @@ export const CONTEXT_LAYOUTS = {
     "flipHorizontal",
     "flipVertical",
     "toggleLock",
+    "separator",
+    "union",
+    "subtract",
+    "intersect",
+    "exclude",
   ],
   canvas: ["paste", "selectAll"],
 } as const satisfies Record<string, Layout>;
@@ -374,7 +398,7 @@ export function toMenuItems(actions: Record<ActionId, Action>, layout: Layout, m
 }
 
 /** Actions listed in the shortcuts dialog, in order. */
-export const SHORTCUT_ACTIONS: readonly ActionId[] = ["undo", "redo", "cut", "copy", "paste", "duplicate", "delete", "selectAll", "group", "ungroup", "copyStyle", "pasteStyle", "bringForward", "bringToFront", "sendBackward", "sendToBack", "toggleLock", "save", "toggleRulers", "zoomIn", "zoomOut", "fit", "actualSize"];
+export const SHORTCUT_ACTIONS: readonly ActionId[] = ["undo", "redo", "cut", "copy", "paste", "duplicate", "delete", "selectAll", "group", "ungroup", "copyStyle", "pasteStyle", "bringForward", "bringToFront", "sendBackward", "sendToBack", "union", "subtract", "intersect", "exclude", "toggleLock", "save", "toggleRulers", "zoomIn", "zoomOut", "fit", "actualSize"];
 
 /** Names for the shortcuts dialog where an action's own label changes with the selection and would mislead there. */
 export const SHORTCUT_NAMES: Partial<Record<ActionId, string>> = { toggleLock: "Lock or unlock" };
@@ -384,6 +408,7 @@ export const OTHER_SHORTCUTS: readonly { spec: string; does: string }[] = [
   { spec: "arrows", does: "Move the selection 1 px" },
   { spec: "v", does: "Select tool" },
   { spec: "h", does: "Hand tool (drag to move around)" },
+  { spec: "b", does: "Draw tool (pen, marker, highlighter, eraser)" },
   { spec: "shift+arrows", does: "Move the selection 10 px" },
   { spec: "enter", does: "Edit the selected text" },
   { spec: "escape", does: "Deselect, or show the panels again" },

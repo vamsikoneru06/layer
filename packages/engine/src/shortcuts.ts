@@ -1,5 +1,6 @@
+import type { BooleanOp } from "./boolean";
 import type { Command } from "./commands";
-import { copyStyleOfSelection, duplicateSelection, groupSelection, pasteStyleToSelection, reorderSelection, toggleLockSelection, ungroupSelection } from "./edit-ops";
+import { combineSelection, copyStyleOfSelection, duplicateSelection, groupSelection, pasteStyleToSelection, reorderSelection, toggleLockSelection, ungroupSelection } from "./edit-ops";
 import type { EditorCore } from "./editor-core";
 import type { Tool } from "./interaction";
 
@@ -12,6 +13,9 @@ export interface KeyInput {
 }
 
 const NUDGE: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+
+/** Ctrl/Cmd+Alt + U, S, I or E: union, subtract, intersect or exclude the selected shapes. */
+const COMBINE_KEYS: Record<string, BooleanOp> = { u: "union", s: "subtract", i: "intersect", e: "exclude" };
 
 /**
  * Editor shortcuts. Returns true when the key was used (the caller then prevents the browser default).
@@ -65,9 +69,14 @@ export function handleKey(core: EditorCore, e: KeyInput, setTool?: (tool: Tool) 
     pasteStyleToSelection(core);
     return true;
   }
+  const combine = e.mod && e.alt && !e.shift ? COMBINE_KEYS[k] : undefined;
+  if (combine) {
+    combineSelection(core, combine);
+    return true;
+  }
   // Tool keys work with or without a selection. Ctrl, Cmd and Alt combinations are left alone.
-  if (setTool && !e.mod && !e.alt && (k === "v" || k === "h")) {
-    setTool(k === "v" ? "select" : "hand");
+  if (setTool && !e.mod && !e.alt && !e.shift && (k === "v" || k === "h" || k === "b")) {
+    setTool(k === "v" ? "select" : k === "h" ? "hand" : "draw");
     return true;
   }
   if (e.key === "Escape") {

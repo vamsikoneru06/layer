@@ -45,6 +45,10 @@ import {
   RotateCw,
   SendToBack,
   SquareRoundCorner,
+  SquaresExclude,
+  SquaresIntersect,
+  SquaresSubtract,
+  SquaresUnite,
 } from "lucide-react";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/frontend/components/ui/button";
@@ -121,6 +125,15 @@ export const ARRANGE_ROWS: readonly { name: string; buttons: readonly { id: Acti
     ],
   },
   {
+    name: "Combine shapes",
+    buttons: [
+      { id: "union", icon: <SquaresUnite aria-hidden /> },
+      { id: "subtract", icon: <SquaresSubtract aria-hidden /> },
+      { id: "intersect", icon: <SquaresIntersect aria-hidden /> },
+      { id: "exclude", icon: <SquaresExclude aria-hidden /> },
+    ],
+  },
+  {
     name: "Order",
     buttons: [
       { id: "bringForward", icon: <ArrowUp aria-hidden /> },
@@ -135,7 +148,8 @@ function ArrangeSection({ actions, mac, state, core }: { actions: Actions; mac: 
   return (
     <Section title="Arrange">
       <div className="flex flex-col gap-1">
-        {ARRANGE_ROWS.map((row) => (
+        {/* Combining needs two or more shapes, so its row only shows for a multiple selection. */}
+        {ARRANGE_ROWS.filter((row) => row.name !== "Combine shapes" || state.selection.length > 1).map((row) => (
           <div key={row.name} role="group" aria-label={row.name} className="flex gap-1">
             {row.buttons.map(({ id, icon }) => {
               const a = actions[id];
@@ -324,11 +338,13 @@ function PanelBody({
         <Row label="Blend">
           <div className="w-[150px]">
             <SelectField name="Blend mode" value={node.blend ?? "normal"} disabled={locked} onChange={(blend) => update({ blend: blend as BlendMode })}>
-              {BLEND_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
+              {BLEND_GROUPS.flatMap((g) =>
+                g.options.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                )),
+              )}
             </SelectField>
           </div>
         </Row>
@@ -501,13 +517,49 @@ const BORDER_STYLES = [
   { value: "dotted", label: "Dotted" },
 ] as const;
 
-const BLEND_OPTIONS: readonly { value: BlendMode; label: string }[] = [
-  { value: "normal", label: "Normal" },
-  { value: "multiply", label: "Multiply" },
-  { value: "screen", label: "Screen" },
-  { value: "overlay", label: "Overlay" },
-  { value: "darken", label: "Darken" },
-  { value: "lighten", label: "Lighten" },
+/** Listed in the order design tools group them: darken, lighten, contrast, compare, then colour components. */
+const BLEND_GROUPS: readonly { label: string; options: readonly { value: BlendMode; label: string }[] }[] = [
+  { label: "Basic", options: [{ value: "normal", label: "Normal" }] },
+  {
+    label: "Darken",
+    options: [
+      { value: "darken", label: "Darken" },
+      { value: "multiply", label: "Multiply" },
+      { value: "color-burn", label: "Colour burn" },
+    ],
+  },
+  {
+    label: "Lighten",
+    options: [
+      { value: "lighten", label: "Lighten" },
+      { value: "screen", label: "Screen" },
+      { value: "color-dodge", label: "Colour dodge" },
+    ],
+  },
+  {
+    label: "Contrast",
+    options: [
+      { value: "overlay", label: "Overlay" },
+      { value: "soft-light", label: "Soft light" },
+      { value: "hard-light", label: "Hard light" },
+    ],
+  },
+  {
+    label: "Compare",
+    options: [
+      { value: "difference", label: "Difference" },
+      { value: "exclusion", label: "Exclusion" },
+    ],
+  },
+  {
+    label: "Colour",
+    options: [
+      { value: "hue", label: "Hue" },
+      { value: "saturation", label: "Saturation" },
+      { value: "color", label: "Colour" },
+      { value: "luminosity", label: "Luminosity" },
+    ],
+  },
 ];
 
 const TEXTURES: readonly { value: TextureKind; label: string }[] = [
@@ -557,6 +609,11 @@ function ShapeSection({ node, disabled, update }: { node: ShapeNode; disabled: b
           <Segmented name="Border style" value={node.stroke?.dash ?? "solid"} options={BORDER_STYLES} disabled={disabled || !node.stroke} onChange={(dash) => update({ stroke: { ...node.stroke!, dash } })} />
         </div>
       </Row>
+      {node.stroke && (
+        <Row label="Round ends">
+          <Switch label="Round ends and corners" checked={node.stroke.cap === "round"} disabled={disabled} onChange={(round) => update({ stroke: { ...node.stroke!, cap: round ? "round" : "butt" } })} />
+        </Row>
+      )}
       <Row label="Texture">
         {node.texture ? (
           <button type="button" disabled={disabled} onClick={() => update({ texture: null })} className="px-1 text-[13px] text-muted hover:text-text disabled:opacity-45">

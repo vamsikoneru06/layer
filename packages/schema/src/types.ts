@@ -2,7 +2,7 @@
  * The VASH document format (schemaVersion 3).
  *
  * Rules that keep the format safe and predictable:
- * - Every key is required; "absent" is expressed as `null`. The optional keys (`shadow`, `alt`, `blend`, `stroke.dash`,
+ * - Every key is required; "absent" is expressed as `null`. The optional keys (`shadow`, `alt`, `blend`, `stroke.dash`, `stroke.cap`,
  *   the shape `texture`, the filter `duotone` and `pixelate`, and the text `outline`, `highlight`, `list`, `curve`) may be
  *   omitted; designs and templates written before they existed stay valid.
  * - Layers live in a flat `nodes` map; `root` and `group.children` hold IDs.
@@ -61,7 +61,23 @@ export interface Shadow {
 }
 
 /** How a layer mixes with what is under it (Canvas2D composite operations). Omit for `normal`. */
-export type BlendMode = "normal" | "multiply" | "screen" | "overlay" | "darken" | "lighten";
+export type BlendMode =
+  | "normal"
+  | "multiply"
+  | "screen"
+  | "overlay"
+  | "darken"
+  | "lighten"
+  | "color-dodge"
+  | "color-burn"
+  | "hard-light"
+  | "soft-light"
+  | "difference"
+  | "exclusion"
+  | "hue"
+  | "saturation"
+  | "color"
+  | "luminosity";
 
 interface BaseNode {
   id: NodeId;
@@ -161,6 +177,9 @@ export type ShapeGeometry =
 
 export type StrokeDash = "solid" | "dashed" | "dotted";
 
+/** How a stroke's ends and corners look: square-cut (`butt`, the default) or rounded, as a pen draws. */
+export type StrokeCap = "butt" | "round";
+
 export type TextureKind = "grain" | "halftone" | "paper" | "scanlines";
 
 /**
@@ -177,8 +196,8 @@ export interface ShapeNode extends BaseNode {
   type: "shape";
   geometry: ShapeGeometry;
   fill: Fill | null;
-  /** `dash` is optional and defaults to solid. */
-  stroke: { color: Color; width: number; dash?: StrokeDash } | null;
+  /** `dash` is optional and defaults to solid; `cap` is optional and defaults to butt. */
+  stroke: { color: Color; width: number; dash?: StrokeDash; cap?: StrokeCap } | null;
   /** Optional: a texture over the fill. Omit or `null` for none. */
   texture?: Texture | null;
 }

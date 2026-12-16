@@ -45,6 +45,7 @@ import { FILTERS_SECTION_ID } from "./filters-section";
 import { PropertiesPanel } from "./properties-panel";
 import { ShortcutsDialog } from "./shortcuts-dialog";
 import { TextEditor } from "./text-editor";
+import { DrawPanel } from "./draw-panel";
 import { ToolSwitch } from "./tool-switch";
 import { useClipboard } from "./use-clipboard";
 import { useCompact } from "./use-compact";
@@ -972,9 +973,10 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
                   onFilters={showFilters}
                 />
               )}
-              {/* Bottom-left of the canvas, just above the zoom bar. V and H switch the tool from the keyboard too. */}
+              {/* Bottom-left of the canvas, just above the zoom bar. V, H and B switch the tool from the keyboard too. */}
               {state && editor && (
-                <div className="absolute bottom-3 left-3 z-10">
+                <div className="absolute bottom-3 left-3 z-10 flex flex-col items-start gap-2">
+                  {editor.tool() === "draw" && <DrawPanel editor={editor} />}
                   <ToolSwitch tool={editor.tool()} onChange={(tool) => editor.setTool(tool)} />
                 </div>
               )}

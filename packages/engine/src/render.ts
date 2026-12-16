@@ -143,9 +143,14 @@ function drawShape(ctx: Ctx, n: ShapeNode): void {
     else ctx.fill();
   }
   if (n.stroke && n.stroke.width > 0) {
-    const { color, width, dash = "solid" } = n.stroke;
+    const { color, width, dash = "solid", cap = "butt" } = n.stroke;
     ctx.strokeStyle = color;
     ctx.lineWidth = width;
+    // A round cap also rounds the corners, as a pen stroke does.
+    if (cap === "round") {
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+    }
     // Dash lengths are in node units, like the stroke width, so they scale with the node.
     if (dash !== "solid") {
       ctx.setLineDash(dash === "dashed" ? [3 * width, 2 * width] : [0, 2 * width]);
@@ -153,9 +158,10 @@ function drawShape(ctx: Ctx, n: ShapeNode): void {
     }
     if (path) ctx.stroke(path);
     else ctx.stroke();
-    if (dash !== "solid") {
-      ctx.setLineDash([]);
+    if (dash !== "solid") ctx.setLineDash([]);
+    if (dash === "dotted" || cap === "round") {
       ctx.lineCap = "butt";
+      ctx.lineJoin = "miter";
     }
   }
 }

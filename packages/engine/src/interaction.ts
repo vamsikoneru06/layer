@@ -1,9 +1,11 @@
-import type { Doc, FrameContent, NodeId, Transform } from "@vash/schema";
+import { LIMITS, type Doc, type FrameContent, type NodeId, type Transform } from "@vash/schema";
 import type { Command } from "./commands";
+import { DEFAULT_DRAW, eraseCommand, strokeNode, type DrawSettings } from "./draw";
 import type { EditorCore } from "./editor-core";
 import { handleAt, HANDLE_DIRECTIONS, HANDLE_TOUCH_RADIUS, selectionFrame, type Handle, type ResizeHandle } from "./handles";
 import { hitTest, nodesInBox, worldBounds } from "./hit-test";
 import { aabb, apply, boxCorners, invert, rotation as rotationMat, type Box, type Mat, type Point } from "./math";
+import { newNodeId } from "./insert";
 import { frameAt, inFrame, swapPhotos, zoomPhoto } from "./photos";
 import { drawOrder, parentOf, topLevelOf, worldMatrix } from "./scene";
 import { createSnapper, spacingSnap, type Guide, type SpacingIndicator, type Snapper } from "./snapping";
@@ -30,10 +32,11 @@ export interface WheelInput {
 }
 
 /**
- * What a primary drag does. `select` (the default) selects, moves and resizes layers; `hand` only pans the view.
+ * What a primary drag does. `select` (the default) selects, moves and resizes layers; `hand` only pans the view;
+ * `draw` lays down freehand strokes or erases them (see draw.ts).
  * A view setting like the viewport: not part of the document, so not in the undo history.
  */
-export type Tool = "select" | "hand";
+export type Tool = "select" | "hand" | "draw";
 
 export interface Interaction {
   pointerDown(e: PointerInput): void;
@@ -45,6 +48,9 @@ export interface Interaction {
   /** The pointer tool. Changing it ends nothing in progress; it applies to the next press. */
   setTool(tool: Tool): void;
   tool(): Tool;
+  /** The draw tool's brush and eraser. Applies to the next stroke. */
+  setDraw(settings: DrawSettings): void;
+  draw(): DrawSettings;
   cancel(): void;
   /** CSS cursor for the current pointer position / drag. */
   cursor(): string;
@@ -76,7 +82,11 @@ type Drag =
   | { kind: "marquee"; from: Point; base: NodeId[] }
   | { kind: "pan"; last: Point }
   /** Crop mode: moving the photo inside its frame (`linear` maps world deltas into the frame). */
-  | { kind: "photo"; id: NodeId; at: Point; start: FrameContent; linear: Mat };
+  | { kind: "photo"; id: NodeId; at: Point; start: FrameContent; linear: Mat }
+  /** Draw tool: a stroke being laid down (previewed as the layer `id`). */
+  | { kind: "ink"; id: NodeId; points: Point[]; index: number }
+  /** Draw tool with the eraser: the pointer's path so far. */
+  | { kind: "erase"; points: Point[] };
 
 /** How long scrolling must pause before a crop-mode zoom is committed as one undo step. */
 const WHEEL_COMMIT_MS = 400;
@@ -109,6 +119,7 @@ export function createInteraction(core: EditorCore): Interaction {
   let drag: Drag | null = null;
   let space = false;
   let tool: Tool = "select";
+  let drawing: DrawSettings = DEFAULT_DRAW;
   let hoverHandle: Handle | null = null;
   let hoverPhoto = false;
   let wheelTimer: ReturnType<typeof setTimeout> | null = null;
@@ -249,10 +260,32 @@ export function createInteraction(core: EditorCore): Interaction {
     if (!core.preview({ type: "update", id: d.id, patch: { transform: { ...d.start.transform, rotation: next } } })) finish(false);
   }
 
+  /** How far a fitted stroke may stray from the pointer's path: about half a screen pixel. */
+  const inkTolerance = () => 0.5 / view().zoom;
+  const eraserRadius = () => drawing.eraserSize / 2 / view().zoom;
+
+  function inkTo(d: Extract<Drag, { kind: "ink" }>): void {
+    const node = strokeNode(d.points, drawing.brush, inkTolerance(), d.id);
+    if (!node) return;
+    if (!core.preview({ type: "insert", nodes: [node], parent: null, index: d.index })) finish(false);
+  }
+
+  function eraseTo(d: Extract<Drag, { kind: "erase" }>): void {
+    const base = core.history.baseDoc ?? core.doc;
+    const cmd = eraseCommand(base, d.points, eraserRadius());
+    if (cmd && !core.preview(cmd)) finish(false);
+  }
+
+  function showBrush(e: PointerInput | null): void {
+    const brush = e && tool === "draw" && drawing.mode === "eraser" ? { at: world(e), radius: eraserRadius() } : null;
+    const now = core.getState().brush;
+    if (brush || now) core.setChrome({ brush });
+  }
+
   function finish(commit: boolean): void {
     const d = drag;
     drag = null;
-    if (d && (d.kind === "move" || d.kind === "resize" || d.kind === "rotate" || d.kind === "photo")) {
+    if (d && (d.kind === "move" || d.kind === "resize" || d.kind === "rotate" || d.kind === "photo" || d.kind === "ink" || d.kind === "erase")) {
       if (commit) core.commitTransaction();
       else core.cancelTransaction();
     }
@@ -270,6 +303,26 @@ export function createInteraction(core: EditorCore): Interaction {
       flushWheel();
       core.setChrome({ notice: null });
       const s = core.getState();
+      if (tool === "draw") {
+        const p = world(e);
+        if (drawing.mode === "eraser") {
+          core.beginTransaction();
+          const erasing: Drag = { kind: "erase", points: [p] };
+          drag = erasing;
+          showBrush(e);
+          return eraseTo(erasing);
+        }
+        const max = s.doc.kind === "template" ? LIMITS.templateNodes : LIMITS.designNodes;
+        if (Object.keys(s.doc.nodes).length >= max) {
+          core.setChrome({ notice: `A design can have up to ${max} layers.` });
+          return;
+        }
+        if (s.selection.length) core.select([]);
+        core.beginTransaction();
+        const ink: Drag = { kind: "ink", id: newNodeId(), points: [p], index: s.doc.root.length };
+        drag = ink;
+        return inkTo(ink);
+      }
       if (s.cropping) {
         const p = world(e);
         if (inFrame(s.doc, s.cropping, p)) return beginPhotoDrag(s.cropping, p);
@@ -311,6 +364,11 @@ export function createInteraction(core: EditorCore): Interaction {
       const d = drag;
       if (!d) {
         const s = core.getState();
+        if (tool === "draw") {
+          if (s.hover) core.setChrome({ hover: null });
+          showBrush(e);
+          return;
+        }
         if (tool === "hand") {
           // Nothing is hit or hovered with the hand, so the canvas shows no selection feedback.
           hoverHandle = null;
@@ -351,6 +409,17 @@ export function createInteraction(core: EditorCore): Interaction {
           return rotateTo(d, e);
         case "photo":
           return photoTo(d, e);
+        case "ink": {
+          const p = world(e);
+          const last = d.points[d.points.length - 1]!;
+          if (Math.hypot(p.x - last.x, p.y - last.y) * view().zoom < 1) return;
+          d.points.push(p);
+          return inkTo(d);
+        }
+        case "erase":
+          d.points.push(world(e));
+          showBrush(e);
+          return eraseTo(d);
         case "marquee": {
           const p = world(e);
           const box = { minX: Math.min(d.from.x, p.x), minY: Math.min(d.from.y, p.y), maxX: Math.max(d.from.x, p.x), maxY: Math.max(d.from.y, p.y) };
@@ -402,13 +471,22 @@ export function createInteraction(core: EditorCore): Interaction {
 
     setTool(next) {
       if (next === tool) return;
+      if (drag?.kind === "ink" || drag?.kind === "erase") finish(true);
       tool = next;
       hoverHandle = null;
       // Publishes the change, so the toolbar and the cursor update.
-      core.setChrome({ hover: null });
+      core.setChrome({ hover: null, brush: null });
     },
 
     tool: () => tool,
+
+    setDraw(next) {
+      drawing = next;
+      if (next.mode !== "eraser" && core.getState().brush) core.setChrome({ brush: null });
+      core.setChrome({});
+    },
+
+    draw: () => drawing,
 
     cancel() {
       flushWheel();
@@ -418,6 +496,7 @@ export function createInteraction(core: EditorCore): Interaction {
     cursor() {
       if (drag?.kind === "pan") return "grabbing";
       if (space || tool === "hand") return "grab";
+      if (tool === "draw") return drawing.mode === "eraser" ? "none" : "crosshair";
       if (drag?.kind === "photo") return "grabbing";
       if (core.getState().cropping && hoverPhoto) return "grab";
       const h = drag?.kind === "resize" ? drag.handle : drag?.kind === "rotate" ? "rotate" : hoverHandle;
