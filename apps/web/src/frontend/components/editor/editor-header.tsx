@@ -77,7 +77,7 @@ export function EditorHeader({
     // Each glass group is its own stacking context (backdrop-filter), so the header is raised as a whole:
     // otherwise the panels below paint over its menus and the Export popover.
     <header className={cn("relative z-30 h-12 flex-none items-center gap-2", compact ? "flex" : "grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]")}>
-      <div className={cn("glass-panel flex h-12 min-w-0 items-center gap-2 justify-self-start rounded-2xl pr-3 pl-2", compact && "flex-1 gap-1 pr-2")}>
+      <div className={cn("glass-panel flex h-12 max-w-full min-w-0 items-center gap-2 justify-self-start rounded-2xl pr-3 pl-2", compact && "flex-1 gap-1 pr-2")}>
         <Link href="/designs" aria-label="Back to your designs" className="flex-none rounded-lg transition-opacity hover:opacity-75">
           <Image src="/vash-logo.png" alt="" width={28} height={28} className="size-7 rounded-lg" priority />
         </Link>

@@ -6,7 +6,27 @@ export { checkPolicy, type EditMode, type PolicyResult } from "./policy";
 export { planBrandKit, type BrandPlan, type BrandStyle } from "./brand";
 export { createInteraction, type Interaction, type PointerInput, type Tool, type WheelInput } from "./interaction";
 export { BOOLEAN_LABELS, booleanBlocker, combineRings, outlineRings, planBoolean, type BooleanOp } from "./boolean";
-export { BRUSH_LOOKS, DEFAULT_DRAW, eraseCommand, fitStroke, isErasable, pathThrough, simplify, smoothPoints, strokeNode, type Brush, type BrushKind, type DrawSettings } from "./draw";
+export {
+  BRUSH_LOOKS,
+  DEFAULT_DRAW,
+  eraseCommand,
+  fitStroke,
+  isErasable,
+  pathThrough,
+  photoEraseCommand,
+  photoFraction,
+  photoRetouchCommand,
+  planRecognizeShape,
+  recognizeDoodle,
+  recognizedShapeNode,
+  simplify,
+  smoothPoints,
+  strokeNode,
+  type Brush,
+  type BrushKind,
+  type DrawSettings,
+  type RecognizedShape,
+} from "./draw";
 export { handleKey, type KeyInput } from "./shortcuts";
 export { hitTest, nodesInBox, worldBounds } from "./hit-test";
 export { drawOrder, isPlaced, parentOf, topLevelOf, worldMatrix } from "./scene";
@@ -72,14 +92,35 @@ export { checkExport, exportLayout, exportImage, exportPng, EXPORT_MAX_SIDE, PHO
 export { drawNode, renderDoc, renderScene, fontString, spriteFrame, type Ctx, type ImageState, type LoadedImage, type RenderOptions } from "./render";
 export { renderOverlay, GUIDE_COLOR, type OverlayState } from "./overlay";
 export { selectionFrame, handlePositions, handleAt, ROTATE_OFFSET, type Handle, type SelectionFrame } from "./handles";
-export { createSnapper, DEFAULT_SNAP, spacingSnap, type Guide, type SnapOptions, type Snapper, type SpacingIndicator, type SpacingSnap } from "./snapping";
+export { createSnapper, DEFAULT_SNAP, layoutGridBands, measureDistanceLines, spacingSnap, type Guide, type MeasureLine, type SnapOptions, type Snapper, type SpacingIndicator, type SpacingSnap } from "./snapping";
 export { fitViewport, pinchViewport, toScreen, toWorld, zoomAt, ZOOM_MAX, ZOOM_MIN, type Viewport } from "./viewport";
 export * from "./math";
 export { DEFAULT_EDITOR_PREFS, type EditorPrefs } from "./editor-core";
 export { alignNodes, distributeNodes, flipNodes, movableLayers, resetRotation, rotateNodes, type TransformEdge, type AlignTarget, type TransformAxis } from "./transform-tools";
-export { ANIMATION_PRESETS, animateView, BLUR_MAX, CAMERA_PRESETS, cameraContent, layerLooks, loopAt, motionAt, setAnimation, setCamera, textReveal, type LayerLook, type MotionState } from "./animation";
+export {
+  ANIMATION_PRESETS,
+  animateView,
+  BLUR_MAX,
+  CAMERA_PRESETS,
+  cameraContent,
+  easeCurve,
+  keyframesAt,
+  layerLooks,
+  loopAt,
+  motionAt,
+  motionPathAt,
+  MOTION_PATH_PRESETS,
+  setAnimation,
+  setCamera,
+  setKeyframes,
+  setMotionPath,
+  textReveal,
+  type KeyframeSample,
+  type LayerLook,
+  type MotionState,
+} from "./animation";
 export { DEFAULT_CLIP, addSfxCue, clipHeld, clipSettings, clipTimeFor, clipVolume, insertStickerLayer, photosToScenes, removeSfxCue, sceneClipFrames, setClipSettings, splitScene, trimSceneAt, updateFx, updateSfxCue, type ClipPatch, type SlideshowOptions } from "./timeline";
-export { DEFAULT_TRACK_VOLUME, addAudioTrack, audioTimeFor, removeAudioTrack, timelineAudio, updateAudioTrack, type AudioTrackPatch } from "./audio";
+export { DEFAULT_TRACK_VOLUME, addAudioTrack, audioTimeFor, isSpeechActiveAt, removeAudioTrack, timelineAudio, trackVolumeAt, updateAudioTrack, type AudioTrackPatch } from "./audio";
 export { applyCanvasFx, FX_PRESETS, fxPresetMeta, fxShakeOffset, type FxPresetMeta } from "./fx";
 export { autoEnhanceFromImageData, ENHANCER_PRESETS, type EnhancerPreset } from "./enhance";
 export { removeBackgroundFromImageData, type BgRemoveOptions } from "./bg-remove";
@@ -126,6 +167,21 @@ export { encodeQr, QR_MAX_VERSION, qrCapacity, qrPath, type QrCode } from "./qr"
 export { buildSvg, needsRaster, type Raster, type SvgOptions } from "./svg";
 export { exportSvg } from "./export";
 export { anchorsOf, anchorsPath, penNode, pointsCommand, type Anchor, type AnchorPath } from "./pen";
-export { photoEraseCommand, photoFraction } from "./draw";
+export { createBlob, generateBlobPath, insertBlob } from "./blob";
+export { createTable, insertTable } from "./table";
+export { encodeGif, type GifFrame, type GifOptions } from "./gif";
 export { fillColors, mapFillColors } from "./fill";
 export { chartColor, formatValue } from "./chart";
+export { offsetPathBlocker, outlineStrokeBlocker, planOffsetPath, planOutlineStroke } from "./path-ops";
+export {
+  arrangeCircleSelection,
+  collectDocColors,
+  planArrangeCircle,
+  planReplaceColor,
+  planTidyGrid,
+  replaceDocColor,
+  selectSame,
+  selectSameIds,
+  tidyGridSelection,
+  type SelectSameBy,
+} from "./layout-ops";

@@ -1,15 +1,15 @@
-import { LIMITS, type Doc, type FrameContent, type NodeId, type Transform } from "@vash/schema";
+import { LIMITS, type Doc, type FrameContent, type NodeId, type RetouchKind, type Transform } from "@vash/schema";
 import type { Command } from "./commands";
 import { anchorsOf, anchorsInWorld, corner, moveAnchorPart, penNode, pointsCommand, smooth, type AnchorPath } from "./pen";
-import { DEFAULT_DRAW, eraseCommand, PHOTO_ERASE_FULL, photoEraseCommand, strokeNode, type DrawSettings } from "./draw";
+import { DEFAULT_DRAW, eraseCommand, PHOTO_ERASE_FULL, photoEraseCommand, photoRetouchCommand, recognizedShapeNode, strokeNode, type DrawSettings } from "./draw";
 import type { EditorCore } from "./editor-core";
 import { handleAt, HANDLE_DIRECTIONS, HANDLE_TOUCH_RADIUS, selectionFrame, type Handle, type ResizeHandle } from "./handles";
 import { hitTest, nodesInBox, worldBounds } from "./hit-test";
-import { aabb, apply, boxCorners, invert, rotation as rotationMat, type Box, type Mat, type Point } from "./math";
+import { aabb, apply, boxCorners, invert, multiply, rotation as rotationMat, skew as skewMat, type Box, type Mat, type Point } from "./math";
 import { newNodeId } from "./insert";
 import { frameAt, inFrame, swapPhotos, zoomPhoto } from "./photos";
 import { drawOrder, parentOf, topLevelOf, worldMatrix } from "./scene";
-import { createSnapper, spacingSnap, type Guide, type SpacingIndicator, type Snapper } from "./snapping";
+import { createSnapper, measureDistanceLines, spacingSnap, type Guide, type SpacingIndicator, type Snapper } from "./snapping";
 import { toWorld, zoomAt } from "./viewport";
 
 /** A pointer event in CSS px relative to the canvas. `button`: 0 primary, 1 middle. */
@@ -46,6 +46,8 @@ export interface Interaction {
   wheel(e: WheelInput): void;
   /** Space held: primary drags pan the canvas. */
   setSpace(held: boolean): void;
+  /** Alt held: shows distance measurements from the selection to the hovered layer or artboard. */
+  setAlt(held: boolean): void;
   /** The pointer tool. Changing it ends nothing in progress; it applies to the next press. */
   setTool(tool: Tool): void;
   tool(): Tool;
@@ -92,6 +94,8 @@ type Drag =
   | { kind: "erase"; points: Point[] }
   /** Draw tool painting a photo away (or back): the frame and the pointer's path so far. */
   | { kind: "photoErase"; id: NodeId; points: Point[]; restore: boolean }
+  /** Draw tool painting blur or pixelate over a photo. */
+  | { kind: "photoRetouch"; id: NodeId; points: Point[]; mode: RetouchKind }
   /** Pen tool: dragging out the handles of the anchor just placed. */
   | { kind: "penHandle"; at: Point }
   /** Point editing: dragging an anchor or one of its handles. `path` is in the shape's units, from before the drag. */
@@ -127,6 +131,7 @@ function otherLayerBounds(doc: Doc, dragged: readonly NodeId[]): Box[] {
 export function createInteraction(core: EditorCore): Interaction {
   let drag: Drag | null = null;
   let space = false;
+  let lastPointer: PointerInput | null = null;
   let tool: Tool = "select";
   let drawing: DrawSettings = DEFAULT_DRAW;
   let hoverHandle: Handle | null = null;
@@ -255,7 +260,7 @@ export function createInteraction(core: EditorCore): Interaction {
     // New centre in the node's unscaled local space, then into the parent's space.
     const centre = e.alt ? { x: 0, y: 0 } : { x: dir.x === 0 ? 0 : anchor.x + (dir.x * width) / 2, y: dir.y === 0 ? 0 : anchor.y + (dir.y * height) / 2 };
     const t = s.transform;
-    const rs = rotationMat(t.rotation);
+    const rs = multiply(rotationMat(t.rotation), skewMat(t.skewX ?? 0, t.skewY ?? 0));
     const offset = apply(rs, { x: centre.x * t.scaleX, y: centre.y * t.scaleY });
     const ok = core.preview({ type: "update", id: d.id, patch: { width, height, transform: { ...t, x: t.x + offset.x, y: t.y + offset.y } } });
     if (!ok) return finish(false);
@@ -289,7 +294,27 @@ export function createInteraction(core: EditorCore): Interaction {
 
   function photoEraseTo(d: Extract<Drag, { kind: "photoErase" }>): void {
     const base = core.history.baseDoc ?? core.doc;
-    const cmd = photoEraseCommand(base, d.id, d.points, eraserRadius(), d.restore);
+    const node = base.nodes[d.id];
+    const commands: Command[] = [];
+    if (!d.restore || node?.type !== "frame" || node.erase?.length) {
+      const cmd = photoEraseCommand(base, d.id, d.points, eraserRadius(), d.restore);
+      if (cmd) commands.push(cmd);
+    }
+    if (d.restore && node?.type === "frame" && node.retouch?.length) {
+      const cmd = photoRetouchCommand(base, d.id, d.points, eraserRadius(), "restore");
+      if (cmd) commands.push(cmd);
+    }
+    if (commands.length === 0) {
+      core.setChrome({ notice: PHOTO_ERASE_FULL });
+      return finish(false);
+    }
+    const batchCmd: Command = commands.length === 1 ? commands[0]! : { type: "batch", commands };
+    if (!core.preview(batchCmd)) finish(false);
+  }
+
+  function photoRetouchTo(d: Extract<Drag, { kind: "photoRetouch" }>): void {
+    const base = core.history.baseDoc ?? core.doc;
+    const cmd = photoRetouchCommand(base, d.id, d.points, eraserRadius(), d.mode);
     if (!cmd) {
       core.setChrome({ notice: PHOTO_ERASE_FULL });
       return finish(false);
@@ -395,11 +420,15 @@ export function createInteraction(core: EditorCore): Interaction {
   function finish(commit: boolean): void {
     const d = drag;
     drag = null;
-    if (d && (d.kind === "move" || d.kind === "resize" || d.kind === "rotate" || d.kind === "photo" || d.kind === "ink" || d.kind === "erase" || d.kind === "photoErase" || d.kind === "point")) {
+    if (d?.kind === "ink" && commit && drawing.snapToShape) {
+      const snapped = recognizedShapeNode(d.points, drawing.brush, d.id);
+      if (snapped) core.preview({ type: "insert", nodes: [snapped], parent: null, index: d.index });
+    }
+    if (d && (d.kind === "move" || d.kind === "resize" || d.kind === "rotate" || d.kind === "photo" || d.kind === "ink" || d.kind === "erase" || d.kind === "photoErase" || d.kind === "photoRetouch" || d.kind === "point")) {
       if (commit) core.commitTransaction();
       else core.cancelTransaction();
     }
-    core.setChrome({ dragging: false, guides: [], spacing: [], marquee: null });
+    core.setChrome({ dragging: false, guides: [], spacing: [], measureLines: [], marquee: null });
   }
 
   return {
@@ -411,7 +440,7 @@ export function createInteraction(core: EditorCore): Interaction {
       }
       if (e.button !== 0) return;
       flushWheel();
-      core.setChrome({ notice: null });
+      core.setChrome({ notice: null, measureLines: [] });
       const s = core.getState();
       if (tool === "draw") {
         const p = world(e);
@@ -433,6 +462,18 @@ export function createInteraction(core: EditorCore): Interaction {
           drag = painting;
           showBrush(e);
           return photoEraseTo(painting);
+        }
+        if (drawing.mode === "photo-blur" || drawing.mode === "photo-pixelate") {
+          const id = photoAt(s.doc, p);
+          if (!id) {
+            core.setChrome({ notice: "Press on a photo to paint blur or pixelate over it." });
+            return;
+          }
+          core.beginTransaction();
+          const retouching: Drag = { kind: "photoRetouch", id, points: [p], mode: drawing.mode === "photo-blur" ? "blur" : "pixelate" };
+          drag = retouching;
+          showBrush(e);
+          return photoRetouchTo(retouching);
         }
         const max = s.doc.kind === "template" ? LIMITS.templateNodes : LIMITS.designNodes;
         if (Object.keys(s.doc.nodes).length >= max) {
@@ -496,11 +537,12 @@ export function createInteraction(core: EditorCore): Interaction {
     },
 
     pointerMove(e) {
+      lastPointer = e;
       const d = drag;
       if (!d) {
         const s = core.getState();
         if (tool === "draw") {
-          if (s.hover) core.setChrome({ hover: null });
+          if (s.hover || s.measureLines.length > 0) core.setChrome({ hover: null, measureLines: [] });
           showBrush(e);
           return;
         }
@@ -508,7 +550,7 @@ export function createInteraction(core: EditorCore): Interaction {
           // Nothing is hit or hovered with the hand, so the canvas shows no selection feedback.
           hoverHandle = null;
           hoverPhoto = false;
-          if (s.hover) core.setChrome({ hover: null });
+          if (s.hover || s.measureLines.length > 0) core.setChrome({ hover: null, measureLines: [] });
           return;
         }
         if (s.cropping) {
@@ -519,7 +561,10 @@ export function createInteraction(core: EditorCore): Interaction {
         hoverHandle = singleHandle(e);
         const hit = hoverHandle ? null : hitTest(s.doc, world(e));
         const hover = hit ? topLevelOf(s.doc, hit) : null;
-        if (hover !== s.hover) core.setChrome({ hover });
+        const measureLines = e.alt && tool === "select" && s.selection.length > 0 ? measureDistanceLines(s.doc, s.selection, hover) : [];
+        if (hover !== s.hover || measureLines.length > 0 || s.measureLines.length > 0) {
+          core.setChrome({ hover, measureLines });
+        }
         return;
       }
       switch (d.kind) {
@@ -559,6 +604,10 @@ export function createInteraction(core: EditorCore): Interaction {
           d.points.push(world(e));
           showBrush(e);
           return photoEraseTo(d);
+        case "photoRetouch":
+          d.points.push(world(e));
+          showBrush(e);
+          return photoRetouchTo(d);
         case "penHandle": {
           if (!pen) return;
           const p = world(e);
@@ -619,14 +668,27 @@ export function createInteraction(core: EditorCore): Interaction {
       space = held;
     },
 
+    setAlt(held) {
+      const s = core.getState();
+      if (!held) {
+        if (s.measureLines.length > 0) core.setChrome({ measureLines: [] });
+        return;
+      }
+      if (!drag && tool === "select" && s.selection.length > 0 && lastPointer) {
+        const hit = hitTest(s.doc, world(lastPointer));
+        const hover = hit ? topLevelOf(s.doc, hit) : null;
+        core.setChrome({ measureLines: measureDistanceLines(s.doc, s.selection, hover) });
+      }
+    },
+
     setTool(next) {
       if (next === tool) return;
-      if (drag?.kind === "ink" || drag?.kind === "erase" || drag?.kind === "photoErase") finish(true);
+      if (drag?.kind === "ink" || drag?.kind === "erase" || drag?.kind === "photoErase" || drag?.kind === "photoRetouch") finish(true);
       endPen(true);
       tool = next;
       hoverHandle = null;
       // Publishes the change, so the toolbar and the cursor update.
-      core.setChrome({ hover: null, brush: null });
+      core.setChrome({ hover: null, brush: null, measureLines: [] });
     },
 
     tool: () => tool,

@@ -1,8 +1,9 @@
 "use client";
 
 import { autoEnhanceFromImageData, ENHANCER_PRESETS, FILTER_PRESETS, isNeutral, presetFilters, type FilterValues, type ImageState } from "@vash/engine";
-import { defaultFilters, type FrameNode } from "@vash/schema";
+import { defaultFilters, SELECTIVE_RANGES, type FrameNode, type SelectiveRange } from "@vash/schema";
 import { Sparkles, Wand2 } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/frontend/components/ui/button";
 import { GlassSurface } from "@/frontend/components/ui/glass-surface";
 import { ColorField, Row, Section, Slider, Switch } from "./fields";
@@ -41,6 +42,15 @@ function sampleImageAutoEnhance(source: CanvasImageSource, width: number, height
   return autoEnhanceFromImageData(img.data, w, h);
 }
 
+const RANGE_META: Record<SelectiveRange, { label: string; swatch: string }> = {
+  reds: { label: "Reds", swatch: "#EF4444" },
+  yellows: { label: "Yellows", swatch: "#EAB308" },
+  greens: { label: "Greens", swatch: "#22C55E" },
+  cyans: { label: "Cyans", swatch: "#06B6D4" },
+  blues: { label: "Blues", swatch: "#3B82F6" },
+  magentas: { label: "Magentas", swatch: "#EC4899" },
+};
+
 /** The colours a duotone starts with when the switch turns on. */
 const DUOTONE_START = { light: "#F5E6C8", dark: "#2B2D42" };
 
@@ -63,8 +73,16 @@ export function FiltersSection({
   onReset: () => void;
   image?: (assetId: string) => ImageState;
 }) {
+  const [selRange, setSelRange] = useState<SelectiveRange>("reds");
   const f = node.filters;
   const duotone = f.duotone ?? null;
+  const chroma = f.chromaKey ?? null;
+  const sel = f.selective?.[selRange] ?? { hue: 0, saturation: 0, lightness: 0 };
+  const setSel = (patch: Partial<{ hue: number; saturation: number; lightness: number }>, final: boolean) => {
+    const nextRange = { ...sel, ...patch };
+    const nextSel = { ...(f.selective ?? {}), [selRange]: nextRange };
+    update({ filters: { ...f, selective: nextSel, preset: null } }, final);
+  };
   const chip = (selected: boolean) =>
     `h-8 rounded-lg px-2 text-[12px] font-medium disabled:opacity-45 ${selected ? "bg-text text-bg" : "bg-field text-text hover:bg-line"}`;
 
@@ -164,6 +182,72 @@ export function FiltersSection({
             </Row>
           </>
         )}
+        <div className="flex flex-col gap-2 border-t border-line pt-2.5">
+          <span className="text-[12px] font-medium text-muted">Selective colour</span>
+          <div role="group" aria-label="Colour range" className="grid grid-cols-6 gap-1">
+            {SELECTIVE_RANGES.map((r) => {
+              const meta = RANGE_META[r];
+              const active = selRange === r;
+              const entry = f.selective?.[r];
+              const tweaked = Boolean(entry && (entry.hue !== 0 || entry.saturation !== 0 || entry.lightness !== 0));
+              return (
+                <button
+                  key={r}
+                  type="button"
+                  title={meta.label}
+                  aria-label={meta.label}
+                  aria-pressed={active}
+                  disabled={disabled}
+                  onClick={() => setSelRange(r)}
+                  className={`relative flex h-7 items-center justify-center rounded-md border transition ${active ? "border-text ring-2 ring-text/30" : "border-line"}`}
+                >
+                  <span className="size-3.5 rounded-full" style={{ backgroundColor: meta.swatch }} />
+                  {tweaked && <span aria-hidden className="absolute top-0.5 right-0.5 size-1.5 rounded-full bg-text" />}
+                </button>
+              );
+            })}
+          </div>
+          <Slider label={`${RANGE_META[selRange].label} hue`} value={sel.hue} min={-1} max={1} disabled={disabled} onChange={(hue, final) => setSel({ hue }, final)} />
+          <Slider label="Saturation" value={sel.saturation} min={-1} max={1} disabled={disabled} onChange={(saturation, final) => setSel({ saturation }, final)} />
+          <Slider label="Lightness" value={sel.lightness} min={-1} max={1} disabled={disabled} onChange={(lightness, final) => setSel({ lightness }, final)} />
+        </div>
+        <div className="flex flex-col gap-2 border-t border-line pt-2.5">
+          <Row label="Chroma key">
+            <Switch
+              label="Chroma key"
+              checked={chroma !== null}
+              disabled={disabled}
+              onChange={(on) => update({ filters: { ...f, chromaKey: on ? { color: "#00FF00", tolerance: 0.35, softness: 0.15 } : null, preset: null } })}
+            />
+          </Row>
+          {chroma && (
+            <>
+              <Row label="Key colour">
+                <ColorField name="Chroma key colour" value={chroma.color} disabled={disabled} onChange={(color, final) => update({ filters: { ...f, chromaKey: { ...chroma, color }, preset: null } }, final)} />
+              </Row>
+              <Slider
+                label="Tolerance"
+                value={Math.round(chroma.tolerance * 100)}
+                min={0}
+                max={100}
+                step={1}
+                readout={(v) => `${Math.round(v)}%`}
+                disabled={disabled}
+                onChange={(v, final) => update({ filters: { ...f, chromaKey: { ...chroma, tolerance: v / 100 }, preset: null } }, final)}
+              />
+              <Slider
+                label="Softness"
+                value={Math.round(chroma.softness * 100)}
+                min={0}
+                max={100}
+                step={1}
+                readout={(v) => `${Math.round(v)}%`}
+                disabled={disabled}
+                onChange={(v, final) => update({ filters: { ...f, chromaKey: { ...chroma, softness: v / 100 }, preset: null } }, final)}
+              />
+            </>
+          )}
+        </div>
         <div className="flex flex-col items-start gap-1.5">
           <Button variant="secondary" size="sm" disabled={resetReason !== null} onClick={onReset}>
             Reset adjustments

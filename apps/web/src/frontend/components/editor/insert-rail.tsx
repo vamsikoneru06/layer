@@ -1,6 +1,6 @@
 "use client";
 
-import { insertChart, insertGrid, insertLayer, insertShape, type Editor, type GridOptions, type InsertKind, type ShapeSpec } from "@vash/engine";
+import { insertChart, insertGrid, insertLayer, insertShape, insertTable, type Editor, type GridOptions, type InsertKind, type ShapeSpec } from "@vash/engine";
 import { Captions, Film, Image as ImageIcon, Music, Scissors, Shapes, Sparkles, Sticker, Type, Volume2, type LucideIcon } from "lucide-react";
 import { useState, type ReactNode, type RefObject } from "react";
 import { ICONS } from "@/frontend/lib/icon-paths";
@@ -178,9 +178,11 @@ function Panel({
   media,
   player,
   onQr,
+  onBlob,
 }: {
   tab: InsertTab;
   onQr?: () => void;
+  onBlob?: () => void;
   add: (kind: InsertKind) => void;
   addShape: (spec: ShapeSpec) => void;
   addGrid: (options: GridOptions) => void;
@@ -221,16 +223,25 @@ function Panel({
         </section>
         <GridTiles add={addGrid} />
         <section className="flex flex-col gap-2">
-          <h3 className="text-[12px] font-medium text-muted">Charts and codes</h3>
-          <div className="grid grid-cols-3 gap-2">
+          <h3 className="text-[12px] font-medium text-muted">Charts, tables and extras</h3>
+          <div className="grid grid-cols-2 gap-2">
             <Tile label="Chart" onClick={() => editor && insertChart(editor.core)}>
               <rect x="10" y="26" width="7" height="12" rx="1.5" fill="currentColor" />
               <rect x="20.5" y="14" width="7" height="24" rx="1.5" fill="currentColor" />
               <rect x="31" y="20" width="7" height="18" rx="1.5" fill="currentColor" />
             </Tile>
+            <Tile label="Table" onClick={() => editor && insertTable(editor.core)}>
+              <rect x="8" y="12" width="32" height="24" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" />
+              <path d="M8 20h32M8 28h32M19 12v24M29 12v24" stroke="currentColor" strokeWidth="1.5" />
+            </Tile>
             {onQr && (
               <Tile label="QR code" onClick={onQr}>
                 <path d="M10 10h10v10H10zM28 10h10v10H28zM10 28h10v10H10zM28 28h4v4h-4zM34 34h4v4h-4zM28 34h4v4h-4zM34 28h4v4h-4z" fill="currentColor" />
+              </Tile>
+            )}
+            {onBlob && (
+              <Tile label="Blob" onClick={onBlob}>
+                <path d="M24 9c7 0 13 3 14 9 1 7-4 15-11 18-7 3-15 0-17-6-2-6 1-14 7-18 2-2 5-3 7-3z" fill="currentColor" />
               </Tile>
             )}
           </div>
@@ -274,6 +285,7 @@ export function InsertRail({
   layout = "rail",
   local = false,
   onQr,
+  onBlob,
   media,
   player,
 }: {
@@ -293,6 +305,8 @@ export function InsertRail({
   layout?: "rail" | "sheet";
   /** Opens the QR code dialog. */
   onQr?: () => void;
+  /** Opens the Blob generator dialog. */
+  onBlob?: () => void;
 }) {
 
   const tabs = TABS.filter((t) => video || (t.key !== "videos" && t.key !== "captions" && t.key !== "fx" && t.key !== "sfx" && t.key !== "music"));
@@ -308,6 +322,7 @@ export function InsertRail({
       media={media}
       player={player}
       onQr={onQr}
+      onBlob={onBlob}
     />
   );
 

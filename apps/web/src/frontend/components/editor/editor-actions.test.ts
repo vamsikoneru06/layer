@@ -35,6 +35,9 @@ const host = (over: Partial<ActionHost> = {}): ActionHost => ({
   measure: (text: string, _font: unknown, size: number) => text.length * size * 0.5,
   stepRepeat: vi.fn(),
   findReplace: vi.fn(),
+  replaceColor: vi.fn(),
+  offsetPath: vi.fn(),
+  insertBlob: vi.fn(),
   insertQr: vi.fn(),
   commandPalette: vi.fn(),
   copy: vi.fn(),
@@ -378,6 +381,8 @@ describe("object controls", () => {
       "-",
       "Distribute horizontally",
       "Distribute vertically",
+      "Arrange in a circle",
+      "Tidy up into a grid",
       "-",
       "Flip horizontal",
       "Flip vertical",
@@ -386,6 +391,9 @@ describe("object controls", () => {
       "Subtract",
       "Intersect",
       "Exclude",
+      "Outline stroke",
+      "Offset path…",
+      "Recognise doodle shape",
       "-",
       "Mask with bottom layer",
       "Release mask",
@@ -428,6 +436,13 @@ describe("object controls", () => {
       "Subtract",
       "Intersect",
       "Exclude",
+      "Outline stroke",
+      "Offset path…",
+      "Recognise doodle shape",
+      "-",
+      "Arrange in a circle",
+      "Tidy up into a grid",
+      "Select same fill",
       "-",
       "Mask with bottom layer",
       "Release mask",
@@ -435,7 +450,7 @@ describe("object controls", () => {
       "Split into words",
       "Step and repeat…",
     ]);
-    expect(labels(toMenuItems(a, CONTEXT_LAYOUTS.canvas, false))).toEqual(["Paste", "Select all", "-", "Chart", "QR code…"]);
+    expect(labels(toMenuItems(a, CONTEXT_LAYOUTS.canvas, false))).toEqual(["Paste", "Select all", "-", "Chart", "Table", "Blob generator…", "QR code…"]);
   });
 
   it("passes the new shortcuts to the menus and lists them in the shortcuts dialog", () => {
@@ -587,6 +602,7 @@ describe("canvas view switches", () => {
       "Rulers",
       "Guides",
       "Grid",
+      "Layout grid",
       "-",
       "Snap to objects",
       "Snap to guides",

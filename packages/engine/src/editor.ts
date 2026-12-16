@@ -402,6 +402,10 @@ export function createEditor(o: EditorOptions): Editor {
       e.preventDefault();
       return;
     }
+    if (e.key === "Alt") {
+      ui.setAlt(true);
+      invalidate();
+    }
     if (core.getState().cropping && (e.key === "Enter" || e.key === "Escape")) {
       core.endCrop();
       e.preventDefault();
@@ -427,6 +431,9 @@ export function createEditor(o: EditorOptions): Editor {
   const onKeyUp = (e: KeyboardEvent) => {
     if (e.key === " ") {
       ui.setSpace(false);
+      invalidate();
+    } else if (e.key === "Alt") {
+      ui.setAlt(false);
       invalidate();
     }
   };

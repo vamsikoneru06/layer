@@ -76,10 +76,13 @@ import { CustomFontControls } from "./custom-font-section";
 import { ShadowSection } from "./shadow-section";
 import { EffectsSection, TextFillSection } from "./effects-section";
 import { ChartSection, MaskSection } from "./chart-section";
+import { LayoutGridSection } from "./layout-grid-section";
+import { SavedStylesSection } from "./saved-styles-section";
+import { TableSection } from "./table-section";
 import { changeCase, presetPatch, TEXT_PRESETS, type Case } from "./text-tools";
 import { TextEffectsSection } from "./text-effects-section";
 
-const TYPE_LABEL: Record<Node["type"], string> = { frame: "Photo frame", text: "Text", shape: "Shape", sticker: "Sticker", group: "Group", chart: "Chart" };
+const TYPE_LABEL: Record<Node["type"], string> = { frame: "Photo frame", text: "Text", shape: "Shape", sticker: "Sticker", group: "Group", chart: "Chart", table: "Table" };
 
 /**
  * Applies a change as one undo step. Colour pickers send a stream of previews (`final` false) then one
@@ -234,6 +237,7 @@ function PanelBody({
           <Section title="Scene background">
             <FillField name="Scene background" value={art.background} onChange={(background, final) => change({ type: "artboard", patch: { background } }, final)} />
           </Section>
+          <LayoutGridSection doc={doc} disabled={mode === "design" && !allowed({ type: "artboard", patch: { layoutGrid: art.layoutGrid ?? null } })} change={(patch, final) => change({ type: "artboard", patch }, final)} />
           <Section title="Video">
             <p className="text-muted tabular-nums">
               {art.width} × {art.height} pixels
@@ -252,6 +256,7 @@ function PanelBody({
           {!resizable && <p className="text-[12px] text-muted">The template sets this design&apos;s size.</p>}
         </Section>
         <BackgroundSection core={core} doc={doc} change={change} />
+        <LayoutGridSection doc={doc} disabled={!allowed({ type: "artboard", patch: { layoutGrid: art.layoutGrid ?? null } })} change={(patch, final) => change({ type: "artboard", patch }, final)} />
         <ApplyBrandKit core={core} mode={mode} />
       </div>
     );
@@ -307,6 +312,7 @@ function PanelBody({
       )}
       {node.type === "text" && <TextFillSection node={node} disabled={locked} update={update} />}
       {node.type === "chart" && <ChartSection node={node} disabled={locked} update={update} />}
+      {node.type === "table" && <TableSection node={node} disabled={locked} update={update} />}
       {node.type === "group" && node.mask && <MaskSection core={core} id={node.id} disabled={locked} />}
       {node.type === "shape" && <ShapeSection node={node} disabled={locked} update={update} />}
       {node.type === "frame" && <PhotoSection node={node} disabled={locked} layoutLocked={layoutLocked} doc={doc} change={change} core={core} image={image} />}
@@ -339,6 +345,28 @@ function PanelBody({
             onCommit={(r) => update({ transform: { ...t, rotation: ((((r + 180) % 360) + 360) % 360) - 180 } })}
           />
           <NumberField label="◐" name="Opacity in percent" value={node.opacity * 100} min={0} max={100} suffix="%" disabled={locked} onCommit={(o) => update({ opacity: o / 100 })} />
+          <NumberField
+            label="Skew X"
+            name="Skew X in degrees"
+            value={t.skewX ?? 0}
+            min={-LIMITS.skewMax}
+            max={LIMITS.skewMax}
+            suffix="°"
+            digits={1}
+            disabled={layoutLocked}
+            onCommit={(skewX) => update({ transform: { ...t, skewX } })}
+          />
+          <NumberField
+            label="Skew Y"
+            name="Skew Y in degrees"
+            value={t.skewY ?? 0}
+            min={-LIMITS.skewMax}
+            max={LIMITS.skewMax}
+            suffix="°"
+            digits={1}
+            disabled={layoutLocked}
+            onCommit={(skewY) => update({ transform: { ...t, skewY } })}
+          />
         </div>
         <Row label="Blend">
           <div className="w-[150px]">
@@ -357,6 +385,7 @@ function PanelBody({
 
       <ShadowSection node={node} disabled={locked} update={update} />
       <EffectsSection node={node} disabled={locked} update={update} />
+      <SavedStylesSection node={node} core={core} disabled={locked} />
       {node.type !== "text" && <AltTextSection key={id} node={node} disabled={locked} update={update} />}
 
       {mode === "design" && !locked && (

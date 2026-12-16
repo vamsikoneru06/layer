@@ -25,6 +25,7 @@ export const STYLE_FIELDS: { readonly [T in NodeType]: readonly (keyof NodeOf<T>
   sticker: ["opacity", "shadow", "glow", "innerShadow", "dieCut"],
   group: ["opacity", "shadow", "glow", "innerShadow"],
   chart: ["opacity", "shadow", "glow", "innerShadow", "colors", "textColor", "font", "labels", "values"],
+  table: ["opacity", "shadow", "glow", "innerShadow", "headerRow", "headerFill", "headerTextColor", "cellFill", "altRowFill", "textColor", "borderColor", "borderWidth", "font", "fontSize", "align"],
 };
 
 /** A copied style: the node type it came from and a snapshot of its style fields. */

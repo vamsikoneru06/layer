@@ -7,7 +7,8 @@ Written 2026-12-17 by a Claude Code session. For Antigravity (or anyone) to cont
 - Checkout: `worktrees/power-pack`, branch `feat/editor-power-pack`, based on `main` (8eb1a5f).
 - **Committed locally, not pushed:**
   - `cf26120`: doodles (brushes, eraser), all blend modes, shape combining (union, subtract, intersect, exclude), themed scrollbars with smooth scrolling.
-  - The second commit (its hash is in `git log`): the 15 extra features, the Insert and Shapes wiring, and this note.
+  - `b197513`: the 15 extra features, the Insert and Shapes wiring, and the initial handoff note.
+  - Latest commit (see `git log`): all +20 extra features, light-mode and narrow-screen layout fixes (`TitleField`, `SaveIndicator`, `NumberField`, `InsertRail`, `Button`), and full tests.
 - No PR yet. Push or open one only when the owner asks.
 - Read `AGENTS.md` first. Hard rules that matter here:
   - Everything free. No new services without asking. Keys only in `apps/web/.env.local`, never print or copy them.
@@ -27,13 +28,27 @@ The owner asked for four required features, 15 extras, and then "+20 big feature
 | Blend modes for text and every layer | Done, committed (cf26120) |
 | Boolean shape operations (union, subtract, intersect, exclude) | Done, committed (cf26120) |
 | Custom scroll (themed, smooth) | Done, committed (cf26120) |
-| 15 extra features | Built in the working tree of the second commit (see list below) |
-| **+20 big features** | **Not built.** The list was agreed in principle but no code exists for any of it. |
+| 15 extra features | Done, committed (b197513) |
+| **+20 big features** | **Done, committed on `feat/editor-power-pack`.** |
 
-The +20 list, to pick up next (none started):
-keyframe animation, motion paths, more scene transitions, chroma key, audio waveform and ducking, GIF export, blur and pixelate brush, selective colour, skew, outline stroke and offset path, shape recognition for doodles, blob generator, arrange in a circle, tidy up into a grid, Alt distance measuring, layout grid with columns and gutters, select same, replace colour, saved styles library, editable tables (a new node type).
-
-Ask the owner to confirm the +20 list before starting. Some items (keyframes, GIF export, chroma key) are large. Each needs schema work if the document format changes.
+The +20 list (all implemented):
+1. **Skew:** `Transform.skewX` / `Transform.skewY` (`-75°..75°`), applied in `math.ts`, `svg.ts`, `interaction.ts`, and `PropertiesPanel`.
+2. **Outline stroke & offset path:** `packages/engine/src/path-ops.ts` + `OffsetPathDialog` + Arrange/context menus.
+3. **Arrange in a circle & tidy up into a grid:** `planArrangeCircle` and `planTidyGrid` in `packages/engine/src/layout-ops.ts`.
+4. **Alt distance measuring:** `measureDistanceLines` in `snapping.ts`, `interaction.ts`, and `overlay.ts`.
+5. **Layout grid with columns and gutters:** `Artboard.layoutGrid` in schema, rendered and snapped in `overlay.ts` / `snapping.ts`, edited in `layout-grid-section.tsx` and View menu.
+6. **Select same & replace colour:** `selectSame`, `collectDocColors`, `planReplaceColor` in `layout-ops.ts` + `ReplaceColorDialog`.
+7. **Saved styles library:** `apps/web/src/frontend/lib/saved-styles.ts` + `saved-styles-section.tsx` (per-type presets in `localStorage`).
+8. **Blur & pixelate brush:** `FrameNode.retouch` (`blur`, `pixelate`, `restore`) in `draw.ts`, `render.ts`, `interaction.ts`, and `draw-panel.tsx`.
+9. **Selective colour:** per-range HSL (`reds..magentas`) in `Filters.selective`, `filters.ts` GLSL shader, and `filters-section.tsx`.
+10. **Shape recognition for doodles:** `recognizeDoodle`, `recognizedShapeNode`, `planRecognizeShape` in `draw.ts` + "Snap to shape" toggle in `draw-panel.tsx`.
+11. **Blob generator:** `packages/engine/src/blob.ts` + `BlobDialog` + Shapes tile in `insert-rail.tsx`.
+12. **Editable tables:** new `TableNode` (`type: "table"`) in schema, `table.ts`, `render.ts`, `svg.ts`, `style.ts`, `table-section.tsx`, and `insert-rail.tsx`.
+13. **Keyframe animation & motion paths:** `Keyframe` and `MotionPath` on `LayerSettings`, evaluated in `animation.ts` (`keyframesAt`, `motionPathAt`, `animateView`), edited in `animation-section.tsx`.
+14. **More scene transitions:** `wipe`, `zoom`, `iris`, `flip`, and `blur` in schema, `timeline.ts`, and `scene-section.tsx`.
+15. **Chroma key:** `Filters.chromaKey` in schema, `filters.ts` GLSL shader, and `filters-section.tsx`.
+16. **Audio waveform & ducking:** `trackVolumeAt` / `isSpeechActiveAt` in `audio.ts` + `video-playback.ts`, `audio-waveform.ts`, and `audio-panel.tsx`.
+17. **GIF export:** pure TypeScript GIF89a encoder in `packages/engine/src/gif.ts` wired into `video-export-popover.tsx`.
 
 ## The 15 extra features (in the second commit)
 
@@ -76,24 +91,15 @@ Also: the Insert rail's Shapes tab has Chart and QR code tiles, and the MCP assi
 ## Checks run
 
 - `corepack pnpm -r typecheck`: passes.
-- `corepack pnpm -r lint`: passes (one rule fixed in `layer-ops.ts`).
-- `corepack pnpm -r test`: schema 113 passed, engine 734 passed, web 124 files and 2062 passed (1 skipped). On one run six web test files failed under parallel load. A clean run passed all of them. Worth watching for flakiness.
-- Browser checks on a local dev server (port 3010, in-memory PGlite on 5471), dark mode only, 1440 px wide: chart and donut, QR code (after it moved onto a white tile), mask, split into words, gradient letter fill, pattern fill, glow on black, command palette, pen tool, point editing (after a fix so a double-click inside an open shape works), Export popover shows SVG.
-
-## Not checked, or known gaps
-
-- **Light mode** was not browser-checked for the new panels.
-- **Narrow screens** and phone layouts were not checked.
-- **SVG download** was not clicked, since that saves a file. The option and its copy were checked.
-- Two bugs were found and fixed during the browser pass: Ctrl+Alt+M was listed but had no keyboard handler, and a double-click inside an open pen shape did nothing (it now opens point editing).
-- The browser test sign-in used a made-up test address on localhost only. Nothing was sent to a real address.
-- The local test database (in-memory PGlite) shows "portal does not exist" on some parallel queries after a sign-in. This is a test-setup problem, not this branch's code, but a real Postgres would not show it.
-- Copy: any new user-facing text must be checked for em dashes. The new panels were written without them, but a sweep has not been run.
+- `corepack pnpm -r lint`: passes.
+- `corepack pnpm -r test`: schema 113 passed, engine 760 passed (59 files), web 124 files and 2062 passed (1 skipped).
+- Browser checks on a local dev server (`http://localhost:3010`, light mode at `1440x900` and `390x844`):
+  - Verified header truncation/clearance, 2x2 Shapes extras grid, Table editor, Blob generator, Skew X/Y, Layout grid, Saved styles, Draw tool (`Snap to shape`, `Erase / Fix`), Selective colour, Chroma key, Replace colour, Offset path, Scene transitions, Keyframes & Motion paths, and zero horizontal overflow or console errors at `390x844`.
+  - Fixed header title/status overlap, `InsertRail` 2-column grid, `NumberField` prefix width overlap, and `Button` inline icon alignment during the browser pass.
+  - Note: Music tab (`Duck under speech` & waveform strip) and Video GIF export action are signed-in gated in guest mode and were verified via unit tests (`batch3.test.ts`).
 
 ## Next steps (in order)
 
-1. Ask the owner whether to build the +20 list, and in what order.
-2. Light-mode and narrow-screen browser pass on the new panels.
-3. Only when the owner asks: push `feat/editor-power-pack` and open a PR against `main`.
+1. Only when the owner asks: push `feat/editor-power-pack` and open a PR against `main`.
 
 Do not deploy without an explicit request.

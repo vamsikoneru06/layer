@@ -1,9 +1,11 @@
 "use client";
 
-import { ANIMATION_PRESETS, setAnimation, type EditorCore, type EditorState } from "@vash/engine";
-import { LIMITS, type LayerAnimation, type LayerMotion, type LoopKind, type MotionKind } from "@vash/schema";
+import { ANIMATION_PRESETS, MOTION_PATH_PRESETS, setAnimation, setKeyframes, setMotionPath, type EditorCore, type EditorState } from "@vash/engine";
+import { KEYFRAME_EASES, LIMITS, type Keyframe, type KeyframeEase, type LayerAnimation, type LayerMotion, type LoopKind, type MotionKind, type MotionPath } from "@vash/schema";
+import { Plus, X } from "lucide-react";
+import { Button } from "@/frontend/components/ui/button";
 import { GlassSurface } from "@/frontend/components/ui/glass-surface";
-import { NumberField, Row, Section, SelectField } from "./fields";
+import { NumberField, Row, Section, SelectField, Switch } from "./fields";
 
 const KINDS: MotionKind[] = ["none", "fade", "slide-up", "slide-down", "slide-left", "slide-right", "zoom-in", "zoom-out", "pop", "blur", "flip", "bounce", "wipe"];
 
@@ -149,6 +151,123 @@ export function AnimationSection({ state, core }: { state: EditorState; core: Ed
           Remove animation
         </button>
       </div>
+      <KeyframesSubSection doc={doc} id={id} core={core} />
+      <MotionPathSubSection doc={doc} id={id} core={core} />
     </Section>
+  );
+}
+
+function KeyframesSubSection({ doc, id, core }: { doc: NonNullable<EditorState["doc"]>; id: string; core: EditorCore }) {
+  const settings = doc.video?.layers[id];
+  const keyframes = settings?.keyframes ?? [];
+  const sceneMs = doc.video?.scenes[doc.video.current]?.durationMs ?? 3000;
+
+  const save = (next: Keyframe[] | null) => {
+    const cmd = setKeyframes(core.doc, id, next);
+    if (cmd) core.dispatch(cmd);
+  };
+
+  const addKeyframe = () => {
+    const nextTime =
+      keyframes.length === 0
+        ? 0
+        : keyframes.length === 1
+          ? Math.round(sceneMs)
+          : Math.min(sceneMs, (keyframes[keyframes.length - 1]?.timeMs ?? 0) + 500);
+    save([...keyframes, { timeMs: nextTime, dx: 0, dy: 0, scale: 1, rotation: 0, opacity: 1, ease: "ease-in-out" }]);
+  };
+
+  const patch = (i: number, p: Partial<Keyframe>) => save(keyframes.map((k, idx) => (idx === i ? { ...k, ...p } : k)));
+
+  return (
+    <div className="flex flex-col gap-2 border-t border-line pt-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[12px] font-medium text-muted">Keyframes</span>
+        <Button variant="secondary" size="sm" disabled={keyframes.length >= LIMITS.keyframesMax} onClick={addKeyframe} icon={<Plus aria-hidden className="size-3" />}>
+          Add keyframe
+        </Button>
+      </div>
+      {keyframes.map((kf, i) => (
+        <div key={i} className="flex flex-col gap-1.5 rounded-lg bg-bg2 p-2">
+          <div className="flex items-center justify-between gap-1.5">
+            <div className="w-[96px]">
+              <NumberField label="t" suffix="s" name={`Keyframe ${i + 1} time`} value={kf.timeMs / 1000} min={0} max={sceneMs / 1000} step={0.1} digits={1} onCommit={(s) => patch(i, { timeMs: Math.round(s * 1000) })} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <SelectField name={`Keyframe ${i + 1} ease`} value={kf.ease ?? "ease-in-out"} onChange={(ease) => patch(i, { ease: ease as KeyframeEase })}>
+                {KEYFRAME_EASES.map((e) => (
+                  <option key={e} value={e}>
+                    {e}
+                  </option>
+                ))}
+              </SelectField>
+            </div>
+            <button type="button" aria-label={`Remove keyframe ${i + 1}`} onClick={() => save(keyframes.filter((_, idx) => idx !== i))} className="grid size-6 place-items-center rounded text-muted hover:bg-field hover:text-text">
+              <X aria-hidden className="size-3.5" />
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            <NumberField label="dX" name={`Keyframe ${i + 1} X offset`} value={kf.dx ?? 0} min={-LIMITS.coordinate} max={LIMITS.coordinate} onCommit={(dx) => patch(i, { dx })} />
+            <NumberField label="dY" name={`Keyframe ${i + 1} Y offset`} value={kf.dy ?? 0} min={-LIMITS.coordinate} max={LIMITS.coordinate} onCommit={(dy) => patch(i, { dy })} />
+            <NumberField label="%" name={`Keyframe ${i + 1} scale`} value={(kf.scale ?? 1) * 100} min={10} max={400} onCommit={(s) => patch(i, { scale: s / 100 })} />
+            <NumberField label="↻" suffix="°" name={`Keyframe ${i + 1} rotation`} value={kf.rotation ?? 0} min={-360} max={360} onCommit={(rotation) => patch(i, { rotation })} />
+            <NumberField label="◐" suffix="%" name={`Keyframe ${i + 1} opacity`} value={(kf.opacity ?? 1) * 100} min={0} max={100} onCommit={(o) => patch(i, { opacity: o / 100 })} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function MotionPathSubSection({ doc, id, core }: { doc: NonNullable<EditorState["doc"]>; id: string; core: EditorCore }) {
+  const mp = doc.video?.layers[id]?.motionPath ?? null;
+  const sceneMs = doc.video?.scenes[doc.video.current]?.durationMs ?? 3000;
+
+  const save = (next: MotionPath | null) => {
+    const cmd = setMotionPath(core.doc, id, next);
+    if (cmd) core.dispatch(cmd);
+  };
+
+  return (
+    <div className="flex flex-col gap-2 border-t border-line pt-2.5">
+      <span className="text-[12px] font-medium text-muted">Motion path</span>
+      <div className="grid grid-cols-3 gap-1.5">
+        <button type="button" onClick={() => save(null)} className={`h-7 rounded-md px-2 text-[11px] font-medium ${!mp ? "bg-text text-bg" : "bg-field text-text hover:bg-line"}`}>
+          None
+        </button>
+        {MOTION_PATH_PRESETS.map((p) => (
+          <button
+            key={p.name}
+            type="button"
+            onClick={() => save({ points: p.points, durationMs: Math.min(sceneMs, 2000), delayMs: 0, orient: mp?.orient ?? false, ease: mp?.ease ?? "ease-in-out" })}
+            className="h-7 rounded-md bg-field px-2 text-[11px] font-medium text-text hover:bg-line"
+          >
+            {p.name}
+          </button>
+        ))}
+      </div>
+      {mp && (
+        <>
+          <div className="grid grid-cols-2 gap-2">
+            <NumberField label="Len" suffix="s" name="Path duration" value={mp.durationMs / 1000} min={0.1} max={sceneMs / 1000} step={0.1} digits={1} onCommit={(s) => save({ ...mp, durationMs: Math.round(s * 1000) })} />
+            <NumberField label="Wait" suffix="s" name="Path delay" value={mp.delayMs / 1000} min={0} max={sceneMs / 1000} step={0.1} digits={1} onCommit={(s) => save({ ...mp, delayMs: Math.round(s * 1000) })} />
+          </div>
+          <Row label="Ease">
+            <div className="w-[132px]">
+              <SelectField name="Motion path ease" value={mp.ease} onChange={(ease) => save({ ...mp, ease: ease as KeyframeEase })}>
+                {KEYFRAME_EASES.map((e) => (
+                  <option key={e} value={e}>
+                    {e}
+                  </option>
+                ))}
+              </SelectField>
+            </div>
+          </Row>
+          <Row label="Orient to path">
+            <Switch label="Orient along path" checked={mp.orient} onChange={(orient) => save({ ...mp, orient })} />
+          </Row>
+        </>
+      )}
+    </div>
   );
 }

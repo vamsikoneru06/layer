@@ -61,11 +61,16 @@ export function locate(video: VideoTimeline, t: number): { index: number; local:
   return { index: 0, local: 0 };
 }
 
-/** How a scene is drawn at a moment: its opacity and its offset as a fraction of the artboard. */
+/** How a scene is drawn at a moment: its opacity, offset, and optional scale/flip/clip/blur. */
 export interface TransitionState {
   alpha: number;
   dx: number;
   dy: number;
+  scaleX?: number;
+  scaleY?: number;
+  blur?: number;
+  wipe?: { direction: "left" | "right" | "up" | "down"; progress: number };
+  iris?: number;
 }
 
 const ease = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2);
@@ -82,6 +87,7 @@ const SLIDE: Record<"left" | "right" | "up" | "down", { x: number; y: number }> 
  */
 function apply(t: Transition, progress: number, entering: boolean): TransitionState {
   const p = Math.max(0, Math.min(1, progress));
+  const vis = entering ? ease(p) : 1 - ease(p);
   if (t.kind === "fade") return { alpha: entering ? p : 1 - p, dx: 0, dy: 0 };
   if (t.kind === "slide") {
     const d = SLIDE[t.direction];
@@ -90,6 +96,23 @@ function apply(t: Transition, progress: number, entering: boolean): TransitionSt
     // `|| 0` keeps -0 out of the result.
     return { alpha: 1, dx: sign * d.x * away || 0, dy: sign * d.y * away || 0 };
   }
+  if (t.kind === "wipe") return { alpha: 1, dx: 0, dy: 0, wipe: { direction: t.direction, progress: vis } };
+  if (t.kind === "iris") return { alpha: 1, dx: 0, dy: 0, iris: vis };
+  if (t.kind === "zoom") {
+    const scale = t.mode === "in" ? 0.65 + 0.35 * vis : 1.35 - 0.35 * vis;
+    return { alpha: vis, dx: 0, dy: 0, scaleX: scale, scaleY: scale };
+  }
+  if (t.kind === "flip") {
+    const s = Math.max(0.02, vis);
+    return {
+      alpha: Math.min(1, vis * 3),
+      dx: 0,
+      dy: 0,
+      scaleX: t.direction === "horizontal" ? s : 1,
+      scaleY: t.direction === "vertical" ? s : 1,
+    };
+  }
+  if (t.kind === "blur") return { alpha: vis, dx: 0, dy: 0, blur: 1 - vis };
   return { alpha: 1, dx: 0, dy: 0 };
 }
 
@@ -250,7 +273,29 @@ export function renderFrame(ctx: Ctx, doc: Doc, t: number, base: Mat, o: RenderO
               ]);
             })()
           : [1, 0, 0, 1, 0, 0];
-      const shifted = multiply(multiply(base, [1, 0, 0, 1, state.dx * width, state.dy * height]), shakeMat);
+      const transMat: Mat =
+        state.scaleX !== undefined || state.scaleY !== undefined
+          ? (() => {
+              const sx = state.scaleX ?? 1;
+              const sy = state.scaleY ?? 1;
+              return multiply([1, 0, 0, 1, width / 2, height / 2], multiply([sx, 0, 0, sy, 0, 0], [1, 0, 0, 1, -width / 2, -height / 2]));
+            })()
+          : [1, 0, 0, 1, 0, 0];
+      if (state.wipe) {
+        const p = Math.max(0, Math.min(1, state.wipe.progress));
+        ctx.beginPath();
+        if (state.wipe.direction === "left") ctx.rect(width * (1 - p), 0, width * p, height);
+        else if (state.wipe.direction === "right") ctx.rect(0, 0, width * p, height);
+        else if (state.wipe.direction === "up") ctx.rect(0, height * (1 - p), width, height * p);
+        else ctx.rect(0, 0, width, height * p);
+        ctx.clip();
+      } else if (state.iris !== undefined) {
+        const r = Math.hypot(width / 2, height / 2) * Math.max(0, Math.min(1, state.iris));
+        ctx.beginPath();
+        ctx.arc(width / 2, height / 2, r, 0, Math.PI * 2);
+        ctx.clip();
+      }
+      const shifted = multiply(multiply(multiply(base, [1, 0, 0, 1, state.dx * width, state.dy * height]), transMat), shakeMat);
       const sceneMs = scene.durationMs;
       const still = sceneView(doc, index);
       const view = animateView(still, doc.video.layers, local, sceneMs);
@@ -259,19 +304,34 @@ export function renderFrame(ctx: Ctx, doc: Doc, t: number, base: Mat, o: RenderO
       const layerFx = fxMap && Object.keys(fxMap).length > 0 ? (nodeId: string) => fxMap[nodeId] ?? null : undefined;
       const renderOpts: RenderOptions = { ...o, alpha: state.alpha, reveal, looks, blurMax: BLUR_MAX, layerFx, fxTimeMs: local };
 
-      if (sceneFx && sceneFx.kind !== "none" && sceneFx.kind !== "shake" && sceneFx.intensity > 0) {
+      if ((sceneFx && sceneFx.kind !== "none" && sceneFx.kind !== "shake" && sceneFx.intensity > 0) || (state.blur ?? 0) > 0) {
         const sx = Math.max(0.1, Math.hypot(base[0], base[1]));
         const sy = Math.max(0.1, Math.hypot(base[2], base[3]));
         const pw = Math.max(1, Math.round(width * sx));
         const ph = Math.max(1, Math.round(height * sy));
         const scratch = makeTimelineScratch(pw, ph);
         if (scratch) {
-          const localBase = multiply([sx, 0, 0, sy, 0, 0], shakeMat);
+          const localBase = multiply(multiply([sx, 0, 0, sy, 0, 0], transMat), shakeMat);
           renderDoc(scratch.ctx, view, localBase, { ...renderOpts, alpha: 1 });
+          if ((state.blur ?? 0) > 0) {
+            const down = Math.max(2, Math.round(1 + state.blur! * 18));
+            const tiny = makeTimelineScratch(Math.max(2, pw / down), Math.max(2, ph / down));
+            if (tiny) {
+              tiny.ctx.imageSmoothingEnabled = true;
+              tiny.ctx.drawImage(scratch.canvas, 0, 0, tiny.canvas.width, tiny.canvas.height);
+              scratch.ctx.clearRect(0, 0, pw, ph);
+              scratch.ctx.imageSmoothingEnabled = true;
+              scratch.ctx.drawImage(tiny.canvas, 0, 0, pw, ph);
+            }
+          }
           ctx.save();
           ctx.setTransform(base[0] / sx, base[1] / sx, base[2] / sy, base[3] / sy, base[4] + state.dx * width * base[0], base[5] + state.dy * height * base[3]);
           ctx.globalAlpha = state.alpha;
-          applyCanvasFx(ctx, scratch.canvas, pw, ph, sceneFx, local);
+          if (sceneFx && sceneFx.kind !== "none" && sceneFx.kind !== "shake" && sceneFx.intensity > 0) {
+            applyCanvasFx(ctx, scratch.canvas, pw, ph, sceneFx, local);
+          } else {
+            ctx.drawImage(scratch.canvas, 0, 0);
+          }
           ctx.restore();
         } else {
           renderDoc(ctx, view, shifted, renderOpts);

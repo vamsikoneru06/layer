@@ -1,9 +1,11 @@
-import { LIMITS, type BlendMode, type Color, type Doc, type NodeId, type ShapeNode } from "@vash/schema";
+import { LIMITS, type BlendMode, type Color, type Doc, type NodeId, type RetouchKind, type ShapeGeometry, type ShapeNode } from "@vash/schema";
 import type { Command } from "./commands";
 import { newNodeId } from "./insert";
 import { apply, invert, type Point } from "./math";
 import { distanceToSegment, flattenPath } from "./outline";
+import type { EditMode } from "./policy";
 import { drawOrder, parentOf, topLevelOf, worldMatrix } from "./scene";
+import { checked, refuse, topLevelSelection, type Plan } from "./selection-utils";
 
 /**
  * Freehand drawing ("doodles"). A stroke is an ordinary shape layer: an unfilled path with a round-capped stroke, so
@@ -21,13 +23,15 @@ export interface Brush {
   smoothing: number;
 }
 
-/** What a drag with the draw tool does: lay down a stroke, or erase parts of strokes under it. */
+/** What a drag with the draw tool does: lay down a stroke, or erase/retouch parts under it. */
 export interface DrawSettings {
-  /** Lay down strokes, erase strokes, or paint parts of a photo away (or back). */
-  mode: "brush" | "eraser" | "photo-erase" | "photo-restore";
+  /** Lay down strokes, erase strokes, erase/restore parts of a photo, or paint blur/pixelate on a photo. */
+  mode: "brush" | "eraser" | "photo-erase" | "photo-restore" | "photo-blur" | "photo-pixelate";
   brush: Brush;
   /** Eraser diameter in screen px, so it feels the same at every zoom. */
   eraserSize: number;
+  /** When true, completed freehand strokes snap to clean lines, circles, rectangles or polygons when recognised. */
+  snapToShape?: boolean;
 }
 
 /** How each brush looks: a highlighter is see-through and multiplies, so the text under it stays readable. */
@@ -316,16 +320,8 @@ function photoWorldWidth(doc: Doc, id: NodeId): number {
 
 export const PHOTO_ERASE_FULL = "This photo has as many eraser strokes as it can hold. Undo some, or duplicate the photo and keep going.";
 
-/**
- * Adds one eraser (or restore) stroke to a photo: `points` are where the pointer went, in world units, and `radius`
- * the brush's in world units. The stroke is stored in the photo's own fractions, so it stays on the same part of
- * the photo when the frame is moved, resized or the photo panned. Null when the frame has no photo or is full.
- */
-export function photoEraseCommand(doc: Doc, id: NodeId, points: readonly Point[], radius: number, restore: boolean): Command | null {
-  const node = doc.nodes[id];
-  if (node?.type !== "frame" || !node.content || points.length === 0) return null;
-  const strokes = node.erase ?? [];
-  if (strokes.length >= LIMITS.eraseStrokes) return null;
+/** Samples `points` in photo fraction coordinates with simplified thickness `size`. */
+function samplePhotoStroke(doc: Doc, id: NodeId, points: readonly Point[], radius: number): { size: number; points: number[] } | null {
   const width = photoWorldWidth(doc, id);
   if (width <= 0) return null;
   const size = Math.min(1, Math.max(0.0001, (radius * 2) / width));
@@ -336,5 +332,185 @@ export function photoEraseCommand(doc: Doc, id: NodeId, points: readonly Point[]
   while (kept.length * 2 > LIMITS.erasePoints) kept = simplify(local, (tolerance *= 2));
   const clamp = (v: number) => Math.min(2, Math.max(-1, Math.round(v * 1e5) / 1e5));
   const flat = kept.length === 1 ? [clamp(kept[0]!.x), clamp(kept[0]!.y)] : kept.flatMap((p) => [clamp(p.x), clamp(p.y)]);
-  return { type: "update", id, patch: { erase: [...strokes, { restore, size, points: flat }] } };
+  return { size, points: flat };
+}
+
+/**
+ * Adds one eraser (or restore) stroke to a photo: `points` are where the pointer went, in world units, and `radius`
+ * the brush's in world units. The stroke is stored in the photo's own fractions, so it stays on the same part of
+ * the photo when the frame is moved, resized or the photo panned. Null when the frame has no photo or is full.
+ */
+export function photoEraseCommand(doc: Doc, id: NodeId, points: readonly Point[], radius: number, restore: boolean): Command | null {
+  const node = doc.nodes[id];
+  if (node?.type !== "frame" || !node.content || points.length === 0) return null;
+  const strokes = node.erase ?? [];
+  if (strokes.length >= LIMITS.eraseStrokes) return null;
+  const sampled = samplePhotoStroke(doc, id, points, radius);
+  if (!sampled) return null;
+  return { type: "update", id, patch: { erase: [...strokes, { restore, ...sampled }] } };
+}
+
+/** Adds one blur, pixelate or restore retouch stroke over a photo. */
+export function photoRetouchCommand(doc: Doc, id: NodeId, points: readonly Point[], radius: number, kind: RetouchKind): Command | null {
+  const node = doc.nodes[id];
+  if (node?.type !== "frame" || !node.content || points.length === 0) return null;
+  const strokes = node.retouch ?? [];
+  if (strokes.length >= LIMITS.eraseStrokes) return null;
+  const sampled = samplePhotoStroke(doc, id, points, radius);
+  if (!sampled) return null;
+  return { type: "update", id, patch: { retouch: [...strokes, { kind, ...sampled }] } };
+}
+
+export interface RecognizedShape {
+  kind: "line" | "ellipse" | "rect" | "triangle" | "polygon";
+  geometry: ShapeGeometry;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotation: number;
+}
+
+/**
+ * Attempts to recognise a freehand doodle (`points` in artboard units) as a straight line, ellipse/circle,
+ * rectangle, triangle or regular polygon. Returns null when the stroke does not look like a simple shape.
+ */
+export function recognizeDoodle(points: readonly Point[]): RecognizedShape | null {
+  if (points.length < 2) return null;
+  const minX = Math.min(...points.map((p) => p.x));
+  const maxX = Math.max(...points.map((p) => p.x));
+  const minY = Math.min(...points.map((p) => p.y));
+  const maxY = Math.max(...points.map((p) => p.y));
+  const w = maxX - minX;
+  const h = maxY - minY;
+  const diag = Math.hypot(w, h);
+  if (diag < 8) return null;
+
+  const first = points[0]!;
+  const last = points[points.length - 1]!;
+  const endDist = Math.hypot(last.x - first.x, last.y - first.y);
+
+  // 1. Straight line check (open stroke with endpoints well apart and small deviation).
+  if (endDist > diag * 0.55) {
+    let maxDev = 0;
+    for (const p of points) maxDev = Math.max(maxDev, distanceToSegment(p, first, last));
+    if (maxDev <= Math.max(4, endDist * 0.08)) {
+      let a = first;
+      let b = last;
+      const angle = Math.abs((Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI);
+      if (angle < 6 || Math.abs(angle - 180) < 6) {
+        const midY = (a.y + b.y) / 2;
+        a = { x: a.x, y: midY };
+        b = { x: b.x, y: midY };
+      } else if (Math.abs(angle - 90) < 6) {
+        const midX = (a.x + b.x) / 2;
+        a = { x: midX, y: a.y };
+        b = { x: midX, y: b.y };
+      }
+      const box = pathThrough([a, b], false);
+      if (box) return { kind: "line", geometry: { kind: "path", d: box.d }, x: box.x, y: box.y, width: box.width, height: box.height, rotation: 0 };
+    }
+  }
+
+  // Closed shape checks require the ends to approach each other relative to the stroke's size.
+  if (endDist > diag * 0.42 || points.length < 6) return null;
+  const cx = (minX + maxX) / 2;
+  const cy = (minY + maxY) / 2;
+  const rx = Math.max(4, w / 2);
+  const ry = Math.max(4, h / 2);
+
+  // Sample normalized radial error to an ellipse inscribed in the bounding box.
+  const radErrors = points.map((p) => Math.abs(Math.hypot((p.x - cx) / rx, (p.y - cy) / ry) - 1));
+  const avgRadErr = radErrors.reduce((s, v) => s + v, 0) / radErrors.length;
+  if (avgRadErr < 0.14) {
+    return { kind: "ellipse", geometry: { kind: "ellipse" }, x: cx, y: cy, width: w, height: h, rotation: 0 };
+  }
+
+  // Polygon corner count via Ramer-Douglas-Peucker on a closed ring.
+  const closed = [...points, first];
+  const poly = simplify(closed, diag * 0.08);
+  const corners = poly.length > 1 ? poly.slice(0, -1) : poly;
+
+  // Enclosed shoelace area vs bounding box area distinguishes rectangles (~1) from triangles/diamonds (~0.5).
+  let area2 = 0;
+  for (let i = 0; i < points.length; i++) {
+    const a = points[i]!;
+    const b = points[(i + 1) % points.length]!;
+    area2 += a.x * b.y - b.x * a.y;
+  }
+  const area = Math.abs(area2) / 2;
+  const fillRatio = area / Math.max(1, w * h);
+
+  if (corners.length === 4 && fillRatio > 0.72) {
+    return { kind: "rect", geometry: { kind: "rect", cornerRadius: 0 }, x: cx, y: cy, width: w, height: h, rotation: 0 };
+  }
+  if (corners.length === 3 || (corners.length === 4 && fillRatio <= 0.62 && fillRatio > 0.3)) {
+    const sides = corners.length === 3 ? 3 : 4;
+    if (sides === 3) return { kind: "triangle", geometry: { kind: "polygon", sides: 3 }, x: cx, y: cy, width: w, height: h, rotation: 0 };
+    return { kind: "polygon", geometry: { kind: "polygon", sides: 4 }, x: cx, y: cy, width: w, height: h, rotation: 0 };
+  }
+  if (corners.length >= 5 && corners.length <= 8) {
+    return { kind: "polygon", geometry: { kind: "polygon", sides: corners.length }, x: cx, y: cy, width: w, height: h, rotation: 0 };
+  }
+  return null;
+}
+
+const RECOGNIZED_NAME: Record<RecognizedShape["kind"], string> = {
+  line: "Line",
+  ellipse: "Ellipse",
+  rect: "Rectangle",
+  triangle: "Triangle",
+  polygon: "Polygon",
+};
+
+/** Turns a recognised doodle into a clean ShapeNode using `brush`, or null if not recognised. */
+export function recognizedShapeNode(points: readonly Point[], brush: Brush, id: NodeId = newNodeId()): ShapeNode | null {
+  const rec = recognizeDoodle(points);
+  if (!rec) return null;
+  const look = BRUSH_LOOKS[brush.kind];
+  return {
+    id,
+    type: "shape",
+    name: RECOGNIZED_NAME[rec.kind],
+    transform: { x: rec.x, y: rec.y, rotation: rec.rotation, scaleX: 1, scaleY: 1 },
+    width: Math.max(1, rec.width),
+    height: Math.max(1, rec.height),
+    opacity: look.opacity,
+    visible: true,
+    lock: "free",
+    geometry: rec.geometry,
+    fill: null,
+    stroke: { color: brush.color, width: Math.max(0.5, Math.min(LIMITS.strokeWidthMax, brush.width)), cap: "round" },
+    ...(look.blend !== "normal" ? { blend: look.blend } : {}),
+  };
+}
+
+/** Converts a selected hand-drawn path layer into a clean recognised shape, if it matches one. */
+export function planRecognizeShape(doc: Doc, ids: readonly NodeId[], mode: EditMode): Plan {
+  const roots = topLevelSelection(doc, ids);
+  if (roots.length !== 1) return refuse("Select one doodle stroke to recognise.");
+  const node = doc.nodes[roots[0]!];
+  if (node?.type !== "shape" || node.geometry.kind !== "path") return refuse("Select a drawn path layer.");
+  const m = worldMatrix(doc, node.id);
+  const lines = flattenPath(node.geometry.d, 2);
+  const pts = lines[0]?.map((p) => apply(m, { x: (p.x - 0.5) * node.width, y: (p.y - 0.5) * node.height })) ?? [];
+  const rec = recognizeDoodle(pts);
+  if (!rec) return refuse("Could not recognise a geometric shape from this stroke.");
+  return checked(
+    doc,
+    {
+      type: "update",
+      id: node.id,
+      patch: {
+        name: RECOGNIZED_NAME[rec.kind],
+        geometry: rec.geometry,
+        transform: { x: rec.x, y: rec.y, rotation: rec.rotation, scaleX: 1, scaleY: 1 },
+        width: Math.max(1, rec.width),
+        height: Math.max(1, rec.height),
+      },
+    },
+    mode,
+    [node.id],
+    `Recognised ${RECOGNIZED_NAME[rec.kind].toLowerCase()}.`,
+  );
 }

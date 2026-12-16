@@ -58,7 +58,7 @@ export function NumberField({
 
   return (
     <label className={cn(FIELD, disabled && "opacity-45")}>
-      <span aria-hidden className="w-3.5 flex-none text-center text-[12px] text-muted">
+      <span aria-hidden className="min-w-3.5 flex-none whitespace-nowrap text-center text-[12px] text-muted">
         {label}
       </span>
       <input

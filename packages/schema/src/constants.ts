@@ -1,4 +1,4 @@
-import type { BlendMode, ChartKind, FormatKey, PatternKind, StaticFormatKey, TextureKind, VideoFormatKey } from "./types";
+import type { BlendMode, ChartKind, FormatKey, KeyframeEase, PatternKind, SelectiveRange, StaticFormatKey, TextureKind, VideoFormatKey } from "./types";
 
 export const CURRENT_SCHEMA_VERSION = 3 as const;
 
@@ -18,8 +18,10 @@ export const LIMITS = {
   assets: 200,
   coordinate: 100_000,
   rotation: 3_600,
+  skewMax: 75,
   scaleMin: 0.01,
   scaleMax: 100,
+  layoutGridMax: 24,
   fontSizeMin: 1,
   fontSizeMax: 2_000,
   polygonSidesMin: 3,
@@ -68,7 +70,16 @@ export const LIMITS = {
   chartColors: 12,
   chartLabelChars: 40,
   chartValueMax: 1_000_000_000,
+  tableRowsMax: 20,
+  tableColsMax: 12,
+  tableCellChars: 200,
+  keyframesMax: 24,
+  motionPathPointsMax: 32,
 } as const;
+
+export const KEYFRAME_EASES: readonly KeyframeEase[] = ["linear", "ease-in", "ease-out", "ease-in-out"];
+
+export const SELECTIVE_RANGES: readonly SelectiveRange[] = ["reds", "yellows", "greens", "cyans", "blues", "magentas"];
 
 export const FORMATS: Record<StaticFormatKey, { width: number; height: number; label: string }> = {
   "ig-post": { width: 1080, height: 1080, label: "Instagram post" },

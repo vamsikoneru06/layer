@@ -1,4 +1,20 @@
-import { LIMITS, type CameraKind, type CameraMove, type Doc, type FrameContent, type LayerAnimation, type LayerMotion, type LayerSettings, type LoopKind, type MotionKind, type NodeId, type VideoTimeline } from "@vash/schema";
+import {
+  LIMITS,
+  type CameraKind,
+  type CameraMove,
+  type Doc,
+  type FrameContent,
+  type Keyframe,
+  type KeyframeEase,
+  type LayerAnimation,
+  type LayerMotion,
+  type LayerSettings,
+  type LoopKind,
+  type MotionKind,
+  type MotionPath,
+  type NodeId,
+  type VideoTimeline,
+} from "@vash/schema";
 import type { Command } from "./commands";
 
 /**
@@ -46,6 +62,94 @@ const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
 const clean = (v: number): number => (v === 0 ? 0 : v);
 const easeOut = (p: number): number => 1 - (1 - p) ** 3;
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
+
+export function easeCurve(kind: KeyframeEase, p: number): number {
+  const t = clamp01(p);
+  switch (kind) {
+    case "linear":
+      return t;
+    case "ease-in":
+      return t * t * t;
+    case "ease-out":
+      return 1 - (1 - t) ** 3;
+    case "ease-in-out":
+      return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+  }
+}
+
+export interface KeyframeSample {
+  dx: number;
+  dy: number;
+  scale: number;
+  rotation: number;
+  opacity: number;
+}
+
+const KF_REST: KeyframeSample = { dx: 0, dy: 0, scale: 1, rotation: 0, opacity: 1 };
+
+/** Interpolates a layer's keyframes at `local` ms into the scene. */
+export function keyframesAt(keyframes: readonly Keyframe[], local: number): KeyframeSample {
+  if (keyframes.length === 0) return KF_REST;
+  const sorted = [...keyframes].sort((a, b) => a.timeMs - b.timeMs);
+  const val = (k: Keyframe): KeyframeSample => ({
+    dx: k.dx ?? 0,
+    dy: k.dy ?? 0,
+    scale: k.scale ?? 1,
+    rotation: k.rotation ?? 0,
+    opacity: k.opacity ?? 1,
+  });
+  const first = sorted[0]!;
+  if (local <= first.timeMs) return val(first);
+  const last = sorted[sorted.length - 1]!;
+  if (local >= last.timeMs) return val(last);
+  for (let i = 0; i + 1 < sorted.length; i++) {
+    const a = sorted[i]!;
+    const b = sorted[i + 1]!;
+    if (local >= a.timeMs && local <= b.timeMs) {
+      const span = b.timeMs - a.timeMs;
+      const t = span > 0 ? easeCurve(b.ease ?? "ease-in-out", (local - a.timeMs) / span) : 1;
+      const va = val(a);
+      const vb = val(b);
+      return {
+        dx: clean(lerp(va.dx, vb.dx, t)),
+        dy: clean(lerp(va.dy, vb.dy, t)),
+        scale: clean(Math.max(0.01, lerp(va.scale, vb.scale, t))),
+        rotation: clean(lerp(va.rotation, vb.rotation, t)),
+        opacity: clean(clamp01(lerp(va.opacity, vb.opacity, t))),
+      };
+    }
+  }
+  return KF_REST;
+}
+
+/** Evaluates a smooth Catmull-Rom motion path at `local` ms into the scene. */
+export function motionPathAt(mp: MotionPath, local: number): { dx: number; dy: number; rotation: number } {
+  const pts = mp.points;
+  if (pts.length < 2) return { dx: pts[0]?.x ?? 0, dy: pts[0]?.y ?? 0, rotation: 0 };
+  const raw = mp.durationMs > 0 ? clamp01((finite(local) - finite(mp.delayMs)) / mp.durationMs) : local >= mp.delayMs ? 1 : 0;
+  const u = easeCurve(mp.ease, raw) * (pts.length - 1);
+  const i = Math.min(pts.length - 2, Math.floor(u));
+  const t = u - i;
+  const p0 = pts[Math.max(0, i - 1)]!;
+  const p1 = pts[i]!;
+  const p2 = pts[i + 1]!;
+  const p3 = pts[Math.min(pts.length - 1, i + 2)]!;
+  const t2 = t * t;
+  const t3 = t2 * t;
+  const evalAxis = (a: number, b: number, c: number, d: number) =>
+    0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+  const derivAxis = (a: number, b: number, c: number, d: number) =>
+    0.5 * ((-a + c) + 2 * (2 * a - 5 * b + 4 * c - d) * t + 3 * (-a + 3 * b - 3 * c + d) * t2);
+  const dx = clean(evalAxis(p0.x, p1.x, p2.x, p3.x));
+  const dy = clean(evalAxis(p0.y, p1.y, p2.y, p3.y));
+  let rotation = 0;
+  if (mp.orient) {
+    const vx = derivAxis(p0.x, p1.x, p2.x, p3.x);
+    const vy = derivAxis(p0.y, p1.y, p2.y, p3.y);
+    if (Math.hypot(vx, vy) > 1e-4) rotation = clean((Math.atan2(vy, vx) * 180) / Math.PI);
+  }
+  return { dx, dy, rotation };
+}
 /** Lands and bounces twice, like a dropped ball. */
 function bounceOut(p: number): number {
   if (p < 0.55) return (p / 0.55) ** 2;
@@ -169,22 +273,34 @@ const moves = (m: MotionState): boolean => m.alpha !== 1 || m.dx !== 0 || m.dy !
 export function animateView(view: Doc, layers: VideoTimeline["layers"], local: number, sceneMs: number): Doc {
   let nodes: Doc["nodes"] | null = null;
   for (const id of view.root) {
-    const animation = layers[id]?.animation;
+    const settings = layers[id];
     const node = view.nodes[id];
-    if (!animation || !node) continue;
-    const m = motionAt(animation, local, sceneMs);
-    if (!moves(m)) continue;
+    if (!settings || !node) continue;
+    const m = settings.animation ? motionAt(settings.animation, local, sceneMs) : REST;
+    const kf = settings.keyframes?.length ? keyframesAt(settings.keyframes, local) : KF_REST;
+    const mp = settings.motionPath && settings.motionPath.points.length >= 2 ? motionPathAt(settings.motionPath, local) : { dx: 0, dy: 0, rotation: 0 };
+    const changed =
+      moves(m) ||
+      kf.dx !== 0 ||
+      kf.dy !== 0 ||
+      kf.scale !== 1 ||
+      kf.rotation !== 0 ||
+      kf.opacity !== 1 ||
+      mp.dx !== 0 ||
+      mp.dy !== 0 ||
+      mp.rotation !== 0;
+    if (!changed) continue;
     nodes ??= { ...view.nodes };
     nodes[id] = {
       ...node,
-      opacity: clean(clamp01(node.opacity * m.alpha)),
+      opacity: clean(clamp01(node.opacity * m.alpha * kf.opacity)),
       transform: {
         ...node.transform,
-        x: node.transform.x + m.dx * view.artboard.width,
-        y: node.transform.y + m.dy * view.artboard.height,
-        rotation: node.transform.rotation + m.rotation,
-        scaleX: node.transform.scaleX * m.scale,
-        scaleY: node.transform.scaleY * m.scale * m.flip,
+        x: node.transform.x + m.dx * view.artboard.width + kf.dx + mp.dx,
+        y: node.transform.y + m.dy * view.artboard.height + kf.dy + mp.dy,
+        rotation: node.transform.rotation + m.rotation + kf.rotation + mp.rotation,
+        scaleX: node.transform.scaleX * m.scale * kf.scale,
+        scaleY: node.transform.scaleY * m.scale * m.flip * kf.scale,
       },
     };
   }
@@ -325,7 +441,56 @@ export function setAnimation(doc: Doc, id: NodeId, animation: LayerAnimation | n
 }
 
 /** True when a layer has no video settings left, so its entry can go. */
-export const isEmpty = (s: LayerSettings): boolean => s.animation === null && s.clip === null && !s.camera;
+export const isEmpty = (s: LayerSettings): boolean => s.animation === null && s.clip === null && !s.camera && !(s.keyframes && s.keyframes.length > 0) && !s.motionPath;
+
+/** Sets or clears timed property keyframes for top-level layer `id`. */
+export function setKeyframes(doc: Doc, id: NodeId, keyframes: Keyframe[] | null): Command | null {
+  const video = doc.video;
+  if (!video) return null;
+  const layers: Record<NodeId, LayerSettings> = { ...video.layers };
+  const cleaned = (keyframes ?? [])
+    .slice(0, LIMITS.keyframesMax)
+    .map((k) => ({ ...k, timeMs: bounded(k.timeMs, LIMITS.sceneMsMax) }))
+    .sort((a, b) => a.timeMs - b.timeMs);
+  const prev = video.layers[id] ?? { animation: null, clip: null };
+  const next: LayerSettings = { ...prev };
+  if (cleaned.length > 0) next.keyframes = cleaned;
+  else delete next.keyframes;
+  if (isEmpty(next)) delete layers[id];
+  else layers[id] = next;
+  if (JSON.stringify(layers) === JSON.stringify(video.layers)) return null;
+  return { type: "timeline", video: { ...video, layers }, root: doc.root, background: doc.artboard.background };
+}
+
+/** Sets or clears a smooth motion path for top-level layer `id`. */
+export function setMotionPath(doc: Doc, id: NodeId, motionPath: MotionPath | null): Command | null {
+  const video = doc.video;
+  if (!video) return null;
+  const layers: Record<NodeId, LayerSettings> = { ...video.layers };
+  const prev = video.layers[id] ?? { animation: null, clip: null };
+  const next: LayerSettings = { ...prev };
+  if (motionPath && motionPath.points.length >= 2) {
+    next.motionPath = {
+      ...motionPath,
+      points: motionPath.points.slice(0, LIMITS.motionPathPointsMax),
+      durationMs: Math.max(LIMITS.transitionMsMin, bounded(motionPath.durationMs, LIMITS.sceneMsMax)),
+      delayMs: bounded(motionPath.delayMs, LIMITS.sceneMsMax),
+    };
+  } else {
+    delete next.motionPath;
+  }
+  if (isEmpty(next)) delete layers[id];
+  else layers[id] = next;
+  if (JSON.stringify(layers) === JSON.stringify(video.layers)) return null;
+  return { type: "timeline", video: { ...video, layers }, root: doc.root, background: doc.artboard.background };
+}
+
+export const MOTION_PATH_PRESETS: Array<{ name: string; points: Array<{ x: number; y: number }> }> = [
+  { name: "Arc up", points: [{ x: 0, y: 0 }, { x: 140, y: -120 }, { x: 280, y: 0 }] },
+  { name: "Arc down", points: [{ x: 0, y: 0 }, { x: 140, y: 120 }, { x: 280, y: 0 }] },
+  { name: "Wave", points: [{ x: 0, y: 0 }, { x: 100, y: -70 }, { x: 200, y: 70 }, { x: 300, y: 0 }] },
+  { name: "Loop", points: [{ x: 0, y: 0 }, { x: 90, y: -90 }, { x: 0, y: -180 }, { x: -90, y: -90 }, { x: 0, y: 0 }] },
+];
 
 /**
  * Sets (or with null, removes) the camera move of frame `id`, which must hold a photo or clip.

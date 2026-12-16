@@ -63,6 +63,9 @@ export interface Transform {
   rotation: number;
   scaleX: number;
   scaleY: number;
+  /** Optional: skew angles in degrees (-75 to 75). Omit or 0 for none. */
+  skewX?: number;
+  skewY?: number;
 }
 
 export interface Shadow {
@@ -131,11 +134,38 @@ export interface EraseStroke {
   points: number[];
 }
 
+export type RetouchKind = "blur" | "pixelate" | "restore";
+
+/**
+ * One brush stroke painting blur or pixelate over a photo (`restore` clears both back to sharp).
+ * `points` are x, y pairs as fractions of the photo's own size; `size` is brush width as a fraction of photo width.
+ */
+export interface RetouchStroke {
+  kind: RetouchKind;
+  size: number;
+  points: number[];
+}
+
 /** Path data is in unit-box coordinates (0..1 on both axes) and scaled to the node size. */
 export type FrameShape =
   | { kind: "rect"; cornerRadius: number }
   | { kind: "ellipse" }
   | { kind: "path"; d: string };
+
+export type SelectiveRange = "reds" | "yellows" | "greens" | "cyans" | "blues" | "magentas";
+
+export interface SelectiveAdjust {
+  hue: number;
+  saturation: number;
+  lightness: number;
+}
+
+/** Removes a solid screen colour (green/blue screen) from a photo or video clip. */
+export interface ChromaKey {
+  color: Color;
+  tolerance: number;
+  softness: number;
+}
 
 export interface Filters {
   preset: string | null;
@@ -154,6 +184,10 @@ export interface Filters {
   duotone?: { light: Color; dark: Color } | null;
   /** Optional: block size slider from 0 (off) to 100. Omit for off. */
   pixelate?: number;
+  /** Optional: per-colour-range hue/saturation/lightness tweaks (-1..1). */
+  selective?: Partial<Record<SelectiveRange, SelectiveAdjust>> | null;
+  /** Optional: chroma key colour removal. */
+  chromaKey?: ChromaKey | null;
 }
 
 export interface FrameContent {
@@ -175,6 +209,8 @@ export interface FrameNode extends BaseNode {
   dieCut?: DieCut | null;
   /** Optional: eraser and restore strokes over the photo, in order. Omit for none. */
   erase?: EraseStroke[];
+  /** Optional: blur and pixelate brush strokes over the photo, in order. Omit for none. */
+  retouch?: RetouchStroke[];
 }
 
 export interface FontSpec {
@@ -274,7 +310,24 @@ export interface ChartNode extends BaseNode {
   values: boolean;
 }
 
-export type Node = FrameNode | TextNode | ShapeNode | StickerNode | GroupNode | ChartNode;
+/** An editable grid of text cells with optional header styling and alternating row fills. */
+export interface TableNode extends BaseNode {
+  type: "table";
+  rows: string[][];
+  headerRow: boolean;
+  headerFill: Color;
+  headerTextColor: Color;
+  cellFill: Color;
+  altRowFill: Color | null;
+  textColor: Color;
+  borderColor: Color;
+  borderWidth: number;
+  font: FontSpec;
+  fontSize: number;
+  align: "left" | "center" | "right";
+}
+
+export type Node = FrameNode | TextNode | ShapeNode | StickerNode | GroupNode | ChartNode | TableNode;
 export type NodeType = Node["type"];
 
 export type ImageMime = "image/jpeg" | "image/png" | "image/webp" | "image/gif" | "image/svg+xml";
@@ -331,7 +384,12 @@ export type VisualAssetRef = ImageAssetRef | VideoAssetRef;
 export type Transition =
   | { kind: "none" }
   | { kind: "fade"; durationMs: number }
-  | { kind: "slide"; direction: "left" | "right" | "up" | "down"; durationMs: number };
+  | { kind: "slide"; direction: "left" | "right" | "up" | "down"; durationMs: number }
+  | { kind: "wipe"; direction: "left" | "right" | "up" | "down"; durationMs: number }
+  | { kind: "zoom"; mode: "in" | "out"; durationMs: number }
+  | { kind: "iris"; durationMs: number }
+  | { kind: "flip"; direction: "horizontal" | "vertical"; durationMs: number }
+  | { kind: "blur"; durationMs: number };
 
 /**
  * One scene of a video: a page-like canvas shown for `durationMs`.
@@ -409,12 +467,38 @@ export interface CameraMove {
   amount: number;
 }
 
+export type KeyframeEase = "linear" | "ease-in" | "ease-out" | "ease-in-out";
+
+/** One timed animation snapshot relative to the layer's resting transform and opacity. */
+export interface Keyframe {
+  timeMs: number;
+  dx?: number;
+  dy?: number;
+  scale?: number;
+  rotation?: number;
+  opacity?: number;
+  ease?: KeyframeEase;
+}
+
+/** A smooth path in artboard pixel offsets that a layer travels along during its scene. */
+export interface MotionPath {
+  points: Array<{ x: number; y: number }>;
+  durationMs: number;
+  delayMs: number;
+  orient: boolean;
+  ease: KeyframeEase;
+}
+
 /** Video-only settings of one layer (keyed by node id in `VideoTimeline.layers`). */
 export interface LayerSettings {
   animation: LayerAnimation | null;
   clip: ClipSettings | null;
   /** For frames with a photo or clip. Absent means none. */
   camera?: CameraMove | null;
+  /** Optional timed property keyframes. */
+  keyframes?: Keyframe[];
+  /** Optional motion path the layer follows. */
+  motionPath?: MotionPath | null;
 }
 
 /** Optical, lens, glitch and stylize effects (keyed by node id or scene id). */
@@ -545,6 +629,8 @@ export interface AudioTrack {
   /** 0 (silent) to 1. */
   volume: number;
   loop: boolean;
+  /** Optional: automatically lower this track's volume when a clip or caption speaks. */
+  duck?: boolean;
 }
 
 export interface VideoTimeline {
@@ -573,12 +659,24 @@ export interface DocMeta {
   format: FormatKey;
 }
 
+/** Optional column/row layout grid drawn over the artboard as a design guide. */
+export interface LayoutGrid {
+  columns: number;
+  gutter: number;
+  margin: number;
+  rows?: number;
+  rowGutter?: number;
+  color?: Color;
+  opacity?: number;
+  visible: boolean;
+}
+
 export interface Doc {
   schemaVersion: 3;
   id: string;
   kind: "design" | "template";
   meta: DocMeta;
-  artboard: { width: number; height: number; background: Fill };
+  artboard: { width: number; height: number; background: Fill; layoutGrid?: LayoutGrid | null };
   root: NodeId[];
   nodes: Record<NodeId, Node>;
   assets: Record<AssetId, AssetRef>;

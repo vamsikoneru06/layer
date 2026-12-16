@@ -26,24 +26,50 @@ describe("STYLE_FIELDS", () => {
       sticker: ["opacity", "shadow", "glow", "innerShadow", "dieCut"],
       group: ["opacity", "shadow", "glow", "innerShadow"],
       chart: ["opacity", "shadow", "glow", "innerShadow", "colors", "textColor", "font", "labels", "values"],
+      table: ["opacity", "shadow", "glow", "innerShadow", "headerRow", "headerFill", "headerTextColor", "cellFill", "altRowFill", "textColor", "borderColor", "borderWidth", "font", "fontSize", "align"],
     });
   });
 
   it("accounts for every field of every node type, so a new schema field has to be classified", () => {
     const notStyle: Record<NodeType, string[]> = {
-      frame: ["id", "type", "name", "transform", "width", "height", "visible", "lock", "alt", "shape", "content", "placeholder", "erase"],
+      frame: ["id", "type", "name", "transform", "width", "height", "visible", "lock", "alt", "shape", "content", "placeholder", "erase", "retouch"],
       text: ["id", "type", "name", "transform", "width", "height", "visible", "lock", "alt", "content", "maxChars"],
       shape: ["id", "type", "name", "transform", "width", "height", "visible", "lock", "alt", "geometry"],
       sticker: ["id", "type", "name", "transform", "width", "height", "visible", "lock", "alt", "assetId"],
       group: ["id", "type", "name", "transform", "width", "height", "visible", "lock", "alt", "children", "mask"],
       chart: ["id", "type", "name", "transform", "width", "height", "visible", "lock", "alt", "chart", "data"],
+      table: ["id", "type", "name", "transform", "width", "height", "visible", "lock", "alt", "rows"],
     };
     // Every optional key is present on the samples, so the test sees all of them.
     const withText: Node = { ...text("t", {}), outline: null, highlight: null, list: "none", fill: null };
-    const withFrame: Node = { ...frame("f", {}), dieCut: null, erase: [] };
+    const withFrame: Node = { ...frame("f", {}), dieCut: null, erase: [], retouch: [] };
     const withSticker: Node = { ...(sticker("k") as Extract<Node, { type: "sticker" }>), dieCut: null };
     const withGroup: Node = { ...group("g", {}, []), mask: false };
-    const samples: Node[] = [withFrame, withText, rect("s", {}), withSticker, withGroup, chart("c", {})].map((n) => ({ ...n, shadow: null, glow: null, innerShadow: null, alt: "Alt text" }));
+    const base = rect("tb", {});
+    const withTable: Node = {
+      id: base.id,
+      name: base.name,
+      transform: base.transform,
+      width: base.width,
+      height: base.height,
+      opacity: base.opacity,
+      visible: base.visible,
+      lock: base.lock,
+      type: "table",
+      rows: [["A", "B"]],
+      headerRow: true,
+      headerFill: "#1D1D1F",
+      headerTextColor: "#FFFFFF",
+      cellFill: "#FFFFFF",
+      altRowFill: null,
+      textColor: "#1D1D1F",
+      borderColor: "#D1D1D6",
+      borderWidth: 1,
+      font: { family: "Inter", weight: 500, style: "normal" },
+      fontSize: 16,
+      align: "left",
+    };
+    const samples: Node[] = [withFrame, withText, rect("s", {}), withSticker, withGroup, chart("c", {}), withTable].map((n) => ({ ...n, shadow: null, glow: null, innerShadow: null, alt: "Alt text" }));
     for (const node of samples) {
       const style = STYLE_FIELDS[node.type] as readonly string[];
       expect([...Object.keys(node)].sort(), node.type).toEqual([...style, ...notStyle[node.type]].sort());

@@ -2,13 +2,13 @@
 
 import { moveLayer, parentOf, renameLayer, toggleLockOfLayer, type EditorCore, type EditorState } from "@vash/engine";
 import { LIMITS, type Node, type NodeId } from "@vash/schema";
-import { ChartColumn, ChevronDown, ChevronRight, Eye, EyeOff, Group, Image as ImageIcon, Lock, LockOpen, Shapes, Sticker, Type } from "lucide-react";
+import { ChartColumn, ChevronDown, ChevronRight, Eye, EyeOff, Group, Image as ImageIcon, Lock, LockOpen, Shapes, Sticker, Table2, Type } from "lucide-react";
 import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { useToast } from "@/frontend/components/ui/toast";
 import { dropIndex, layerName } from "@/frontend/lib/layer-order";
 import { cn } from "@/frontend/lib/utils";
 
-const ICONS: Record<Node["type"], typeof ImageIcon> = { frame: ImageIcon, text: Type, shape: Shapes, sticker: Sticker, group: Group, chart: ChartColumn };
+const ICONS: Record<Node["type"], typeof ImageIcon> = { frame: ImageIcon, text: Type, shape: Shapes, sticker: Sticker, group: Group, chart: ChartColumn, table: Table2 };
 
 /** Carried by a layer being dragged, so a drop elsewhere (a text field, the canvas) does not take it as text. */
 const DRAG_TYPE = "application/x-vash-layer";

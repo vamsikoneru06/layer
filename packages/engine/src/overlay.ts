@@ -4,13 +4,15 @@ import { boxCorners, type Box, type Point } from "./math";
 import { photoExtent } from "./photos";
 import { worldMatrix } from "./scene";
 import type { AnchorPath } from "./pen";
-import type { Guide } from "./snapping";
+import { layoutGridBands, type Guide, type MeasureLine } from "./snapping";
 import { toScreen, type Viewport } from "./viewport";
 
 export interface OverlayState {
   selection: readonly NodeId[];
   hover: NodeId | null;
   guides: readonly Guide[];
+  /** Distance measurement lines shown while holding Alt. */
+  measureLines?: readonly MeasureLine[];
   /** Marquee in artboard units. */
   marquee: Box | null;
   /** Content-only layers: dashed outline, no handles. */
@@ -68,6 +70,29 @@ export function renderOverlay(ctx: CanvasRenderingContext2D, doc: Doc, v: Viewpo
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
   const { width, height } = doc.artboard;
+  const lg = doc.artboard.layoutGrid;
+  if (lg && lg.visible) {
+    const bands = layoutGridBands(width, height, lg);
+    const tl = toScreen(v, { x: 0, y: 0 });
+    const br = toScreen(v, { x: width, y: height });
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(tl.x, tl.y, br.x - tl.x, br.y - tl.y);
+    ctx.clip();
+    ctx.globalAlpha = lg.opacity ?? 0.12;
+    ctx.fillStyle = lg.color ?? GUIDE_COLOR;
+    for (const c of bands.columns) {
+      const a = toScreen(v, { x: c.from, y: 0 });
+      const b = toScreen(v, { x: c.from + c.size, y: height });
+      ctx.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
+    }
+    for (const r of bands.rows) {
+      const a = toScreen(v, { x: 0, y: r.from });
+      const b = toScreen(v, { x: width, y: r.from + r.size });
+      ctx.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
+    }
+    ctx.restore();
+  }
   if (s.grid) {
     ctx.setLineDash([]);
     ctx.lineWidth = 1;
@@ -175,6 +200,45 @@ export function renderOverlay(ctx: CanvasRenderingContext2D, doc: Doc, v: Viewpo
       ctx.fill();
       ctx.stroke();
     });
+  }
+
+  if (s.measureLines && s.measureLines.length > 0) {
+    ctx.save();
+    ctx.font = "600 10px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (const m of s.measureLines) {
+      const a = toScreen(v, m.axis === "x" ? { x: m.from, y: m.at } : { x: m.at, y: m.from });
+      const b = toScreen(v, m.axis === "x" ? { x: m.to, y: m.at } : { x: m.at, y: m.to });
+      ctx.strokeStyle = GUIDE_COLOR;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      if (m.axis === "x") {
+        ctx.moveTo(a.x, a.y - 4);
+        ctx.lineTo(a.x, a.y + 4);
+        ctx.moveTo(b.x, b.y - 4);
+        ctx.lineTo(b.x, b.y + 4);
+      } else {
+        ctx.moveTo(a.x - 4, a.y);
+        ctx.lineTo(a.x + 4, a.y);
+        ctx.moveTo(b.x - 4, b.y);
+        ctx.lineTo(b.x + 4, b.y);
+      }
+      ctx.stroke();
+      const label = `${Math.round(m.distance)}`;
+      const mx = (a.x + b.x) / 2;
+      const my = (a.y + b.y) / 2;
+      const tw = ctx.measureText(label).width + 8;
+      ctx.fillStyle = GUIDE_COLOR;
+      ctx.beginPath();
+      ctx.roundRect(mx - tw / 2, my - 8, tw, 16, 4);
+      ctx.fill();
+      ctx.fillStyle = HALO;
+      ctx.fillText(label, mx, my);
+    }
+    ctx.restore();
   }
 
   if (s.brush) {

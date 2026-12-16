@@ -68,6 +68,14 @@ function useNode(node: DocNode, use: (color: unknown) => void, useFill: (fill: F
       node.colors.forEach(use);
       use(node.textColor);
       break;
+    case "table":
+      use(node.headerFill);
+      use(node.headerTextColor);
+      use(node.cellFill);
+      use(node.altRowFill);
+      use(node.textColor);
+      use(node.borderColor);
+      break;
     case "shape":
       useFill(node.fill);
       use(node.stroke?.color);

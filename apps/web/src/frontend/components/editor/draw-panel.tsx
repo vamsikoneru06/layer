@@ -2,7 +2,7 @@
 
 import { BRUSH_LOOKS, type BrushKind, type DrawSettings, type Editor } from "@vash/engine";
 import { Eraser, Highlighter, PenLine, Brush } from "lucide-react";
-import { ColorField, Segmented, Slider } from "./fields";
+import { ColorField, Row, Segmented, Slider, Switch } from "./fields";
 
 type DrawChoice = BrushKind | "eraser";
 
@@ -10,15 +10,17 @@ const CHOICES = [
   { value: "pen", label: "Pen", icon: <PenLine aria-hidden /> },
   { value: "marker", label: "Marker", icon: <Brush aria-hidden /> },
   { value: "highlighter", label: "Highlighter", icon: <Highlighter aria-hidden /> },
-  { value: "eraser", label: "Eraser", icon: <Eraser aria-hidden /> },
+  { value: "eraser", label: "Erase / Fix", icon: <Eraser aria-hidden /> },
 ] as const;
 
 const px = (v: number) => `${Math.round(v)} px`;
 
-type EraseTarget = "eraser" | "photo-erase" | "photo-restore";
+type EraseTarget = "eraser" | "photo-erase" | "photo-blur" | "photo-pixelate" | "photo-restore";
 const TARGETS = [
   { value: "eraser", label: "Lines" },
-  { value: "photo-erase", label: "Photo" },
+  { value: "photo-erase", label: "Erase" },
+  { value: "photo-blur", label: "Blur" },
+  { value: "photo-pixelate", label: "Pixel" },
   { value: "photo-restore", label: "Restore" },
 ] as const;
 
@@ -26,12 +28,14 @@ const HINTS: Record<DrawSettings["mode"], string> = {
   brush: "Drag on the canvas to draw. Each stroke is its own layer.",
   eraser: "Drag across strokes and lines to erase them.",
   "photo-erase": "Drag over a photo to paint parts of it away.",
-  "photo-restore": "Drag over a photo to bring back parts you erased.",
+  "photo-blur": "Drag over a photo to blur parts of it.",
+  "photo-pixelate": "Drag over a photo to pixelate parts of it.",
+  "photo-restore": "Drag over a photo to bring back erased, blurred or pixelated parts.",
 };
 
 /**
  * The draw tool's options, shown over the canvas while it is on: which brush, its colour, width and smoothing, or
- * the eraser's size. Each stroke is a layer of its own; the eraser cuts strokes and lines where it passes.
+ * the eraser/retouch brush size. Each stroke is a layer of its own; the eraser cuts strokes and lines where it passes.
  */
 export function DrawPanel({ editor }: { editor: Editor }) {
   const settings = editor.draw();
@@ -46,11 +50,11 @@ export function DrawPanel({ editor }: { editor: Editor }) {
   };
 
   return (
-    <div role="group" aria-label="Draw options" className="glass-panel flex w-[260px] flex-col gap-3 rounded-[16px] p-3 text-[13px]">
+    <div role="group" aria-label="Draw options" className="glass-panel flex w-[280px] flex-col gap-3 rounded-[16px] p-3 text-[13px]">
       <Segmented<DrawChoice> name="Brush" value={choice} options={[...CHOICES]} onChange={pick} />
-      {settings.mode !== "brush" && <Segmented<EraseTarget> name="Erase" value={settings.mode} options={[...TARGETS]} onChange={(mode) => set({ mode })} />}
+      {settings.mode !== "brush" && <Segmented<EraseTarget> name="Retouch mode" value={settings.mode} options={[...TARGETS]} onChange={(mode) => set({ mode })} />}
       {settings.mode !== "brush" ? (
-        <Slider label="Eraser size" value={settings.eraserSize} min={4} max={120} step={1} readout={px} valueText={px} onChange={(eraserSize) => set({ eraserSize })} />
+        <Slider label="Brush size" value={settings.eraserSize} min={4} max={120} step={1} readout={px} valueText={px} onChange={(eraserSize) => set({ eraserSize })} />
       ) : (
         <>
           <ColorField name="Brush colour" value={settings.brush.color} onChange={(color) => set({ brush: { ...settings.brush, color } })} />
@@ -65,6 +69,9 @@ export function DrawPanel({ editor }: { editor: Editor }) {
             onChange={(width) => set({ brush: { ...settings.brush, width } })}
           />
           <Slider label="Smoothing" value={settings.brush.smoothing} min={0} max={1} step={0.05} onChange={(smoothing) => set({ brush: { ...settings.brush, smoothing } })} />
+          <Row label="Snap to shape">
+            <Switch label="Recognise shapes" checked={Boolean(settings.snapToShape)} onChange={(snapToShape) => set({ snapToShape })} />
+          </Row>
         </>
       )}
       <p className="text-[12px] text-muted">{HINTS[settings.mode]} Press Esc or V when done.</p>

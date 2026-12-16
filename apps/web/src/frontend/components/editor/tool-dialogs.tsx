@@ -1,10 +1,28 @@
 "use client";
 
-import { findText, insertQr, QR_MAX_BYTES, planRepeat, REPEAT_MAX, repeatSelection, replaceText, type EditorCore, type RepeatSpec } from "@vash/engine";
+import {
+  collectDocColors,
+  findText,
+  generateBlobPath,
+  insertBlob,
+  insertQr,
+  offsetPathBlocker,
+  planOffsetPath,
+  planRepeat,
+  planReplaceColor,
+  QR_MAX_BYTES,
+  REPEAT_MAX,
+  repeatSelection,
+  replaceDocColor,
+  replaceText,
+  runPlan,
+  type EditorCore,
+  type RepeatSpec,
+} from "@vash/engine";
 import { useState } from "react";
 import { Button } from "@/frontend/components/ui/button";
 import { Dialog } from "@/frontend/components/ui/dialog";
-import { NumberField, Row, Segmented, Switch } from "./fields";
+import { ColorField, NumberField, Row, Segmented, Slider, Switch } from "./fields";
 
 const INPUT =
   "h-9 w-full min-w-0 rounded-lg bg-field px-3 text-[14px] outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-text disabled:cursor-not-allowed";
@@ -154,6 +172,167 @@ function QrForm({ onClose, core }: { onClose: () => void; core: EditorCore }) {
         <Button disabled={tooLong || text.trim().length === 0} onClick={add}>
           Add QR code
         </Button>
+      </div>
+    </Dialog>
+  );
+}
+
+/** Expands or insets the selected closed shape(s) by `distance` pixels. */
+export function OffsetPathDialog({ open, onClose, core }: { open: boolean; onClose: () => void; core: EditorCore | null }) {
+  return open && core ? <OffsetPathForm onClose={onClose} core={core} /> : null;
+}
+
+function OffsetPathForm({ onClose, core }: { onClose: () => void; core: EditorCore }) {
+  const [distance, setDistance] = useState(16);
+  const [keepOriginal, setKeepOriginal] = useState(false);
+  const blocked = offsetPathBlocker(core.doc, core.getState().selection);
+  const plan = blocked ? null : planOffsetPath(core.doc, core.getState().selection, core.mode, distance, { keepOriginal });
+  const error = blocked ?? (plan && !plan.ok ? plan.reason : null);
+
+  const applyOffset = () => {
+    if (runPlan(core, planOffsetPath(core.doc, core.getState().selection, core.mode, distance, { keepOriginal }))) onClose();
+  };
+
+  return (
+    <Dialog open onClose={onClose} title="Offset path">
+      <Slider label="Distance" value={distance} min={-200} max={200} readout={(v) => `${v} px`} onChange={(v) => setDistance(v)} />
+      <Row label="Keep original">
+        <Switch label="Keep original shape" checked={keepOriginal} onChange={setKeepOriginal} />
+      </Row>
+      <p className="text-[12px] text-muted">Positive values expand the shape outward; negative values inset it inward.</p>
+      {error && (
+        <p role="alert" className="text-[13px] text-danger">
+          {error}
+        </p>
+      )}
+      <div className="flex justify-end gap-2">
+        <Button variant="secondary" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button disabled={Boolean(error) || distance === 0} onClick={applyOffset}>
+          Apply offset
+        </Button>
+      </div>
+    </Dialog>
+  );
+}
+
+/** Finds every use of a colour across the active page (or every scene) and replaces it in one undo step. */
+export function ReplaceColorDialog({ open, onClose, core }: { open: boolean; onClose: () => void; core: EditorCore | null }) {
+  return open && core ? <ReplaceColorForm onClose={onClose} core={core} /> : null;
+}
+
+function ReplaceColorForm({ onClose, core }: { onClose: () => void; core: EditorCore }) {
+  const [scope, setScope] = useState<"page" | "all">(core.doc.video ? "all" : "page");
+  const colors = collectDocColors(core.doc, scope);
+  const [fromColor, setFromColor] = useState<string>(() => colors[0] ?? "#1D1D1F");
+  const [toColor, setToColor] = useState<string>("#FF3EA5");
+  const [message, setMessage] = useState<string | null>(null);
+  const plan = planReplaceColor(core.doc, fromColor, toColor, core.mode, scope);
+
+  const applyReplace = () => {
+    const ok = replaceDocColor(core, fromColor, toColor, scope);
+    setMessage(core.getState().notice ?? (ok ? "Colour replaced." : null));
+  };
+
+  return (
+    <Dialog open onClose={onClose} title="Replace colour">
+      {colors.length > 0 && (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[12px] text-muted">Colours in this design</span>
+          <div className="flex flex-wrap gap-1.5">
+            {colors.map((c) => (
+              <button
+                key={c}
+                type="button"
+                aria-label={`Pick ${c}`}
+                onClick={() => {
+                  setFromColor(c);
+                  setMessage(null);
+                }}
+                className={`size-6 rounded-md border transition ${fromColor.toLowerCase() === c.toLowerCase() ? "border-text ring-2 ring-text ring-offset-1 ring-offset-bg" : "border-line"}`}
+                style={{ backgroundColor: c }}
+                title={c}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+      <Row label="Find colour">
+        <ColorField name="Find colour" value={fromColor} onChange={(c) => { setFromColor(c); setMessage(null); }} />
+      </Row>
+      <Row label="Replace with">
+        <ColorField name="Replace with" value={toColor} onChange={(c) => { setToColor(c); setMessage(null); }} />
+      </Row>
+      {core.doc.video && (
+        <Segmented
+          name="Scope"
+          value={scope}
+          options={[
+            { value: "page", label: "Current scene" },
+            { value: "all", label: "Every scene" },
+          ]}
+          onChange={(v) => {
+            setScope(v);
+            setMessage(null);
+          }}
+        />
+      )}
+      {(message || !plan.ok) && (
+        <p role="status" className="text-[13px] text-muted">
+          {message ?? (!plan.ok ? plan.reason : "")}
+        </p>
+      )}
+      <div className="flex justify-end gap-2">
+        <Button variant="secondary" onClick={onClose}>
+          Close
+        </Button>
+        <Button disabled={!plan.ok} onClick={applyReplace}>
+          Replace colour
+        </Button>
+      </div>
+    </Dialog>
+  );
+}
+
+/** Organic blob generator with live preview, lobe count, wobble and random seed. */
+export function BlobDialog({ open, onClose, core }: { open: boolean; onClose: () => void; core: EditorCore | null }) {
+  return open && core ? <BlobForm onClose={onClose} core={core} /> : null;
+}
+
+function BlobForm({ onClose, core }: { onClose: () => void; core: EditorCore }) {
+  const [lobes, setLobes] = useState(6);
+  const [irregularity, setIrregularity] = useState(35);
+  const [seed, setSeed] = useState(1);
+  const [color, setColor] = useState("#1D1D1F");
+  const d = generateBlobPath(lobes, irregularity / 100, seed);
+
+  const add = () => {
+    if (insertBlob(core, { lobes, irregularity: irregularity / 100, seed, color })) onClose();
+  };
+
+  return (
+    <Dialog open onClose={onClose} title="Blob generator">
+      <div className="grid h-[140px] place-items-center rounded-xl bg-bg2">
+        <svg viewBox="0 0 1 1" className="size-[110px]" aria-hidden>
+          <path d={d} fill={color} />
+        </svg>
+      </div>
+      <Slider label="Lobes" value={lobes} min={3} max={14} step={1} readout={(v) => String(Math.round(v))} onChange={(v) => setLobes(Math.round(v))} />
+      <Slider label="Wobble" value={irregularity} min={5} max={75} step={1} readout={(v) => `${Math.round(v)}%`} onChange={(v) => setIrregularity(Math.round(v))} />
+      <Row label="Colour">
+        <ColorField name="Blob colour" value={color} onChange={setColor} />
+      </Row>
+      <div className="flex justify-between gap-2">
+        <Button variant="secondary" onClick={() => setSeed((s) => s + 1)}>
+          Randomise
+        </Button>
+        <div className="flex gap-2">
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button onClick={add}>Add blob</Button>
+        </div>
       </div>
     </Dialog>
   );

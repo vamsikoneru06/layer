@@ -1,5 +1,6 @@
 import type { Doc, Fill, Node, Shadow } from "@vash/schema";
 import { isNeutral } from "./filters";
+import { fromTransform } from "./math";
 import { layoutText, type Measure } from "./text";
 
 /** A layer drawn as a picture, for what SVG can't express exactly. `pad` is the room round the layer's box. */
@@ -19,11 +20,11 @@ export interface SvgOptions {
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const n = (v: number) => String(Math.round(v * 1000) / 1000);
 
-/** Whether a layer needs to be a picture in SVG: charts, curved text, photos with filters or erasing, die-cuts and angle gradients. */
+/** Whether a layer needs to be a picture in SVG: charts, tables, curved text, photos with filters or brush strokes, die-cuts and angle gradients. */
 export function needsRaster(node: Node): boolean {
-  if (node.type === "chart" || node.type === "sticker") return true;
+  if (node.type === "chart" || node.type === "table" || node.type === "sticker") return true;
   if (node.type === "text") return Boolean(node.curve) || node.fill?.type === "conic";
-  if (node.type === "frame") return !isNeutral(node.filters) || Boolean(node.erase?.length) || Boolean(node.dieCut?.width);
+  if (node.type === "frame") return !isNeutral(node.filters) || Boolean(node.erase?.length) || Boolean(node.retouch?.length) || Boolean(node.dieCut?.width);
   if (node.type === "shape") return node.fill?.type === "conic" || Boolean(node.texture);
   return false;
 }
@@ -164,7 +165,10 @@ export function buildSvg(doc: Doc, o: SvgOptions): string {
     const t = node.transform;
     const blend = node.blend && node.blend !== "normal" ? ` style="mix-blend-mode:${node.blend}"` : "";
     const opacity = node.opacity < 1 ? ` opacity="${n(node.opacity)}"` : "";
-    const transform = ` transform="translate(${n(t.x)} ${n(t.y)})${t.rotation ? ` rotate(${n(t.rotation)})` : ""}${t.scaleX !== 1 || t.scaleY !== 1 ? ` scale(${n(t.scaleX)} ${n(t.scaleY)})` : ""}"`;
+    const hasSkew = (t.skewX ?? 0) !== 0 || (t.skewY ?? 0) !== 0;
+    const transform = hasSkew
+      ? ` transform="matrix(${fromTransform(t).map(n).join(" ")})"`
+      : ` transform="translate(${n(t.x)} ${n(t.y)})${t.rotation ? ` rotate(${n(t.rotation)})` : ""}${t.scaleX !== 1 || t.scaleY !== 1 ? ` scale(${n(t.scaleX)} ${n(t.scaleY)})` : ""}"`;
     let inner: string;
     if (node.type === "group") {
       if (node.mask && node.children.length > 1) {

@@ -1,10 +1,11 @@
-import type { BlendMode, DieCut, Doc, EraseStroke, Fill, FrameNode, LayerFx, Node, PatternKind, Shadow, ShapeNode, StickerNode, TextNode } from "@vash/schema";
+import type { BlendMode, DieCut, Doc, EraseStroke, Fill, FrameNode, LayerFx, Node, PatternKind, RetouchStroke, Shadow, ShapeNode, StickerNode, TextNode } from "@vash/schema";
 import { drawChart } from "./chart";
 import { isNeutral, type FilterFn } from "./filters";
 import { customFontFamily } from "./font-assets";
 import { applyCanvasFx, fxShakeOffset } from "./fx";
 import { multiply, type Mat } from "./math";
 import { drawOrder, parentOf, worldMatrix } from "./scene";
+import { drawTable } from "./table";
 import { texturePattern } from "./texture";
 import { graphemeCount, graphemes, LIST_INDENT, layoutText, type Measure, type TextLayout } from "./text";
 import type { Viewport } from "./viewport";
@@ -349,6 +350,25 @@ function frameSource(ctx: Ctx, n: FrameNode, img: LoadedImage, drawn: { x: numbe
 }
 
 const erasedCache = new WeakMap<object, WeakMap<readonly EraseStroke[], { width: number; canvas: CanvasImageSource }>>();
+const retouchCache = new WeakMap<object, WeakMap<readonly RetouchStroke[], { width: number; canvas: CanvasImageSource }>>();
+
+/** Traces one normalised brush stroke onto `mc` using the active composite mode. */
+function paintStrokeMask(mc: Ctx, width: number, height: number, sizeFrac: number, pts: readonly number[]): void {
+  const size = sizeFrac * width;
+  if (pts.length === 2) {
+    mc.beginPath();
+    mc.arc(pts[0]! * width, pts[1]! * height, size / 2, 0, Math.PI * 2);
+    mc.fill();
+    return;
+  }
+  mc.lineWidth = size;
+  mc.beginPath();
+  for (let i = 0; i < pts.length; i += 2) {
+    if (i === 0) mc.moveTo(pts[i]! * width, pts[i + 1]! * height);
+    else mc.lineTo(pts[i]! * width, pts[i + 1]! * height);
+  }
+  mc.stroke();
+}
 
 /**
  * The photo with the eraser strokes applied, at the size it covers on this canvas (never above its own resolution).
@@ -374,21 +394,7 @@ function erased(ctx: Ctx, source: CanvasImageSource, img: LoadedImage, drawnW: n
   for (const stroke of strokes) {
     mc.globalCompositeOperation = stroke.restore ? "source-over" : "destination-out";
     mc.strokeStyle = mc.fillStyle = "#FFFFFF";
-    const size = stroke.size * width;
-    const pts = stroke.points;
-    if (pts.length === 2) {
-      mc.beginPath();
-      mc.arc(pts[0]! * width, pts[1]! * height, size / 2, 0, Math.PI * 2);
-      mc.fill();
-      continue;
-    }
-    mc.lineWidth = size;
-    mc.beginPath();
-    for (let i = 0; i < pts.length; i += 2) {
-      if (i === 0) mc.moveTo(pts[i]! * width, pts[i + 1]! * height);
-      else mc.lineTo(pts[i]! * width, pts[i + 1]! * height);
-    }
-    mc.stroke();
+    paintStrokeMask(mc, width, height, stroke.size, stroke.points);
   }
   out.ctx.drawImage(source, 0, 0, width, height);
   out.ctx.globalCompositeOperation = "destination-in";
@@ -396,6 +402,86 @@ function erased(ctx: Ctx, source: CanvasImageSource, img: LoadedImage, drawnW: n
   const map = bySource ?? new WeakMap();
   map.set(strokes, { width, canvas: out.canvas });
   if (!bySource) erasedCache.set(source as object, map);
+  return out.canvas;
+}
+
+/** Applies blur and pixelate brush strokes over `source` using fast downsampled offscreen buffers. */
+function retouched(ctx: Ctx, source: CanvasImageSource, img: LoadedImage, drawnW: number, strokes: readonly RetouchStroke[]): CanvasImageSource {
+  const m = "getTransform" in ctx ? ctx.getTransform() : null;
+  const device = m ? Math.hypot(m.a, m.b) : 1;
+  const width = Math.max(1, Math.min(img.width, Math.ceil((drawnW * device) / FILTER_STEP) * FILTER_STEP));
+  const height = Math.max(1, Math.round((width * img.height) / img.width));
+  const bySource = retouchCache.get(source as object);
+  const hit = bySource?.get(strokes);
+  if (hit && hit.width === width) return hit.canvas;
+
+  const out = makeScratch(width, height);
+  const blurMask = makeScratch(width, height);
+  const pixMask = makeScratch(width, height);
+  if (!out || !blurMask || !pixMask) return source;
+
+  for (const mc of [blurMask.ctx, pixMask.ctx]) {
+    mc.lineCap = "round";
+    mc.lineJoin = "round";
+    mc.strokeStyle = mc.fillStyle = "#FFFFFF";
+  }
+  let hasBlur = false;
+  let hasPix = false;
+  for (const stroke of strokes) {
+    if (stroke.kind === "blur") {
+      hasBlur = true;
+      blurMask.ctx.globalCompositeOperation = "source-over";
+      paintStrokeMask(blurMask.ctx, width, height, stroke.size, stroke.points);
+      pixMask.ctx.globalCompositeOperation = "destination-out";
+      paintStrokeMask(pixMask.ctx, width, height, stroke.size, stroke.points);
+    } else if (stroke.kind === "pixelate") {
+      hasPix = true;
+      pixMask.ctx.globalCompositeOperation = "source-over";
+      paintStrokeMask(pixMask.ctx, width, height, stroke.size, stroke.points);
+      blurMask.ctx.globalCompositeOperation = "destination-out";
+      paintStrokeMask(blurMask.ctx, width, height, stroke.size, stroke.points);
+    } else {
+      for (const mc of [blurMask.ctx, pixMask.ctx]) {
+        mc.globalCompositeOperation = "destination-out";
+        paintStrokeMask(mc, width, height, stroke.size, stroke.points);
+      }
+    }
+  }
+
+  out.ctx.drawImage(source, 0, 0, width, height);
+  if (hasBlur) {
+    const bw = Math.max(4, Math.round(width / 14));
+    const bh = Math.max(4, Math.round(height / 14));
+    const tiny = makeScratch(bw, bh);
+    const layer = makeScratch(width, height);
+    if (tiny && layer) {
+      tiny.ctx.imageSmoothingEnabled = true;
+      tiny.ctx.drawImage(source, 0, 0, bw, bh);
+      layer.ctx.imageSmoothingEnabled = true;
+      layer.ctx.drawImage(tiny.canvas, 0, 0, width, height);
+      layer.ctx.globalCompositeOperation = "destination-in";
+      layer.ctx.drawImage(blurMask.canvas, 0, 0);
+      out.ctx.drawImage(layer.canvas, 0, 0);
+    }
+  }
+  if (hasPix) {
+    const pw = Math.max(4, Math.round(width / 22));
+    const ph = Math.max(4, Math.round(height / 22));
+    const tiny = makeScratch(pw, ph);
+    const layer = makeScratch(width, height);
+    if (tiny && layer) {
+      tiny.ctx.drawImage(source, 0, 0, pw, ph);
+      layer.ctx.imageSmoothingEnabled = false;
+      layer.ctx.drawImage(tiny.canvas, 0, 0, width, height);
+      layer.ctx.globalCompositeOperation = "destination-in";
+      layer.ctx.drawImage(pixMask.canvas, 0, 0);
+      out.ctx.drawImage(layer.canvas, 0, 0);
+    }
+  }
+
+  const map = bySource ?? new WeakMap();
+  map.set(strokes, { width, canvas: out.canvas });
+  if (!bySource) retouchCache.set(source as object, map);
   return out.canvas;
 }
 
@@ -413,8 +499,10 @@ function drawFrame(ctx: Ctx, n: FrameNode, o: RenderOptions, assets?: Doc["asset
     const dw = state.width * scale;
     const dh = state.height * scale;
     const drawn = { x: n.content.offsetX - dw / 2, y: n.content.offsetY - dh / 2, w: dw, h: dh };
-    const source = frameSource(ctx, n, state, drawn, o);
-    ctx.drawImage(n.erase?.length ? erased(ctx, source, state, drawn.w, n.erase) : source, drawn.x, drawn.y, dw, dh);
+    let source = frameSource(ctx, n, state, drawn, o);
+    if (n.retouch?.length) source = retouched(ctx, source, state, drawn.w, n.retouch);
+    if (n.erase?.length) source = erased(ctx, source, state, drawn.w, n.erase);
+    ctx.drawImage(source, drawn.x, drawn.y, dw, dh);
   } else if (state === "missing") {
     drawPlaceholder(ctx, w, h, assets?.[n.content!.assetId]?.kind === "video" ? "Clip unavailable" : "Photo unavailable");
   } else if (state === "loading") {
@@ -631,6 +719,8 @@ export function drawNode(ctx: Ctx, n: Node, o: RenderOptions, assets?: Doc["asse
       return drawSticker(ctx, n, o);
     case "chart":
       return drawChart(ctx, n);
+    case "table":
+      return drawTable(ctx, n, o);
     case "group":
       return;
   }

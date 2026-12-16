@@ -30,6 +30,12 @@ export function rotation(degrees: number): Mat {
 
 export const scaling = (sx: number, sy: number): Mat => [sx, 0, 0, sy, 0, 0];
 
+/** Skew in degrees along X and Y (Canvas2D shear [1, tan(skewY), tan(skewX), 1, 0, 0]). */
+export function skew(skewX: number, skewY: number): Mat {
+  if (skewX === 0 && skewY === 0) return IDENTITY;
+  return [1, Math.tan((skewY * Math.PI) / 180), Math.tan((skewX * Math.PI) / 180), 1, 0, 0];
+}
+
 /** `multiply(m, n)` applies `n` first, then `m`. */
 export function multiply(m: Mat, n: Mat): Mat {
   return [
@@ -59,9 +65,13 @@ export function apply(m: Mat, p: Point): Point {
   return { x: m[0] * p.x + m[2] * p.y + m[4], y: m[1] * p.x + m[3] * p.y + m[5] };
 }
 
-/** Local → parent for a node: T(x, y) · R(rotation) · S(scaleX, scaleY), about the node centre. */
+/** Local → parent for a node: T(x, y) · R(rotation) · Skew(skewX, skewY) · S(scaleX, scaleY), about the node centre. */
 export function fromTransform(t: Transform): Mat {
-  return multiply(multiply(translation(t.x, t.y), rotation(t.rotation)), scaling(t.scaleX, t.scaleY));
+  let m = multiply(translation(t.x, t.y), rotation(t.rotation));
+  const sx = t.skewX ?? 0;
+  const sy = t.skewY ?? 0;
+  if (sx !== 0 || sy !== 0) m = multiply(m, skew(sx, sy));
+  return multiply(m, scaling(t.scaleX, t.scaleY));
 }
 
 /**

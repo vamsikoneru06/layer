@@ -4,7 +4,24 @@ import { updateScene, type EditorCore, type ScenePatch } from "@vash/engine";
 import { LIMITS, type Doc, type Transition } from "@vash/schema";
 import { NumberField, Row, Section, SelectField } from "./fields";
 
-const KINDS = ["none", "fade", "slide-left", "slide-right", "slide-up", "slide-down"] as const;
+const KINDS = [
+  "none",
+  "fade",
+  "slide-left",
+  "slide-right",
+  "slide-up",
+  "slide-down",
+  "wipe-left",
+  "wipe-right",
+  "wipe-up",
+  "wipe-down",
+  "zoom-in",
+  "zoom-out",
+  "iris",
+  "flip-horizontal",
+  "flip-vertical",
+  "blur",
+] as const;
 type Kind = (typeof KINDS)[number];
 
 const KIND_LABEL: Record<Kind, string> = {
@@ -14,15 +31,34 @@ const KIND_LABEL: Record<Kind, string> = {
   "slide-right": "Slide right",
   "slide-up": "Slide up",
   "slide-down": "Slide down",
+  "wipe-left": "Wipe left",
+  "wipe-right": "Wipe right",
+  "wipe-up": "Wipe up",
+  "wipe-down": "Wipe down",
+  "zoom-in": "Zoom in",
+  "zoom-out": "Zoom out",
+  iris: "Iris circle",
+  "flip-horizontal": "Flip horizontal",
+  "flip-vertical": "Flip vertical",
+  blur: "Blur",
 };
 
 const DEFAULT_MS = 500;
 
-const kindOf = (t: Transition): Kind => (t.kind === "slide" ? `slide-${t.direction}` : t.kind);
+const kindOf = (t: Transition): Kind => {
+  if (t.kind === "slide") return `slide-${t.direction}`;
+  if (t.kind === "wipe") return `wipe-${t.direction}`;
+  if (t.kind === "zoom") return `zoom-${t.mode}`;
+  if (t.kind === "flip") return `flip-${t.direction}`;
+  return t.kind;
+};
 
 function toTransition(kind: Kind, durationMs: number): Transition {
   if (kind === "none") return { kind: "none" };
-  if (kind === "fade") return { kind: "fade", durationMs };
+  if (kind === "fade" || kind === "iris" || kind === "blur") return { kind, durationMs };
+  if (kind.startsWith("wipe-")) return { kind: "wipe", direction: kind.slice(5) as "left" | "right" | "up" | "down", durationMs };
+  if (kind === "zoom-in" || kind === "zoom-out") return { kind: "zoom", mode: kind === "zoom-in" ? "in" : "out", durationMs };
+  if (kind.startsWith("flip-")) return { kind: "flip", direction: kind.slice(5) as "horizontal" | "vertical", durationMs };
   return { kind: "slide", direction: kind.slice("slide-".length) as "left" | "right" | "up" | "down", durationMs };
 }
 

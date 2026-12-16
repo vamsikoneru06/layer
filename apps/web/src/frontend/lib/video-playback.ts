@@ -1,4 +1,4 @@
-import { audioTimeFor, clipHeld, clipSettings, clipTimeFor, clipVolume, locate, sceneClipFrames } from "@vash/engine";
+import { audioTimeFor, clipHeld, clipSettings, clipTimeFor, clipVolume, locate, sceneClipFrames, trackVolumeAt } from "@vash/engine";
 import type { Doc, SfxCue } from "@vash/schema";
 import { setClipVolume, tapClipAudio } from "./clip-audio";
 import { getSharedAudioContext, playSfxPreset } from "./sfx-synth";
@@ -68,7 +68,7 @@ function syncSounds(doc: Doc, t: number, clips: ClipSource, playing: boolean): v
     if (!el) continue;
     const length = Number.isFinite(el.duration) && el.duration > 0 ? el.duration * 1000 : asset.durationMs;
     const time = audioTimeFor(track, t, length);
-    if (time !== null) heard.set(track.assetId, { time, volume: track.volume });
+    if (time !== null) heard.set(track.assetId, { time, volume: trackVolumeAt(doc, track, t) });
   }
   for (const asset of Object.values(doc.assets)) {
     if (asset.kind !== "audio") continue;

@@ -5,7 +5,7 @@ import type { Box, Point } from "./math";
 import type { AnchorPath } from "./pen";
 import { checkPolicy, LOCKED, type EditMode } from "./policy";
 import { isPlaced } from "./scene";
-import { DEFAULT_SNAP, type Guide, type SnapOptions, type SpacingIndicator } from "./snapping";
+import { DEFAULT_SNAP, type Guide, type MeasureLine, type SnapOptions, type SpacingIndicator } from "./snapping";
 import { limitText } from "./text";
 import type { Viewport } from "./viewport";
 
@@ -19,6 +19,8 @@ export interface EditorState {
   guides: readonly Guide[];
   /** Equal-spacing markers shown while a move snaps to an equal gap. Empty outside a move. */
   spacing: SpacingIndicator[];
+  /** Distance lines shown while holding Alt over another layer or the artboard. */
+  measureLines: readonly MeasureLine[];
   marquee: Box | null;
   dragging: boolean;
   /** Any selected layer is content-only (and we're not in Author Mode): no move/resize. */
@@ -40,7 +42,7 @@ export interface EditorState {
   prefs: EditorPrefs;
 }
 
-type Chrome = Pick<EditorState, "hover" | "guides" | "spacing" | "marquee" | "dragging" | "viewport" | "notice" | "editing" | "cropping" | "brush" | "penPath" | "pointEditing">;
+type Chrome = Pick<EditorState, "hover" | "guides" | "spacing" | "measureLines" | "marquee" | "dragging" | "viewport" | "notice" | "editing" | "cropping" | "brush" | "penPath" | "pointEditing">;
 
 /** Editor display and editing options the app sets (from its preferences). Not part of the document. */
 export interface EditorPrefs {
@@ -63,7 +65,7 @@ export class EditorCore {
   readonly history: History;
   readonly mode: EditMode;
   #selection: readonly NodeId[] = [];
-  #chrome: Chrome = { hover: null, guides: [], spacing: [], marquee: null, dragging: false, viewport: { zoom: 1, panX: 0, panY: 0 }, notice: null, editing: null, cropping: null, brush: null, penPath: null, pointEditing: null };
+  #chrome: Chrome = { hover: null, guides: [], spacing: [], measureLines: [], marquee: null, dragging: false, viewport: { zoom: 1, panX: 0, panY: 0 }, notice: null, editing: null, cropping: null, brush: null, penPath: null, pointEditing: null };
   #prefs: EditorPrefs;
   #state: EditorState;
   #listeners = new Set<() => void>();

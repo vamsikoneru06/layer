@@ -45,7 +45,7 @@ import { FILTERS_SECTION_ID } from "./filters-section";
 import { PropertiesPanel } from "./properties-panel";
 import { ShortcutsDialog } from "./shortcuts-dialog";
 import { CommandPalette } from "./command-palette";
-import { FindReplaceDialog, QrDialog, RepeatDialog } from "./tool-dialogs";
+import { BlobDialog, FindReplaceDialog, OffsetPathDialog, QrDialog, RepeatDialog, ReplaceColorDialog } from "./tool-dialogs";
 import { TextEditor } from "./text-editor";
 import { DrawPanel, PenPanel } from "./draw-panel";
 import { ToolSwitch } from "./tool-switch";
@@ -152,6 +152,9 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
   const [prefsOpen, setPrefsOpen] = useState(false);
   const [repeatOpen, setRepeatOpen] = useState(false);
   const [findOpen, setFindOpen] = useState(false);
+  const [replaceColorOpen, setReplaceColorOpen] = useState(false);
+  const [offsetOpen, setOffsetOpen] = useState(false);
+  const [blobOpen, setBlobOpen] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [presenting, setPresenting] = useState(false);
@@ -754,6 +757,9 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
     measure: (text, font, px) => (editor ? editor.measure(text, font, px) : measure(text, font, px)),
     stepRepeat: () => setRepeatOpen(true),
     findReplace: () => setFindOpen(true),
+    replaceColor: () => setReplaceColorOpen(true),
+    offsetPath: () => setOffsetOpen(true),
+    insertBlob: () => setBlobOpen(true),
     insertQr: () => setQrOpen(true),
     commandPalette: () => setPaletteOpen(true),
     share: () => setShareOpen(true),
@@ -804,6 +810,9 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       measure: (text, font, px) => hostRef.current.measure(text, font, px),
       stepRepeat: call("stepRepeat"),
       findReplace: call("findReplace"),
+      replaceColor: call("replaceColor"),
+      offsetPath: call("offsetPath"),
+      insertBlob: call("insertBlob"),
       insertQr: call("insertQr"),
       commandPalette: call("commandPalette"),
       save: call("save"),
@@ -941,7 +950,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       />
 
       <div className="flex min-h-0 flex-1 gap-2">
-        {!panelsHidden && !compact && <InsertRail editor={editor} local={local} video={!!state?.doc.video} getPlayheadMs={() => playerHandle.current?.timeMs() ?? 0} media={media} player={playerHandle} open={rail} onOpenChange={setRail} onQr={() => setQrOpen(true)} />}
+        {!panelsHidden && !compact && <InsertRail editor={editor} local={local} video={!!state?.doc.video} getPlayheadMs={() => playerHandle.current?.timeMs() ?? 0} media={media} player={playerHandle} open={rail} onOpenChange={setRail} onQr={() => setQrOpen(true)} onBlob={() => setBlobOpen(true)} />}
         <div className="relative flex min-w-0 flex-1 flex-col">
           {view.rulers && !compact && state && (
             <div className="flex flex-none">
@@ -1080,7 +1089,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       </div>
       {compact && sheet === "add" && (
         <MobileSheetPanel onClose={() => setSheet(null)}>
-          <InsertRail layout="sheet" editor={editor} local={local} video={!!state?.doc.video} getPlayheadMs={() => playerHandle.current?.timeMs() ?? 0} media={media} player={playerHandle} open={rail} onOpenChange={setRail} onQr={() => setQrOpen(true)} />
+          <InsertRail layout="sheet" editor={editor} local={local} video={!!state?.doc.video} getPlayheadMs={() => playerHandle.current?.timeMs() ?? 0} media={media} player={playerHandle} open={rail} onOpenChange={setRail} onQr={() => setQrOpen(true)} onBlob={() => setBlobOpen(true)} />
         </MobileSheetPanel>
       )}
       {compact && sheet === "edit" && !historyOpen && (
@@ -1172,6 +1181,9 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       <PreferencesDialog open={prefsOpen} onClose={() => setPrefsOpen(false)} />
       <RepeatDialog open={repeatOpen} onClose={() => setRepeatOpen(false)} core={editor?.core ?? null} />
       <FindReplaceDialog open={findOpen} onClose={() => setFindOpen(false)} core={editor?.core ?? null} />
+      <ReplaceColorDialog open={replaceColorOpen} onClose={() => setReplaceColorOpen(false)} core={editor?.core ?? null} />
+      <OffsetPathDialog open={offsetOpen} onClose={() => setOffsetOpen(false)} core={editor?.core ?? null} />
+      <BlobDialog open={blobOpen} onClose={() => setBlobOpen(false)} core={editor?.core ?? null} />
       <QrDialog open={qrOpen} onClose={() => setQrOpen(false)} core={editor?.core ?? null} />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} actions={actions} mac={mac} />
       {presenting && <PresentView doc={state?.doc ?? design.doc} designId={local ? undefined : design.id} pageId={current.pageId} onClose={() => setPresenting(false)} />}

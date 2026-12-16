@@ -21,7 +21,7 @@ export function SaveIndicator({ status, local, onRetry, onResolve, compact = fal
   const s = local && status === "saved" ? { ...STATUS.saved, label: "Saved in this browser" } : STATUS[status];
   const alarming = status === "error" || status === "conflict" || status === "signed-out";
   return (
-    <span role="status" className={cn("flex items-center gap-1.5 text-[13px] text-muted [&_svg]:size-4", alarming && "text-danger")}>
+    <span role="status" className={cn("flex flex-none items-center gap-1.5 whitespace-nowrap text-[13px] text-muted [&_svg]:size-4 [&_svg]:flex-none", alarming && "text-danger")}>
       {s.icon}
       {compact && !alarming ? <span className="sr-only">{s.label}</span> : s.label}
       {status === "signed-out" && (

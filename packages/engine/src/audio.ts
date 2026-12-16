@@ -1,7 +1,7 @@
 import { LIMITS, type AudioAssetRef, type AudioTrack, type Doc, type VideoTimeline } from "@vash/schema";
 import type { Command } from "./commands";
 import { newNodeId } from "./insert";
-import { timelineDuration } from "./timeline";
+import { clipHeld, clipSettings, clipVolume, locate, sceneClipFrames, timelineDuration } from "./timeline";
 
 /** How loud a new track starts: a little under full, so voices and clip sound stay clear. */
 export const DEFAULT_TRACK_VOLUME = 0.8;
@@ -9,7 +9,7 @@ export const DEFAULT_TRACK_VOLUME = 0.8;
 /** The shortest trimmed part of a sound file a track can play. */
 const MIN_AUDIO_WINDOW_MS = 100;
 
-export type AudioTrackPatch = Partial<Pick<AudioTrack, "name" | "startMs" | "trimStartMs" | "trimEndMs" | "volume" | "loop">>;
+export type AudioTrackPatch = Partial<Pick<AudioTrack, "name" | "startMs" | "trimStartMs" | "trimEndMs" | "volume" | "loop" | "duck">>;
 
 const withAudio = (doc: Doc, video: VideoTimeline, audio: AudioTrack[]): Command => ({
   type: "timeline",
@@ -36,6 +36,26 @@ export function audioTimeFor(track: AudioTrack, t: number, fileMs: number): numb
   if (length <= 0) return null;
   if (played < length) return (start + played) / 1000;
   return track.loop ? (start + (played % length)) / 1000 : null;
+}
+
+/** True at `t` (ms) when captions speak or an active unmuted video clip plays in the current scene. */
+export function isSpeechActiveAt(doc: Doc, t: number): boolean {
+  const video = doc.video;
+  if (!video) return false;
+  if (video.captions?.cues.some((c) => t >= c.startMs && t <= c.endMs)) return true;
+  const { index, local } = locate(video, t);
+  for (const { frameId, assetId } of sceneClipFrames(doc, index)) {
+    const asset = doc.assets[assetId];
+    if (asset?.kind !== "video") continue;
+    const settings = clipSettings(doc, frameId);
+    if (clipVolume(settings) > 0 && !clipHeld(settings, local, asset.durationMs)) return true;
+  }
+  return false;
+}
+
+/** Effective volume of `track` at video time `t` (ms), ducked to 25% while speech/clips play if `track.duck` is on. */
+export function trackVolumeAt(doc: Doc, track: AudioTrack, t: number): number {
+  return track.duck && isSpeechActiveAt(doc, t) ? Math.round(track.volume * 0.25 * 100) / 100 : track.volume;
 }
 
 /** The sound files the video's tracks play, for loading before playback or export. */

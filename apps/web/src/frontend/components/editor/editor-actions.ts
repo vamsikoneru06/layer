@@ -1,5 +1,6 @@
 import {
   alignSelection,
+  arrangeCircleSelection,
   booleanBlocker,
   combineSelection,
   checkPolicy,
@@ -11,11 +12,18 @@ import {
   groupSelection,
   handleKey,
   insertChart,
+  insertTable,
   lockLabel,
   maskSelection,
+  offsetPathBlocker,
+  outlineStrokeBlocker,
+  planArrangeCircle,
   planMask,
+  planOutlineStroke,
+  planRecognizeShape,
   planReleaseMask,
   planSplitText,
+  planTidyGrid,
   releaseMaskSelection,
   splitTextSelection,
   pasteStyleToSelection,
@@ -29,6 +37,10 @@ import {
   planToggleLock,
   planUngroup,
   reorderSelection,
+  runPlan,
+  selectSame,
+  selectSameIds,
+  tidyGridSelection,
   toggleLockSelection,
   ungroupSelection,
   ZOOM_MAX,
@@ -86,7 +98,20 @@ export const ACTION_IDS = [
   "splitLines",
   "stepRepeat",
   "findReplace",
+  "replaceColor",
+  "selectSameFill",
+  "selectSameStroke",
+  "selectSameFont",
+  "selectSameType",
+  "arrangeCircle",
+  "tidyGrid",
+  "outlineStroke",
+  "offsetPath",
+  "recognizeShape",
+  "toggleLayoutGrid",
   "insertChart",
+  "insertTable",
+  "insertBlob",
   "insertQr",
   "commandPalette",
   "newDesign",
@@ -162,6 +187,9 @@ export interface ActionHost {
   /** Opens the step and repeat dialog for the selected layer. */
   stepRepeat(): void;
   findReplace(): void;
+  replaceColor(): void;
+  offsetPath(): void;
+  insertBlob(): void;
   /** Asks for the link or text, then adds a QR code. */
   insertQr(): void;
   commandPalette(): void;
@@ -268,7 +296,31 @@ export function buildActions(state: ActionState, core: EditorCore, host: ActionH
     ...SPLIT.map(([id, label, by]): Action => ({ id, label, disabled: reasonOf(planSplitText(doc, selection, state.mode, by, host.measure)), run: () => void splitTextSelection(core, by, host.measure) })),
     { id: "stepRepeat", label: "Step and repeat…", disabled: selection.length === 1 ? undefined : "Select one layer to repeat.", run: host.stepRepeat },
     { id: "findReplace", label: "Find and replace…", shortcut: "mod+shift+f", run: host.findReplace },
+    { id: "replaceColor", label: "Replace colour…", run: host.replaceColor },
+    { id: "selectSameFill", label: "Select same fill", disabled: (() => { const r = selectSameIds(doc, selection, "fill"); return r.ok ? undefined : r.reason; })(), run: () => void selectSame(core, "fill") },
+    { id: "selectSameStroke", label: "Select same stroke", disabled: (() => { const r = selectSameIds(doc, selection, "stroke"); return r.ok ? undefined : r.reason; })(), run: () => void selectSame(core, "stroke") },
+    { id: "selectSameFont", label: "Select same font", disabled: (() => { const r = selectSameIds(doc, selection, "font"); return r.ok ? undefined : r.reason; })(), run: () => void selectSame(core, "font") },
+    { id: "selectSameType", label: "Select same layer type", disabled: (() => { const r = selectSameIds(doc, selection, "type"); return r.ok ? undefined : r.reason; })(), run: () => void selectSame(core, "type") },
+    { id: "arrangeCircle", label: "Arrange in a circle", disabled: reasonOf(planArrangeCircle(doc, selection, state.mode)), run: () => void arrangeCircleSelection(core) },
+    { id: "tidyGrid", label: "Tidy up into a grid", disabled: reasonOf(planTidyGrid(doc, selection, state.mode)), run: () => void tidyGridSelection(core) },
+    { id: "outlineStroke", label: "Outline stroke", disabled: outlineStrokeBlocker(doc, selection) ?? undefined, run: () => void runPlan(core, planOutlineStroke(doc, selection, state.mode)) },
+    { id: "offsetPath", label: "Offset path…", disabled: offsetPathBlocker(doc, selection) ?? undefined, run: host.offsetPath },
+    { id: "recognizeShape", label: "Recognise doodle shape", disabled: reasonOf(planRecognizeShape(doc, selection, state.mode)), run: () => void runPlan(core, planRecognizeShape(doc, selection, state.mode)) },
+    {
+      id: "toggleLayoutGrid",
+      label: "Layout grid",
+      checked: Boolean(doc.artboard.layoutGrid?.visible),
+      run: () => {
+        const g = core.doc.artboard.layoutGrid;
+        core.dispatch({
+          type: "artboard",
+          patch: { layoutGrid: g ? { ...g, visible: !g.visible } : { columns: 12, gutter: 20, margin: 40, rows: 0, rowGutter: 20, color: "#FF3EA5", opacity: 0.12, visible: true } },
+        });
+      },
+    },
     { id: "insertChart", label: "Chart", run: () => void insertChart(core) },
+    { id: "insertTable", label: "Table", run: () => void insertTable(core) },
+    { id: "insertBlob", label: "Blob generator…", run: host.insertBlob },
     { id: "insertQr", label: "QR code…", run: host.insertQr },
     { id: "commandPalette", label: "Search actions…", shortcut: "mod+k", run: host.commandPalette },
     { id: "newDesign", label: "New design", run: host.newDesign },
@@ -313,8 +365,8 @@ type Layout = readonly (ActionId | "separator")[];
 
 export const MENUS = {
   file: ["newDesign", "open", "makeCopy", "separator", "rename", "moveToFolder", "designInfo", "versionHistory", "share", "resizeDesign", "separator", "save", "download"],
-  edit: ["undo", "redo", "separator", "cut", "copy", "paste", "copyStyle", "pasteStyle", "duplicate", "stepRepeat", "delete", "separator", "selectAll", "group", "ungroup", "separator", "findReplace", "commandPalette"],
-  insert: ["insertChart", "insertQr"],
+  edit: ["undo", "redo", "separator", "cut", "copy", "paste", "copyStyle", "pasteStyle", "duplicate", "stepRepeat", "delete", "separator", "selectAll", "selectSameFill", "selectSameStroke", "selectSameFont", "selectSameType", "group", "ungroup", "separator", "findReplace", "replaceColor", "commandPalette"],
+  insert: ["insertChart", "insertTable", "insertBlob", "insertQr"],
   text: ["splitLetters", "splitWords", "splitLines"],
   arrange: [
     "bringForward",
@@ -331,6 +383,8 @@ export const MENUS = {
     "separator",
     "distributeHorizontal",
     "distributeVertical",
+    "arrangeCircle",
+    "tidyGrid",
     "separator",
     "flipHorizontal",
     "flipVertical",
@@ -339,6 +393,9 @@ export const MENUS = {
     "subtract",
     "intersect",
     "exclude",
+    "outlineStroke",
+    "offsetPath",
+    "recognizeShape",
     "separator",
     "mask",
     "releaseMask",
@@ -355,6 +412,7 @@ export const MENUS = {
     "toggleRulers",
     "toggleGuides",
     "toggleGrid",
+    "toggleLayoutGrid",
     "separator",
     "toggleSnapObjects",
     "toggleSnapGuides",
@@ -398,6 +456,13 @@ export const CONTEXT_LAYOUTS = {
     "subtract",
     "intersect",
     "exclude",
+    "outlineStroke",
+    "offsetPath",
+    "recognizeShape",
+    "separator",
+    "arrangeCircle",
+    "tidyGrid",
+    "selectSameFill",
     "separator",
     "mask",
     "releaseMask",
@@ -405,7 +470,7 @@ export const CONTEXT_LAYOUTS = {
     "splitWords",
     "stepRepeat",
   ],
-  canvas: ["paste", "selectAll", "separator", "insertChart", "insertQr"],
+  canvas: ["paste", "selectAll", "separator", "insertChart", "insertTable", "insertBlob", "insertQr"],
 } as const satisfies Record<string, Layout>;
 
 const KEY_NAMES: Record<string, string> = { arrows: "Arrow keys", escape: "Esc" };

@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { GlassSurface } from "@/frontend/components/ui/glass-surface";
 import { ApiError, AUDIO_ACCEPT, getMe, listSounds, uploadAudio, type Photo } from "@/frontend/lib/api";
+import { useWaveformPeaks } from "@/frontend/lib/audio-waveform";
 import { formatTime } from "@/frontend/lib/video-playback";
 import { NumberField, Row, Section, Slider, Switch } from "./fields";
 
@@ -209,6 +210,7 @@ export function AudioPanel({ editor, getPlayheadMs }: { editor: Editor | null; g
                     <Trash2 aria-hidden className="size-3.5" />
                   </button>
                 </div>
+                <WaveformStrip assetId={track.assetId} />
                 <Row label="Starts at">
                   <div className="w-[132px]">
                     <NumberField
@@ -255,6 +257,9 @@ export function AudioPanel({ editor, getPlayheadMs }: { editor: Editor | null; g
                   </div>
                 </Row>
                 <Slider label="Volume" value={track.volume} min={0} max={1} step={0.05} onChange={(volume) => set({ volume })} />
+                <Row label="Duck under speech">
+                  <Switch checked={Boolean(track.duck)} label="Duck volume under speech and clips" onChange={(duck) => set({ duck })} />
+                </Row>
                 <Row label="Loop">
                   <Switch checked={track.loop} label="Loop this sound" onChange={(loop) => set({ loop })} />
                 </Row>
@@ -264,5 +269,16 @@ export function AudioPanel({ editor, getPlayheadMs }: { editor: Editor | null; g
         </Section>
       )}
     </>
+  );
+}
+
+function WaveformStrip({ assetId }: { assetId: string }) {
+  const peaks = useWaveformPeaks(assetId);
+  return (
+    <div aria-hidden className="flex h-7 items-center gap-[2px] rounded-lg bg-bg2 px-1.5">
+      {peaks.map((p, i) => (
+        <span key={i} className="min-w-[2px] flex-1 rounded-sm bg-text/55" style={{ height: `${Math.round(p * 100)}%` }} />
+      ))}
+    </div>
   );
 }

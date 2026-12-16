@@ -1,6 +1,6 @@
 import type { Node, NodeId } from "@vash/schema";
 
-const TYPE_NAMES: Record<Node["type"], string> = { frame: "Photo", text: "Text", shape: "Shape", sticker: "Sticker", group: "Group", chart: "Chart" };
+const TYPE_NAMES: Record<Node["type"], string> = { frame: "Photo", text: "Text", shape: "Shape", sticker: "Sticker", group: "Group", chart: "Chart", table: "Table" };
 
 /** The name shown for a layer: its own name, or a readable name for its kind when it has none. */
 export const layerName = (node: Pick<Node, "name" | "type">): string => node.name.trim() || TYPE_NAMES[node.type];

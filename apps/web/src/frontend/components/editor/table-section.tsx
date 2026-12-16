@@ -1,0 +1,148 @@
+"use client";
+
+import { FONT_FAMILIES, LIMITS, type TableNode } from "@vash/schema";
+import { AlignCenter, AlignLeft, AlignRight, Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { Button } from "@/frontend/components/ui/button";
+import { ColorField, NumberField, Row, Section, Segmented, SelectField, Switch } from "./fields";
+
+type Update = (patch: Record<string, unknown>, final?: boolean) => void;
+
+const INPUT =
+  "h-7 w-full min-w-0 rounded-md bg-field px-2 text-[12px] outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-text disabled:cursor-not-allowed disabled:opacity-45";
+
+function CellInput({ value, name, disabled, onCommit }: { value: string; name: string; disabled: boolean; onCommit: (v: string) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = () => {
+    if (draft !== null) {
+      // eslint-disable-next-line no-control-regex
+      const next = draft.replace(/[\u0000-\u001f\u007f]/g, "").slice(0, LIMITS.tableCellChars);
+      if (next !== value) onCommit(next);
+    }
+    setDraft(null);
+  };
+  return (
+    <input
+      type="text"
+      aria-label={name}
+      maxLength={LIMITS.tableCellChars}
+      disabled={disabled}
+      value={draft ?? value}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") e.currentTarget.blur();
+      }}
+      className={INPUT}
+    />
+  );
+}
+
+/** Editable table cells, row/column controls, header toggle and table styling. */
+export function TableSection({ node, disabled, update }: { node: TableNode; disabled: boolean; update: Update }) {
+  const rowCount = node.rows.length;
+  const colCount = node.rows[0]?.length ?? 1;
+
+  const setCell = (r: number, c: number, val: string) => {
+    update({ rows: node.rows.map((row, ri) => (ri === r ? row.map((cell, ci) => (ci === c ? val : cell)) : row)) });
+  };
+  const addRow = () => {
+    if (rowCount >= LIMITS.tableRowsMax) return;
+    const nextRow = Array.from({ length: colCount }, (_, c) => `Cell ${rowCount}.${c + 1}`);
+    update({ rows: [...node.rows, nextRow] });
+  };
+  const removeRow = () => {
+    if (rowCount <= 1) return;
+    update({ rows: node.rows.slice(0, -1) });
+  };
+  const addCol = () => {
+    if (colCount >= LIMITS.tableColsMax) return;
+    update({ rows: node.rows.map((row, r) => [...row, r === 0 ? `Column ${colCount + 1}` : `Cell ${r}.${colCount + 1}`]) });
+  };
+  const removeCol = () => {
+    if (colCount <= 1) return;
+    update({ rows: node.rows.map((row) => row.slice(0, -1)) });
+  };
+
+  return (
+    <Section title="Table">
+      <div className="flex flex-wrap gap-1.5">
+        <Button variant="secondary" size="sm" disabled={disabled || rowCount >= LIMITS.tableRowsMax} onClick={addRow} icon={<Plus aria-hidden className="size-3" />}>
+          Row
+        </Button>
+        <Button variant="secondary" size="sm" disabled={disabled || rowCount <= 1} onClick={removeRow} icon={<Trash2 aria-hidden className="size-3" />}>
+          Row
+        </Button>
+        <Button variant="secondary" size="sm" disabled={disabled || colCount >= LIMITS.tableColsMax} onClick={addCol} icon={<Plus aria-hidden className="size-3" />}>
+          Col
+        </Button>
+        <Button variant="secondary" size="sm" disabled={disabled || colCount <= 1} onClick={removeCol} icon={<Trash2 aria-hidden className="size-3" />}>
+          Col
+        </Button>
+      </div>
+
+      <div className="flex max-h-[220px] flex-col gap-1 overflow-auto rounded-lg bg-bg2 p-1.5">
+        {node.rows.map((row, r) => (
+          <div key={r} className="grid gap-1" style={{ gridTemplateColumns: `repeat(${colCount}, minmax(56px, 1fr))` }}>
+            {row.map((cell, c) => (
+              <CellInput key={`${r}-${c}`} value={cell} name={`Row ${r + 1} column ${c + 1}`} disabled={disabled} onCommit={(v) => setCell(r, c, v)} />
+            ))}
+          </div>
+        ))}
+      </div>
+
+      <Row label="Header row">
+        <Switch label="Header row" checked={node.headerRow} disabled={disabled} onChange={(headerRow) => update({ headerRow })} />
+      </Row>
+      <Segmented
+        name="Cell alignment"
+        value={node.align}
+        disabled={disabled}
+        options={[
+          { value: "left", label: "Left", icon: <AlignLeft aria-hidden /> },
+          { value: "center", label: "Centre", icon: <AlignCenter aria-hidden /> },
+          { value: "right", label: "Right", icon: <AlignRight aria-hidden /> },
+        ]}
+        onChange={(align) => update({ align })}
+      />
+      <SelectField name="Table font" searchable value={node.font.family} disabled={disabled} onChange={(family) => update({ font: { ...node.font, family } })}>
+        {FONT_FAMILIES.map((f) => (
+          <option key={f} value={f}>
+            {f}
+          </option>
+        ))}
+      </SelectField>
+      <div className="grid grid-cols-2 gap-2">
+        <NumberField label="Aa" name="Table font size" value={node.fontSize} min={8} max={200} disabled={disabled} onCommit={(fontSize) => update({ fontSize })} />
+        <NumberField label="Line" name="Border width" value={node.borderWidth} min={0} max={20} digits={1} disabled={disabled} onCommit={(borderWidth) => update({ borderWidth })} />
+      </div>
+      {node.headerRow && (
+        <>
+          <Row label="Header fill">
+            <ColorField name="Header fill" value={node.headerFill} disabled={disabled} onChange={(headerFill, final) => update({ headerFill }, final)} />
+          </Row>
+          <Row label="Header text">
+            <ColorField name="Header text" value={node.headerTextColor} disabled={disabled} onChange={(headerTextColor, final) => update({ headerTextColor }, final)} />
+          </Row>
+        </>
+      )}
+      <Row label="Cell fill">
+        <ColorField name="Cell fill" value={node.cellFill} disabled={disabled} onChange={(cellFill, final) => update({ cellFill }, final)} />
+      </Row>
+      <Row label="Striped rows">
+        <Switch label="Alternating row fill" checked={node.altRowFill !== null} disabled={disabled} onChange={(on) => update({ altRowFill: on ? "#F5F5F7" : null })} />
+      </Row>
+      {node.altRowFill !== null && (
+        <Row label="Stripe colour">
+          <ColorField name="Stripe colour" value={node.altRowFill} disabled={disabled} onChange={(altRowFill, final) => update({ altRowFill }, final)} />
+        </Row>
+      )}
+      <Row label="Text colour">
+        <ColorField name="Table text colour" value={node.textColor} disabled={disabled} onChange={(textColor, final) => update({ textColor }, final)} />
+      </Row>
+      <Row label="Border">
+        <ColorField name="Table border colour" value={node.borderColor} disabled={disabled} onChange={(borderColor, final) => update({ borderColor }, final)} />
+      </Row>
+    </Section>
+  );
+}
