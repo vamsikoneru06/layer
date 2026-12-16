@@ -1,6 +1,7 @@
 import { LIMITS, type Doc, type FrameContent, type NodeId, type Transform } from "@vash/schema";
 import type { Command } from "./commands";
-import { DEFAULT_DRAW, eraseCommand, strokeNode, type DrawSettings } from "./draw";
+import { anchorsOf, anchorsInWorld, corner, moveAnchorPart, penNode, pointsCommand, smooth, type AnchorPath } from "./pen";
+import { DEFAULT_DRAW, eraseCommand, PHOTO_ERASE_FULL, photoEraseCommand, strokeNode, type DrawSettings } from "./draw";
 import type { EditorCore } from "./editor-core";
 import { handleAt, HANDLE_DIRECTIONS, HANDLE_TOUCH_RADIUS, selectionFrame, type Handle, type ResizeHandle } from "./handles";
 import { hitTest, nodesInBox, worldBounds } from "./hit-test";
@@ -36,7 +37,7 @@ export interface WheelInput {
  * `draw` lays down freehand strokes or erases them (see draw.ts).
  * A view setting like the viewport: not part of the document, so not in the undo history.
  */
-export type Tool = "select" | "hand" | "draw";
+export type Tool = "select" | "hand" | "draw" | "pen";
 
 export interface Interaction {
   pointerDown(e: PointerInput): void;
@@ -52,6 +53,8 @@ export interface Interaction {
   setDraw(settings: DrawSettings): void;
   draw(): DrawSettings;
   cancel(): void;
+  /** Ends the path the pen is drawing (kept when it has two points or more). False when none was being drawn. */
+  finishPen(): boolean;
   /** CSS cursor for the current pointer position / drag. */
   cursor(): string;
 }
@@ -86,7 +89,13 @@ type Drag =
   /** Draw tool: a stroke being laid down (previewed as the layer `id`). */
   | { kind: "ink"; id: NodeId; points: Point[]; index: number }
   /** Draw tool with the eraser: the pointer's path so far. */
-  | { kind: "erase"; points: Point[] };
+  | { kind: "erase"; points: Point[] }
+  /** Draw tool painting a photo away (or back): the frame and the pointer's path so far. */
+  | { kind: "photoErase"; id: NodeId; points: Point[]; restore: boolean }
+  /** Pen tool: dragging out the handles of the anchor just placed. */
+  | { kind: "penHandle"; at: Point }
+  /** Point editing: dragging an anchor or one of its handles. `path` is in the shape's units, from before the drag. */
+  | { kind: "point"; id: NodeId; index: number; part: "p" | "in" | "out"; path: AnchorPath; toLocal: Mat; mirror: boolean };
 
 /** How long scrolling must pause before a crop-mode zoom is committed as one undo step. */
 const WHEEL_COMMIT_MS = 400;
@@ -123,6 +132,8 @@ export function createInteraction(core: EditorCore): Interaction {
   let hoverHandle: Handle | null = null;
   let hoverPhoto = false;
   let wheelTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The path the pen is drawing: its layer id, anchors in artboard units, and where in the stack it goes. */
+  let pen: { id: NodeId; path: AnchorPath; index: number } | null = null;
 
   /** Commits a crop-mode scroll zoom still waiting for the scroll to pause. */
   function flushWheel(): void {
@@ -276,8 +287,107 @@ export function createInteraction(core: EditorCore): Interaction {
     if (cmd && !core.preview(cmd)) finish(false);
   }
 
+  function photoEraseTo(d: Extract<Drag, { kind: "photoErase" }>): void {
+    const base = core.history.baseDoc ?? core.doc;
+    const cmd = photoEraseCommand(base, d.id, d.points, eraserRadius(), d.restore);
+    if (!cmd) {
+      core.setChrome({ notice: PHOTO_ERASE_FULL });
+      return finish(false);
+    }
+    if (!core.preview(cmd)) finish(false);
+  }
+
+  /** Screen px within which a press picks up a pen anchor or a handle. */
+  const ANCHOR_REACH = 8;
+
+  function previewPen(): void {
+    if (!pen) return;
+    const node = penNode(pen.path, drawing.brush.color, drawing.brush.width, pen.id);
+    if (node && !core.preview({ type: "insert", nodes: [node], parent: null, index: pen.index })) {
+      endPen(false);
+      return;
+    }
+    core.setChrome({ penPath: pen.path });
+  }
+
+  function endPen(keep: boolean): boolean {
+    const p = pen;
+    if (!p) return false;
+    pen = null;
+    if (drag?.kind === "penHandle") drag = null;
+    if (keep && p.path.anchors.length >= 2) {
+      core.commitTransaction();
+      core.select([p.id]);
+    } else core.cancelTransaction();
+    core.setChrome({ penPath: null });
+    return true;
+  }
+
+  function penDown(p: Point): void {
+    const s = core.getState();
+    if (pen) {
+      const first = pen.path.anchors[0]!;
+      const near = Math.hypot(p.x - first.p.x, p.y - first.p.y) * view().zoom <= ANCHOR_REACH;
+      if (near && pen.path.anchors.length >= 3) {
+        pen.path = { ...pen.path, closed: true };
+        previewPen();
+        endPen(true);
+        return;
+      }
+      pen.path = { ...pen.path, anchors: [...pen.path.anchors, corner(p)] };
+    } else {
+      const max = s.doc.kind === "template" ? LIMITS.templateNodes : LIMITS.designNodes;
+      if (Object.keys(s.doc.nodes).length >= max) {
+        core.setChrome({ notice: `A design can have up to ${max} layers.` });
+        return;
+      }
+      if (s.selection.length) core.select([]);
+      core.beginTransaction();
+      pen = { id: newNodeId(), path: { anchors: [corner(p)], closed: false }, index: s.doc.root.length };
+    }
+    drag = { kind: "penHandle", at: p };
+    previewPen();
+  }
+
+  /** The anchor or handle of the point-edited shape under the pointer, nearest first. */
+  function anchorPartAt(id: NodeId, e: PointerInput): { index: number; part: "p" | "in" | "out"; path: AnchorPath; toLocal: Mat } | null {
+    const doc = core.doc;
+    const path = anchorsOf(doc, id);
+    const toWorld = worldMatrix(doc, id);
+    const toLocal = invert(toWorld);
+    if (!path || !toLocal) return null;
+    const p = world(e);
+    const reach = ANCHOR_REACH / view().zoom;
+    let best: { index: number; part: "p" | "in" | "out"; d: number } | null = null;
+    path.anchors.forEach((a, index) => {
+      for (const part of ["p", "in", "out"] as const) {
+        const q = apply(toWorld, a[part]);
+        const d = Math.hypot(q.x - p.x, q.y - p.y);
+        // Anchors win over handles sitting on them.
+        if (d <= reach && (!best || d < best.d - (part === "p" ? 0.01 : 0))) best = { index, part, d };
+      }
+    });
+    const b = best as { index: number; part: "p" | "in" | "out"; d: number } | null;
+    return b ? { index: b.index, part: b.part, path, toLocal } : null;
+  }
+
+  function pointTo(d: Extract<Drag, { kind: "point" }>, e: PointerInput): void {
+    const base = core.history.baseDoc ?? core.doc;
+    const next = moveAnchorPart(d.path, d.index, d.part, apply(d.toLocal, world(e)), d.mirror && !e.alt);
+    const cmd = pointsCommand(base, d.id, next);
+    if (!cmd || !core.preview(cmd)) return finish(false);
+    core.setChrome({ penPath: anchorsInWorld(next, worldMatrix(base, d.id)) });
+  }
+
+  /** The photo frame under a point, for the photo eraser. */
+  function photoAt(doc: Doc, p: Point): NodeId | null {
+    const hit = hitTest(doc, p);
+    const node = hit ? doc.nodes[hit] : undefined;
+    return node?.type === "frame" && node.content ? node.id : null;
+  }
+
   function showBrush(e: PointerInput | null): void {
-    const brush = e && tool === "draw" && drawing.mode === "eraser" ? { at: world(e), radius: eraserRadius() } : null;
+    const brush = e && tool === "draw" && drawing.mode !== "brush" ? { at: world(e), radius: eraserRadius() } : null;
     const now = core.getState().brush;
     if (brush || now) core.setChrome({ brush });
   }
@@ -285,7 +395,7 @@ export function createInteraction(core: EditorCore): Interaction {
   function finish(commit: boolean): void {
     const d = drag;
     drag = null;
-    if (d && (d.kind === "move" || d.kind === "resize" || d.kind === "rotate" || d.kind === "photo" || d.kind === "ink" || d.kind === "erase")) {
+    if (d && (d.kind === "move" || d.kind === "resize" || d.kind === "rotate" || d.kind === "photo" || d.kind === "ink" || d.kind === "erase" || d.kind === "photoErase" || d.kind === "point")) {
       if (commit) core.commitTransaction();
       else core.cancelTransaction();
     }
@@ -312,6 +422,18 @@ export function createInteraction(core: EditorCore): Interaction {
           showBrush(e);
           return eraseTo(erasing);
         }
+        if (drawing.mode === "photo-erase" || drawing.mode === "photo-restore") {
+          const id = photoAt(s.doc, p);
+          if (!id) {
+            core.setChrome({ notice: "Press on a photo to paint parts of it away or back." });
+            return;
+          }
+          core.beginTransaction();
+          const painting: Drag = { kind: "photoErase", id, points: [p], restore: drawing.mode === "photo-restore" };
+          drag = painting;
+          showBrush(e);
+          return photoEraseTo(painting);
+        }
         const max = s.doc.kind === "template" ? LIMITS.templateNodes : LIMITS.designNodes;
         if (Object.keys(s.doc.nodes).length >= max) {
           core.setChrome({ notice: `A design can have up to ${max} layers.` });
@@ -322,6 +444,19 @@ export function createInteraction(core: EditorCore): Interaction {
         const ink: Drag = { kind: "ink", id: newNodeId(), points: [p], index: s.doc.root.length };
         drag = ink;
         return inkTo(ink);
+      }
+      if (tool === "pen") return penDown(world(e));
+      if (s.pointEditing) {
+        const hit = s.selection.includes(s.pointEditing) ? anchorPartAt(s.pointEditing, e) : null;
+        if (hit) {
+          core.beginTransaction();
+          const a = hit.path.anchors[hit.index]!;
+          // A handle pulled from a smooth point keeps the curve smooth; Alt bends it into a corner.
+          const mirror = hit.part !== "p" && Math.abs((a.in.x - a.p.x) * (a.out.y - a.p.y) - (a.in.y - a.p.y) * (a.out.x - a.p.x)) < 1e-6;
+          drag = { kind: "point", id: s.pointEditing, ...hit, mirror };
+          return;
+        }
+        core.setChrome({ pointEditing: null, penPath: null });
       }
       if (s.cropping) {
         const p = world(e);
@@ -420,6 +555,21 @@ export function createInteraction(core: EditorCore): Interaction {
           d.points.push(world(e));
           showBrush(e);
           return eraseTo(d);
+        case "photoErase":
+          d.points.push(world(e));
+          showBrush(e);
+          return photoEraseTo(d);
+        case "penHandle": {
+          if (!pen) return;
+          const p = world(e);
+          if (Math.hypot(p.x - d.at.x, p.y - d.at.y) * view().zoom < 2) return;
+          const anchors = [...pen.path.anchors];
+          anchors[anchors.length - 1] = smooth(d.at, p);
+          pen.path = { ...pen.path, anchors };
+          return previewPen();
+        }
+        case "point":
+          return pointTo(d, e);
         case "marquee": {
           const p = world(e);
           const box = { minX: Math.min(d.from.x, p.x), minY: Math.min(d.from.y, p.y), maxX: Math.max(d.from.x, p.x), maxY: Math.max(d.from.y, p.y) };
@@ -471,7 +621,8 @@ export function createInteraction(core: EditorCore): Interaction {
 
     setTool(next) {
       if (next === tool) return;
-      if (drag?.kind === "ink" || drag?.kind === "erase") finish(true);
+      if (drag?.kind === "ink" || drag?.kind === "erase" || drag?.kind === "photoErase") finish(true);
+      endPen(true);
       tool = next;
       hoverHandle = null;
       // Publishes the change, so the toolbar and the cursor update.
@@ -482,7 +633,7 @@ export function createInteraction(core: EditorCore): Interaction {
 
     setDraw(next) {
       drawing = next;
-      if (next.mode !== "eraser" && core.getState().brush) core.setChrome({ brush: null });
+      if (next.mode === "brush" && core.getState().brush) core.setChrome({ brush: null });
       core.setChrome({});
     },
 
@@ -493,10 +644,14 @@ export function createInteraction(core: EditorCore): Interaction {
       finish(false);
     },
 
+    finishPen: () => endPen(true),
+
     cursor() {
       if (drag?.kind === "pan") return "grabbing";
       if (space || tool === "hand") return "grab";
-      if (tool === "draw") return drawing.mode === "eraser" ? "none" : "crosshair";
+      if (tool === "draw") return drawing.mode === "brush" ? "crosshair" : "none";
+      if (tool === "pen") return "crosshair";
+      if (drag?.kind === "point") return "grabbing";
       if (drag?.kind === "photo") return "grabbing";
       if (core.getState().cropping && hoverPhoto) return "grab";
       const h = drag?.kind === "resize" ? drag.handle : drag?.kind === "rotate" ? "rotate" : hoverHandle;

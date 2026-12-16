@@ -13,7 +13,10 @@ export function recordingContext(width = 800, height = 600): Recorded {
       if (key in target) return target[key];
       return (...args: unknown[]) => {
         calls.push({ op: String(key), args });
-        return key === "createLinearGradient" ? gradient : undefined;
+        if (key === "createLinearGradient" || key === "createRadialGradient" || key === "createConicGradient") return gradient;
+        // Ten pixels a character, so text fitting can be tested.
+        if (key === "measureText") return { width: String(args[0]).length * 10 };
+        return undefined;
       };
     },
     set(target, key, value) {

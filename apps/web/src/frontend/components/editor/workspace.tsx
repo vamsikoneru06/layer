@@ -44,8 +44,10 @@ import { PresentView } from "./present-view";
 import { FILTERS_SECTION_ID } from "./filters-section";
 import { PropertiesPanel } from "./properties-panel";
 import { ShortcutsDialog } from "./shortcuts-dialog";
+import { CommandPalette } from "./command-palette";
+import { FindReplaceDialog, QrDialog, RepeatDialog } from "./tool-dialogs";
 import { TextEditor } from "./text-editor";
-import { DrawPanel } from "./draw-panel";
+import { DrawPanel, PenPanel } from "./draw-panel";
 import { ToolSwitch } from "./tool-switch";
 import { useClipboard } from "./use-clipboard";
 import { useCompact } from "./use-compact";
@@ -148,6 +150,10 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
   const [resizeOpen, setResizeOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [prefsOpen, setPrefsOpen] = useState(false);
+  const [repeatOpen, setRepeatOpen] = useState(false);
+  const [findOpen, setFindOpen] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [presenting, setPresenting] = useState(false);
   const prefs = useEditorPrefs();
   const [menuAt, setMenuAt] = useState<{ x: number; y: number; onLayer: boolean } | null>(null);
@@ -745,6 +751,11 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       setHistoryOpen(true);
     },
     resizeDesign: () => setResizeOpen(true),
+    measure: (text, font, px) => (editor ? editor.measure(text, font, px) : measure(text, font, px)),
+    stepRepeat: () => setRepeatOpen(true),
+    findReplace: () => setFindOpen(true),
+    insertQr: () => setQrOpen(true),
+    commandPalette: () => setPaletteOpen(true),
     share: () => setShareOpen(true),
     save: () => void saveNow(),
     download: () => setExportOpen(true),
@@ -772,7 +783,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
   const hostRef = useRef(latestHost);
   hostRef.current = latestHost;
   const host = useMemo<ActionHost>(() => {
-    const call = (name: keyof typeof latestHost) => () => hostRef.current[name]();
+    const call = (name: Exclude<keyof typeof latestHost, "measure">) => () => hostRef.current[name]();
     return {
       panelsHidden,
       canFullscreen: fullscreen.supported,
@@ -790,6 +801,11 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       versionHistory: call("versionHistory"),
       share: call("share"),
       resizeDesign: call("resizeDesign"),
+      measure: (text, font, px) => hostRef.current.measure(text, font, px),
+      stepRepeat: call("stepRepeat"),
+      findReplace: call("findReplace"),
+      insertQr: call("insertQr"),
+      commandPalette: call("commandPalette"),
       save: call("save"),
       download: call("download"),
       zoomIn: call("zoomIn"),
@@ -830,6 +846,21 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
     });
   }
 
+
+  // Ctrl+K searches the actions and Ctrl+Shift+F finds text, even from a field (but not from inside a dialog).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(mac ? e.metaKey : e.ctrlKey) || e.altKey) return;
+      if (e.target instanceof Element && e.target.closest("dialog")) return;
+      const key = e.key.toLowerCase();
+      if (key === "k" && !e.shiftKey) hostRef.current.commandPalette();
+      else if (key === "f" && e.shiftKey) hostRef.current.findReplace();
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mac]);
 
   // Ctrl or Cmd with = + - 0 1 zooms the canvas instead of the page. Keys typed into a field or a dialog are left alone.
   useEffect(() => {
@@ -910,7 +941,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       />
 
       <div className="flex min-h-0 flex-1 gap-2">
-        {!panelsHidden && !compact && <InsertRail editor={editor} local={local} video={!!state?.doc.video} getPlayheadMs={() => playerHandle.current?.timeMs() ?? 0} media={media} player={playerHandle} open={rail} onOpenChange={setRail} />}
+        {!panelsHidden && !compact && <InsertRail editor={editor} local={local} video={!!state?.doc.video} getPlayheadMs={() => playerHandle.current?.timeMs() ?? 0} media={media} player={playerHandle} open={rail} onOpenChange={setRail} onQr={() => setQrOpen(true)} />}
         <div className="relative flex min-w-0 flex-1 flex-col">
           {view.rulers && !compact && state && (
             <div className="flex flex-none">
@@ -973,10 +1004,11 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
                   onFilters={showFilters}
                 />
               )}
-              {/* Bottom-left of the canvas, just above the zoom bar. V, H and B switch the tool from the keyboard too. */}
+              {/* Bottom-left of the canvas, just above the zoom bar. V, H, B and P switch the tool from the keyboard too. */}
               {state && editor && (
                 <div className="absolute bottom-3 left-3 z-10 flex flex-col items-start gap-2">
                   {editor.tool() === "draw" && <DrawPanel editor={editor} />}
+                  {editor.tool() === "pen" && <PenPanel editor={editor} />}
                   <ToolSwitch tool={editor.tool()} onChange={(tool) => editor.setTool(tool)} />
                 </div>
               )}
@@ -1048,7 +1080,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       </div>
       {compact && sheet === "add" && (
         <MobileSheetPanel onClose={() => setSheet(null)}>
-          <InsertRail layout="sheet" editor={editor} local={local} video={!!state?.doc.video} getPlayheadMs={() => playerHandle.current?.timeMs() ?? 0} media={media} player={playerHandle} open={rail} onOpenChange={setRail} />
+          <InsertRail layout="sheet" editor={editor} local={local} video={!!state?.doc.video} getPlayheadMs={() => playerHandle.current?.timeMs() ?? 0} media={media} player={playerHandle} open={rail} onOpenChange={setRail} onQr={() => setQrOpen(true)} />
         </MobileSheetPanel>
       )}
       {compact && sheet === "edit" && !historyOpen && (
@@ -1138,6 +1170,10 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       )}
       {actions && <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} actions={actions} mac={mac} />}
       <PreferencesDialog open={prefsOpen} onClose={() => setPrefsOpen(false)} />
+      <RepeatDialog open={repeatOpen} onClose={() => setRepeatOpen(false)} core={editor?.core ?? null} />
+      <FindReplaceDialog open={findOpen} onClose={() => setFindOpen(false)} core={editor?.core ?? null} />
+      <QrDialog open={qrOpen} onClose={() => setQrOpen(false)} core={editor?.core ?? null} />
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} actions={actions} mac={mac} />
       {presenting && <PresentView doc={state?.doc ?? design.doc} designId={local ? undefined : design.id} pageId={current.pageId} onClose={() => setPresenting(false)} />}
       <DesignInfoDialog open={infoOpen} onClose={() => setInfoOpen(false)} doc={state?.doc ?? design.doc} savedAt={savedAt} />
       <ResizeDialog

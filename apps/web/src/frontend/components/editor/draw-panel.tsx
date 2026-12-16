@@ -15,6 +15,20 @@ const CHOICES = [
 
 const px = (v: number) => `${Math.round(v)} px`;
 
+type EraseTarget = "eraser" | "photo-erase" | "photo-restore";
+const TARGETS = [
+  { value: "eraser", label: "Lines" },
+  { value: "photo-erase", label: "Photo" },
+  { value: "photo-restore", label: "Restore" },
+] as const;
+
+const HINTS: Record<DrawSettings["mode"], string> = {
+  brush: "Drag on the canvas to draw. Each stroke is its own layer.",
+  eraser: "Drag across strokes and lines to erase them.",
+  "photo-erase": "Drag over a photo to paint parts of it away.",
+  "photo-restore": "Drag over a photo to bring back parts you erased.",
+};
+
 /**
  * The draw tool's options, shown over the canvas while it is on: which brush, its colour, width and smoothing, or
  * the eraser's size. Each stroke is a layer of its own; the eraser cuts strokes and lines where it passes.
@@ -22,10 +36,10 @@ const px = (v: number) => `${Math.round(v)} px`;
 export function DrawPanel({ editor }: { editor: Editor }) {
   const settings = editor.draw();
   const set = (next: Partial<DrawSettings>) => editor.setDraw({ ...settings, ...next });
-  const choice: DrawChoice = settings.mode === "eraser" ? "eraser" : settings.brush.kind;
+  const choice: DrawChoice = settings.mode === "brush" ? settings.brush.kind : "eraser";
 
   const pick = (next: DrawChoice) => {
-    if (next === "eraser") return set({ mode: "eraser" });
+    if (next === "eraser") return set({ mode: settings.mode === "brush" ? "eraser" : settings.mode });
     // A new brush starts at its usual width; going back to the same one keeps the width you set.
     const width = next === settings.brush.kind ? settings.brush.width : BRUSH_LOOKS[next].width;
     set({ mode: "brush", brush: { ...settings.brush, kind: next, width } });
@@ -34,7 +48,8 @@ export function DrawPanel({ editor }: { editor: Editor }) {
   return (
     <div role="group" aria-label="Draw options" className="glass-panel flex w-[260px] flex-col gap-3 rounded-[16px] p-3 text-[13px]">
       <Segmented<DrawChoice> name="Brush" value={choice} options={[...CHOICES]} onChange={pick} />
-      {settings.mode === "eraser" ? (
+      {settings.mode !== "brush" && <Segmented<EraseTarget> name="Erase" value={settings.mode} options={[...TARGETS]} onChange={(mode) => set({ mode })} />}
+      {settings.mode !== "brush" ? (
         <Slider label="Eraser size" value={settings.eraserSize} min={4} max={120} step={1} readout={px} valueText={px} onChange={(eraserSize) => set({ eraserSize })} />
       ) : (
         <>
@@ -52,7 +67,22 @@ export function DrawPanel({ editor }: { editor: Editor }) {
           <Slider label="Smoothing" value={settings.brush.smoothing} min={0} max={1} step={0.05} onChange={(smoothing) => set({ brush: { ...settings.brush, smoothing } })} />
         </>
       )}
-      <p className="text-[12px] text-muted">{settings.mode === "eraser" ? "Drag across strokes and lines to erase them." : "Drag on the canvas to draw. Each stroke is its own layer."} Press Esc or V when done.</p>
+      <p className="text-[12px] text-muted">{HINTS[settings.mode]} Press Esc or V when done.</p>
+    </div>
+  );
+}
+
+/** The pen tool's colour and line width, and how to use it. */
+export function PenPanel({ editor }: { editor: Editor }) {
+  const settings = editor.draw();
+  const set = (brush: Partial<DrawSettings["brush"]>) => editor.setDraw({ ...settings, brush: { ...settings.brush, ...brush } });
+  return (
+    <div role="group" aria-label="Pen options" className="glass-panel flex w-[260px] flex-col gap-3 rounded-[16px] p-3 text-[13px]">
+      <ColorField name="Line colour" value={settings.brush.color} onChange={(color) => set({ color })} />
+      <Slider label="Line width" value={settings.brush.width} min={1} max={80} step={1} readout={px} valueText={px} onChange={(width) => set({ width })} />
+      <p className="text-[12px] text-muted">
+        Click to add corners, or drag to pull a curve. Click the first point to close the shape. Press Enter or Esc to finish. Double-click any line later to move its points.
+      </p>
     </div>
   );
 }

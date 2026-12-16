@@ -1,0 +1,156 @@
+"use client";
+
+import { CHART_KINDS, LIMITS, type ChartKind, type ChartNode, type NodeId } from "@vash/schema";
+import { planReleaseMask, runPlan, type EditorCore } from "@vash/engine";
+import { Plus, X } from "lucide-react";
+import { useState } from "react";
+import { Button } from "@/frontend/components/ui/button";
+import { ColorField, NumberField, Row, Section, SelectField, Switch } from "./fields";
+
+type Update = (patch: Record<string, unknown>, final?: boolean) => void;
+
+const KIND_NAMES: Record<ChartKind, string> = { bar: "Bars", line: "Line", pie: "Pie", donut: "Donut" };
+
+const INPUT = "h-8 w-full min-w-0 rounded-lg bg-field px-2.5 text-[13px] font-medium outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-text disabled:cursor-not-allowed disabled:opacity-45";
+
+/** A row label typed in place, saved when the field loses focus or Enter is pressed. */
+function LabelInput({ value, name, disabled, onCommit }: { value: string; name: string; disabled: boolean; onCommit: (v: string) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = () => {
+    if (draft !== null) {
+      // eslint-disable-next-line no-control-regex
+      const next = draft.replace(/[\u0000-\u001f\u007f]/g, "").slice(0, LIMITS.chartLabelChars);
+      if (next !== value) onCommit(next);
+    }
+    setDraft(null);
+  };
+  return (
+    <input
+      type="text"
+      aria-label={name}
+      maxLength={LIMITS.chartLabelChars}
+      disabled={disabled}
+      value={draft ?? value}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") e.currentTarget.blur();
+      }}
+      className={INPUT}
+    />
+  );
+}
+
+/** A chart's type, its rows of labels and values, its colours and what it shows. Every row is edited in place. */
+export function ChartSection({ node, disabled, update }: { node: ChartNode; disabled: boolean; update: Update }) {
+  const pie = node.chart === "pie" || node.chart === "donut";
+  const setRow = (i: number, patch: Partial<ChartNode["data"][number]>) => update({ data: node.data.map((d, j) => (j === i ? { ...d, ...patch } : d)) });
+  return (
+    <Section title="Chart">
+      <Row label="Type">
+        <div className="w-[140px]">
+          <SelectField
+            name="Chart type"
+            value={node.chart}
+            disabled={disabled}
+            onChange={(chart) => update({ chart, ...(chart === "pie" || chart === "donut" ? { data: node.data.map((d) => ({ ...d, value: Math.max(0, d.value) })) } : {}) })}
+          >
+            {CHART_KINDS.map((k) => (
+              <option key={k} value={k}>
+                {KIND_NAMES[k]}
+              </option>
+            ))}
+          </SelectField>
+        </div>
+      </Row>
+      <ol className="flex flex-col gap-1.5" aria-label="Chart data">
+        {node.data.map((d, i) => (
+          <li key={i} className="grid grid-cols-[1fr_84px_24px] items-center gap-1.5">
+            <LabelInput value={d.label} name={`Row ${i + 1} label`} disabled={disabled} onCommit={(label) => setRow(i, { label })} />
+            <NumberField
+              label="#"
+              name={`Row ${i + 1} value`}
+              value={d.value}
+              min={pie ? 0 : -LIMITS.chartValueMax}
+              max={LIMITS.chartValueMax}
+              digits={2}
+              disabled={disabled}
+              onCommit={(value) => setRow(i, { value })}
+            />
+            <button
+              type="button"
+              aria-label={`Remove row ${i + 1}`}
+              disabled={disabled || node.data.length <= 1}
+              onClick={() => update({ data: node.data.filter((_, j) => j !== i) })}
+              className="grid size-6 place-items-center rounded-md text-muted transition hover:bg-field hover:text-text active:scale-90 disabled:opacity-30"
+            >
+              <X aria-hidden className="size-3.5" />
+            </button>
+          </li>
+        ))}
+      </ol>
+      {node.data.length < LIMITS.chartValues && (
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => update({ data: [...node.data, { label: `Item ${node.data.length + 1}`, value: node.data[node.data.length - 1]?.value ?? 1 }] })}
+          className="flex items-center gap-1 self-start text-[13px] font-medium hover:underline disabled:opacity-45"
+        >
+          <Plus aria-hidden className="size-3.5" />
+          Add row
+        </button>
+      )}
+      <p className="text-[13px] text-muted">Colours</p>
+      <ol className="flex flex-col gap-1.5" aria-label="Chart colours">
+        {node.colors.map((c, i) => (
+          <li key={i} className="grid grid-cols-[1fr_24px] items-center gap-1.5">
+            <ColorField name={`Chart colour ${i + 1}`} value={c} disabled={disabled} onChange={(color, final) => update({ colors: node.colors.map((x, j) => (j === i ? color : x)) }, final)} />
+            <button
+              type="button"
+              aria-label={`Remove chart colour ${i + 1}`}
+              disabled={disabled || node.colors.length <= 1}
+              onClick={() => update({ colors: node.colors.filter((_, j) => j !== i) })}
+              className="grid size-6 place-items-center rounded-md text-muted transition hover:bg-field hover:text-text active:scale-90 disabled:opacity-30"
+            >
+              <X aria-hidden className="size-3.5" />
+            </button>
+          </li>
+        ))}
+      </ol>
+      {node.colors.length < LIMITS.chartColors && (
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => update({ colors: [...node.colors, node.colors[node.colors.length - 1] ?? "#1D1D1F"] })}
+          className="flex items-center gap-1 self-start text-[13px] font-medium hover:underline disabled:opacity-45"
+        >
+          <Plus aria-hidden className="size-3.5" />
+          Add colour
+        </button>
+      )}
+      <Row label="Text colour">
+        <div className="w-[140px]">
+          <ColorField name="Chart text colour" value={node.textColor} disabled={disabled} onChange={(textColor, final) => update({ textColor }, final)} />
+        </div>
+      </Row>
+      <Row label="Show labels">
+        <Switch label="Show labels" checked={node.labels} disabled={disabled} onChange={(labels) => update({ labels })} />
+      </Row>
+      <Row label="Show values">
+        <Switch label="Show values" checked={node.values} disabled={disabled} onChange={(values) => update({ values })} />
+      </Row>
+    </Section>
+  );
+}
+
+/** A mask group: the bottom layer shapes what the others show. Release turns it back into a plain group. */
+export function MaskSection({ core, id, disabled }: { core: EditorCore; id: NodeId; disabled: boolean }) {
+  return (
+    <Section title="Mask">
+      <p className="text-[12px] text-muted">The bottom layer in this group is the mask. The layers above it show only inside it.</p>
+      <Button variant="secondary" size="sm" disabled={disabled} onClick={() => runPlan(core, planReleaseMask(core.doc, [id], core.mode))} className="self-start">
+        Release mask
+      </Button>
+    </Section>
+  );
+}

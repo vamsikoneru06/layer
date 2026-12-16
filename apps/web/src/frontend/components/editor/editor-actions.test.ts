@@ -32,6 +32,11 @@ const host = (over: Partial<ActionHost> = {}): ActionHost => ({
   panelsHidden: false,
   canFullscreen: true,
   local: false,
+  measure: (text: string, _font: unknown, size: number) => text.length * size * 0.5,
+  stepRepeat: vi.fn(),
+  findReplace: vi.fn(),
+  insertQr: vi.fn(),
+  commandPalette: vi.fn(),
   copy: vi.fn(),
   cut: vi.fn(),
   paste: vi.fn(),
@@ -356,7 +361,7 @@ describe("object controls", () => {
   });
 
   it("lays out the Arrange menu between Edit and View, as the spec lists it", () => {
-    expect(Object.keys(MENUS)).toEqual(["file", "edit", "arrange", "view", "help"]);
+    expect(Object.keys(MENUS)).toEqual(["file", "edit", "insert", "text", "arrange", "view", "help"]);
     const a = actionsFor(new EditorCore(docOf([rect("a", 100)])));
     expect(labels(toMenuItems(a, MENUS.arrange, false))).toEqual([
       "Bring forward",
@@ -381,6 +386,9 @@ describe("object controls", () => {
       "Subtract",
       "Intersect",
       "Exclude",
+      "-",
+      "Mask with bottom layer",
+      "Release mask",
       "-",
       "Lock",
     ]);
@@ -420,8 +428,14 @@ describe("object controls", () => {
       "Subtract",
       "Intersect",
       "Exclude",
+      "-",
+      "Mask with bottom layer",
+      "Release mask",
+      "Split into letters",
+      "Split into words",
+      "Step and repeat…",
     ]);
-    expect(labels(toMenuItems(a, CONTEXT_LAYOUTS.canvas, false))).toEqual(["Paste", "Select all"]);
+    expect(labels(toMenuItems(a, CONTEXT_LAYOUTS.canvas, false))).toEqual(["Paste", "Select all", "-", "Chart", "QR code…"]);
   });
 
   it("passes the new shortcuts to the menus and lists them in the shortcuts dialog", () => {

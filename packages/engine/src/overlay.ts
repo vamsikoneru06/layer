@@ -3,6 +3,7 @@ import { handlePositions, HANDLE_DIRECTIONS, selectionFrame, type ResizeHandle }
 import { boxCorners, type Box, type Point } from "./math";
 import { photoExtent } from "./photos";
 import { worldMatrix } from "./scene";
+import type { AnchorPath } from "./pen";
 import type { Guide } from "./snapping";
 import { toScreen, type Viewport } from "./viewport";
 
@@ -24,6 +25,8 @@ export interface OverlayState {
   safeArea?: boolean;
   /** The eraser's outline at the pointer, in artboard units. */
   brush?: { at: Point; radius: number } | null;
+  /** Pen and point editing: anchors (squares) and curve handles (dots on lines), in artboard units. */
+  anchors?: AnchorPath | null;
 }
 
 export const GUIDE_COLOR = "#FF3EA5";
@@ -146,6 +149,32 @@ export function renderOverlay(ctx: CanvasRenderingContext2D, doc: Doc, v: Viewpo
     ctx.closePath();
     ctx.fill();
     haloStroke(ctx, p, true, INK, true);
+  }
+
+  if (s.anchors) {
+    const size = HANDLE_SIZE - 1;
+    for (const a of s.anchors.anchors) {
+      const p = toScreen(v, a.p);
+      for (const h of [a.in, a.out]) {
+        if (Math.abs(h.x - a.p.x) < 1e-6 && Math.abs(h.y - a.p.y) < 1e-6) continue;
+        const q = toScreen(v, h);
+        haloStroke(ctx, [p, q], false, INK);
+        ctx.fillStyle = INK;
+        ctx.beginPath();
+        ctx.arc(q.x, q.y, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    s.anchors.anchors.forEach((a, i) => {
+      const p = toScreen(v, a.p);
+      ctx.fillStyle = i === 0 && !s.anchors!.closed ? INK : HALO;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.rect(p.x - size / 2, p.y - size / 2, size, size);
+      ctx.fill();
+      ctx.stroke();
+    });
   }
 
   if (s.brush) {

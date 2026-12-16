@@ -2,6 +2,7 @@ import { LIMITS, type Doc, type NodeId } from "@vash/schema";
 import type { Command } from "./commands";
 import { History } from "./history";
 import type { Box, Point } from "./math";
+import type { AnchorPath } from "./pen";
 import { checkPolicy, LOCKED, type EditMode } from "./policy";
 import { isPlaced } from "./scene";
 import { DEFAULT_SNAP, type Guide, type SnapOptions, type SpacingIndicator } from "./snapping";
@@ -32,10 +33,14 @@ export interface EditorState {
   cropping: NodeId | null;
   /** The eraser's outline under the pointer (artboard units) while the draw tool erases; null otherwise. */
   brush: { at: Point; radius: number } | null;
+  /** The path the pen tool is drawing, in artboard units, or null. */
+  penPath: AnchorPath | null;
+  /** The path shape whose points are being edited (after a double-click), or null. */
+  pointEditing: NodeId | null;
   prefs: EditorPrefs;
 }
 
-type Chrome = Pick<EditorState, "hover" | "guides" | "spacing" | "marquee" | "dragging" | "viewport" | "notice" | "editing" | "cropping" | "brush">;
+type Chrome = Pick<EditorState, "hover" | "guides" | "spacing" | "marquee" | "dragging" | "viewport" | "notice" | "editing" | "cropping" | "brush" | "penPath" | "pointEditing">;
 
 /** Editor display and editing options the app sets (from its preferences). Not part of the document. */
 export interface EditorPrefs {
@@ -58,7 +63,7 @@ export class EditorCore {
   readonly history: History;
   readonly mode: EditMode;
   #selection: readonly NodeId[] = [];
-  #chrome: Chrome = { hover: null, guides: [], spacing: [], marquee: null, dragging: false, viewport: { zoom: 1, panX: 0, panY: 0 }, notice: null, editing: null, cropping: null, brush: null };
+  #chrome: Chrome = { hover: null, guides: [], spacing: [], marquee: null, dragging: false, viewport: { zoom: 1, panX: 0, panY: 0 }, notice: null, editing: null, cropping: null, brush: null, penPath: null, pointEditing: null };
   #prefs: EditorPrefs;
   #state: EditorState;
   #listeners = new Set<() => void>();

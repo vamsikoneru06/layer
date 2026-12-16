@@ -102,3 +102,30 @@ export {
   type CaptionCuePatch,
 } from "./captions";
 export { customFontFamily, fontAssetIds } from "./font-assets";
+export {
+  createChart,
+  findText,
+  insertChart,
+  insertQr,
+  maskSelection,
+  planMask,
+  planReleaseMask,
+  planRepeat,
+  planReplaceText,
+  planSplitText,
+  QR_MAX_BYTES,
+  releaseMaskSelection,
+  repeatSelection,
+  replaceText,
+  REPEAT_MAX,
+  splitTextSelection,
+  type RepeatSpec,
+  type SplitBy,
+} from "./layer-ops";
+export { encodeQr, QR_MAX_VERSION, qrCapacity, qrPath, type QrCode } from "./qr";
+export { buildSvg, needsRaster, type Raster, type SvgOptions } from "./svg";
+export { exportSvg } from "./export";
+export { anchorsOf, anchorsPath, penNode, pointsCommand, type Anchor, type AnchorPath } from "./pen";
+export { photoEraseCommand, photoFraction } from "./draw";
+export { fillColors, mapFillColors } from "./fill";
+export { chartColor, formatValue } from "./chart";

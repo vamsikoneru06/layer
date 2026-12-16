@@ -23,7 +23,8 @@ export interface Brush {
 
 /** What a drag with the draw tool does: lay down a stroke, or erase parts of strokes under it. */
 export interface DrawSettings {
-  mode: "brush" | "eraser";
+  /** Lay down strokes, erase strokes, or paint parts of a photo away (or back). */
+  mode: "brush" | "eraser" | "photo-erase" | "photo-restore";
   brush: Brush;
   /** Eraser diameter in screen px, so it feels the same at every zoom. */
   eraserSize: number;
@@ -286,4 +287,54 @@ export function eraseCommand(doc: Doc, eraser: readonly Point[], radius: number)
     });
   }
   return commands.length ? { type: "batch", commands } : null;
+}
+
+/** Where a world point falls on a frame's photo, as fractions of the photo's width and height. */
+export function photoFraction(doc: Doc, id: NodeId, world: Point): Point | null {
+  const node = doc.nodes[id];
+  if (node?.type !== "frame" || !node.content) return null;
+  const asset = doc.assets[node.content.assetId];
+  if (!asset || !("width" in asset) || !asset.width || !asset.height) return null;
+  const inv = invert(worldMatrix(doc, id));
+  if (!inv) return null;
+  const local = apply(inv, world);
+  const scale = Math.max(node.width / asset.width, node.height / asset.height) * node.content.scale;
+  const dw = asset.width * scale;
+  const dh = asset.height * scale;
+  return { x: (local.x - node.content.offsetX + dw / 2) / dw, y: (local.y - node.content.offsetY + dh / 2) / dh };
+}
+
+/** The photo's drawn width in world units, to turn a brush size into a fraction of the photo. */
+function photoWorldWidth(doc: Doc, id: NodeId): number {
+  const node = doc.nodes[id];
+  if (node?.type !== "frame" || !node.content) return 0;
+  const asset = doc.assets[node.content.assetId];
+  if (!asset || !("width" in asset) || !asset.width || !asset.height) return 0;
+  const m = worldMatrix(doc, id);
+  return asset.width * Math.max(node.width / asset.width, node.height / asset.height) * node.content.scale * Math.hypot(m[0], m[1]);
+}
+
+export const PHOTO_ERASE_FULL = "This photo has as many eraser strokes as it can hold. Undo some, or duplicate the photo and keep going.";
+
+/**
+ * Adds one eraser (or restore) stroke to a photo: `points` are where the pointer went, in world units, and `radius`
+ * the brush's in world units. The stroke is stored in the photo's own fractions, so it stays on the same part of
+ * the photo when the frame is moved, resized or the photo panned. Null when the frame has no photo or is full.
+ */
+export function photoEraseCommand(doc: Doc, id: NodeId, points: readonly Point[], radius: number, restore: boolean): Command | null {
+  const node = doc.nodes[id];
+  if (node?.type !== "frame" || !node.content || points.length === 0) return null;
+  const strokes = node.erase ?? [];
+  if (strokes.length >= LIMITS.eraseStrokes) return null;
+  const width = photoWorldWidth(doc, id);
+  if (width <= 0) return null;
+  const size = Math.min(1, Math.max(0.0001, (radius * 2) / width));
+  const local = points.map((p) => photoFraction(doc, id, p)).filter((p): p is Point => p !== null);
+  if (local.length === 0) return null;
+  let tolerance = size * 0.05;
+  let kept = simplify(local, tolerance);
+  while (kept.length * 2 > LIMITS.erasePoints) kept = simplify(local, (tolerance *= 2));
+  const clamp = (v: number) => Math.min(2, Math.max(-1, Math.round(v * 1e5) / 1e5));
+  const flat = kept.length === 1 ? [clamp(kept[0]!.x), clamp(kept[0]!.y)] : kept.flatMap((p) => [clamp(p.x), clamp(p.y)]);
+  return { type: "update", id, patch: { erase: [...strokes, { restore, size, points: flat }] } };
 }

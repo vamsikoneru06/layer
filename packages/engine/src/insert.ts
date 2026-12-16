@@ -111,7 +111,7 @@ export function createNode(kind: InsertKind, doc: Doc, id: string = newNodeId())
  * Adds `node` on top as one undo step and selects it. Returns false, with a notice, when the design
  * already has as many layers as it may.
  */
-function addOnTop(core: EditorCore, node: Node): boolean {
+export function addOnTop(core: EditorCore, node: Node): boolean {
   const doc = core.doc;
   const max = doc.kind === "template" ? LIMITS.templateNodes : LIMITS.designNodes;
   if (Object.keys(doc.nodes).length >= max) {

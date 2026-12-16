@@ -1,17 +1,19 @@
 import type { Doc, NodeId } from "@vash/schema";
 import { drawCaptions } from "./captions";
 import { EditorCore, type EditorPrefs, type EditorState } from "./editor-core";
-import { exportImage, exportPng, type ImageFormat } from "./export";
+import { exportImage, exportPng, exportSvg, type ImageFormat } from "./export";
 import { createFilterRenderer, type FilterFn } from "./filters";
 import { fontRequests } from "./fonts";
 import type { DrawSettings } from "./draw";
 import { createInteraction, type PointerInput, type Tool } from "./interaction";
 import { renderOverlay } from "./overlay";
 import type { EditMode } from "./policy";
-import type { Mat } from "./math";
+import { apply, invert, type Mat } from "./math";
 import { renderScene, type Ctx, type ImageState } from "./render";
 import { hitTest } from "./hit-test";
 import { frameAt } from "./photos";
+import { anchorsInWorld, anchorsOf } from "./pen";
+import { topLevelOf, worldMatrix } from "./scene";
 import { handleKey, type KeyInput } from "./shortcuts";
 import type { Measure } from "./text";
 import { textEditBox, type TextEditBox } from "./text-edit";
@@ -55,6 +57,10 @@ export interface Editor {
   exportPng(o: { scale: number; transparent: boolean; bleed?: number; cropMarks?: boolean }): Promise<Blob>;
   /** The current document as a PNG or JPEG. JPEG ignores `transparent` and always paints the background. */
   exportImage(o: { scale: number; transparent: boolean; format: ImageFormat; quality?: number; bleed?: number; cropMarks?: boolean }): Promise<Blob>;
+  /** The current document as an SVG file (see exportSvg). */
+  exportSvg(): Promise<Blob>;
+  /** Text widths as the canvas measures them. */
+  measure: Measure;
   /**
    * Paints a video design at time `t` (ms) with the editor's fonts, photos, clips and filters, for
    * playback and video export. `base` maps artboard units to device pixels.
@@ -200,7 +206,11 @@ export function createEditor(o: EditorOptions): Editor {
     }
     // While typing, the text box is the chrome: outline only, no handles.
     const grid = s.prefs.showGrid ? s.prefs.gridSize : null;
-    renderOverlay(overlayCtx, s.doc, s.viewport, dpr, { ...s, dragging: s.dragging || s.editing !== null, grid, safeArea: s.prefs.showSafeArea });
+    // Point editing shows the anchors of the selected path; the pen shows the path it is drawing.
+    const editingPoints = s.pointEditing && s.selection.length === 1 && s.selection[0] === s.pointEditing ? s.pointEditing : null;
+    const points = editingPoints && anchorsOf(s.doc, editingPoints);
+    const anchors = s.penPath ?? (points ? anchorsInWorld(points, worldMatrix(s.doc, editingPoints!)) : null);
+    renderOverlay(overlayCtx, s.doc, s.viewport, dpr, { ...s, dragging: s.dragging || s.editing !== null, grid, safeArea: s.prefs.showSafeArea, anchors });
     o.overlay.style.cursor = ui.cursor();
   };
   const invalidate = () => {
@@ -339,11 +349,29 @@ export function createEditor(o: EditorOptions): Editor {
   // Double-clicking text (even inside a group) starts typing into it.
   const openAt = (at: PointerInput) => {
     if (ui.tool() === "hand") return; // With the hand, clicks do not reach layers.
-    const hit = hitTest(core.doc, toWorld(core.getState().viewport, at));
+    const s = core.getState();
+    const p = toWorld(s.viewport, at);
+    // An unfilled line or drawn shape is only hit on its stroke, so a double-click inside its box also opens it.
+    const hit = hitTest(core.doc, p) ?? [...s.doc.root].reverse().find((id) => insidePath(id, p)) ?? null;
     const type = hit ? core.doc.nodes[hit]?.type : undefined;
     if (type === "text") core.startTextEdit(hit!);
+    // Double-clicking a line or drawn shape shows its points, to drag them and their curve handles.
+    else if (type === "shape" && anchorsOf(core.doc, hit!)) {
+      const top = topLevelOf(core.doc, hit!);
+      if (top === hit) {
+        core.select([hit!]);
+        core.setChrome({ pointEditing: hit! });
+      }
+    }
     // Double-clicking a photo lets you move and zoom it inside its frame.
     else if (type === "frame") core.startCrop(hit!);
+  };
+  const insidePath = (id: NodeId, p: { x: number; y: number }): boolean => {
+    const node = core.doc.nodes[id];
+    const toLocal = anchorsOf(core.doc, id) && invert(worldMatrix(core.doc, id));
+    if (!node || !node.visible || !toLocal) return false;
+    const q = apply(toLocal, p);
+    return Math.abs(q.x) <= node.width / 2 && Math.abs(q.y) <= node.height / 2;
   };
   const onDoubleClick = (e: MouseEvent) => {
     // Taps are handled in onUp; some browsers also send a dblclick for a double tap.
@@ -379,7 +407,16 @@ export function createEditor(o: EditorOptions): Editor {
       e.preventDefault();
       return;
     }
-    if (e.key === "Escape" && ui.tool() === "draw") {
+    if ((e.key === "Enter" || e.key === "Escape") && ui.tool() === "pen" && ui.finishPen()) {
+      e.preventDefault();
+      return;
+    }
+    if (e.key === "Escape" && core.getState().pointEditing) {
+      core.setChrome({ pointEditing: null, penPath: null });
+      e.preventDefault();
+      return;
+    }
+    if (e.key === "Escape" && (ui.tool() === "draw" || ui.tool() === "pen")) {
       ui.setTool("select");
       e.preventDefault();
       return;
@@ -436,6 +473,8 @@ export function createEditor(o: EditorOptions): Editor {
       invalidate();
     },
     exportImage: (e) => exportImage(core.doc, { ...e, measure, image, imagesReady: o.imagesReady, filter }),
+    exportSvg: () => exportSvg(core.doc, { measure, image, imagesReady: o.imagesReady, filter }),
+    measure: (text, font, size) => measure(text, font, size),
     dropTarget: (at) => {
       let id: NodeId | null = null;
       if (at) {

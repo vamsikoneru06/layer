@@ -2,9 +2,10 @@
  * The VASH document format (schemaVersion 3).
  *
  * Rules that keep the format safe and predictable:
- * - Every key is required; "absent" is expressed as `null`. The optional keys (`shadow`, `alt`, `blend`, `stroke.dash`, `stroke.cap`,
- *   the shape `texture`, the filter `duotone` and `pixelate`, and the text `outline`, `highlight`, `list`, `curve`) may be
- *   omitted; designs and templates written before they existed stay valid.
+ * - Every key is required; "absent" is expressed as `null`. The optional keys (`shadow`, `alt`, `blend`, `glow`, `innerShadow`,
+ *   `stroke.dash`, `stroke.cap`, the shape `texture`, the filter `duotone` and `pixelate`, the text `outline`, `highlight`,
+ *   `list`, `curve` and `fill`, the group `mask`, the frame and sticker `dieCut`, and the frame `erase`) may be omitted;
+ *   designs and templates written before they existed stay valid.
  * - Layers live in a flat `nodes` map; `root` and `group.children` hold IDs.
  * - Assets are referenced by ID only. The document never contains a URL.
  * - Filters are parameters; pixels are never baked into the document.
@@ -38,9 +39,21 @@ export type Lock = "free" | "content-only" | "locked";
  * A fill. `image` is a photo covering the artboard (cover fit, centred); only the artboard background may hold one.
  * It refers to a photo in `Doc.assets`, like a frame does.
  */
+export type GradientStop = { offset: number; color: Color };
+
+/** A repeating pattern drawn in vectors, so it stays sharp at every size. */
+export type PatternKind = "stripes" | "dots" | "checks" | "grid" | "waves";
+
+/**
+ * `radial` spreads from the centre to the farthest corner; `conic` sweeps round the centre starting at `angle`
+ * (0° up, clockwise). A pattern repeats `color` marks every `scale` × 24 px over `background`, turned by `angle`.
+ */
 export type Fill =
   | { type: "solid"; color: Color }
-  | { type: "linear"; angle: number; stops: Array<{ offset: number; color: Color }> }
+  | { type: "linear"; angle: number; stops: GradientStop[] }
+  | { type: "radial"; stops: GradientStop[] }
+  | { type: "conic"; angle: number; stops: GradientStop[] }
+  | { type: "pattern"; pattern: PatternKind; color: Color; background: Color; scale: number; angle: number }
   | { type: "image"; assetId: AssetId; fit: "cover" };
 
 export interface Transform {
@@ -94,6 +107,28 @@ interface BaseNode {
   alt?: string;
   /** Optional: blend mode. Omit for `normal`. */
   blend?: BlendMode;
+  /** Optional: a soft coloured light around the layer. Omit or `null` for none. */
+  glow?: { color: Color; blur: number } | null;
+  /** Optional: a shadow cast inside the layer's outline (shapes and photo frames). Omit or `null` for none. */
+  innerShadow?: Shadow | null;
+}
+
+/** An outline that follows a sticker's or photo's see-through edge, like a die-cut sticker. */
+export interface DieCut {
+  color: Color;
+  /** Width in document pixels. */
+  width: number;
+}
+
+/**
+ * One brush stroke of the photo eraser. `points` are x, y pairs as fractions of the photo's own size (so the stroke
+ * stays on the photo when it is moved or zoomed in its frame); `size` is the brush width as a fraction of the photo's
+ * width. A `restore` stroke paints back what earlier strokes erased.
+ */
+export interface EraseStroke {
+  restore: boolean;
+  size: number;
+  points: number[];
 }
 
 /** Path data is in unit-box coordinates (0..1 on both axes) and scaled to the node size. */
@@ -136,6 +171,10 @@ export interface FrameNode extends BaseNode {
   content: FrameContent | null;
   filters: Filters;
   placeholder: boolean;
+  /** Optional: die-cut outline around the photo's see-through edge. Omit or `null` for none. */
+  dieCut?: DieCut | null;
+  /** Optional: eraser and restore strokes over the photo, in order. Omit for none. */
+  erase?: EraseStroke[];
 }
 
 export interface FontSpec {
@@ -167,6 +206,8 @@ export interface TextNode extends BaseNode {
   list?: TextList;
   /** Optional: arch (positive) or smile (negative) curve, -100 to 100. Omit for straight text. */
   curve?: number;
+  /** Optional: a gradient or pattern for the letters, used instead of `color`. Omit or `null` for the plain colour. */
+  fill?: Fill | null;
 }
 
 export type ShapeGeometry =
@@ -205,14 +246,35 @@ export interface ShapeNode extends BaseNode {
 export interface StickerNode extends BaseNode {
   type: "sticker";
   assetId: AssetId;
+  /** Optional: die-cut outline around the sticker. Omit or `null` for none. */
+  dieCut?: DieCut | null;
 }
 
 export interface GroupNode extends BaseNode {
   type: "group";
   children: NodeId[];
+  /** Optional: the bottom child is a mask, and the other children show only inside it. Omit for a plain group. */
+  mask?: boolean;
 }
 
-export type Node = FrameNode | TextNode | ShapeNode | StickerNode | GroupNode;
+export type ChartKind = "bar" | "line" | "pie" | "donut";
+
+/** A chart drawn from its data, so it stays editable. Colours repeat when there are more values than colours. */
+export interface ChartNode extends BaseNode {
+  type: "chart";
+  chart: ChartKind;
+  data: Array<{ label: string; value: number }>;
+  colors: Color[];
+  /** Colour of the labels, values and axis. */
+  textColor: Color;
+  font: FontSpec;
+  /** Show each value's label (under a bar or point, beside a slice). */
+  labels: boolean;
+  /** Show each value as a number. */
+  values: boolean;
+}
+
+export type Node = FrameNode | TextNode | ShapeNode | StickerNode | GroupNode | ChartNode;
 export type NodeType = Node["type"];
 
 export type ImageMime = "image/jpeg" | "image/png" | "image/webp" | "image/gif" | "image/svg+xml";

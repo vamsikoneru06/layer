@@ -1,4 +1,4 @@
-import { BLEND_MODES, CATEGORIES, CURRENT_SCHEMA_VERSION, FONT_FAMILIES, FORMAT_KEYS, LIMITS, RESERVED_KEYS, TEXTURE_KINDS } from "./constants";
+import { BLEND_MODES, CATEGORIES, CHART_KINDS, PATTERN_KINDS, CURRENT_SCHEMA_VERSION, FONT_FAMILIES, FORMAT_KEYS, LIMITS, RESERVED_KEYS, TEXTURE_KINDS } from "./constants";
 import { validatePathData } from "./path";
 import type { Doc, ValidationIssue, ValidationResult } from "./types";
 
@@ -97,13 +97,18 @@ const NODE_KEYS: Record<string, readonly string[]> = {
   shape: [...BASE_NODE_KEYS, "geometry", "fill", "stroke"],
   sticker: [...BASE_NODE_KEYS, "assetId"],
   group: [...BASE_NODE_KEYS, "children"],
+  chart: [...BASE_NODE_KEYS, "chart", "data", "colors", "textColor", "font", "labels", "values"],
 };
 /** Optional on every node type. Omitted means absent, like `null`. */
-const OPTIONAL_NODE_KEYS = ["shadow", "alt", "blend"] as const;
-/** Optional on text nodes only. */
-const TEXT_OPTIONAL_KEYS = ["outline", "highlight", "list", "curve"] as const;
-/** Optional on shape nodes only. */
-const SHAPE_OPTIONAL_KEYS = ["texture"] as const;
+const OPTIONAL_NODE_KEYS = ["shadow", "alt", "blend", "glow", "innerShadow"] as const;
+/** Optional keys of one node type only. */
+const TYPE_OPTIONAL_KEYS: Record<string, readonly string[]> = {
+  text: ["outline", "highlight", "list", "curve", "fill"],
+  shape: ["texture"],
+  frame: ["dieCut", "erase"],
+  sticker: ["dieCut"],
+  group: ["mask"],
+};
 /** Optional on frame filters. Omitted means absent, like `null`. */
 const FILTER_OPTIONAL_KEYS = ["duotone", "pixelate"] as const;
 const TEXT_LISTS = ["none", "bullet", "number"] as const;
@@ -137,6 +142,51 @@ function checkOutline(c: Checker, v: unknown, path: string): void {
   c.number(v.width, join(path, "width"), 0, LIMITS.textOutlineMax);
 }
 
+function checkGlow(c: Checker, v: unknown, path: string): void {
+  if (v === null) return;
+  if (!c.object(v, path, ["color", "blur"])) return;
+  c.color(v.color, join(path, "color"));
+  c.number(v.blur, join(path, "blur"), 0, LIMITS.glowBlurMax);
+}
+
+function checkDieCut(c: Checker, v: unknown, path: string): void {
+  if (v === null) return;
+  if (!c.object(v, path, ["color", "width"])) return;
+  c.color(v.color, join(path, "color"));
+  c.number(v.width, join(path, "width"), 0, LIMITS.dieCutMax);
+}
+
+function checkErase(c: Checker, v: unknown, path: string): void {
+  if (!c.array(v, path, 0, LIMITS.eraseStrokes)) return;
+  v.forEach((stroke, i) => {
+    const sp = join(path, i);
+    if (!c.object(stroke, sp, ["restore", "size", "points"])) return;
+    c.boolean(stroke.restore, join(sp, "restore"));
+    c.number(stroke.size, join(sp, "size"), 0.0001, 1);
+    const pp = join(sp, "points");
+    if (!c.array(stroke.points, pp, 2, LIMITS.erasePoints)) return;
+    if (stroke.points.length % 2 !== 0) c.fail(pp, "must hold x, y pairs");
+    // Points may sit a little outside the photo, where a brush edge still reaches in.
+    stroke.points.forEach((n, j) => c.number(n, join(pp, j), -1, 2));
+  });
+}
+
+/** `allowUpload` lets the font name an uploaded font file (text layers); charts use the built-in families only. */
+function checkFont(c: Checker, v: unknown, fp: string, allowUpload = true): void {
+  if (!c.object(v, fp, ["family", "weight", "style"], allowUpload ? ["assetId"] : [])) return;
+  if (v.assetId !== undefined) {
+    // An uploaded font: the family is only its display name.
+    c.id(v.assetId, join(fp, "assetId"));
+    c.string(v.family, join(fp, "family"), 1, LIMITS.nameChars);
+  } else {
+    c.oneOf(v.family, join(fp, "family"), FONT_FAMILIES);
+  }
+  if (c.integer(v.weight, join(fp, "weight"), 100, 900) && (v.weight as number) % 100 !== 0) {
+    c.fail(join(fp, "weight"), "must be a multiple of 100");
+  }
+  c.oneOf(v.style, join(fp, "style"), ["normal", "italic"] as const);
+}
+
 function checkHighlight(c: Checker, v: unknown, path: string): void {
   if (v === null) return;
   if (!c.object(v, path, ["color"])) return;
@@ -156,7 +206,20 @@ function checkAlt(c: Checker, v: unknown, path: string): void {
   if (hasControlChar(v)) c.fail(path, "must not contain control characters");
 }
 
-/** `allowImage` is set only for the artboard background: shape fills are colours and gradients. */
+function checkStops(c: Checker, v: unknown, path: string): void {
+  if (!c.array(v, path, 2, LIMITS.gradientStops)) return;
+  v.forEach((stop, i) => {
+    const sp = join(path, i);
+    if (c.object(stop, sp, ["offset", "color"])) {
+      c.number(stop.offset, join(sp, "offset"), 0, 1);
+      c.color(stop.color, join(sp, "color"));
+    }
+  });
+}
+
+const FILL_TYPES = "solid, linear, radial, conic, pattern";
+
+/** `allowImage` is set only for the artboard background: shape fills are colours, gradients and patterns. */
 function checkFill(c: Checker, v: unknown, path: string, allowImage = false): boolean {
   if (typeof v !== "object" || v === null) return c.fail(path, "expected fill object");
   const type = (v as Obj).type;
@@ -169,21 +232,27 @@ function checkFill(c: Checker, v: unknown, path: string, allowImage = false): bo
     c.id(v.assetId, join(path, "assetId"));
     return c.oneOf(v.fit, join(path, "fit"), ["cover"] as const);
   }
-  if (type === "linear") {
+  if (type === "linear" || type === "conic") {
     if (!c.object(v, path, ["type", "angle", "stops"])) return false;
     c.number(v.angle, join(path, "angle"), -360, 360);
-    if (c.array(v.stops, join(path, "stops"), 2, LIMITS.gradientStops)) {
-      v.stops.forEach((stop, i) => {
-        const sp = join(join(path, "stops"), i);
-        if (c.object(stop, sp, ["offset", "color"])) {
-          c.number(stop.offset, join(sp, "offset"), 0, 1);
-          c.color(stop.color, join(sp, "color"));
-        }
-      });
-    }
+    checkStops(c, v.stops, join(path, "stops"));
     return true;
   }
-  return c.fail(join(path, "type"), allowImage ? "must be one of: solid, linear, image" : "must be one of: solid, linear");
+  if (type === "radial") {
+    if (!c.object(v, path, ["type", "stops"])) return false;
+    checkStops(c, v.stops, join(path, "stops"));
+    return true;
+  }
+  if (type === "pattern") {
+    if (!c.object(v, path, ["type", "pattern", "color", "background", "scale", "angle"])) return false;
+    c.oneOf(v.pattern, join(path, "pattern"), PATTERN_KINDS);
+    c.color(v.color, join(path, "color"));
+    c.color(v.background, join(path, "background"));
+    c.number(v.scale, join(path, "scale"), LIMITS.patternScaleMin, LIMITS.patternScaleMax);
+    c.number(v.angle, join(path, "angle"), -360, 360);
+    return true;
+  }
+  return c.fail(join(path, "type"), allowImage ? `must be one of: ${FILL_TYPES}, image` : `must be one of: ${FILL_TYPES}`);
 }
 
 function checkPath(c: Checker, d: unknown, path: string): void {
@@ -231,11 +300,10 @@ function checkNode(c: Checker, key: string, v: unknown, path: string): void {
   const type = (v as Obj).type;
   const keys = typeof type === "string" ? NODE_KEYS[type] : undefined;
   if (!keys) {
-    c.fail(join(path, "type"), "must be one of: frame, text, shape, sticker, group");
+    c.fail(join(path, "type"), "must be one of: frame, text, shape, sticker, group, chart");
     return;
   }
-  const optional =
-    type === "text" ? [...OPTIONAL_NODE_KEYS, ...TEXT_OPTIONAL_KEYS] : type === "shape" ? [...OPTIONAL_NODE_KEYS, ...SHAPE_OPTIONAL_KEYS] : OPTIONAL_NODE_KEYS;
+  const optional = [...OPTIONAL_NODE_KEYS, ...(TYPE_OPTIONAL_KEYS[type as string] ?? [])];
   if (!c.object(v, path, keys, optional)) return;
   if (c.id(v.id, join(path, "id")) && v.id !== key) c.fail(join(path, "id"), "must match its key in nodes");
   c.string(v.name, join(path, "name"), 0, LIMITS.nameChars);
@@ -248,6 +316,8 @@ function checkNode(c: Checker, key: string, v: unknown, path: string): void {
   if (v.shadow !== undefined) checkShadow(c, v.shadow, join(path, "shadow"));
   if (v.alt !== undefined) checkAlt(c, v.alt, join(path, "alt"));
   if (v.blend !== undefined) c.oneOf(v.blend, join(path, "blend"), BLEND_MODES);
+  if (v.glow !== undefined) checkGlow(c, v.glow, join(path, "glow"));
+  if (v.innerShadow !== undefined) checkShadow(c, v.innerShadow, join(path, "innerShadow"));
 
   switch (type) {
     case "frame": {
@@ -274,24 +344,13 @@ function checkNode(c: Checker, key: string, v: unknown, path: string): void {
       }
       checkFilters(c, v.filters, join(path, "filters"));
       c.boolean(v.placeholder, join(path, "placeholder"));
+      if (v.dieCut !== undefined) checkDieCut(c, v.dieCut, join(path, "dieCut"));
+      if (v.erase !== undefined) checkErase(c, v.erase, join(path, "erase"));
       break;
     }
     case "text": {
       c.string(v.content, join(path, "content"), 0, LIMITS.textChars);
-      const fp = join(path, "font");
-      if (c.object(v.font, fp, ["family", "weight", "style"], ["assetId"])) {
-        if (v.font.assetId !== undefined) {
-          // An uploaded font: the family is only its display name.
-          c.id(v.font.assetId, join(fp, "assetId"));
-          c.string(v.font.family, join(fp, "family"), 1, LIMITS.nameChars);
-        } else {
-          c.oneOf(v.font.family, join(fp, "family"), FONT_FAMILIES);
-        }
-        if (c.integer(v.font.weight, join(fp, "weight"), 100, 900) && (v.font.weight as number) % 100 !== 0) {
-          c.fail(join(fp, "weight"), "must be a multiple of 100");
-        }
-        c.oneOf(v.font.style, join(fp, "style"), ["normal", "italic"] as const);
-      }
+      checkFont(c, v.font, join(path, "font"));
       c.number(v.size, join(path, "size"), LIMITS.fontSizeMin, LIMITS.fontSizeMax);
       c.color(v.color, join(path, "color"));
       c.oneOf(v.align, join(path, "align"), ["left", "center", "right", "justify"] as const);
@@ -303,6 +362,8 @@ function checkNode(c: Checker, key: string, v: unknown, path: string): void {
       if (v.highlight !== undefined) checkHighlight(c, v.highlight, join(path, "highlight"));
       if (v.list !== undefined) c.oneOf(v.list, join(path, "list"), TEXT_LISTS);
       if (v.curve !== undefined) c.number(v.curve, join(path, "curve"), -LIMITS.curveMax, LIMITS.curveMax);
+      // Letters take gradients and patterns; a photo fill is only for the artboard.
+      if (v.fill !== undefined) c.nullable(v.fill, join(path, "fill"), (f, p) => checkFill(c, f, p));
       break;
     }
     case "shape": {
@@ -335,12 +396,38 @@ function checkNode(c: Checker, key: string, v: unknown, path: string): void {
     }
     case "sticker":
       c.id(v.assetId, join(path, "assetId"));
+      if (v.dieCut !== undefined) checkDieCut(c, v.dieCut, join(path, "dieCut"));
       break;
     case "group":
       if (c.array(v.children, join(path, "children"), 1, LIMITS.designNodes)) {
         v.children.forEach((child, i) => c.id(child, join(join(path, "children"), i)));
       }
+      if (v.mask !== undefined) {
+        c.boolean(v.mask, join(path, "mask"));
+        if (v.mask === true && Array.isArray(v.children) && v.children.length < 2) c.fail(join(path, "mask"), "a mask group needs a mask and at least one layer");
+      }
       break;
+    case "chart": {
+      c.oneOf(v.chart, join(path, "chart"), CHART_KINDS);
+      const dp = join(path, "data");
+      if (c.array(v.data, dp, 1, LIMITS.chartValues)) {
+        v.data.forEach((item, i) => {
+          const ip = join(dp, i);
+          if (!c.object(item, ip, ["label", "value"])) return;
+          if (c.string(item.label, join(ip, "label"), 0, LIMITS.chartLabelChars) && hasControlChar(item.label)) c.fail(join(ip, "label"), "must not contain control characters");
+          // Pie and donut slices are shares of a whole, so they can't be negative; bars and lines can.
+          const min = v.chart === "pie" || v.chart === "donut" ? 0 : -LIMITS.chartValueMax;
+          c.number(item.value, join(ip, "value"), min, LIMITS.chartValueMax);
+        });
+      }
+      const cp = join(path, "colors");
+      if (c.array(v.colors, cp, 1, LIMITS.chartColors)) v.colors.forEach((col, i) => c.color(col, join(cp, i)));
+      c.color(v.textColor, join(path, "textColor"));
+      checkFont(c, v.font, join(path, "font"), false);
+      c.boolean(v.labels, join(path, "labels"));
+      c.boolean(v.values, join(path, "values"));
+      break;
+    }
   }
 }
 

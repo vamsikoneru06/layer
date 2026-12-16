@@ -20,6 +20,7 @@ const FILE_TYPES: { value: ExportFormat; label: string }[] = [
   { value: "png", label: "PNG" },
   { value: "jpg", label: "JPG" },
   { value: "pdf", label: "PDF" },
+  { value: "svg", label: "SVG" },
 ];
 /** The id the API gives a design's first page (its own document). */
 const MAIN_PAGE = "main";
@@ -128,7 +129,9 @@ export function ExportPopover({
   }, [open, account]);
 
   const print = { bleed, cropMarks };
-  const check = checkExport(doc, scale, print);
+  const sized = checkExport(doc, scale, print);
+  // An SVG has no pixel size, so the size limit doesn't apply to it.
+  const check = fileType === "svg" ? ({ ok: true, width: doc.artboard.width, height: doc.artboard.height } as const) : sized;
 
   // A result for another design is ignored.
   const loaded = pagesLoad && pagesLoad.designId === designId ? pagesLoad : null;
@@ -147,7 +150,9 @@ export function ExportPopover({
     setError(null);
     try {
       let file: Blob;
-      if (fileType === "png") {
+      if (fileType === "svg") {
+        file = await editor.exportSvg();
+      } else if (fileType === "png") {
         file = await editor.exportPng({ scale, transparent, ...print });
       } else if (fileType === "jpg") {
         file = await editor.exportImage({ scale, transparent: false, format: "jpeg", quality, ...print });
@@ -224,6 +229,13 @@ export function ExportPopover({
                 </div>
               )}
 
+              {fileType === "svg" && (
+                <p className="text-[13px] text-muted">
+                  Shapes and text stay sharp at any size. Charts, stickers, curved text and filtered photos are included as pictures.
+                </p>
+              )}
+
+              {fileType !== "svg" && (
               <div className="flex flex-col gap-2">
                 <span id={`${id}-size`} className="text-[13px] font-medium">
                   Size
@@ -250,6 +262,7 @@ export function ExportPopover({
                   })}
                 </div>
               </div>
+              )}
 
               {fileType === "png" && (
                 <div className="flex items-center justify-between text-[13px] font-medium">
@@ -260,17 +273,21 @@ export function ExportPopover({
 
               {fileType === "jpg" && <p className="text-[13px] text-muted">JPG has no transparency, so the background is always included.</p>}
 
-              <div className="flex flex-col gap-2">
-                <span className="text-[13px] font-medium">Bleed</span>
-                <NumberField label="±" name="Bleed in design pixels" value={bleed} min={0} max={30} suffix="px" onCommit={setBleed} />
-              </div>
+              {fileType !== "svg" && (
+                <>
+                  <div className="flex flex-col gap-2">
+                    <span className="text-[13px] font-medium">Bleed</span>
+                    <NumberField label="±" name="Bleed in design pixels" value={bleed} min={0} max={30} suffix="px" onCommit={setBleed} />
+                  </div>
 
-              <div className="flex items-center justify-between text-[13px] font-medium">
-                Crop marks
-                <Switch label="Crop marks" checked={cropMarks} onChange={setCropMarks} />
-              </div>
+                  <div className="flex items-center justify-between text-[13px] font-medium">
+                    Crop marks
+                    <Switch label="Crop marks" checked={cropMarks} onChange={setCropMarks} />
+                  </div>
+                </>
+              )}
 
-              {fileType !== "png" && <Slider label="Quality" value={quality} min={0.5} max={1} onChange={(v) => setQuality(v)} />}
+              {(fileType === "jpg" || fileType === "pdf") && <Slider label="Quality" value={quality} min={0.5} max={1} onChange={(v) => setQuality(v)} />}
 
               {(error ?? (!check.ok && check.reason)) && (
                 <p role="alert" className="text-[13px] text-danger">
@@ -317,7 +334,7 @@ function SignInToDownload({ account }: { account: Exclude<Account, "user"> }) {
         <h2 className="text-sm font-semibold">Sign in to download</h2>
       </div>
       <p className="text-[13px] leading-[1.45] text-muted">
-        Downloading a design as PNG, JPG or PDF needs a free account. Your design stays in this browser, and it moves to your account
+        Downloading a design as PNG, JPG, PDF or SVG needs a free account. Your design stays in this browser, and it moves to your account
         when you sign in.
       </p>
       <ButtonLink href="/signin">Sign in</ButtonLink>

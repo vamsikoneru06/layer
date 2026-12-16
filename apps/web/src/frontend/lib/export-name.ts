@@ -1,4 +1,4 @@
-export type ExportFormat = "png" | "jpg" | "pdf";
+export type ExportFormat = "png" | "jpg" | "pdf" | "svg";
 
 const slug = (title: string) =>
   title
@@ -11,7 +11,8 @@ const slug = (title: string) =>
 
 /** "Riya's Birthday!" at 2× → "riyas-birthday@2x.png"; an empty slug falls back to "design". */
 export function exportFileName(title: string, scale: number, format: ExportFormat = "png"): string {
-  return `${slug(title)}${scale > 1 ? `@${scale}x` : ""}.${format}`;
+  // An SVG has no pixel size, so its name carries no scale.
+  return `${slug(title)}${scale > 1 && format !== "svg" ? `@${scale}x` : ""}.${format}`;
 }
 
 /** "Riya's Reel" as MP4 → "riyas-reel.mp4". */

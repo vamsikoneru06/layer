@@ -10,19 +10,21 @@ type NodeOf<T extends NodeType> = Extract<Node, { type: T }>;
  * and visible (state, not look), geometry (transform, width, height), which belong to the layer
  * rather than its look, and `alt` (screen-reader text is content, not style). Also left out, per type:
  * - frame: `content` (the photo and its crop), `shape` (the mask is the frame's form, like its size)
- *   and `placeholder` (a marker for an empty slot, not a look).
+ *   and `placeholder` (a marker for an empty slot, not a look), and `erase` (it removes parts of that photo).
  * - text: `content`, and `maxChars`, which limits what can be typed: pasting a limit below the
  *   existing text would make the layer invalid.
  * - shape: `geometry` (rect, ellipse, polygon or path is what the shape is).
  * - sticker: `assetId` (which picture it is).
- * - group: `children`.
+ * - group: `children` and `mask` (what the group does to its layers, not how it looks).
+ * - chart: `chart` and `data` (what it shows).
  */
 export const STYLE_FIELDS: { readonly [T in NodeType]: readonly (keyof NodeOf<T>)[] } = {
-  frame: ["opacity", "shadow", "filters"],
-  text: ["opacity", "shadow", "font", "size", "color", "align", "lineHeight", "letterSpacing", "fit", "outline", "highlight", "list"],
-  shape: ["opacity", "shadow", "fill", "stroke"],
-  sticker: ["opacity", "shadow"],
-  group: ["opacity", "shadow"],
+  frame: ["opacity", "shadow", "glow", "innerShadow", "filters", "dieCut"],
+  text: ["opacity", "shadow", "glow", "innerShadow", "font", "size", "color", "fill", "align", "lineHeight", "letterSpacing", "fit", "outline", "highlight", "list"],
+  shape: ["opacity", "shadow", "glow", "innerShadow", "fill", "stroke"],
+  sticker: ["opacity", "shadow", "glow", "innerShadow", "dieCut"],
+  group: ["opacity", "shadow", "glow", "innerShadow"],
+  chart: ["opacity", "shadow", "glow", "innerShadow", "colors", "textColor", "font", "labels", "values"],
 };
 
 /** A copied style: the node type it came from and a snapshot of its style fields. */

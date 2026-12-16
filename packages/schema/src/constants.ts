@@ -1,4 +1,4 @@
-import type { BlendMode, FormatKey, StaticFormatKey, TextureKind, VideoFormatKey } from "./types";
+import type { BlendMode, ChartKind, FormatKey, PatternKind, StaticFormatKey, TextureKind, VideoFormatKey } from "./types";
 
 export const CURRENT_SCHEMA_VERSION = 3 as const;
 
@@ -58,6 +58,16 @@ export const LIMITS = {
   pixelateMax: 100,
   textureScaleMin: 0.5,
   textureScaleMax: 4,
+  patternScaleMin: 0.25,
+  patternScaleMax: 8,
+  glowBlurMax: 200,
+  dieCutMax: 60,
+  eraseStrokes: 300,
+  erasePoints: 4_000,
+  chartValues: 24,
+  chartColors: 12,
+  chartLabelChars: 40,
+  chartValueMax: 1_000_000_000,
 } as const;
 
 export const FORMATS: Record<StaticFormatKey, { width: number; height: number; label: string }> = {
@@ -97,6 +107,10 @@ export const BLEND_MODES: readonly BlendMode[] = [
   "luminosity",
 ];
 export const TEXTURE_KINDS: readonly TextureKind[] = ["grain", "halftone", "paper", "scanlines"];
+
+export const PATTERN_KINDS: readonly PatternKind[] = ["stripes", "dots", "checks", "grid", "waves"];
+
+export const CHART_KINDS: readonly ChartKind[] = ["bar", "line", "pie", "donut"];
 
 /** Sizes for video designs. Kept apart from FORMATS, which lists still designs (and template sizes). */
 export const VIDEO_FORMATS: Record<VideoFormatKey, { width: number; height: number; label: string }> = {

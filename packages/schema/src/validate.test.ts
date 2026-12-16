@@ -451,8 +451,8 @@ describe("artboard background image fill", () => {
   });
 
   it("rejects a fill kind outside the allowlist, and lists image among the choices", () => {
-    expect(issuesOf(withBackground({ type: "pattern", assetId: "asset1", fit: "cover" })))
-      .toEqual([{ path: "artboard.background.type", message: "must be one of: solid, linear, image" }]);
+    expect(issuesOf(withBackground({ type: "video", assetId: "asset1", fit: "cover" })))
+      .toEqual([{ path: "artboard.background.type", message: "must be one of: solid, linear, radial, conic, pattern, image" }]);
   });
 
   it("rejects a fit other than cover, an id that is not a string, and extra keys", () => {
@@ -473,7 +473,7 @@ describe("artboard background image fill", () => {
       };
       d.root.push("box");
     }));
-    expect(issues).toEqual([{ path: "nodes.box.fill.type", message: "must be one of: solid, linear" }]);
+    expect(issues).toEqual([{ path: "nodes.box.fill.type", message: "must be one of: solid, linear, radial, conic, pattern" }]);
   });
 });
 
@@ -533,5 +533,83 @@ describe("optional blend mode and shape texture", () => {
     const doc = createEmptyDoc({ id: "d1", kind: "design", title: "Untitled", format: "ig-portrait" });
     expect(validateDoc(doc).ok).toBe(true);
     expect(doc.artboard).toMatchObject({ width: 1080, height: 1350 });
+  });
+});
+
+describe("gradients, patterns, glow, masks, die-cuts, the photo eraser and charts", () => {
+  const box = {
+    id: "box", type: "shape", name: "Box", transform: { x: 200, y: 200, rotation: 0, scaleX: 1, scaleY: 1 },
+    width: 200, height: 100, opacity: 1, visible: true, lock: "free",
+    geometry: { kind: "rect", cornerRadius: 0 }, fill: null, stroke: null,
+  };
+  const stops = [{ offset: 0, color: "#FF0000" }, { offset: 0.5, color: "#00FF00" }, { offset: 1, color: "#0000FF" }];
+  const chart = {
+    id: "chart", type: "chart", name: "Chart", transform: { x: 500, y: 500, rotation: 0, scaleX: 1, scaleY: 1 },
+    width: 400, height: 300, opacity: 1, visible: true, lock: "free",
+    chart: "bar", data: [{ label: "Mon", value: 3 }, { label: "Tue", value: -1 }], colors: ["#1D1D1F"], textColor: "#1D1D1F",
+    font: { family: "Inter", weight: 500, style: "normal" }, labels: true, values: false,
+  };
+  const withNodes = (fn: (d: any) => void) =>
+    mutate((d) => {
+      d.nodes.box = structuredClone(box);
+      d.root.push("box");
+      fn(d);
+    });
+
+  it("accepts radial, angle and pattern fills on shapes, text and the background", () => {
+    const fills = [
+      { type: "radial", stops },
+      { type: "conic", angle: 45, stops },
+      { type: "pattern", pattern: "dots", color: "#000000", background: "#FFFFFF", scale: 1, angle: 0 },
+    ];
+    for (const fill of fills) {
+      expect(issuesOf(withNodes((d) => { d.nodes.box.fill = fill; d.nodes.heading.fill = fill; d.artboard.background = fill; }))).toEqual([]);
+    }
+    expect(issuesOf(withNodes((d) => { d.nodes.heading.fill = null; }))).toEqual([]);
+  });
+
+  it("rejects a bad pattern and a photo fill on text", () => {
+    expect(issuesOf(withNodes((d) => { d.nodes.box.fill = { type: "pattern", pattern: "zigzag", color: "#000000", background: "#FFFFFF", scale: 99, angle: 0 }; })))
+      .toEqual([
+        { path: "nodes.box.fill.pattern", message: "must be one of: stripes, dots, checks, grid, waves" },
+        { path: "nodes.box.fill.scale", message: "must be between 0.25 and 8" },
+      ]);
+    expect(issuesOf(withNodes((d) => { d.nodes.heading.fill = { type: "image", assetId: "asset1", fit: "cover" }; })))
+      .toEqual([{ path: "nodes.heading.fill.type", message: "must be one of: solid, linear, radial, conic, pattern" }]);
+  });
+
+  it("accepts glow and inner shadow on any layer", () => {
+    expect(issuesOf(withNodes((d) => {
+      for (const id of Object.keys(d.nodes)) {
+        d.nodes[id].glow = { color: "#FFD60A", blur: 30 };
+        d.nodes[id].innerShadow = { color: "#00000080", blur: 10, offsetX: 2, offsetY: 4 };
+      }
+    }))).toEqual([]);
+  });
+
+  it("accepts a mask group and refuses one without layers to mask", () => {
+    const group = { id: "g", type: "group", name: "Mask", transform: { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 }, width: 10, height: 10, opacity: 1, visible: true, lock: "free", mask: true };
+    expect(issuesOf(mutate((d) => { d.nodes.g = { ...group, children: ["photo1", "heading"] }; d.root = ["g"]; }))).toEqual([]);
+    expect(issuesOf(mutate((d) => { d.nodes.g = { ...group, children: ["photo1"] }; d.root = ["g", "heading"]; })))
+      .toEqual([{ path: "nodes.g.mask", message: "a mask group needs a mask and at least one layer" }]);
+  });
+
+  it("accepts die-cut outlines and eraser strokes, and checks the points", () => {
+    expect(issuesOf(mutate((d) => {
+      d.nodes.photo1.dieCut = { color: "#FFFFFF", width: 12 };
+      d.nodes.photo1.erase = [{ restore: false, size: 0.05, points: [0.1, 0.1, 0.5, 0.5] }, { restore: true, size: 0.02, points: [0.2, 0.2] }];
+    }))).toEqual([]);
+    expect(issuesOf(mutate((d) => { d.nodes.photo1.erase = [{ restore: false, size: 0.05, points: [0.1, 0.1, 0.5] }]; })))
+      .toEqual([{ path: "nodes.photo1.erase.0.points", message: "must hold x, y pairs" }]);
+    expect(issuesOf(mutate((d) => { d.nodes.heading.dieCut = { color: "#FFFFFF", width: 12 }; })))
+      .toEqual([{ path: "nodes.heading.dieCut", message: "is not allowed" }]);
+  });
+
+  it("accepts a chart and refuses negative slices and uploaded fonts", () => {
+    expect(issuesOf(mutate((d) => { d.nodes.chart = structuredClone(chart); d.root.push("chart"); }))).toEqual([]);
+    expect(issuesOf(mutate((d) => { d.nodes.chart = { ...structuredClone(chart), chart: "pie" }; d.root.push("chart"); })))
+      .toEqual([{ path: "nodes.chart.data.1.value", message: "must be between 0 and 1000000000" }]);
+    expect(issuesOf(mutate((d) => { d.nodes.chart = { ...structuredClone(chart), font: { ...chart.font, assetId: "asset1" } }; d.root.push("chart"); })))
+      .toEqual([{ path: "nodes.chart.font.assetId", message: "is not allowed" }]);
   });
 });

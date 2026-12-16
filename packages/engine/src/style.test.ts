@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { applyCommand } from "./commands";
 import type { Plan } from "./selection-utils";
 import { planPasteStyle, STYLE_FIELDS, styleOf } from "./style";
-import { docWith, ellipse, frame, group, rect, text } from "./test-docs";
+import { chart, docWith, ellipse, frame, group, rect, text } from "./test-docs";
 
 const ok = (plan: Plan) => {
   if (!plan.ok) throw new Error(plan.reason);
@@ -20,25 +20,30 @@ const sticker = (id: string): Node => {
 describe("STYLE_FIELDS", () => {
   it("pins the style fields of every node type", () => {
     expect(STYLE_FIELDS).toEqual({
-      frame: ["opacity", "shadow", "filters"],
-      text: ["opacity", "shadow", "font", "size", "color", "align", "lineHeight", "letterSpacing", "fit", "outline", "highlight", "list"],
-      shape: ["opacity", "shadow", "fill", "stroke"],
-      sticker: ["opacity", "shadow"],
-      group: ["opacity", "shadow"],
+      frame: ["opacity", "shadow", "glow", "innerShadow", "filters", "dieCut"],
+      text: ["opacity", "shadow", "glow", "innerShadow", "font", "size", "color", "fill", "align", "lineHeight", "letterSpacing", "fit", "outline", "highlight", "list"],
+      shape: ["opacity", "shadow", "glow", "innerShadow", "fill", "stroke"],
+      sticker: ["opacity", "shadow", "glow", "innerShadow", "dieCut"],
+      group: ["opacity", "shadow", "glow", "innerShadow"],
+      chart: ["opacity", "shadow", "glow", "innerShadow", "colors", "textColor", "font", "labels", "values"],
     });
   });
 
   it("accounts for every field of every node type, so a new schema field has to be classified", () => {
     const notStyle: Record<NodeType, string[]> = {
-      frame: ["id", "type", "name", "transform", "width", "height", "visible", "lock", "alt", "shape", "content", "placeholder"],
+      frame: ["id", "type", "name", "transform", "width", "height", "visible", "lock", "alt", "shape", "content", "placeholder", "erase"],
       text: ["id", "type", "name", "transform", "width", "height", "visible", "lock", "alt", "content", "maxChars"],
       shape: ["id", "type", "name", "transform", "width", "height", "visible", "lock", "alt", "geometry"],
       sticker: ["id", "type", "name", "transform", "width", "height", "visible", "lock", "alt", "assetId"],
-      group: ["id", "type", "name", "transform", "width", "height", "visible", "lock", "alt", "children"],
+      group: ["id", "type", "name", "transform", "width", "height", "visible", "lock", "alt", "children", "mask"],
+      chart: ["id", "type", "name", "transform", "width", "height", "visible", "lock", "alt", "chart", "data"],
     };
     // Every optional key is present on the samples, so the test sees all of them.
-    const withText: Node = { ...text("t", {}), outline: null, highlight: null, list: "none" };
-    const samples: Node[] = [frame("f", {}), withText, rect("s", {}), sticker("k"), group("g", {}, [])].map((n) => ({ ...n, shadow: null, alt: "Alt text" }));
+    const withText: Node = { ...text("t", {}), outline: null, highlight: null, list: "none", fill: null };
+    const withFrame: Node = { ...frame("f", {}), dieCut: null, erase: [] };
+    const withSticker: Node = { ...(sticker("k") as Extract<Node, { type: "sticker" }>), dieCut: null };
+    const withGroup: Node = { ...group("g", {}, []), mask: false };
+    const samples: Node[] = [withFrame, withText, rect("s", {}), withSticker, withGroup, chart("c", {})].map((n) => ({ ...n, shadow: null, glow: null, innerShadow: null, alt: "Alt text" }));
     for (const node of samples) {
       const style = STYLE_FIELDS[node.type] as readonly string[];
       expect([...Object.keys(node)].sort(), node.type).toEqual([...style, ...notStyle[node.type]].sort());
@@ -50,7 +55,7 @@ describe("styleOf", () => {
   it("captures the style fields and the type, as a copy", () => {
     const source = { ...rect("a", {}), opacity: 0.4, stroke: { color: "#00FF00", width: 6 } };
     const style = styleOf(source);
-    expect(style).toEqual({ type: "shape", fields: { opacity: 0.4, shadow: null, fill: { type: "solid", color: "#FF0000" }, stroke: { color: "#00FF00", width: 6 } } });
+    expect(style).toEqual({ type: "shape", fields: { opacity: 0.4, shadow: null, glow: null, innerShadow: null, fill: { type: "solid", color: "#FF0000" }, stroke: { color: "#00FF00", width: 6 } } });
     expect(style.fields.stroke).not.toBe(source.stroke);
   });
 
@@ -88,7 +93,7 @@ describe("planPasteStyle", () => {
   it("pastes onto layers of the same type and keeps their identity, size and geometry", () => {
     const doc = docWith([redRect, ellipse("e", { x: 400 }, 80, 30), rect("r", { x: 700 })]);
     const next = run(doc, planPasteStyle(doc, ["e", "r"], "design", styleOf(redRect)));
-    expect(next.nodes.e).toEqual({ ...doc.nodes.e, opacity: 0.5, fill: redRect.fill, stroke: redRect.stroke, shadow: null });
+    expect(next.nodes.e).toEqual({ ...doc.nodes.e, opacity: 0.5, fill: redRect.fill, stroke: redRect.stroke, shadow: null, glow: null, innerShadow: null });
     expect(next.nodes.e).toMatchObject({ geometry: { kind: "ellipse" }, width: 80, height: 30, name: "e" });
     expect(next.nodes.src).toBe(doc.nodes.src);
     expect(validateDoc(next)).toMatchObject({ ok: true });

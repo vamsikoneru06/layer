@@ -39,31 +39,57 @@ export function hsvToHex({ h, s, v, a }: Hsv): string {
   return `#${byte(f(5))}${byte(f(3))}${byte(f(1))}${a < 1 ? byte(a) : ""}`;
 }
 
-/** CSS for a fill, matching how the canvas draws it (0° points up, 90° right). */
+/** CSS for a fill, matching how the canvas draws it (0° points up, 90° right). A pattern previews as its two colours. */
 export function fillCss(fill: Fill): string {
   if (fill.type === "solid") return fill.color;
   // A photo has no single colour for CSS, so its preview is a neutral grey.
   if (fill.type === "image") return "#E5E5EA";
+  if (fill.type === "pattern") {
+    const s = Math.round(12 * fill.scale);
+    const c = fill.color;
+    const b = fill.background;
+    switch (fill.pattern) {
+      case "dots":
+        return `radial-gradient(${c} 22%, transparent 24%) 0 0 / ${s}px ${s}px, ${b}`;
+      case "checks":
+        return `repeating-conic-gradient(${c} 0 25%, ${b} 0 50%) 0 0 / ${s}px ${s}px`;
+      case "grid":
+        return `linear-gradient(${c} 1px, transparent 1px) 0 0 / ${s}px ${s}px, linear-gradient(90deg, ${c} 1px, ${b} 1px) 0 0 / ${s}px ${s}px`;
+      default:
+        return `repeating-linear-gradient(${fill.angle + 90}deg, ${c} 0 ${s / 2}px, ${b} ${s / 2}px ${s}px)`;
+    }
+  }
   const stops = fill.stops.map((s) => `${s.color} ${Math.round(s.offset * 100)}%`).join(", ");
+  if (fill.type === "radial") return `radial-gradient(circle, ${stops})`;
+  if (fill.type === "conic") return `conic-gradient(from ${fill.angle}deg, ${stops})`;
   return `linear-gradient(${fill.angle}deg, ${stops})`;
 }
 
 type Linear = Extract<Fill, { type: "linear" }>;
 
-/** The colour a fill keeps when it changes type: a solid's colour, a gradient's first stop, or white for a photo. */
+/** Fill types the fill picker switches between (a photo is set with the Image choice). */
+export type FillKind = "solid" | "linear" | "radial" | "conic" | "pattern";
+
+/** The colour a fill keeps when it changes type: a solid's colour, a gradient's first stop, a pattern's ink, or white for a photo. */
 function mainColor(fill: Fill): string {
   if (fill.type === "solid") return fill.color;
-  if (fill.type === "linear") return fill.stops[0]!.color;
-  return "#FFFFFF";
+  if (fill.type === "pattern") return fill.color;
+  if (fill.type === "image") return "#FFFFFF";
+  return fill.stops[0]!.color;
 }
 
-/** Switches a fill between solid and linear, keeping its main colour. A photo becomes white (a photo is set with the Image choice). */
-export function convertFill(fill: Fill, type: "solid" | "linear"): Fill {
+/** Switches a fill's type, keeping its colours where it can. A photo becomes white (a photo is set with the Image choice). */
+export function convertFill(fill: Fill, type: FillKind): Fill {
   if (fill.type === type) return fill;
   if (type === "solid") return { type: "solid", color: mainColor(fill) };
   const from = mainColor(fill);
   const to = from.slice(0, 7).toUpperCase() === "#FFFFFF" ? "#1D1D1F" : "#FFFFFF";
-  return { type: "linear", angle: 90, stops: [{ offset: 0, color: from }, { offset: 1, color: to }] };
+  if (type === "pattern") return { type: "pattern", pattern: "stripes", color: from, background: to, scale: 1, angle: 45 };
+  const stops = fill.type === "linear" || fill.type === "radial" || fill.type === "conic" ? fill.stops : [{ offset: 0, color: from }, { offset: 1, color: to }];
+  const angle = fill.type === "linear" || fill.type === "conic" ? fill.angle : type === "conic" ? 0 : 90;
+  if (type === "radial") return { type: "radial", stops };
+  if (type === "conic") return { type: "conic", angle, stops };
+  return { type: "linear", angle, stops };
 }
 
 /** Stops in offset order, which is how both the canvas and CSS lay them out. */

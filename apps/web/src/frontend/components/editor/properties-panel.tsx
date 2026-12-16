@@ -74,10 +74,12 @@ import { IconButton } from "./icon-button";
 import { AltTextSection } from "./alt-text-section";
 import { CustomFontControls } from "./custom-font-section";
 import { ShadowSection } from "./shadow-section";
+import { EffectsSection, TextFillSection } from "./effects-section";
+import { ChartSection, MaskSection } from "./chart-section";
 import { changeCase, presetPatch, TEXT_PRESETS, type Case } from "./text-tools";
 import { TextEffectsSection } from "./text-effects-section";
 
-const TYPE_LABEL: Record<Node["type"], string> = { frame: "Photo frame", text: "Text", shape: "Shape", sticker: "Sticker", group: "Group" };
+const TYPE_LABEL: Record<Node["type"], string> = { frame: "Photo frame", text: "Text", shape: "Shape", sticker: "Sticker", group: "Group", chart: "Chart" };
 
 /**
  * Applies a change as one undo step. Colour pickers send a stream of previews (`final` false) then one
@@ -303,6 +305,9 @@ function PanelBody({
           update={update}
         />
       )}
+      {node.type === "text" && <TextFillSection node={node} disabled={locked} update={update} />}
+      {node.type === "chart" && <ChartSection node={node} disabled={locked} update={update} />}
+      {node.type === "group" && node.mask && <MaskSection core={core} id={node.id} disabled={locked} />}
       {node.type === "shape" && <ShapeSection node={node} disabled={locked} update={update} />}
       {node.type === "frame" && <PhotoSection node={node} disabled={locked} layoutLocked={layoutLocked} doc={doc} change={change} core={core} image={image} />}
       {node.type === "frame" && (
@@ -351,6 +356,7 @@ function PanelBody({
       </Section>
 
       <ShadowSection node={node} disabled={locked} update={update} />
+      <EffectsSection node={node} disabled={locked} update={update} />
       {node.type !== "text" && <AltTextSection key={id} node={node} disabled={locked} update={update} />}
 
       {mode === "design" && !locked && (

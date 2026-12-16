@@ -1,5 +1,6 @@
 import type { Doc, Fill, Node, NodeId, TextNode } from "@vash/schema";
 import type { Command, NodePatch } from "./commands";
+import { fillColors as colorsOf, mapFillColors } from "./fill";
 import { layersBelow } from "./hit-test";
 import { apply } from "./math";
 import { checkPolicy, type EditMode } from "./policy";
@@ -83,12 +84,12 @@ const distance = (a: string, b: string) => {
 
 function fillColors(fill: Fill | null, area: number, add: (color: string, weight: number) => void): void {
   if (!fill) return;
-  if (fill.type === "solid") add(fill.color, area);
-  else if (fill.type !== "image") for (const stop of fill.stops) add(stop.color, area / fill.stops.length);
+  const colors = colorsOf(fill);
+  for (const color of colors) add(color, area / colors.length);
 }
 
 // A photo background has no colours of its own to restyle.
-const stopColors = (fill: Fill): string[] => (fill.type === "solid" ? [fill.color] : fill.type === "image" ? [] : fill.stops.map((s) => s.color));
+const stopColors = colorsOf;
 
 /** The design's colours in families of close shades, the family covering the most area first. Each starts with its most covered shade. */
 function rankFamilies(doc: Doc): string[][] {
@@ -150,8 +151,7 @@ export function planBrandKit(doc: Doc, kit: BrandStyle, mode: EditMode): BrandPl
     const to = mapping.get(base(color));
     return to && !isNeutral(color) ? to + alphaOf(color) : color;
   };
-  const recolorFill = (fill: Fill | null): Fill | null =>
-    !fill || fill.type === "image" ? fill : fill.type === "solid" ? { ...fill, color: recolor(fill.color) } : { ...fill, stops: fill.stops.map((s) => ({ ...s, color: recolor(s.color) })) };
+  const recolorFill = (fill: Fill | null): Fill | null => (fill ? mapFillColors(fill, recolor) : fill);
 
   const texts = Object.values(doc.nodes).filter((n): n is TextNode => n.type === "text");
   const fonts = rankFonts(texts);

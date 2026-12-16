@@ -10,7 +10,14 @@ import {
   flipSelection,
   groupSelection,
   handleKey,
+  insertChart,
   lockLabel,
+  maskSelection,
+  planMask,
+  planReleaseMask,
+  planSplitText,
+  releaseMaskSelection,
+  splitTextSelection,
   pasteStyleToSelection,
   planAlign,
   planDistribute,
@@ -32,8 +39,10 @@ import {
   type Command,
   type EditorCore,
   type EditorState,
+  type Measure,
   type Plan,
   type ReorderTarget,
+  type SplitBy,
 } from "@vash/engine";
 import type { MenuItem } from "@/frontend/components/ui/menu";
 import type { ViewSettings } from "@/frontend/lib/guides";
@@ -70,6 +79,16 @@ export const ACTION_IDS = [
   "intersect",
   "exclude",
   "toggleLock",
+  "mask",
+  "releaseMask",
+  "splitLetters",
+  "splitWords",
+  "splitLines",
+  "stepRepeat",
+  "findReplace",
+  "insertChart",
+  "insertQr",
+  "commandPalette",
   "newDesign",
   "open",
   "makeCopy",
@@ -121,6 +140,8 @@ export interface Action {
 export interface ActionHost {
   panelsHidden: boolean;
   canFullscreen: boolean;
+  /** Text widths as the canvas measures them, for splitting text. */
+  measure: Measure;
   /** A guest design kept in this browser: folders need an account. */
   local: boolean;
   /** Someone else's design this person was let in to edit: folders and share links stay the owner's. */
@@ -138,6 +159,12 @@ export interface ActionHost {
   versionHistory(): void;
   share(): void;
   resizeDesign(): void;
+  /** Opens the step and repeat dialog for the selected layer. */
+  stepRepeat(): void;
+  findReplace(): void;
+  /** Asks for the link or text, then adds a QR code. */
+  insertQr(): void;
+  commandPalette(): void;
   save(): void;
   download(): void;
   zoomIn(): void;
@@ -193,6 +220,11 @@ const COMBINE = [
   ["intersect", "Intersect", "intersect", "mod+alt+i"],
   ["exclude", "Exclude", "exclude", "mod+alt+e"],
 ] as const satisfies readonly (readonly [ActionId, string, BooleanOp, string])[];
+const SPLIT = [
+  ["splitLetters", "Split into letters", "letters"],
+  ["splitWords", "Split into words", "words"],
+  ["splitLines", "Split into lines", "lines"],
+] as const satisfies readonly (readonly [ActionId, string, SplitBy])[];
 const FLIP = [
   ["flipHorizontal", "Flip horizontal", "horizontal"],
   ["flipVertical", "Flip vertical", "vertical"],
@@ -231,6 +263,14 @@ export function buildActions(state: ActionState, core: EditorCore, host: ActionH
     ...FLIP.map(([id, label, axis]): Action => ({ id, label, disabled: reasonOf(planFlip(doc, selection, state.mode, axis)), run: () => void flipSelection(core, axis) })),
     ...COMBINE.map(([id, label, op, shortcut]): Action => ({ id, label, shortcut, disabled: booleanBlocker(doc, selection) ?? undefined, run: () => void combineSelection(core, op) })),
     { id: "toggleLock", label: lockLabel(doc, selection), shortcut: "alt+shift+l", disabled: reasonOf(planToggleLock(doc, selection, state.mode)), run: () => void toggleLockSelection(core) },
+    { id: "mask", label: "Mask with bottom layer", shortcut: "mod+alt+m", disabled: reasonOf(planMask(doc, selection, state.mode)), run: () => void maskSelection(core) },
+    { id: "releaseMask", label: "Release mask", disabled: reasonOf(planReleaseMask(doc, selection, state.mode)), run: () => void releaseMaskSelection(core) },
+    ...SPLIT.map(([id, label, by]): Action => ({ id, label, disabled: reasonOf(planSplitText(doc, selection, state.mode, by, host.measure)), run: () => void splitTextSelection(core, by, host.measure) })),
+    { id: "stepRepeat", label: "Step and repeat…", disabled: selection.length === 1 ? undefined : "Select one layer to repeat.", run: host.stepRepeat },
+    { id: "findReplace", label: "Find and replace…", shortcut: "mod+shift+f", run: host.findReplace },
+    { id: "insertChart", label: "Chart", run: () => void insertChart(core) },
+    { id: "insertQr", label: "QR code…", run: host.insertQr },
+    { id: "commandPalette", label: "Search actions…", shortcut: "mod+k", run: host.commandPalette },
     { id: "newDesign", label: "New design", run: host.newDesign },
     { id: "open", label: "Open", run: host.open },
     { id: "makeCopy", label: "Make a copy", run: host.makeCopy },
@@ -273,7 +313,9 @@ type Layout = readonly (ActionId | "separator")[];
 
 export const MENUS = {
   file: ["newDesign", "open", "makeCopy", "separator", "rename", "moveToFolder", "designInfo", "versionHistory", "share", "resizeDesign", "separator", "save", "download"],
-  edit: ["undo", "redo", "separator", "cut", "copy", "paste", "copyStyle", "pasteStyle", "duplicate", "delete", "separator", "selectAll", "group", "ungroup"],
+  edit: ["undo", "redo", "separator", "cut", "copy", "paste", "copyStyle", "pasteStyle", "duplicate", "stepRepeat", "delete", "separator", "selectAll", "group", "ungroup", "separator", "findReplace", "commandPalette"],
+  insert: ["insertChart", "insertQr"],
+  text: ["splitLetters", "splitWords", "splitLines"],
   arrange: [
     "bringForward",
     "bringToFront",
@@ -297,6 +339,9 @@ export const MENUS = {
     "subtract",
     "intersect",
     "exclude",
+    "separator",
+    "mask",
+    "releaseMask",
     "separator",
     "toggleLock",
   ],
@@ -353,8 +398,14 @@ export const CONTEXT_LAYOUTS = {
     "subtract",
     "intersect",
     "exclude",
+    "separator",
+    "mask",
+    "releaseMask",
+    "splitLetters",
+    "splitWords",
+    "stepRepeat",
   ],
-  canvas: ["paste", "selectAll"],
+  canvas: ["paste", "selectAll", "separator", "insertChart", "insertQr"],
 } as const satisfies Record<string, Layout>;
 
 const KEY_NAMES: Record<string, string> = { arrows: "Arrow keys", escape: "Esc" };
@@ -398,7 +449,7 @@ export function toMenuItems(actions: Record<ActionId, Action>, layout: Layout, m
 }
 
 /** Actions listed in the shortcuts dialog, in order. */
-export const SHORTCUT_ACTIONS: readonly ActionId[] = ["undo", "redo", "cut", "copy", "paste", "duplicate", "delete", "selectAll", "group", "ungroup", "copyStyle", "pasteStyle", "bringForward", "bringToFront", "sendBackward", "sendToBack", "union", "subtract", "intersect", "exclude", "toggleLock", "save", "toggleRulers", "zoomIn", "zoomOut", "fit", "actualSize"];
+export const SHORTCUT_ACTIONS: readonly ActionId[] = ["undo", "redo", "cut", "copy", "paste", "duplicate", "delete", "selectAll", "group", "ungroup", "copyStyle", "pasteStyle", "bringForward", "bringToFront", "sendBackward", "sendToBack", "union", "subtract", "intersect", "exclude", "mask", "toggleLock", "findReplace", "commandPalette", "save", "toggleRulers", "zoomIn", "zoomOut", "fit", "actualSize"];
 
 /** Names for the shortcuts dialog where an action's own label changes with the selection and would mislead there. */
 export const SHORTCUT_NAMES: Partial<Record<ActionId, string>> = { toggleLock: "Lock or unlock" };
@@ -408,7 +459,8 @@ export const OTHER_SHORTCUTS: readonly { spec: string; does: string }[] = [
   { spec: "arrows", does: "Move the selection 1 px" },
   { spec: "v", does: "Select tool" },
   { spec: "h", does: "Hand tool (drag to move around)" },
-  { spec: "b", does: "Draw tool (pen, marker, highlighter, eraser)" },
+  { spec: "b", does: "Draw tool (pen, marker, highlighter, eraser, photo eraser)" },
+  { spec: "p", does: "Pen tool (click for corners, drag for curves, Enter to finish)" },
   { spec: "shift+arrows", does: "Move the selection 10 px" },
   { spec: "enter", does: "Edit the selected text" },
   { spec: "escape", does: "Deselect, or show the panels again" },

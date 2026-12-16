@@ -3,6 +3,7 @@ import type { Command } from "./commands";
 import { combineSelection, copyStyleOfSelection, duplicateSelection, groupSelection, pasteStyleToSelection, reorderSelection, toggleLockSelection, ungroupSelection } from "./edit-ops";
 import type { EditorCore } from "./editor-core";
 import type { Tool } from "./interaction";
+import { maskSelection } from "./layer-ops";
 
 /** A key press; `mod` is ⌘ on macOS and Ctrl elsewhere. */
 export interface KeyInput {
@@ -69,14 +70,18 @@ export function handleKey(core: EditorCore, e: KeyInput, setTool?: (tool: Tool) 
     pasteStyleToSelection(core);
     return true;
   }
+  if (e.mod && e.alt && !e.shift && k === "m") {
+    maskSelection(core);
+    return true;
+  }
   const combine = e.mod && e.alt && !e.shift ? COMBINE_KEYS[k] : undefined;
   if (combine) {
     combineSelection(core, combine);
     return true;
   }
   // Tool keys work with or without a selection. Ctrl, Cmd and Alt combinations are left alone.
-  if (setTool && !e.mod && !e.alt && !e.shift && (k === "v" || k === "h" || k === "b")) {
-    setTool(k === "v" ? "select" : k === "h" ? "hand" : "draw");
+  if (setTool && !e.mod && !e.alt && !e.shift && (k === "v" || k === "h" || k === "b" || k === "p")) {
+    setTool(k === "v" ? "select" : k === "h" ? "hand" : k === "b" ? "draw" : "pen");
     return true;
   }
   if (e.key === "Escape") {
