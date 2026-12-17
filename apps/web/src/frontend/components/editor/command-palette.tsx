@@ -11,16 +11,42 @@ export function CommandPalette({ open, onClose, actions, mac }: { open: boolean;
   return open && actions ? <Palette onClose={onClose} actions={actions} mac={mac} /> : null;
 }
 
+const RECENT_KEY = "vash:recent-actions";
+
+function readRecent(): ActionId[] {
+  try {
+    const raw = window.localStorage.getItem(RECENT_KEY);
+    const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+    return Array.isArray(parsed) ? parsed.filter((x): x is ActionId => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function pushRecent(id: ActionId) {
+  try {
+    const next = [id, ...readRecent().filter((r) => r !== id)].slice(0, 5);
+    window.localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 function Palette({ onClose, actions, mac }: { onClose: () => void; actions: Record<ActionId, Action>; mac: boolean }) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
+  const recentIds = useMemo(() => readRecent(), []);
   const list = useMemo(() => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-    return Object.values(actions).filter((a) => !a.hidden && a.id !== "commandPalette" && words.every((w) => a.label.toLowerCase().includes(w)));
-  }, [actions, query]);
+    const matching = Object.values(actions).filter((a) => !a.hidden && a.id !== "commandPalette" && words.every((w) => a.label.toLowerCase().includes(w)));
+    if (words.length > 0 || recentIds.length === 0) return matching;
+    const rank = new Map(recentIds.map((id, i) => [id, i]));
+    return [...matching].sort((a, b) => (rank.get(a.id) ?? 999) - (rank.get(b.id) ?? 999));
+  }, [actions, query, recentIds]);
   const at = Math.min(active, Math.max(0, list.length - 1));
   const run = (a: Action | undefined) => {
     if (!a || a.disabled) return;
+    pushRecent(a.id);
     onClose();
     // After the dialog has closed, so an action that opens another dialog can.
     setTimeout(a.run);

@@ -246,7 +246,7 @@ describe("optional shadow, alt and stroke dash", () => {
 
   it("rejects a stroke dash outside the allowlist", () => {
     const issues = issuesOf(withAllTypes((d) => { d.nodes.box.stroke.dash = "wavy"; }));
-    expect(issues).toEqual([{ path: "nodes.box.stroke.dash", message: "must be one of: solid, dashed, dotted" }]);
+    expect(issues).toEqual([{ path: "nodes.box.stroke.dash", message: "must be one of: solid, dashed, dotted, long-dash, dash-dot, morse" }]);
   });
 
   it("rejects stroke on a frame and dash on a text node", () => {
@@ -520,7 +520,7 @@ describe("optional blend mode and shape texture", () => {
 
   it("rejects a bad texture kind, colour, scale or extra key", () => {
     expect(issuesOf(withShape((d) => { d.nodes.box.texture = { ...texture, kind: "noise" }; })))
-      .toEqual([{ path: "nodes.box.texture.kind", message: "must be one of: grain, halftone, paper, scanlines" }]);
+      .toEqual([{ path: "nodes.box.texture.kind", message: "must be one of: grain, halftone, paper, scanlines, linen, stipple, contour, wood, terrazzo, noise-heavy" }]);
     expect(issuesOf(withShape((d) => { d.nodes.box.texture = { ...texture, color: "black" }; })))
       .toEqual([{ path: "nodes.box.texture.color", message: "expected #RRGGBB or #RRGGBBAA" }]);
     expect(issuesOf(withShape((d) => { d.nodes.box.texture = { ...texture, scale: 5 }; })))

@@ -2,9 +2,10 @@
 
 import { moveLayer, parentOf, renameLayer, toggleLockOfLayer, type EditorCore, type EditorState } from "@vash/engine";
 import { LIMITS, type Node, type NodeId } from "@vash/schema";
-import { ChartColumn, ChevronDown, ChevronRight, Eye, EyeOff, Group, Image as ImageIcon, Lock, LockOpen, Search, Shapes, Sticker, Table2, Type } from "lucide-react";
+import { ChartColumn, ChevronDown, ChevronRight, Crosshair, Eye, EyeOff, Group, Image as ImageIcon, Lock, LockOpen, MessageSquare, Search, Shapes, Sticker, Table2, Type } from "lucide-react";
 import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { useToast } from "@/frontend/components/ui/toast";
+import { readLayerNotes } from "@/frontend/lib/layer-notes";
 import { dropIndex, layerName } from "@/frontend/lib/layer-order";
 import { cn } from "@/frontend/lib/utils";
 
@@ -36,6 +37,7 @@ export function LayersPanel({ state, core }: { state: EditorState; core: EditorC
   const [drop, setDrop] = useState<Drop | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<LayerFilter>("all");
+  const layerNotes = readLayerNotes(doc.id);
   const toast = useToast();
   // A row that was moved or renamed is drawn again as a new element in the list, so focus is put back on it afterwards.
   const focusAfter = useRef<NodeId | null>(null);
@@ -189,6 +191,7 @@ export function LayersPanel({ state, core }: { state: EditorState; core: EditorC
               {name}
               {!n.visible && <span className="sr-only"> (hidden)</span>}
             </span>
+            {layerNotes[id] && <MessageSquare aria-label="Has review note" className="size-3 flex-none text-muted" />}
           </button>
           {n.alt && (
             <span id={`layer-alt-${id}`} className="sr-only">
@@ -233,9 +236,22 @@ export function LayersPanel({ state, core }: { state: EditorState; core: EditorC
           </button>
           <button
             type="button"
+            aria-label={state.soloLayerId === id ? `Exit solo on ${name}` : `Solo focus ${name}`}
+            aria-pressed={state.soloLayerId === id}
+            title={state.soloLayerId === id ? "Exit solo focus" : "Solo focus layer"}
+            onClick={() => core.setChrome({ soloLayerId: core.getState().soloLayerId === id ? null : id })}
+            className={cn(
+              "flex size-7 items-center justify-center rounded-xl text-muted hover:text-text",
+              state.soloLayerId === id ? "bg-field text-text opacity-100" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
+            )}
+          >
+            <Crosshair aria-hidden className="size-3.5" />
+          </button>
+          <button
+            type="button"
             aria-label={n.visible ? `Hide ${name}` : `Show ${name}`}
             onClick={() => core.dispatch({ type: "update", id, patch: { visible: !n.visible } })}
-            className={cn("flex size-7 items-center justify-center rounded-xl text-muted hover:text-text", n.visible &&"opacity-0 group-hover:opacity-100 focus-visible:opacity-100")}
+            className={cn("flex size-7 items-center justify-center rounded-xl text-muted hover:text-text", n.visible && "opacity-0 group-hover:opacity-100 focus-visible:opacity-100")}
           >
             {n.visible ? <Eye aria-hidden className="size-4" /> : <EyeOff aria-hidden className="size-4" />}
           </button>

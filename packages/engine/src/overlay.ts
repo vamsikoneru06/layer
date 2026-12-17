@@ -1,5 +1,6 @@
 import type { Doc, NodeId } from "@vash/schema";
 import { handlePositions, HANDLE_DIRECTIONS, selectionFrame, type ResizeHandle } from "./handles";
+import type { GuideOverlayMode, MeasureHud } from "./editor-core";
 import { boxCorners, type Box, type Point } from "./math";
 import { photoExtent } from "./photos";
 import { worldMatrix } from "./scene";
@@ -29,6 +30,16 @@ export interface OverlayState {
   brush?: { at: Point; radius: number } | null;
   /** Pen and point editing: anchors (squares) and curve handles (dots on lines), in artboard units. */
   anchors?: AnchorPath | null;
+  /** Freehand lasso polygon in artboard units. */
+  lassoPoints?: readonly Point[] | null;
+  /** Knife slice cut line in artboard units. */
+  knifeSegment?: readonly [Point, Point] | null;
+  /** Live Alt measurement distance and angle HUD badge. */
+  measureHud?: MeasureHud | null;
+  /** Draws 1px sub-pixel grid overlay when zoom >= 4. */
+  pixelGrid?: boolean;
+  /** Composition guide overlay (`thirds`, `golden`, `diagonal`, `crosshair`). */
+  guideOverlay?: GuideOverlayMode;
 }
 
 export const GUIDE_COLOR = "#FF3EA5";
@@ -121,6 +132,40 @@ export function renderOverlay(ctx: CanvasRenderingContext2D, doc: Doc, v: Viewpo
       { x: mx, y: height - my },
     ].map((p) => toScreen(v, p));
     haloStroke(ctx, box, true, INK, true);
+  }
+  if (s.pixelGrid && v.zoom >= 4) {
+    ctx.strokeStyle = "rgba(29,29,31,0.09)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = 1; x < width; x++) {
+      const a = toScreen(v, { x, y: 0 });
+      const b = toScreen(v, { x, y: height });
+      ctx.moveTo(Math.round(a.x) + 0.5, a.y);
+      ctx.lineTo(Math.round(b.x) + 0.5, b.y);
+    }
+    for (let y = 1; y < height; y++) {
+      const a = toScreen(v, { x: 0, y });
+      const b = toScreen(v, { x: width, y });
+      ctx.moveTo(a.x, Math.round(a.y) + 0.5);
+      ctx.lineTo(b.x, Math.round(b.y) + 0.5);
+    }
+    ctx.stroke();
+  }
+  if (s.guideOverlay && s.guideOverlay !== "none") {
+    const drawOverlayLine = (p0: Point, p1: Point) => haloStroke(ctx, [toScreen(v, p0), toScreen(v, p1)], false, "rgba(0,113,227,0.7)", true);
+    if (s.guideOverlay === "thirds" || s.guideOverlay === "golden") {
+      const ratios = s.guideOverlay === "thirds" ? [1 / 3, 2 / 3] : [0.381966, 0.618034];
+      for (const r of ratios) {
+        drawOverlayLine({ x: width * r, y: 0 }, { x: width * r, y: height });
+        drawOverlayLine({ x: 0, y: height * r }, { x: width, y: height * r });
+      }
+    } else if (s.guideOverlay === "diagonal") {
+      drawOverlayLine({ x: 0, y: 0 }, { x: width, y: height });
+      drawOverlayLine({ x: width, y: 0 }, { x: 0, y: height });
+    } else if (s.guideOverlay === "crosshair") {
+      drawOverlayLine({ x: width / 2, y: 0 }, { x: width / 2, y: height });
+      drawOverlayLine({ x: 0, y: height / 2 }, { x: width, y: height / 2 });
+    }
   }
 
   if (s.hover && !s.selection.includes(s.hover) && !s.dragging) {
@@ -260,5 +305,50 @@ export function renderOverlay(ctx: CanvasRenderingContext2D, doc: Doc, v: Viewpo
     ctx.lineWidth = 1;
     ctx.strokeStyle = INK;
     ctx.stroke();
+  }
+
+  if (s.lassoPoints && s.lassoPoints.length > 1) {
+    const pts = s.lassoPoints.map((p) => toScreen(v, p));
+    ctx.fillStyle = "rgba(0,113,227,0.08)";
+    ctx.beginPath();
+    pts.forEach((q, i) => (i === 0 ? ctx.moveTo(q.x, q.y) : ctx.lineTo(q.x, q.y)));
+    ctx.closePath();
+    ctx.fill();
+    haloStroke(ctx, pts, true, "#0071E3", true);
+  }
+
+  if (s.knifeSegment) {
+    const [a, b] = s.knifeSegment;
+    const sa = toScreen(v, a);
+    const sb = toScreen(v, b);
+    haloStroke(ctx, [sa, sb], false, "#E5484D", true);
+    for (const p of [sa, sb]) {
+      ctx.fillStyle = "#E5484D";
+      ctx.strokeStyle = HALO;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
+  if (s.measureHud) {
+    const p = toScreen(v, s.measureHud.at);
+    const text = `dX ${Math.round(s.measureHud.dx)}  dY ${Math.round(s.measureHud.dy)}  |  ${Math.round(s.measureHud.dist)} px  ${Math.round(s.measureHud.angle)} deg`;
+    ctx.save();
+    ctx.font = "600 11px system-ui, sans-serif";
+    const padX = 8;
+    const w = ctx.measureText(text).width + padX * 2;
+    const x = Math.round(p.x + 12);
+    const y = Math.round(p.y + 12);
+    ctx.fillStyle = "rgba(29,29,31,0.9)";
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, 22, 6);
+    ctx.fill();
+    ctx.fillStyle = "#FFFFFF";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, x + padX, y + 11);
+    ctx.restore();
   }
 }

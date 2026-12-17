@@ -108,3 +108,20 @@ export function addStop(stops: Linear["stops"]): Linear["stops"] {
   const offset = Math.round(((sorted[at]!.offset + sorted[at + 1]!.offset) / 2) * 100) / 100;
   return sortStops([...sorted, { offset, color: sorted[at]!.color }]);
 }
+
+/** Curated multi-stop gradient presets (non-purple, editorial & monochrome calibrated). */
+export const GRADIENT_PRESETS: readonly { name: string; stops: Linear["stops"] }[] = [
+  { name: "Studio noir", stops: [{ offset: 0, color: "#1D1D1F" }, { offset: 1, color: "#6E6E73" }] },
+  { name: "Ocean teal", stops: [{ offset: 0, color: "#0B4F6C" }, { offset: 0.55, color: "#12A594" }, { offset: 1, color: "#9CECFB" }] },
+  { name: "Warm amber", stops: [{ offset: 0, color: "#D97706" }, { offset: 0.5, color: "#F59E0B" }, { offset: 1, color: "#FDE68A" }] },
+  { name: "Sunset coral", stops: [{ offset: 0, color: "#C2410C" }, { offset: 0.5, color: "#F97316" }, { offset: 1, color: "#FED7AA" }] },
+  { name: "Sage mint", stops: [{ offset: 0, color: "#065F46" }, { offset: 1, color: "#A7F3D0" }] },
+  { name: "Cobalt steel", stops: [{ offset: 0, color: "#1E3A8A" }, { offset: 0.5, color: "#0071E3" }, { offset: 1, color: "#93C5FD" }] },
+  { name: "Espresso cream", stops: [{ offset: 0, color: "#3E2723" }, { offset: 0.6, color: "#A1887F" }, { offset: 1, color: "#EFEBE9" }] },
+  { name: "Paper silver", stops: [{ offset: 0, color: "#F5F5F7" }, { offset: 1, color: "#D1D1D6" }] },
+];
+
+/** Mirrors stop offsets around 0.5 so start and end colours trade places cleanly. */
+export function reverseStops(stops: Linear["stops"]): Linear["stops"] {
+  return sortStops(stops.map((s) => ({ offset: Math.round((1 - s.offset) * 100) / 100, color: s.color })));
+}

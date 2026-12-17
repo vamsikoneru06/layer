@@ -1,10 +1,17 @@
 export { createEditor, type Editor, type EditorOptions } from "./editor";
-export { EditorCore, type EditorState } from "./editor-core";
+export {
+  EditorCore,
+  type ColorVisionMode,
+  type EditorState,
+  type GuideOverlayMode,
+  type MeasureHud,
+  type RulerUnit,
+} from "./editor-core";
 export { applyCommand, type Command, type NodePatch } from "./commands";
 export { History, HISTORY_LIMIT } from "./history";
 export { checkPolicy, type EditMode, type PolicyResult } from "./policy";
 export { planBrandKit, type BrandPlan, type BrandStyle } from "./brand";
-export { createInteraction, type Interaction, type PointerInput, type Tool, type WheelInput } from "./interaction";
+export { createInteraction, nodesInPolygon, type Interaction, type PointerInput, type Tool, type WheelInput } from "./interaction";
 export { BOOLEAN_LABELS, booleanBlocker, combineRings, outlineRings, planBoolean, type BooleanOp } from "./boolean";
 export {
   BRUSH_LOOKS,
@@ -165,7 +172,7 @@ export {
   type RepeatSpec,
   type SplitBy,
 } from "./layer-ops";
-export { encodeQr, QR_MAX_VERSION, qrCapacity, qrPath, type QrCode } from "./qr";
+export { encodeQr, formatQrPayload, QR_MAX_VERSION, qrCapacity, qrPath, type QrCode, type QrPayloadSpec } from "./qr";
 export { buildSvg, needsRaster, type Raster, type SvgOptions } from "./svg";
 export { exportSvg } from "./export";
 export { anchorsOf, anchorsPath, penNode, pointsCommand, type Anchor, type AnchorPath } from "./pen";
@@ -219,3 +226,102 @@ export { planMatchSize, matchSizeSelection, type MatchSizeAxis } from "./layout-
 export { computeHistogram, type Histogram } from "./histogram";
 export { buildZip, type ZipEntry } from "./zip";
 export { auditDesign, type AuditIssue } from "./audit";
+export {
+  planConcentricRings,
+  planRoughenPath,
+  planSimplifyAnchors,
+  planSlicePath,
+  planSmoothAllAnchors,
+  planToggleAnchorCorner,
+  safeAreaGuides,
+  type SafeAreaPreset,
+} from "./vector-craft";
+export { createPatternBackdrop, insertPatternBackdrop, type BackdropKind } from "./vector-shapes";
+export { pathEndpoints, strokeDashArray } from "./path-endpoints";
+export {
+  planResetTransform,
+  planSetSpacing,
+  planSwapPositions,
+  planSwapSizes,
+  resetTransformSelection,
+  setSpacingSelection,
+  swapPositionsSelection,
+  swapSizesSelection,
+} from "./layout-ops";
+export {
+  insertCalendarGrid,
+  insertDiagramWidget,
+  insertFlowchartNode,
+  insertStatCard,
+  insertSymbolGlyph,
+  insertTypographyScale,
+  insertWordCloud,
+  planConnector,
+  SYMBOL_GLYPHS,
+  type ConnectorStyle,
+  type DiagramWidgetKind,
+  type FlowchartKind,
+  type ScaleRatio,
+} from "./diagram";
+export {
+  insertStructuredTable,
+  parseMarkdownTable,
+  planImportMarkdownTable,
+  planSortTableRows,
+  planTransposeTable,
+  type StructuredTableKind,
+} from "./table-ops";
+export { insertSvgPath, parseSvgSnippet, shapeToSvgMarkup, type ParsedSvgShape } from "./svg-import";
+export {
+  extractMergeFields,
+  generateHookHeadlines,
+  planDataMerge,
+  planFitTextBox,
+  planSnapTypographyScale,
+  planSyncTextStyle,
+} from "./text-extras";
+export {
+  computeSubjectFocusCrop,
+  frameMaskShape,
+  insertMeshBackground,
+  insertMoodboardSwatches,
+  insertSplitCollage,
+  planCreateReflection,
+  planFrameMaskPreset,
+  planIsometricTransform,
+  traceRasterToSvgPath,
+  type CollageLayout,
+  type FrameMaskPreset,
+  type IsometricSide,
+} from "./photo-craft";
+export {
+  addBeatMarkers,
+  applyAutoAnimateMatch,
+  applyCinemaGrade,
+  exportCaptionsSrt,
+  exportCaptionsVtt,
+  insertCountdownScenes,
+  insertLowerThird,
+  insertProgressBar,
+  insertSplitScreen,
+  parseSrtOrVtt,
+  planKineticPreset,
+  planRippleDeleteScene,
+  retimeVideo,
+  sceneLayerBars,
+  splitAudioTrack,
+  type CinemaGradePreset,
+  type KineticPresetKind,
+} from "./video-studio";
+export {
+  addOnTop,
+  computeTopAlignedCrop,
+  exportDocHtmlCss,
+  findUnusedAssets,
+  insertPosterComposition,
+  isOutOfCmykGamut,
+  planPurgeUnusedAssets,
+  planSelectiveStylePaste,
+  type PosterStarterKind,
+  type StylePasteAspect,
+} from "./workspace-studio";

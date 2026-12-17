@@ -302,3 +302,39 @@ export function qrPath(code: QrCode, quiet = 2): string {
   });
   return parts.join("");
 }
+
+export type QrPayloadSpec =
+  | { kind: "url"; url: string }
+  | { kind: "wifi"; ssid: string; password: string; security?: "WPA" | "WEP" | "nopass" }
+  | { kind: "vcard"; name: string; phone?: string; email?: string; org?: string }
+  | { kind: "email"; to: string; subject?: string }
+  | { kind: "sms"; to: string; message?: string };
+
+/** Builds a standards-compliant QR payload string for URLs, Wi-Fi login cards, vCards, Email, or SMS. */
+export function formatQrPayload(spec: QrPayloadSpec): string {
+  switch (spec.kind) {
+    case "url":
+      return spec.url.trim();
+    case "wifi": {
+      const sec = spec.security ?? "WPA";
+      const esc = (s: string) => s.replace(/([\\;,:"])/g, "\\$1");
+      return `WIFI:T:${sec};S:${esc(spec.ssid.trim())};P:${esc(spec.password)};;`;
+    }
+    case "vcard":
+      return [
+        "BEGIN:VCARD",
+        "VERSION:3.0",
+        `FN:${spec.name.trim()}`,
+        spec.org ? `ORG:${spec.org.trim()}` : "",
+        spec.phone ? `TEL:${spec.phone.trim()}` : "",
+        spec.email ? `EMAIL:${spec.email.trim()}` : "",
+        "END:VCARD",
+      ]
+        .filter(Boolean)
+        .join("\n");
+    case "email":
+      return `mailto:${spec.to.trim()}${spec.subject ? `?subject=${encodeURIComponent(spec.subject)}` : ""}`;
+    case "sms":
+      return `smsto:${spec.to.trim()}${spec.message ? `:${spec.message}` : ""}`;
+  }
+}

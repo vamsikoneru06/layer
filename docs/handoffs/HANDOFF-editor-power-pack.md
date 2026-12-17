@@ -30,7 +30,15 @@ The owner asked for four required features, 15 extras, and then "+20 big feature
 | Custom scroll (themed, smooth) | Done, committed (cf26120) |
 | 15 extra features | Done, committed (b197513) |
 | **+20 big features** | **Done, committed on `feat/editor-power-pack`.** |
-| **+40 extra features** | **Done, verified across schema/engine/web, light mode & phone width.** |
+| **+40 extra features** | **Done, committed on `feat/editor-power-pack`.** |
+| **+100 standout features (Batches A–E)** | **Done, tested, browser-verified (light mode & 390×844), committed locally.** |
+
+The +100 additions (5 batches of 20 across schema, engine, and web):
+- **Batch A (Canvas Superpowers & Vector Craft):** Extended stroke dashes (`long-dash`, `dash-dot`, `morse`) and arrowheads (`arrow`, `triangle`, `dot`, `diamond`), Knife slice tool, Lasso polygon selection, Pixel grid (400%+ zoom), Composition guide overlays (`thirds`, `golden`, `diagonal`, `crosshair`), Transparency checkerboard, Safe-area guide presets (`reels`, `shorts`, `bleed-3mm`, `poster-safe`), Layer Solo focus, Clickable ruler units (`px | in | cm | mm`), Alt measurement HUD, Roughen / Concentric Rings / Smooth / Simplify / Toggle corner anchor tools, Pattern backdrops (`isometric`, `radar`, `bauhaus-stripes`, `confetti`, `halftone-dots`), Swap positions/sizes, Explicit spacing gap, Reset transform, Curved text presets (`Flat`, `Arch`, `Smile`, `Badge`), and Local saved components (`saved-components.ts`).
+- **Batch B (Typography, Diagrams, Tables, SVG Import & Data Merge):** Paragraph gap spacing (`paraGap`), True small caps (`smallCaps`), Live fit box to text, Sync text role across page, Snap modular typography scale, Hook headline generator, Curated non-purple gradient presets + Reverse stops, Sentence & smart editorial title case, Word cloud / Data merge (`{{token}}`) dialog, Multi-mode QR payloads (URL/Wi-Fi/vCard/Email/SMS), Flowchart nodes & elbow/curved connectors, KPI stat cards, Progress ring / star / roadmap widgets, Calendar month grids, Unicode symbol glyphs, Invoice/Schedule/Pricing/Leaderboard tables, Markdown table import + Sort rows + Transpose, SVG snippet/path import, and live SVG `<feColorMatrix>` colour-vision simulation.
+- **Batch C (Pro Photo Lab, Shaders, Procedural Textures & Print):** Shader levels (`black`/`gamma`/`white`), tilt-shift blur, risograph halftone, chromatic glitch, hue rotation, soft edge fade, tinted vignette, 6 additional seamless procedural textures (`linen`, `stipple`, `contour`, `wood`, `terrazzo`, `noise-heavy`), Frame mask shape presets (`stamp`, `torn`, `arch`, `hexagon`, `ticket`, `star`), Mirror reflection, Isometric left/right skew, Split photo collages (`2-split`, `3-asym`, `4-grid`, `5-mosaic`), Saliency subject focus crop, Raster-to-SVG silhouette tracer, Radial mesh backdrop, Moodboard palette swatches, Duotone & shadow presets, Low-DPI frame print audit, and Edge chroma key sampler.
+- **Batch D (Motion, Video Timeline, Audio Studio & Kinetic Typography):** `.srt` / `.vtt` caption import & export, Lower-thirds, Video progress bar, Split 50/50 & PiP layouts, Countdown multi-scene generator, Video retiming (`0.75×` / `1.25×`), Cinema colour grades (`teal-orange`, `kodak-warm`, `bleach-bypass`, `fuji-soft`), Ripple delete scene, Auto-animate match transition, Audio track split at playhead & BPM beat markers (`90 / 120 / 140 BPM`), Kinetic text presets (`word-pop`, `bounce-drop`, `wipe-reveal`, `typewriter`), Scene layer timing bars, Ping-pong reverse GIF export & Scenes PNG ZIP export, and Presenter elapsed timer HUD.
+- **Batch E (Workspace Studio, Export & Collaboration Polish):** Unused asset detection & undoable purge (`AuditDialog` + `File` menu), Poster starter compositions (`swiss-grid`, `bauhaus-blocks`, `concentric-orbit`, `editorial-split`), Selective style paste (`Fill only` / `FX only`), HTML/CSS layout snippet export, CMYK neon gamut audit check, Top-aligned portrait smart focus, WebP image export & Multi-size Social Pack ZIP (`resizeDoc` across 4 social sizes), Multi-layer shared Opacity & Blend batch editor, Local quick checkpoints (`local-checkpoints.ts` inside `VersionHistoryPanel`), Per-layer browser review notes (`layer-notes.ts` + badge in `LayersPanel`), Searchable keyboard shortcuts, Recent command palette actions, Split compare (`Before / After` canvas overlay), and Zen mode floating undo/redo/zoom bar.
 
 The +40 list (4 batches of 10):
 - **Batch 1 (Vector, Shape & Canvas Precision):** Per-corner rect radius (`corners` tuple on shapes & frames), Smooth corners on polygons & paths (`planRoundCorners`), Procedural Star/Spiral/Wave vector generator (`vector-shapes.ts` + dialog + Shapes tile), Simplify & Reverse path direction (`planSimplifyPath`, `planReversePath`), 3D Extrude (`extrude` on shapes & text), Smart Eyedropper tool (`Tool = "eyedropper"`, shortcut `I`), Mirror/Symmetry freehand drawing (`none`, `horizontal`, `vertical`, `quad`, `mandala`), Wireframe outline view (`Ctrl+Shift+Y`), Invert Selection (`Ctrl+Shift+I`) & Select Locked/Hidden/Overlapping (`selectByCondition`), Align to Key Object (`to: "key"`).
@@ -97,13 +105,11 @@ Also: the Insert rail's Shapes tab has Chart and QR code tiles, and the MCP assi
 
 ## Checks run
 
-- `corepack pnpm -r typecheck`: passes.
-- `corepack pnpm -r lint`: passes.
-- `corepack pnpm -r test`: schema 113 passed, engine 760 passed (59 files), web 124 files and 2062 passed (1 skipped).
-- Browser checks on a local dev server (`http://localhost:3010`, light mode at `1440x900` and `390x844`):
-  - Verified header truncation/clearance, 2x2 Shapes extras grid, Table editor, Blob generator, Skew X/Y, Layout grid, Saved styles, Draw tool (`Snap to shape`, `Erase / Fix`), Selective colour, Chroma key, Replace colour, Offset path, Scene transitions, Keyframes & Motion paths, and zero horizontal overflow or console errors at `390x844`.
-  - Fixed header title/status overlap, `InsertRail` 2-column grid, `NumberField` prefix width overlap, and `Button` inline icon alignment during the browser pass.
-  - Note: Music tab (`Duck under speech` & waveform strip) and Video GIF export action are signed-in gated in guest mode and were verified via unit tests (`batch3.test.ts`).
+- `corepack pnpm --filter @vash/schema typecheck` and `test`: 5 files, 113 passed.
+- `corepack pnpm --filter @vash/engine typecheck` and `test`: 68 files, 798 passed.
+- `corepack pnpm --filter @vash/web typecheck`, `lint`, and `test`: 124 files, 2063 passed (1 skipped).
+- Browser checks on a local dev server (`http://localhost:3010`, light mode at `1440x900`, `1280x800`, and `390x844`):
+  - Verified desktop light mode header spacing (zero truncation/overlap after switching `EditorHeader` to flex layout), Poster starters, Multi-layer shared appearance, Saved styles & Layer review note badge, Lasso/Slice tools, Split compare slider, Version history Quick checkpoints (`Save` button alignment fixed), Searchable shortcuts, Export popover, and mobile `390x844` sheets (`Add`, `Edit`, `Layers`) with zero horizontal overflow (`390 === 390`) and zero console/page errors.
 
 ## Next steps (in order)
 

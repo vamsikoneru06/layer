@@ -11,6 +11,7 @@ import { frameAt, inFrame, swapPhotos, zoomPhoto } from "./photos";
 import { drawOrder, parentOf, topLevelOf, worldMatrix } from "./scene";
 import { createSnapper, measureDistanceLines, spacingSnap, type Guide, type SpacingIndicator, type Snapper } from "./snapping";
 import { toWorld, zoomAt } from "./viewport";
+import { planSlicePath } from "./vector-craft";
 
 /** A pointer event in CSS px relative to the canvas. `button`: 0 primary, 1 middle. */
 export interface PointerInput {
@@ -37,7 +38,41 @@ export interface WheelInput {
  * `draw` lays down freehand strokes or erases them (see draw.ts).
  * A view setting like the viewport: not part of the document, so not in the undo history.
  */
-export type Tool = "select" | "hand" | "draw" | "pen" | "eyedropper";
+export type Tool = "select" | "hand" | "draw" | "pen" | "eyedropper" | "lasso" | "knife";
+
+function pointInPolygon(p: Point, poly: readonly Point[]): boolean {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i]!.x, yi = poly[i]!.y;
+    const xj = poly[j]!.x, yj = poly[j]!.y;
+    const intersect = yi > p.y !== yj > p.y && p.x < ((xj - xi) * (p.y - yi)) / (yj - yi || 1e-12) + xi;
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+/** Top-level visible layers whose centre or bounding box corners fall inside the lasso polygon. */
+export function nodesInPolygon(doc: Doc, poly: readonly Point[]): NodeId[] {
+  if (poly.length < 3) return [];
+  const out: NodeId[] = [];
+  for (const id of drawOrder(doc)) {
+    const n = doc.nodes[id];
+    if (!n || !n.visible) continue;
+    const top = topLevelOf(doc, id);
+    if (out.includes(top)) continue;
+    const b = worldBounds(doc, top);
+    if (!b) continue;
+    const samples: Point[] = [
+      { x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 2 },
+      { x: b.minX, y: b.minY },
+      { x: b.maxX, y: b.minY },
+      { x: b.maxX, y: b.maxY },
+      { x: b.minX, y: b.maxY },
+    ];
+    if (samples.some((pt) => pointInPolygon(pt, poly))) out.push(top);
+  }
+  return out;
+}
 
 export interface Interaction {
   pointerDown(e: PointerInput): void;
@@ -85,6 +120,8 @@ type Drag =
   | { kind: "resize"; handle: ResizeHandle; id: NodeId; start: Start; snapper: Snapper | null }
   | { kind: "rotate"; id: NodeId; start: Start; centre: Point; fromAngle: number }
   | { kind: "marquee"; from: Point; base: NodeId[] }
+  | { kind: "lasso"; points: Point[]; base: NodeId[] }
+  | { kind: "knife"; from: Point; to: Point }
   | { kind: "pan"; last: Point }
   /** Crop mode: moving the photo inside its frame (`linear` maps world deltas into the frame). */
   | { kind: "photo"; id: NodeId; at: Point; start: FrameContent; linear: Mat }
@@ -224,7 +261,8 @@ export function createInteraction(core: EditorCore, hooks?: { onEyedrop?: (pt: P
       commands.push({ type: "update", id, patch: { transform: { ...s.transform, x: s.transform.x + local.x, y: s.transform.y + local.y } } });
     }
     if (!core.preview({ type: "batch", commands })) return finish(false);
-    core.setChrome({ guides: snap.guides, spacing });
+    const hud = e.alt ? { dx, dy, dist: Math.hypot(dx, dy), angle: (Math.atan2(dy, dx) * 180) / Math.PI, at: p } : null;
+    core.setChrome({ guides: snap.guides, spacing, measureHud: hud });
   }
 
   function resizeTo(d: Extract<Drag, { kind: "resize" }>, e: PointerInput): void {
@@ -435,7 +473,18 @@ export function createInteraction(core: EditorCore, hooks?: { onEyedrop?: (pt: P
       if (commit) core.commitTransaction();
       else core.cancelTransaction();
     }
-    core.setChrome({ dragging: false, guides: [], spacing: [], measureLines: [], marquee: null });
+    if (d?.kind === "knife" && commit) {
+      const plan = planSlicePath(core.doc, core.getState().selection, d.from, d.to, core.mode);
+      if (plan.ok) {
+        if (core.dispatch(plan.command)) {
+          core.select(plan.select);
+          if (plan.notice) core.setChrome({ notice: plan.notice });
+        }
+      } else {
+        core.setChrome({ notice: plan.reason });
+      }
+    }
+    core.setChrome({ dragging: false, guides: [], spacing: [], measureLines: [], measureHud: null, marquee: null, lassoPoints: null, knifeSegment: null });
   }
 
   return {
@@ -451,6 +500,20 @@ export function createInteraction(core: EditorCore, hooks?: { onEyedrop?: (pt: P
       const s = core.getState();
       if (tool === "eyedropper") {
         hooks?.onEyedrop?.({ x: e.x, y: e.y });
+        return;
+      }
+      if (tool === "lasso") {
+        const p = world(e);
+        const base = e.shift ? [...s.selection] : [];
+        if (!e.shift) core.select([]);
+        drag = { kind: "lasso", points: [p], base };
+        core.setChrome({ lassoPoints: [p] });
+        return;
+      }
+      if (tool === "knife") {
+        const p = world(e);
+        drag = { kind: "knife", from: p, to: p };
+        core.setChrome({ knifeSegment: [p, p] });
         return;
       }
       if (tool === "draw") {
@@ -575,8 +638,20 @@ export function createInteraction(core: EditorCore, hooks?: { onEyedrop?: (pt: P
         const hit = hoverHandle ? null : hitTest(s.doc, world(e));
         const hover = hit ? topLevelOf(s.doc, hit) : null;
         const measureLines = e.alt && tool === "select" && s.selection.length > 0 ? measureDistanceLines(s.doc, s.selection, hover) : [];
-        if (hover !== s.hover || measureLines.length > 0 || s.measureLines.length > 0) {
-          core.setChrome({ hover, measureLines });
+        const selBox = s.selection.length > 0 ? worldBounds(s.doc, s.selection[0]!) : null;
+        const pt = world(e);
+        const measureHud =
+          e.alt && tool === "select" && selBox
+            ? (() => {
+                const cx = (selBox.minX + selBox.maxX) / 2;
+                const cy = (selBox.minY + selBox.maxY) / 2;
+                const dx = pt.x - cx;
+                const dy = pt.y - cy;
+                return { dx, dy, dist: Math.hypot(dx, dy), angle: (Math.atan2(dy, dx) * 180) / Math.PI, at: pt };
+              })()
+            : null;
+        if (hover !== s.hover || measureLines.length > 0 || s.measureLines.length > 0 || measureHud !== null || s.measureHud !== null) {
+          core.setChrome({ hover, measureLines, measureHud });
         }
         return;
       }
@@ -639,6 +714,21 @@ export function createInteraction(core: EditorCore, hooks?: { onEyedrop?: (pt: P
           core.setChrome({ marquee: box });
           return;
         }
+        case "lasso": {
+          const p = world(e);
+          const last = d.points[d.points.length - 1]!;
+          if (Math.hypot(p.x - last.x, p.y - last.y) * view().zoom < 3) return;
+          d.points.push(p);
+          core.select([...d.base, ...nodesInPolygon(core.doc, d.points)]);
+          core.setChrome({ lassoPoints: [...d.points] });
+          return;
+        }
+        case "knife": {
+          const p = world(e);
+          d.to = p;
+          core.setChrome({ knifeSegment: [d.from, p] });
+          return;
+        }
       }
     },
 
@@ -684,7 +774,7 @@ export function createInteraction(core: EditorCore, hooks?: { onEyedrop?: (pt: P
     setAlt(held) {
       const s = core.getState();
       if (!held) {
-        if (s.measureLines.length > 0) core.setChrome({ measureLines: [] });
+        if (s.measureLines.length > 0 || s.measureHud) core.setChrome({ measureLines: [], measureHud: null });
         return;
       }
       if (!drag && tool === "select" && s.selection.length > 0 && lastPointer) {
@@ -725,7 +815,7 @@ export function createInteraction(core: EditorCore, hooks?: { onEyedrop?: (pt: P
       if (drag?.kind === "pan") return "grabbing";
       if (space || tool === "hand") return "grab";
       if (tool === "draw") return drawing.mode === "brush" ? "crosshair" : "none";
-      if (tool === "pen" || tool === "eyedropper") return "crosshair";
+      if (tool === "pen" || tool === "eyedropper" || tool === "lasso" || tool === "knife") return "crosshair";
       if (drag?.kind === "point") return "grabbing";
       if (drag?.kind === "photo") return "grabbing";
       if (core.getState().cropping && hoverPhoto) return "grab";

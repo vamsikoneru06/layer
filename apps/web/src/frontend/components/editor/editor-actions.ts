@@ -11,25 +11,49 @@ import {
   flipSelection,
   groupSelection,
   handleKey,
+  insertCalendarGrid,
   insertChart,
+  insertDiagramWidget,
+  insertFlowchartNode,
+  insertMeshBackground,
+  insertMoodboardSwatches,
+  insertPatternBackdrop,
+  insertPosterComposition,
+  insertSplitCollage,
+  insertStatCard,
+  insertStructuredTable,
   insertTable,
+  insertTypographyScale,
   lockLabel,
   maskSelection,
   matchSizeSelection,
   offsetPathBlocker,
   outlineStrokeBlocker,
   planArrangeCircle,
+  planConcentricRings,
+  planConnector,
+  planFitTextBox,
   planMask,
   planMatchSize,
   planOutlineStroke,
+  planPurgeUnusedAssets,
   planRecognizeShape,
   planReleaseMask,
+  planResetTransform,
   planReversePath,
+  planRoughenPath,
   planRoundCorners,
+  planSimplifyAnchors,
   planSimplifyPath,
+  planSmoothAllAnchors,
+  planSnapTypographyScale,
   planSplitText,
+  planSwapPositions,
+  planSwapSizes,
+  planSyncTextStyle,
   planTidyGrid,
   releaseMaskSelection,
+  shapeToSvgMarkup,
   splitTextSelection,
   pasteStyleToSelection,
   planAlign,
@@ -55,12 +79,16 @@ import {
   type AlignEdge,
   type Axis,
   type BooleanOp,
+  type ColorVisionMode,
   type Command,
   type EditorCore,
   type EditorState,
+  type GuideOverlayMode,
   type Measure,
   type Plan,
   type ReorderTarget,
+  type RulerUnit,
+  type SafeAreaPreset,
   type SplitBy,
 } from "@vash/engine";
 import type { MenuItem } from "@/frontend/components/ui/menu";
@@ -127,8 +155,48 @@ export const ACTION_IDS = [
   "simplifyPath",
   "reversePath",
   "recognizeShape",
+  "roughenPath",
+  "concentricRings",
+  "smoothAnchors",
+  "simplifyAnchors",
+  "swapPositions",
+  "swapSizes",
+  "connectLayers",
+  "resetTransform",
+  "copyShapeSvg",
   "toggleLayoutGrid",
   "toggleWireframe",
+  "toggleSplitCompare",
+  "togglePixelGrid",
+  "toggleTransparencyGrid",
+  "cycleGuideOverlay",
+  "cycleRulerUnit",
+  "cycleColorVision",
+  "safeAreaReels",
+  "safeAreaShorts",
+  "safeAreaBleed",
+  "insertBackdropIso",
+  "insertBackdropRadar",
+  "insertBackdropHalftone",
+  "insertBackdropStripes",
+  "insertBackdropConfetti",
+  "insertStatCard",
+  "insertFlowchart",
+  "insertProgressRing",
+  "insertCalendar",
+  "insertTypographyScale",
+  "insertInvoiceTable",
+  "insertWordCloud",
+  "importSvg",
+  "insertCollageSplit",
+  "insertMeshBg",
+  "insertMoodboard",
+  "insertPosterSwiss",
+  "purgeUnusedAssets",
+  "fitTextBox",
+  "syncTextStyle",
+  "snapTypeScale",
+  "dataMerge",
   "insertChart",
   "insertTable",
   "insertBlob",
@@ -250,6 +318,12 @@ export interface ActionHost {
   toggleSafeArea(): void;
   toggleMargins(): void;
   clearGuides(): void;
+  applyGuidePreset?: (preset: SafeAreaPreset) => void;
+  importSvg?: () => void;
+  wordCloud?: () => void;
+  dataMerge?: () => void;
+  splitCompare?: boolean;
+  toggleSplitCompare?: () => void;
 }
 
 const DELETE_KEY = { key: "Delete", mod: false, shift: false, alt: false } as const;
@@ -293,6 +367,11 @@ const FLIP = [
 export type ActionState = Pick<EditorState, "doc" | "selection" | "mode" | "canUndo" | "canRedo"> & {
   viewport: Pick<EditorState["viewport"], "zoom">;
   wireframe?: boolean;
+  pixelGrid?: boolean;
+  transparencyGrid?: boolean;
+  guideOverlay?: GuideOverlayMode;
+  rulerUnit?: RulerUnit;
+  colorVision?: ColorVisionMode;
 };
 
 /** Every editor action with its current enabled state. Rebuilt when `state` or the clipboard style changes. */
@@ -352,7 +431,85 @@ export function buildActions(state: ActionState, core: EditorCore, host: ActionH
     { id: "simplifyPath", label: "Simplify path", disabled: reasonOf(planSimplifyPath(doc, selection, state.mode)), run: () => void runPlan(core, planSimplifyPath(doc, selection, state.mode)) },
     { id: "reversePath", label: "Reverse path direction", disabled: reasonOf(planReversePath(doc, selection, state.mode)), run: () => void runPlan(core, planReversePath(doc, selection, state.mode)) },
     { id: "recognizeShape", label: "Recognise doodle shape", disabled: reasonOf(planRecognizeShape(doc, selection, state.mode)), run: () => void runPlan(core, planRecognizeShape(doc, selection, state.mode)) },
+    { id: "roughenPath", label: "Roughen shape edges", disabled: reasonOf(planRoughenPath(doc, selection, state.mode)), run: () => void runPlan(core, planRoughenPath(doc, selection, state.mode)) },
+    { id: "concentricRings", label: "Add concentric rings", disabled: reasonOf(planConcentricRings(doc, selection, state.mode)), run: () => void runPlan(core, planConcentricRings(doc, selection, state.mode)) },
+    { id: "smoothAnchors", label: "Smooth path curves", disabled: reasonOf(planSmoothAllAnchors(doc, selection.length === 1 ? selection[0] : null, state.mode)), run: () => void runPlan(core, planSmoothAllAnchors(doc, selection.length === 1 ? selection[0] : null, state.mode)) },
+    { id: "simplifyAnchors", label: "Simplify path anchors", disabled: reasonOf(planSimplifyAnchors(doc, selection.length === 1 ? selection[0] : null, state.mode)), run: () => void runPlan(core, planSimplifyAnchors(doc, selection.length === 1 ? selection[0] : null, state.mode)) },
+    { id: "swapPositions", label: "Swap positions", disabled: reasonOf(planSwapPositions(doc, selection, state.mode)), run: () => void runPlan(core, planSwapPositions(doc, selection, state.mode)) },
+    { id: "swapSizes", label: "Swap sizes", disabled: reasonOf(planSwapSizes(doc, selection, state.mode)), run: () => void runPlan(core, planSwapSizes(doc, selection, state.mode)) },
+    { id: "connectLayers", label: "Connect with curved arrow", disabled: reasonOf(planConnector(doc, selection, "curved", state.mode)), run: () => void runPlan(core, planConnector(doc, selection, "curved", state.mode)) },
+    { id: "resetTransform", label: "Reset rotation, scale and skew", disabled: reasonOf(planResetTransform(doc, selection, state.mode)), run: () => void runPlan(core, planResetTransform(doc, selection, state.mode)) },
+    {
+      id: "copyShapeSvg",
+      label: "Copy shape as SVG",
+      disabled: selection.length === 1 && doc.nodes[selection[0]!]?.type === "shape" ? undefined : "Select one shape first.",
+      run: () => {
+        const node = core.doc.nodes[core.getState().selection[0]!];
+        if (node?.type !== "shape") return;
+        const markup = shapeToSvgMarkup(node);
+        if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) void navigator.clipboard.writeText(markup).catch(() => {});
+        core.setChrome({ notice: "Copied SVG markup to clipboard." });
+      },
+    },
     { id: "toggleWireframe", label: "Wireframe outlines", shortcut: "mod+shift+y", checked: Boolean(state.wireframe), run: () => core.setChrome({ wireframe: !core.getState().wireframe }) },
+    { id: "togglePixelGrid", label: "Pixel grid (400%+ zoom)", checked: Boolean(state.pixelGrid), run: () => core.setChrome({ pixelGrid: !core.getState().pixelGrid }) },
+    { id: "toggleTransparencyGrid", label: "Transparency checkerboard", checked: Boolean(state.transparencyGrid), run: () => core.setChrome({ transparencyGrid: !core.getState().transparencyGrid }) },
+    {
+      id: "cycleGuideOverlay",
+      label: `Composition overlay (${state.guideOverlay ?? "none"})`,
+      run: () => {
+        const modes: GuideOverlayMode[] = ["none", "thirds", "golden", "diagonal", "crosshair"];
+        const cur = core.getState().guideOverlay;
+        const next = modes[(modes.indexOf(cur) + 1) % modes.length]!;
+        core.setChrome({ guideOverlay: next, notice: next === "none" ? "Composition overlay off." : `Composition overlay: ${next}.` });
+      },
+    },
+    {
+      id: "cycleRulerUnit",
+      label: `Ruler unit (${state.rulerUnit ?? "px"})`,
+      run: () => {
+        const units: RulerUnit[] = ["px", "in", "cm", "mm"];
+        const cur = core.getState().rulerUnit;
+        const next = units[(units.indexOf(cur) + 1) % units.length]!;
+        core.setChrome({ rulerUnit: next, notice: `Ruler unit: ${next}` });
+      },
+    },
+    {
+      id: "cycleColorVision",
+      label: `Colour vision preview (${state.colorVision ?? "none"})`,
+      run: () => {
+        const modes: ColorVisionMode[] = ["none", "protanopia", "deuteranopia", "tritanopia", "achromatopsia"];
+        const cur = core.getState().colorVision;
+        const next = modes[(modes.indexOf(cur) + 1) % modes.length]!;
+        core.setChrome({ colorVision: next, notice: next === "none" ? "Normal colour vision restored." : `Simulating ${next}.` });
+      },
+    },
+    { id: "safeAreaReels", label: "Add Reels / TikTok safe guides", run: () => host.applyGuidePreset?.("reels") },
+    { id: "safeAreaShorts", label: "Add YouTube Shorts safe guides", run: () => host.applyGuidePreset?.("shorts") },
+    { id: "safeAreaBleed", label: "Add 3 mm print bleed guides", run: () => host.applyGuidePreset?.("bleed-3mm") },
+    { id: "insertBackdropIso", label: "Isometric mesh backdrop", run: () => void insertPatternBackdrop(core, "isometric") },
+    { id: "insertBackdropRadar", label: "Polar radar backdrop", run: () => void insertPatternBackdrop(core, "radar") },
+    { id: "insertBackdropHalftone", label: "Halftone dots backdrop", run: () => void insertPatternBackdrop(core, "halftone-dots") },
+    { id: "insertBackdropStripes", label: "Bauhaus stripes backdrop", run: () => void insertPatternBackdrop(core, "bauhaus-stripes") },
+    { id: "insertBackdropConfetti", label: "Vector confetti backdrop", run: () => void insertPatternBackdrop(core, "confetti") },
+    { id: "insertStatCard", label: "KPI stat card", run: () => void insertStatCard(core) },
+    { id: "insertFlowchart", label: "Flowchart step card", run: () => void insertFlowchartNode(core, "process") },
+    { id: "insertProgressRing", label: "Progress ring widget", run: () => void insertDiagramWidget(core, "progress-ring", 72) },
+    { id: "insertCalendar", label: "Calendar month table", run: () => { const d = new Date(); void insertCalendarGrid(core, d.getFullYear(), d.getMonth() + 1); } },
+    { id: "insertTypographyScale", label: "Typography scale stack", run: () => void insertTypographyScale(core, 1.333, 24) },
+    { id: "insertInvoiceTable", label: "Invoice preset table", run: () => void insertStructuredTable(core, "invoice") },
+    { id: "insertWordCloud", label: "Word cloud…", run: () => host.wordCloud?.() },
+    { id: "importSvg", label: "Import SVG path…", run: () => host.importSvg?.() },
+    { id: "insertCollageSplit", label: "5-panel collage grid", run: () => void insertSplitCollage(core, "5-mosaic") },
+    { id: "insertMeshBg", label: "Radial mesh backdrop", run: () => void insertMeshBackground(core) },
+    { id: "insertMoodboard", label: "Moodboard swatch strip", run: () => void insertMoodboardSwatches(core, ["#1D1D1F", "#12A594", "#F59E0B", "#E5484D", "#0071E3"]) },
+    { id: "insertPosterSwiss", label: "Insert Swiss poster starter", run: () => void insertPosterComposition(core, "swiss-grid") },
+    { id: "purgeUnusedAssets", label: "Purge unused assets", disabled: reasonOf(planPurgeUnusedAssets(doc, state.mode)), run: () => void runPlan(core, planPurgeUnusedAssets(core.doc, core.mode)) },
+    { id: "toggleSplitCompare", label: "Split compare (Before / After)", checked: Boolean(host.splitCompare), run: () => host.toggleSplitCompare?.() },
+    { id: "fitTextBox", label: "Fit box to text", disabled: reasonOf(planFitTextBox(doc, selection.length === 1 ? selection[0] : undefined, host.measure, state.mode)), run: () => void runPlan(core, planFitTextBox(core.doc, core.getState().selection[0], host.measure, core.mode)) },
+    { id: "syncTextStyle", label: "Sync text role across page", disabled: reasonOf(planSyncTextStyle(doc, selection.length === 1 ? selection[0] : undefined, "role", state.mode)), run: () => void runPlan(core, planSyncTextStyle(core.doc, core.getState().selection[0], "role", core.mode)) },
+    { id: "snapTypeScale", label: "Snap fonts to modular scale", disabled: reasonOf(planSnapTypographyScale(doc, 16, 1.25, state.mode)), run: () => void runPlan(core, planSnapTypographyScale(core.doc, 16, 1.25, core.mode)) },
+    { id: "dataMerge", label: "Data merge ({{tokens}})…", run: () => host.dataMerge?.() },
     {
       id: "toggleLayoutGrid",
       label: "Layout grid",
@@ -415,10 +572,10 @@ export function buildActions(state: ActionState, core: EditorCore, host: ActionH
 type Layout = readonly (ActionId | "separator")[];
 
 export const MENUS = {
-  file: ["newDesign", "open", "makeCopy", "separator", "rename", "moveToFolder", "designInfo", "versionHistory", "share", "resizeDesign", "separator", "save", "download", "exportJson", "importJson", "separator", "auditDesign"],
+  file: ["newDesign", "open", "makeCopy", "separator", "rename", "moveToFolder", "designInfo", "versionHistory", "share", "resizeDesign", "separator", "save", "download", "exportJson", "importJson", "separator", "auditDesign", "purgeUnusedAssets"],
   edit: ["undo", "redo", "separator", "cut", "copy", "paste", "copyStyle", "pasteStyle", "duplicate", "stepRepeat", "delete", "separator", "selectAll", "selectInvert", "selectLocked", "selectHidden", "selectOverlapping", "selectSameFill", "selectSameStroke", "selectSameFont", "selectSameType", "group", "ungroup", "separator", "findReplace", "replaceColor", "replaceFont", "auditDesign", "commandPalette"],
-  insert: ["insertChart", "insertTable", "insertBlob", "insertVector", "insertQr", "insertBarcode"],
-  text: ["splitLetters", "splitWords", "splitLines"],
+  insert: ["insertChart", "insertTable", "insertInvoiceTable", "insertBlob", "insertVector", "insertQr", "insertBarcode", "importSvg", "separator", "insertStatCard", "insertFlowchart", "insertProgressRing", "insertCalendar", "insertTypographyScale", "insertWordCloud", "separator", "insertCollageSplit", "insertMeshBg", "insertMoodboard", "insertBackdropIso", "insertBackdropRadar", "insertBackdropHalftone", "insertBackdropStripes", "insertBackdropConfetti"],
+  text: ["splitLetters", "splitWords", "splitLines", "separator", "fitTextBox", "syncTextStyle", "snapTypeScale", "dataMerge"],
   arrange: [
     "bringForward",
     "bringToFront",
@@ -442,6 +599,10 @@ export const MENUS = {
     "separator",
     "flipHorizontal",
     "flipVertical",
+    "swapPositions",
+    "swapSizes",
+    "connectLayers",
+    "resetTransform",
     "separator",
     "union",
     "subtract",
@@ -452,6 +613,11 @@ export const MENUS = {
     "roundCorners",
     "simplifyPath",
     "reversePath",
+    "roughenPath",
+    "concentricRings",
+    "smoothAnchors",
+    "simplifyAnchors",
+    "copyShapeSvg",
     "recognizeShape",
     "separator",
     "mask",
@@ -467,15 +633,24 @@ export const MENUS = {
     "actualSize",
     "separator",
     "toggleRulers",
+    "cycleRulerUnit",
     "toggleGuides",
     "toggleGrid",
+    "togglePixelGrid",
+    "toggleTransparencyGrid",
     "toggleLayoutGrid",
+    "cycleGuideOverlay",
+    "cycleColorVision",
     "toggleWireframe",
+    "toggleSplitCompare",
     "separator",
     "toggleSnapObjects",
     "toggleSnapGuides",
     "toggleSafeArea",
     "toggleMargins",
+    "safeAreaReels",
+    "safeAreaShorts",
+    "safeAreaBleed",
     "clearGuides",
     "separator",
     "fullscreen",
@@ -534,7 +709,7 @@ export const CONTEXT_LAYOUTS = {
     "splitWords",
     "stepRepeat",
   ],
-  canvas: ["paste", "selectAll", "separator", "insertChart", "insertTable", "insertBlob", "insertVector", "insertQr", "insertBarcode"],
+  canvas: ["paste", "selectAll", "separator", "insertChart", "insertTable", "insertBlob", "insertVector", "insertQr", "insertBarcode", "separator", "insertPosterSwiss"],
 } as const satisfies Record<string, Layout>;
 
 const KEY_NAMES: Record<string, string> = { arrows: "Arrow keys", escape: "Esc" };

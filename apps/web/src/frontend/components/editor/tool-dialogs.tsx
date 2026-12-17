@@ -6,14 +6,22 @@ import {
   barcodePath,
   collectDocColors,
   collectDocFonts,
+  extractMergeFields,
   findText,
+  findUnusedAssets,
+  formatQrPayload,
   generateBlobPath,
   insertBarcode,
   insertBlob,
   insertQr,
+  insertSvgPath,
   insertVectorShape,
+  insertWordCloud,
   offsetPathBlocker,
+  parseSvgSnippet,
+  planDataMerge,
   planOffsetPath,
+  planPurgeUnusedAssets,
   planRepeat,
   planReplaceColor,
   planReplaceFont,
@@ -164,18 +172,65 @@ export function QrDialog({ open, onClose, core }: { open: boolean; onClose: () =
 }
 
 function QrForm({ onClose, core }: { onClose: () => void; core: EditorCore }) {
+  const [kind, setKind] = useState<"url" | "wifi" | "vcard" | "email">("url");
   const [text, setText] = useState("https://");
-  const bytes = new TextEncoder().encode(text.trim()).length;
+  const [ssid, setSsid] = useState("");
+  const [wifiPass, setWifiPass] = useState("");
+  const [vcName, setVcName] = useState("");
+  const [vcEmail, setVcEmail] = useState("");
+  const [vcPhone, setVcPhone] = useState("");
+  const [mailTo, setMailTo] = useState("");
+
+  const payload =
+    kind === "url"
+      ? text
+      : kind === "wifi"
+        ? formatQrPayload({ kind: "wifi", ssid, password: wifiPass, security: wifiPass ? "WPA" : "nopass" })
+        : kind === "vcard"
+          ? formatQrPayload({ kind: "vcard", name: vcName, email: vcEmail, phone: vcPhone })
+          : formatQrPayload({ kind: "email", to: mailTo });
+
+  const bytes = new TextEncoder().encode(payload.trim()).length;
   const tooLong = bytes > QR_MAX_BYTES;
+  const empty = kind === "url" ? text.trim().length === 0 : kind === "wifi" ? ssid.trim().length === 0 : kind === "vcard" ? vcName.trim().length === 0 : mailTo.trim().length === 0;
   const add = () => {
-    if (insertQr(core, text)) onClose();
+    if (!empty && !tooLong && insertQr(core, payload)) onClose();
   };
   return (
     <Dialog open onClose={onClose} title="QR code">
-      <label className="flex flex-col gap-1.5 text-[13px] text-muted">
-        Link or text
-        <input autoFocus className={INPUT} value={text} maxLength={QR_MAX_BYTES * 2} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && !tooLong && add()} />
-      </label>
+      <Segmented
+        name="QR type"
+        value={kind}
+        options={[
+          { value: "url", label: "Link" },
+          { value: "wifi", label: "Wi-Fi" },
+          { value: "vcard", label: "Contact" },
+          { value: "email", label: "Email" },
+        ]}
+        onChange={setKind}
+      />
+      {kind === "url" && (
+        <label className="flex flex-col gap-1.5 text-[13px] text-muted">
+          Link or text
+          <input autoFocus className={INPUT} value={text} maxLength={QR_MAX_BYTES * 2} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} />
+        </label>
+      )}
+      {kind === "wifi" && (
+        <div className="flex flex-col gap-2">
+          <input autoFocus placeholder="Network name (SSID)" aria-label="Wi-Fi network name" className={INPUT} value={ssid} onChange={(e) => setSsid(e.target.value)} />
+          <input placeholder="Password (leave empty if open)" aria-label="Wi-Fi password" className={INPUT} value={wifiPass} onChange={(e) => setWifiPass(e.target.value)} />
+        </div>
+      )}
+      {kind === "vcard" && (
+        <div className="flex flex-col gap-2">
+          <input autoFocus placeholder="Full name" aria-label="Contact name" className={INPUT} value={vcName} onChange={(e) => setVcName(e.target.value)} />
+          <input placeholder="Email" aria-label="Contact email" className={INPUT} value={vcEmail} onChange={(e) => setVcEmail(e.target.value)} />
+          <input placeholder="Phone" aria-label="Contact phone" className={INPUT} value={vcPhone} onChange={(e) => setVcPhone(e.target.value)} />
+        </div>
+      )}
+      {kind === "email" && (
+        <input autoFocus placeholder="hello@example.com" aria-label="Email address" className={INPUT} value={mailTo} onChange={(e) => setMailTo(e.target.value)} />
+      )}
       <p className={tooLong ? "text-[13px] text-danger" : "text-[12px] text-muted"} role={tooLong ? "alert" : undefined}>
         {tooLong ? `Too long: a QR code holds up to ${QR_MAX_BYTES} characters.` : "The code is a shape, so you can recolour and resize it. Keep good contrast so phones can read it, and test it before you print."}
       </p>
@@ -183,7 +238,7 @@ function QrForm({ onClose, core }: { onClose: () => void; core: EditorCore }) {
         <Button variant="secondary" onClick={onClose}>
           Cancel
         </Button>
-        <Button disabled={tooLong || text.trim().length === 0} onClick={add}>
+        <Button disabled={tooLong || empty} onClick={add}>
           Add QR code
         </Button>
       </div>
@@ -588,6 +643,7 @@ export function AuditDialog({ open, onClose, core }: { open: boolean; onClose: (
 function AuditBody({ onClose, core }: { onClose: () => void; core: EditorCore }) {
   const [, setTick] = useState(0);
   const issues = auditDesign(core.doc);
+  const unusedCount = findUnusedAssets(core.doc).length;
 
   return (
     <Dialog open onClose={onClose} title="Design audit">
@@ -635,10 +691,144 @@ function AuditBody({ onClose, core }: { onClose: () => void; core: EditorCore })
           ))}
         </ul>
       )}
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {unusedCount > 0 ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              const plan = planPurgeUnusedAssets(core.doc, core.mode);
+              if (plan.ok) {
+                runPlan(core, plan);
+                setTick((n) => n + 1);
+              }
+            }}
+          >
+            Purge {unusedCount} unused asset{unusedCount === 1 ? "" : "s"}
+          </Button>
+        ) : (
+          <span className="text-[11px] text-muted">No unused assets stored</span>
+        )}
         <Button variant="secondary" onClick={onClose}>
           Close
         </Button>
+      </div>
+    </Dialog>
+  );
+}
+
+/** Parses pasted SVG path `d` or `<svg>` markup and inserts an editable vector shape layer. */
+export function SvgImportDialog({ open, onClose, core }: { open: boolean; onClose: () => void; core: EditorCore | null }) {
+  return open && core ? <SvgImportForm onClose={onClose} core={core} /> : null;
+}
+
+function SvgImportForm({ onClose, core }: { onClose: () => void; core: EditorCore }) {
+  const [raw, setRaw] = useState("M50 5L90 95L10 95Z");
+  const [color, setColor] = useState("#1D1D1F");
+  const parsed = parseSvgSnippet(raw);
+
+  const add = () => {
+    if (insertSvgPath(core, raw, color)) onClose();
+  };
+
+  return (
+    <Dialog open onClose={onClose} title="Import SVG path">
+      <textarea
+        rows={4}
+        aria-label="SVG markup or path data"
+        placeholder={'Paste d="M..." or <svg>...</svg>'}
+        value={raw}
+        onChange={(e) => setRaw(e.target.value)}
+        className="w-full rounded-lg bg-field p-2.5 font-mono text-[12px] outline-none focus-visible:outline-2 focus-visible:outline-text"
+      />
+      <div className="grid h-[110px] place-items-center rounded-xl bg-bg2">
+        {parsed ? (
+          <svg viewBox="0 0 1 1" className="size-[84px]" aria-hidden>
+            <path d={parsed.d} fill={color} />
+          </svg>
+        ) : (
+          <span className="text-[12px] text-muted">Enter valid SVG path commands</span>
+        )}
+      </div>
+      <Row label="Fill colour">
+        <ColorField name="SVG fill" value={color} onChange={setColor} />
+      </Row>
+      <div className="flex justify-end gap-2">
+        <Button variant="secondary" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button disabled={!parsed} onClick={add}>
+          Insert vector
+        </Button>
+      </div>
+    </Dialog>
+  );
+}
+
+/** Auto-packs weighted words into a clean editable Word Cloud, or substitutes {{token}} placeholders via JSON. */
+export function WordAndMergeDialog({ open, mode, onClose, core }: { open: boolean; mode: "wordcloud" | "merge"; onClose: () => void; core: EditorCore | null }) {
+  return open && core ? <WordAndMergeForm mode={mode} onClose={onClose} core={core} /> : null;
+}
+
+function WordAndMergeForm({ mode, onClose, core }: { mode: "wordcloud" | "merge"; onClose: () => void; core: EditorCore }) {
+  const fields = extractMergeFields(core.doc);
+  const [words, setWords] = useState("Typography:9, Vector:7, Layout:6, Motion:5, Export:4");
+  const [jsonRow, setJsonRow] = useState(() =>
+    JSON.stringify(Object.fromEntries(fields.map((f) => [f, `Sample ${f}`])), null, 2),
+  );
+  const [err, setErr] = useState<string | null>(null);
+
+  const run = () => {
+    if (mode === "wordcloud") {
+      if (insertWordCloud(core, words)) onClose();
+      else setErr("Enter comma-separated words (optionally word:weight).");
+      return;
+    }
+    try {
+      const row = JSON.parse(jsonRow) as Record<string, string>;
+      if (runPlan(core, planDataMerge(core.doc, row, core.mode))) onClose();
+      else setErr("No {{token}} text placeholders matched keys in that JSON object.");
+    } catch {
+      setErr("Invalid JSON object.");
+    }
+  };
+
+  return (
+    <Dialog open onClose={onClose} title={mode === "wordcloud" ? "Word cloud generator" : "Data merge"}>
+      {mode === "wordcloud" ? (
+        <textarea
+          rows={3}
+          aria-label="Words and optional weights"
+          value={words}
+          onChange={(e) => {
+            setWords(e.target.value);
+            setErr(null);
+          }}
+          className="w-full rounded-lg bg-field p-2.5 text-[13px] outline-none focus-visible:outline-2 focus-visible:outline-text"
+        />
+      ) : (
+        <>
+          <p className="text-[12px] text-muted">
+            {fields.length > 0 ? `Detected placeholders: ${fields.map((f) => `{{${f}}}`).join(", ")}` : "Add {{name}} tokens in text layers first."}
+          </p>
+          <textarea
+            rows={5}
+            aria-label="Merge row JSON"
+            value={jsonRow}
+            onChange={(e) => {
+              setJsonRow(e.target.value);
+              setErr(null);
+            }}
+            className="w-full rounded-lg bg-field p-2.5 font-mono text-[12px] outline-none focus-visible:outline-2 focus-visible:outline-text"
+          />
+        </>
+      )}
+      {err && <p role="alert" className="text-[12px] text-danger">{err}</p>}
+      <div className="flex justify-end gap-2">
+        <Button variant="secondary" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button onClick={run}>{mode === "wordcloud" ? "Insert word cloud" : "Apply merge"}</Button>
       </div>
     </Dialog>
   );

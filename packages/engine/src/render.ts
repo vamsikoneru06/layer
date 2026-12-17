@@ -4,6 +4,7 @@ import { isNeutral, type FilterFn } from "./filters";
 import { customFontFamily } from "./font-assets";
 import { applyCanvasFx, fxShakeOffset } from "./fx";
 import { multiply, type Mat } from "./math";
+import { drawArrowCanvas, pathEndpoints, strokeDashArray } from "./path-endpoints";
 import { drawOrder, parentOf, worldMatrix } from "./scene";
 import { drawTable } from "./table";
 import { texturePattern } from "./texture";
@@ -62,6 +63,10 @@ export interface RenderOptions {
   fxTimeMs?: number;
   /** Wireframe / outline mode: draws every layer as a 1px hairline outline. */
   wireframe?: boolean;
+  /** Draws a subtle transparency checkerboard underneath the artboard. */
+  transparencyGrid?: boolean;
+  /** Solo isolation mode: keeps only `soloLayerId` (and its descendants) full-opacity, dimming siblings. */
+  soloLayerId?: string | null;
 }
 
 const PLACEHOLDER_FILL = "#ECECEE";
@@ -69,7 +74,8 @@ const PLACEHOLDER_INK = "#8E8E93";
 
 export const fontString = (n: TextNode, size: number) => {
   const family = n.font.assetId ? customFontFamily(n.font.assetId) : n.font.family;
-  return `${n.font.style} ${n.font.weight} ${size}px "${family}", system-ui, sans-serif`;
+  const variant = n.smallCaps ? "small-caps " : "";
+  return `${n.font.style} ${variant}${n.font.weight} ${size}px "${family}", system-ui, sans-serif`;
 };
 
 /** Size of one pattern repeat at scale 1, in document pixels. */
@@ -349,7 +355,7 @@ function drawShape(ctx: Ctx, n: ShapeNode): void {
     else ctx.fill();
   }
   if (n.stroke && n.stroke.width > 0) {
-    const { color, width, dash = "solid", cap = "butt" } = n.stroke;
+    const { color, width, dash = "solid", cap = "butt", startArrow = "none", endArrow = "none" } = n.stroke;
     ctx.strokeStyle = color;
     ctx.lineWidth = width;
     // A round cap also rounds the corners, as a pen stroke does.
@@ -357,17 +363,25 @@ function drawShape(ctx: Ctx, n: ShapeNode): void {
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
     }
+    const dashArr = strokeDashArray(dash, width);
     // Dash lengths are in node units, like the stroke width, so they scale with the node.
-    if (dash !== "solid") {
-      ctx.setLineDash(dash === "dashed" ? [3 * width, 2 * width] : [0, 2 * width]);
+    if (dashArr.length > 0) {
+      ctx.setLineDash(dashArr);
       if (dash === "dotted") ctx.lineCap = "round";
     }
     if (path) ctx.stroke(path);
     else ctx.stroke();
-    if (dash !== "solid") ctx.setLineDash([]);
+    if (dashArr.length > 0) ctx.setLineDash([]);
     if (dash === "dotted" || cap === "round") {
       ctx.lineCap = "butt";
       ctx.lineJoin = "miter";
+    }
+    if (n.geometry.kind === "path" && (startArrow !== "none" || endArrow !== "none")) {
+      const eps = pathEndpoints(n.geometry.d, n.width, n.height);
+      if (eps) {
+        if (startArrow !== "none") drawArrowCanvas(ctx, startArrow, eps.start, width, color);
+        if (endArrow !== "none") drawArrowCanvas(ctx, endArrow, eps.end, width, color);
+      }
     }
   }
 }
@@ -1060,6 +1074,18 @@ export function renderDoc(ctx: Ctx, doc: Doc, base: Mat, o: RenderOptions, opts:
       ctx.shadowBlur = 24 * o.dpr;
       ctx.shadowOffsetY = 6 * o.dpr;
     }
+    if (o.transparencyGrid) {
+      const cell = Math.max(12, Math.min(32, Math.round(Math.min(width, height) / 40)));
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, width, height);
+      ctx.fillStyle = "#E5E5EA";
+      for (let y = 0; y < height; y += cell) {
+        for (let x = ((Math.floor(y / cell) % 2) * cell); x < width; x += cell * 2) {
+          ctx.fillRect(x, y, Math.min(cell, width - x), Math.min(cell, height - y));
+        }
+      }
+      clearShadow(ctx);
+    }
     ctx.fillStyle = paint(ctx, background, width, height);
     // Gradients are built around the origin; draw the background centred, then move back.
     ctx.translate(width / 2, height / 2);
@@ -1204,7 +1230,8 @@ function paintLayer(ctx: Ctx, doc: Doc, base: Mat, o: RenderOptions, id: string)
     }
     return;
   }
-  ctx.globalAlpha = effectiveOpacity(doc, id) * alpha;
+  const soloFade = o.soloLayerId && !isUnder(doc, id, o.soloLayerId) ? 0.12 : 1;
+  ctx.globalAlpha = effectiveOpacity(doc, id) * alpha * soloFade;
   const blend = effectiveBlend(doc, id);
   if (blend !== "normal") ctx.globalCompositeOperation = blend;
   // A group paints nothing, so its shadow and glow reach its children. A frame clips its photo, which would hide its

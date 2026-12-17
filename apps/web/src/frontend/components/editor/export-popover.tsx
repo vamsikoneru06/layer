@@ -1,8 +1,8 @@
 "use client";
 
-import { buildZip, checkExport, createFilterRenderer, exportPng, type Editor, type FilterFn } from "@vash/engine";
+import { buildZip, checkExport, createFilterRenderer, exportDocHtmlCss, exportPng, resizeDoc, type Editor, type FilterFn } from "@vash/engine";
 import type { Doc } from "@vash/schema";
-import { Check, ChevronDown, Download, LockKeyhole } from "lucide-react";
+import { Check, ChevronDown, Code2, Download, LockKeyhole } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button, ButtonLink, buttonClass } from "@/frontend/components/ui/button";
 import { GlassSurface } from "@/frontend/components/ui/glass-surface";
@@ -19,9 +19,16 @@ const SCALES = [1, 2, 3] as const;
 const FILE_TYPES: { value: ExportFormat; label: string }[] = [
   { value: "png", label: "PNG" },
   { value: "jpg", label: "JPG" },
+  { value: "webp", label: "WebP" },
   { value: "pdf", label: "PDF" },
   { value: "svg", label: "SVG" },
   { value: "zip", label: "ZIP" },
+];
+const SOCIAL_PACK_TARGETS = [
+  { name: "square-1080x1080", format: "ig-post" as const, width: 1080, height: 1080 },
+  { name: "portrait-1080x1350", format: "ig-portrait" as const, width: 1080, height: 1350 },
+  { name: "story-1080x1920", format: "ig-story" as const, width: 1080, height: 1920 },
+  { name: "landscape-1280x720", format: "yt-thumbnail" as const, width: 1280, height: 720 },
 ];
 /** The id the API gives a design's first page (its own document). */
 const MAIN_PAGE = "main";
@@ -68,6 +75,8 @@ export function ExportPopover({
   const [error, setError] = useState<string | null>(null);
   const [pagesLoad, setPagesLoad] = useState<PagesLoad | null>(null);
   const [scopeChoice, setScopeChoice] = useState<PageScope | null>(null);
+  const [zipMode, setZipMode] = useState<"pages" | "social">("pages");
+  const [htmlCopied, setHtmlCopied] = useState(false);
   const [account, setAccount] = useState<Account>("checking");
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
@@ -154,7 +163,13 @@ export function ExportPopover({
       if (fileType === "svg") {
         file = await editor.exportSvg();
       } else if (fileType === "zip") {
-        const docsToZip = pageCount > 1 && pages ? pages.map((p) => (p.id === pageId ? doc : p.doc)) : [doc];
+        const docsToZip: Array<{ name: string; d: Doc }> =
+          zipMode === "social"
+            ? SOCIAL_PACK_TARGETS.map((t) => ({ name: `${t.name}.png`, d: resizeDoc(doc, t).doc }))
+            : (pageCount > 1 && pages ? pages.map((p) => (p.id === pageId ? doc : p.doc)) : [doc]).map((d, i) => ({
+                name: `page-${i + 1}.png`,
+                d,
+              }));
         const loader = (await import("@/frontend/lib/images")).createImageLoader(() => {}, undefined, designId ? designPhotoLookup(designId) : undefined);
         const measureCtx = document.createElement("canvas").getContext("2d")!;
         const measure = (text: string, font: { family: string; weight: number; style: "normal" | "italic" }, sz: number) => {
@@ -168,11 +183,20 @@ export function ExportPopover({
         };
         const entries = [];
         for (let i = 0; i < docsToZip.length; i++) {
-          const d = docsToZip[i]!;
-          const blob = i === 0 && docsToZip.length === 1
-            ? await editor.exportPng({ scale, transparent, ...print })
-            : await exportPng(d, { scale, transparent, ...print, measure, image: loader.image, imagesReady: loader.ready, filter });
-          entries.push({ name: `page-${i + 1}.png`, data: new Uint8Array(await blob.arrayBuffer()) });
+          const item = docsToZip[i]!;
+          const blob =
+            zipMode === "pages" && i === 0 && docsToZip.length === 1
+              ? await editor.exportPng({ scale, transparent, ...print })
+              : await exportPng(item.d, {
+                  scale: zipMode === "social" ? 1 : scale,
+                  transparent,
+                  ...print,
+                  measure,
+                  image: loader.image,
+                  imagesReady: loader.ready,
+                  filter,
+                });
+          entries.push({ name: item.name, data: new Uint8Array(await blob.arrayBuffer()) });
         }
         (filters as ReturnType<typeof createFilterRenderer> | null)?.destroy();
         loader.dispose();
@@ -181,6 +205,8 @@ export function ExportPopover({
         file = await editor.exportPng({ scale, transparent, ...print });
       } else if (fileType === "jpg") {
         file = await editor.exportImage({ scale, transparent: false, format: "jpeg", quality, ...print });
+      } else if (fileType === "webp") {
+        file = await editor.exportImage({ scale, transparent, format: "webp", quality, ...print });
       } else if (allPages) {
         // One PDF page per design page, in order, each at its own size. The open page uses the live document.
         const pageDocs = (pages ?? []).map((p) => (p.id === pageId ? doc : p.doc));
@@ -289,10 +315,25 @@ export function ExportPopover({
               </div>
               )}
 
-              {(fileType === "png" || fileType === "zip") && (
+              {(fileType === "png" || fileType === "webp" || fileType === "zip") && (
                 <div className="flex items-center justify-between text-[13px] font-medium">
                   Transparent background
                   <Switch label="Transparent background" checked={transparent} onChange={setTransparent} />
+                </div>
+              )}
+
+              {fileType === "zip" && (
+                <div className="flex flex-col gap-2">
+                  <span className="text-[13px] font-medium">ZIP contents</span>
+                  <Segmented
+                    name="ZIP contents"
+                    value={zipMode}
+                    options={[
+                      { value: "pages", label: "Pages" },
+                      { value: "social", label: "Social pack (4 sizes)" },
+                    ]}
+                    onChange={setZipMode}
+                  />
                 </div>
               )}
 
@@ -312,7 +353,7 @@ export function ExportPopover({
                 </>
               )}
 
-              {(fileType === "jpg" || fileType === "pdf") && <Slider label="Quality" value={quality} min={0.5} max={1} onChange={(v) => setQuality(v)} />}
+              {(fileType === "jpg" || fileType === "webp" || fileType === "pdf") && <Slider label="Quality" value={quality} min={0.5} max={1} onChange={(v) => setQuality(v)} />}
 
               {(error ?? (!check.ok && check.reason)) && (
                 <p role="alert" className="text-[13px] text-danger">
@@ -327,6 +368,19 @@ export function ExportPopover({
                 icon={phase === "done" ? <Check aria-hidden className="size-4" /> : phase === "idle" ? <Download aria-hidden className="size-4" /> : undefined}
               >
                 {phase === "rendering" ? "Rendering…" : phase === "done" ? `Downloaded${savedBytes === null ? "" : `, ${formatFileSize(savedBytes)}`}` : "Download"}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={htmlCopied ? <Check aria-hidden className="size-3.5" /> : <Code2 aria-hidden className="size-3.5" />}
+                onClick={() => {
+                  const html = exportDocHtmlCss(doc);
+                  void navigator.clipboard?.writeText(html).catch(() => {});
+                  setHtmlCopied(true);
+                  setTimeout(() => setHtmlCopied(false), 1800);
+                }}
+              >
+                {htmlCopied ? "Copied HTML/CSS" : "Copy HTML/CSS"}
               </Button>
             </>
           )}

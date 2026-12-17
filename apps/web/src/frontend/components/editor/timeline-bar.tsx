@@ -1,6 +1,6 @@
 "use client";
 
-import { addMarker, addScene, duplicateScene, goToScene, locate, moveScene, newNodeId, removeMarker, removeScene, sceneStarts, splitScene, timelineDuration, trimSceneAt, timelineMedia, updateScene, type Command, type Editor } from "@vash/engine";
+import { addMarker, addScene, duplicateScene, goToScene, locate, moveScene, newNodeId, removeMarker, removeScene, sceneLayerBars, sceneStarts, splitScene, timelineDuration, trimSceneAt, timelineMedia, updateScene, type Command, type Editor } from "@vash/engine";
 import { LIMITS, type Doc, type Scene } from "@vash/schema";
 import { ArrowLeftToLine, ArrowRightToLine, ChevronLeft, ChevronRight, Copy, Flag, Music, Pause, Play, Plus, Repeat, Scissors, Trash2, Volume2, X } from "lucide-react";
 import { useEffect, useImperativeHandle, useRef, useState, type Ref, type RefObject } from "react";
@@ -622,6 +622,26 @@ export function TimelineBar({
           </IconButton>
         </div>
       </div>
+      {doc.root.length > 0 && (
+        <div className="flex max-h-[54px] flex-col gap-1 overflow-y-auto border-t-[.5px] border-line pt-1 text-[10px]">
+          {sceneLayerBars(doc).map((bar) => (
+            <button
+              key={bar.id}
+              type="button"
+              onClick={() => editor.core.select([bar.id])}
+              className="relative flex h-3.5 w-full items-center overflow-hidden rounded bg-field px-1.5 text-left hover:bg-line"
+              title={`Select ${bar.name}`}
+            >
+              <span
+                aria-hidden
+                className="absolute inset-y-0 rounded bg-text/20"
+                style={{ left: `${bar.startFrac * 100}%`, width: `${Math.max(4, (bar.endFrac - bar.startFrac) * 100)}%` }}
+              />
+              <span className="relative z-10 truncate font-medium text-text">{bar.name}</span>
+            </button>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

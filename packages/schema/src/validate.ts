@@ -121,19 +121,20 @@ const NODE_KEYS: Record<string, readonly string[]> = {
 const OPTIONAL_NODE_KEYS = ["shadow", "alt", "blend", "glow", "innerShadow"] as const;
 /** Optional keys of one node type only. */
 const TYPE_OPTIONAL_KEYS: Record<string, readonly string[]> = {
-  text: ["outline", "highlight", "list", "transformCase", "decoration", "curve", "fill", "extrude"],
+  text: ["outline", "highlight", "list", "transformCase", "decoration", "curve", "fill", "extrude", "paraGap", "smallCaps"],
   shape: ["texture", "extrude"],
   frame: ["border", "dieCut", "erase", "retouch"],
   sticker: ["dieCut"],
   group: ["mask", "layout"],
 };
 /** Optional on frame filters. Omitted means absent, like `null`. */
-const FILTER_OPTIONAL_KEYS = ["duotone", "pixelate", "selective", "chromaKey", "splitTone", "chromatic", "posterize", "threshold", "invert", "sepia"] as const;
+const FILTER_OPTIONAL_KEYS = ["duotone", "pixelate", "selective", "chromaKey", "splitTone", "chromatic", "posterize", "threshold", "invert", "sepia", "levels", "tiltShift", "halftone", "glitch", "hueRotate", "edgeFade", "vignetteColor"] as const;
 const TEXT_LISTS = ["none", "bullet", "number"] as const;
 const FILTER_SIGNED = ["brightness", "contrast", "saturation", "warmth", "tint", "highlights", "shadows"] as const;
 const FILTER_UNSIGNED = ["vignette", "grain", "blur", "sharpen"] as const;
 const STROKE_CAPS = ["butt", "round"] as const;
-const STROKE_DASHES = ["solid", "dashed", "dotted"] as const;
+const STROKE_DASHES = ["solid", "dashed", "dotted", "long-dash", "dash-dot", "morse"] as const;
+const STROKE_ARROWS = ["none", "arrow", "triangle", "dot", "diamond"] as const;
 
 /** C0 and C1 control characters (tab and newline included). Written as a loop: a regex would trip no-control-regex. */
 function hasControlChar(s: string): boolean {
@@ -403,6 +404,27 @@ function checkFilters(c: Checker, v: unknown, path: string): void {
   if (v.threshold !== undefined) c.nullable(v.threshold, join(path, "threshold"), (n, p) => c.number(n, p, 0, 1));
   if (v.invert !== undefined) c.boolean(v.invert, join(path, "invert"));
   if (v.sepia !== undefined) c.number(v.sepia, join(path, "sepia"), 0, 1);
+  if (v.levels !== undefined && v.levels !== null) {
+    const lp = join(path, "levels");
+    if (c.object(v.levels, lp, ["black", "gamma", "white"])) {
+      c.number(v.levels.black, join(lp, "black"), 0, 0.9);
+      c.number(v.levels.gamma, join(lp, "gamma"), 0.2, 3);
+      c.number(v.levels.white, join(lp, "white"), 0.1, 1);
+    }
+  }
+  if (v.tiltShift !== undefined && v.tiltShift !== null) {
+    const tp = join(path, "tiltShift");
+    if (c.object(v.tiltShift, tp, ["y", "band", "blur"])) {
+      c.number(v.tiltShift.y, join(tp, "y"), 0, 1);
+      c.number(v.tiltShift.band, join(tp, "band"), 0.05, 0.8);
+      c.number(v.tiltShift.blur, join(tp, "blur"), 0, 1);
+    }
+  }
+  if (v.halftone !== undefined) c.number(v.halftone, join(path, "halftone"), 0, 64);
+  if (v.glitch !== undefined) c.number(v.glitch, join(path, "glitch"), 0, 1);
+  if (v.hueRotate !== undefined) c.number(v.hueRotate, join(path, "hueRotate"), -180, 180);
+  if (v.edgeFade !== undefined) c.number(v.edgeFade, join(path, "edgeFade"), 0, 1);
+  if (v.vignetteColor !== undefined) c.nullable(v.vignetteColor, join(path, "vignetteColor"), (col, p) => c.color(col, p));
 }
 
 function checkNode(c: Checker, key: string, v: unknown, path: string): void {
@@ -485,6 +507,8 @@ function checkNode(c: Checker, key: string, v: unknown, path: string): void {
       // Letters take gradients and patterns; a photo fill is only for the artboard.
       if (v.fill !== undefined) c.nullable(v.fill, join(path, "fill"), (f, p) => checkFill(c, f, p));
       if (v.extrude !== undefined) checkExtrude(c, v.extrude, join(path, "extrude"));
+      if (v.paraGap !== undefined) c.number(v.paraGap, join(path, "paraGap"), 0, LIMITS.paraGapMax);
+      if (v.smallCaps !== undefined) c.boolean(v.smallCaps, join(path, "smallCaps"));
       break;
     }
     case "shape": {
@@ -508,11 +532,13 @@ function checkNode(c: Checker, key: string, v: unknown, path: string): void {
       c.nullable(v.fill, join(path, "fill"), (f, p) => checkFill(c, f, p));
       if (v.stroke !== null) {
         const sp = join(path, "stroke");
-        if (c.object(v.stroke, sp, ["color", "width"], ["dash", "cap"])) {
+        if (c.object(v.stroke, sp, ["color", "width"], ["dash", "cap", "startArrow", "endArrow"])) {
           c.color(v.stroke.color, join(sp, "color"));
           c.number(v.stroke.width, join(sp, "width"), 0, LIMITS.strokeWidthMax);
           if (v.stroke.dash !== undefined) c.oneOf(v.stroke.dash, join(sp, "dash"), STROKE_DASHES);
           if (v.stroke.cap !== undefined) c.oneOf(v.stroke.cap, join(sp, "cap"), STROKE_CAPS);
+          if (v.stroke.startArrow !== undefined) c.oneOf(v.stroke.startArrow, join(sp, "startArrow"), STROKE_ARROWS);
+          if (v.stroke.endArrow !== undefined) c.oneOf(v.stroke.endArrow, join(sp, "endArrow"), STROKE_ARROWS);
         }
       }
       if (v.texture !== undefined) checkTexture(c, v.texture, join(path, "texture"));

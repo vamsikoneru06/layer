@@ -3,7 +3,7 @@
 import { LIMITS, PATTERN_KINDS, type Fill, type PatternKind } from "@vash/schema";
 import { Plus, RotateCw, X } from "lucide-react";
 import { Button } from "@/frontend/components/ui/button";
-import { addStop, convertFill, fillCss, sortStops } from "@/frontend/lib/color";
+import { addStop, convertFill, fillCss, GRADIENT_PRESETS, reverseStops, sortStops } from "@/frontend/lib/color";
 import { ColorField, NumberField, Row, SelectField, Slider } from "./fields";
 
 const TYPES: readonly { value: Fill["type"]; label: string }[] = [
@@ -150,17 +150,41 @@ function Gradient({ name, fill, onChange, disabled }: { name: string; fill: Grad
           </li>
         ))}
       </ol>
-      {fill.stops.length < LIMITS.gradientStops && (
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {fill.stops.length < LIMITS.gradientStops && (
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => set({ stops: addStop(fill.stops) })}
+            className="flex items-center gap-1 text-[13px] font-medium hover:underline disabled:opacity-45"
+          >
+            <Plus aria-hidden className="size-3.5" />
+            Add stop
+          </button>
+        )}
         <button
           type="button"
           disabled={disabled}
-          onClick={() => set({ stops: addStop(fill.stops) })}
-          className="flex items-center gap-1 self-start text-[13px] font-medium hover:underline disabled:opacity-45"
+          onClick={() => set({ stops: reverseStops(fill.stops) })}
+          className="text-[12px] text-muted hover:text-text hover:underline disabled:opacity-45"
         >
-          <Plus aria-hidden className="size-3.5" />
-          Add stop
+          Reverse stops
         </button>
-      )}
+      </div>
+      <div className="grid grid-cols-4 gap-1.5" role="group" aria-label={`${name} gradient presets`}>
+        {GRADIENT_PRESETS.map((preset) => (
+          <button
+            key={preset.name}
+            type="button"
+            disabled={disabled}
+            title={preset.name}
+            aria-label={`Apply ${preset.name} gradient`}
+            onClick={() => set({ stops: preset.stops.map((s) => ({ ...s })) })}
+            className="h-5 rounded-md border border-line transition hover:scale-105 disabled:opacity-45"
+            style={{ background: `linear-gradient(90deg, ${preset.stops.map((s) => `${s.color} ${Math.round(s.offset * 100)}%`).join(", ")})` }}
+          />
+        ))}
+      </div>
     </>
   );
 }

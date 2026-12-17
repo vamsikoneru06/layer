@@ -1,6 +1,7 @@
 import type { Doc, NodeId } from "@vash/schema";
 import { contrastRatio, suggestContrastColor } from "./color-harmony";
 import { worldBounds } from "./hit-test";
+import { isOutOfCmykGamut } from "./workspace-studio";
 
 export interface AuditIssue {
   id: string;
@@ -74,14 +75,26 @@ export function auditDesign(doc: Doc): AuditIssue[] {
             detail: "Drop a photo into this frame before exporting.",
             nodeId: id,
           });
-        } else if (n.content && !n.alt?.trim()) {
-          issues.push({
-            id: `alt:${id}`,
-            severity: "info",
-            title: `Missing alt text on "${n.name}"`,
-            detail: "Add alt text for screen readers and accessible exports.",
-            nodeId: id,
-          });
+        } else if (n.content) {
+          const asset = doc.assets[n.content.assetId];
+          if (asset && "width" in asset && asset.width * 1.5 < n.width) {
+            issues.push({
+              id: `low-dpi:${id}`,
+              severity: "warn",
+              title: `Low photo resolution in "${n.name}"`,
+              detail: `Image is ${asset.width}×${asset.height} px inside a ${Math.round(n.width)}×${Math.round(n.height)} px frame.`,
+              nodeId: id,
+            });
+          }
+          if (!n.alt?.trim()) {
+            issues.push({
+              id: `alt:${id}`,
+              severity: "info",
+              title: `Missing alt text on "${n.name}"`,
+              detail: "Add alt text for screen readers and accessible exports.",
+              nodeId: id,
+            });
+          }
         }
       } else if (n.type === "table") {
         if (n.fontSize < 9) {
@@ -93,6 +106,16 @@ export function auditDesign(doc: Doc): AuditIssue[] {
             nodeId: id,
           });
         }
+      }
+      const printHex = n.type === "text" ? n.color : n.type === "shape" && n.fill?.type === "solid" ? n.fill.color : null;
+      if (printHex && isOutOfCmykGamut(printHex)) {
+        issues.push({
+          id: `cmyk-gamut:${id}`,
+          severity: "info",
+          title: `Bright RGB colour on "${n.name}" (${printHex})`,
+          detail: "High-saturation neon RGB hues can look duller in CMYK print.",
+          nodeId: id,
+        });
       }
       if (n.type === "group") walk(n.children);
     }

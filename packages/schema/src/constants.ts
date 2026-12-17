@@ -70,6 +70,7 @@ export const LIMITS = {
   extrudeDepthMax: 120,
   highlightPaddingMax: 40,
   highlightRadiusMax: 40,
+  paraGapMax: 120,
   autoLayoutGapMax: 200,
   autoLayoutPaddingMax: 200,
   dieCutMax: 60,
@@ -126,7 +127,7 @@ export const BLEND_MODES: readonly BlendMode[] = [
   "color",
   "luminosity",
 ];
-export const TEXTURE_KINDS: readonly TextureKind[] = ["grain", "halftone", "paper", "scanlines"];
+export const TEXTURE_KINDS: readonly TextureKind[] = ["grain", "halftone", "paper", "scanlines", "linen", "stipple", "contour", "wood", "terrazzo", "noise-heavy"];
 
 export const PATTERN_KINDS: readonly PatternKind[] = [
   "stripes",

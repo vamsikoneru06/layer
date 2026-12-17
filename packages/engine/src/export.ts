@@ -126,14 +126,14 @@ export function referencedImages(doc: Doc): string[] {
 
 export const PHOTOS_NOT_READY = "Some photos haven't loaded, so the image would have empty spaces. Check your connection and try again.";
 
-export type ImageFormat = "png" | "jpeg";
+export type ImageFormat = "png" | "jpeg" | "webp";
 
 const DEFAULT_QUALITY = 0.92;
 
-/** The encoder MIME type and a quality clamped to 0..1 (only JPEG uses it; the canvas ignores it for PNG). */
-export function encodeOptions(format: ImageFormat, quality = DEFAULT_QUALITY): { type: "image/png" | "image/jpeg"; quality: number } {
+/** The encoder MIME type and a quality clamped to 0..1 (JPEG and WebP use quality; PNG ignores it). */
+export function encodeOptions(format: ImageFormat, quality = DEFAULT_QUALITY): { type: "image/png" | "image/jpeg" | "image/webp"; quality: number } {
   const q = Number.isFinite(quality) ? Math.min(1, Math.max(0, quality)) : DEFAULT_QUALITY;
-  return { type: format === "jpeg" ? "image/jpeg" : "image/png", quality: q };
+  return { type: format === "jpeg" ? "image/jpeg" : format === "webp" ? "image/webp" : "image/png", quality: q };
 }
 
 /** JPEG has no transparency, so a JPEG always gets the background fill. */

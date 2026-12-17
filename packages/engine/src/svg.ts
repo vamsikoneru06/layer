@@ -1,6 +1,7 @@
 import type { Doc, Fill, Node, Shadow } from "@vash/schema";
 import { isNeutral } from "./filters";
 import { fromTransform } from "./math";
+import { arrowSvg, pathEndpoints, strokeDashArray } from "./path-endpoints";
 import { layoutText, type Measure } from "./text";
 
 /** A layer drawn as a picture, for what SVG can't express exactly. `pad` is the room round the layer's box. */
@@ -115,10 +116,19 @@ export function buildSvg(doc: Doc, o: SvgOptions): string {
       case "shape": {
         const fill = node.fill ? ` fill="${paint(node.fill, w, h)}"` : ` fill="none"`;
         const st = node.stroke && node.stroke.width > 0 ? node.stroke : null;
-        const dash = st?.dash === "dashed" ? ` stroke-dasharray="${n(st.width * 3)} ${n(st.width * 2)}"` : st?.dash === "dotted" ? ` stroke-dasharray="0 ${n(st.width * 2)}" stroke-linecap="round"` : "";
+        const dashArr = st ? strokeDashArray(st.dash, st.width) : [];
+        const dash = dashArr.length > 0 ? ` stroke-dasharray="${dashArr.map(n).join(" ")}"${st?.dash === "dotted" ? ' stroke-linecap="round"' : ""}` : "";
         const cap = st?.cap === "round" ? ` stroke-linecap="round" stroke-linejoin="round"` : "";
         const stroke = st ? ` stroke="${st.color}" stroke-width="${n(st.width)}"${dash}${cap}` : "";
-        return outline(node.geometry, w, h, fill + stroke);
+        let markers = "";
+        if (st && node.geometry.kind === "path" && ((st.startArrow && st.startArrow !== "none") || (st.endArrow && st.endArrow !== "none"))) {
+          const eps = pathEndpoints(node.geometry.d, w, h);
+          if (eps) {
+            if (st.startArrow && st.startArrow !== "none") markers += arrowSvg(st.startArrow, eps.start, st.width, st.color);
+            if (st.endArrow && st.endArrow !== "none") markers += arrowSvg(st.endArrow, eps.end, st.width, st.color);
+          }
+        }
+        return outline(node.geometry, w, h, fill + stroke) + markers;
       }
       case "frame": {
         if (!node.content && !node.border?.width) return "";
@@ -168,7 +178,7 @@ export function buildSvg(doc: Doc, o: SvgOptions): string {
                 .join("")
             : "";
         const outlineAttrs = node.outline && node.outline.width > 0 ? ` stroke="${node.outline.color}" stroke-width="${n(node.outline.width * 2)}" stroke-linejoin="round" paint-order="stroke"` : "";
-        const font = ` font-family="${esc(node.font.family)}, system-ui, sans-serif" font-size="${n(size)}" font-weight="${node.font.weight}" font-style="${node.font.style}"`;
+        const font = ` font-family="${esc(node.font.family)}, system-ui, sans-serif" font-size="${n(size)}" font-weight="${node.font.weight}" font-style="${node.font.style}"${node.smallCaps ? ' font-variant="small-caps"' : ""}`;
         const spans = layout.lines
           .map((l) => {
             const y = n(top + l.y + layout.lineHeight / 2);

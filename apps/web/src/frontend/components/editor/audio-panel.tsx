@@ -1,8 +1,8 @@
 "use client";
 
-import { addAudioTrack, removeAudioTrack, timelineDuration, updateAudioTrack, type AudioTrackPatch, type Editor } from "@vash/engine";
+import { addAudioTrack, addBeatMarkers, removeAudioTrack, splitAudioTrack, timelineDuration, updateAudioTrack, type AudioTrackPatch, type Editor } from "@vash/engine";
 import { type AudioAssetRef, LIMITS } from "@vash/schema";
-import { Music, Trash2, Upload } from "lucide-react";
+import { Music, Scissors, Trash2, Upload } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { GlassSurface } from "@/frontend/components/ui/glass-surface";
@@ -198,17 +198,34 @@ export function AudioPanel({ editor, getPlayheadMs }: { editor: Editor | null; g
               <div key={track.id} className="flex flex-col gap-2 rounded-xl bg-field p-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate text-[12px] font-medium">{track.name || "Sound"}</span>
-                  <button
-                    type="button"
-                    aria-label={`Remove ${track.name || "sound"} from this video`}
-                    onClick={() => {
-                      const cmd = removeAudioTrack(editor.core.doc, track.id);
-                      if (cmd) editor.core.dispatch(cmd);
-                    }}
-                    className="flex size-6 items-center justify-center rounded-md text-muted hover:bg-line hover:text-text"
-                  >
-                    <Trash2 aria-hidden className="size-3.5" />
-                  </button>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      aria-label={`Split ${track.name || "sound"} at playhead`}
+                      title="Split track at playhead"
+                      disabled={tracks.length >= LIMITS.audioTracksMax}
+                      onClick={() => {
+                        const at = Math.max(0, Math.round(getPlayheadMs ? getPlayheadMs() : track.startMs + 1000));
+                        const cmd = splitAudioTrack(editor.core.doc, track.id, at);
+                        if (cmd) editor.core.dispatch(cmd);
+                        else editor.core.setChrome({ notice: "Move the playhead inside the track to split it." });
+                      }}
+                      className="flex size-6 items-center justify-center rounded-md text-muted hover:bg-line hover:text-text disabled:opacity-40"
+                    >
+                      <Scissors aria-hidden className="size-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Remove ${track.name || "sound"} from this video`}
+                      onClick={() => {
+                        const cmd = removeAudioTrack(editor.core.doc, track.id);
+                        if (cmd) editor.core.dispatch(cmd);
+                      }}
+                      className="flex size-6 items-center justify-center rounded-md text-muted hover:bg-line hover:text-text"
+                    >
+                      <Trash2 aria-hidden className="size-3.5" />
+                    </button>
+                  </div>
                 </div>
                 <WaveformStrip assetId={track.assetId} />
                 <Row label="Starts at">
@@ -302,6 +319,25 @@ export function AudioPanel({ editor, getPlayheadMs }: { editor: Editor | null; g
               </div>
             );
           })}
+        </Section>
+      )}
+      {editor && video && (
+        <Section title="Beat markers">
+          <div className="grid grid-cols-3 gap-1.5">
+            {[90, 120, 140].map((bpm) => (
+              <button
+                key={bpm}
+                type="button"
+                onClick={() => {
+                  const cmd = addBeatMarkers(editor.core.doc, bpm, Math.max(0, Math.round(getPlayheadMs ? getPlayheadMs() : 0)));
+                  if (cmd) editor.core.dispatch(cmd);
+                }}
+                className="h-8 rounded-lg bg-field px-2 text-[12px] font-medium hover:bg-line"
+              >
+                {bpm} BPM
+              </button>
+            ))}
+          </div>
         </Section>
       )}
     </>

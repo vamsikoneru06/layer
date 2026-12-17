@@ -1,6 +1,6 @@
 "use client";
 
-import { ANIMATION_PRESETS, MOTION_PATH_PRESETS, setAnimation, setKeyframes, setLayerTiming, setMotionPath, type EditorCore, type EditorState } from "@vash/engine";
+import { ANIMATION_PRESETS, MOTION_PATH_PRESETS, planKineticPreset, setAnimation, setKeyframes, setLayerTiming, setMotionPath, type EditorCore, type EditorState, type KineticPresetKind } from "@vash/engine";
 import { KEYFRAME_EASES, LIMITS, type Keyframe, type KeyframeEase, type LayerAnimation, type LayerMotion, type LoopKind, type MotionKind, type MotionPath } from "@vash/schema";
 import { Plus, X } from "lucide-react";
 import { Button } from "@/frontend/components/ui/button";
@@ -316,6 +316,31 @@ function MotionPathSubSection({ doc, id, core }: { doc: NonNullable<EditorState[
           </Row>
         </>
       )}
+      <div className="flex flex-col gap-1.5 border-t border-line pt-2.5">
+        <span className="text-[12px] font-medium text-muted">Kinetic presets</span>
+        <div className="grid grid-cols-2 gap-1.5">
+          {(
+            [
+              { id: "word-pop", label: "Word pop" },
+              { id: "bounce-in", label: "Bounce drop" },
+              { id: "wipe-reveal", label: "Wipe reveal" },
+              { id: "typewriter-fast", label: "Typewriter" },
+            ] as const satisfies readonly { id: KineticPresetKind; label: string }[]
+          ).map((kp) => (
+            <button
+              key={kp.id}
+              type="button"
+              onClick={() => {
+                const cmd = planKineticPreset(core.doc, id, kp.id);
+                if (cmd) core.dispatch(cmd);
+              }}
+              className="h-7 rounded-md bg-field px-2 text-[11px] font-medium text-text hover:bg-line"
+            >
+              {kp.label}
+            </button>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

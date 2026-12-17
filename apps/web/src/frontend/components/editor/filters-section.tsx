@@ -68,6 +68,14 @@ const RANGE_META: Record<SelectiveRange, { label: string; swatch: string }> = {
 
 /** The colours a duotone starts with when the switch turns on. */
 const DUOTONE_START = { light: "#F5E6C8", dark: "#2B2D42" };
+const DUOTONE_PRESETS: readonly { label: string; light: string; dark: string }[] = [
+  { label: "Noir", light: "#F4F4F5", dark: "#18181B" },
+  { label: "Cobalt", light: "#DBEAFE", dark: "#1E3A8A" },
+  { label: "Coral", light: "#FED7AA", dark: "#9A3412" },
+  { label: "Mint", light: "#D1FAE5", dark: "#064E3B" },
+  { label: "Cyber", light: "#A5F3FC", dark: "#0F172A" },
+  { label: "Amber", light: "#FEF08A", dark: "#78350F" },
+];
 
 /**
  * `resetReason` is why "Reset adjustments" is off (null when it can run); `onReset` runs it.
@@ -255,6 +263,20 @@ export function FiltersSection({
         </Row>
         {duotone && (
           <>
+            <div className="grid grid-cols-3 gap-1">
+              {DUOTONE_PRESETS.map((p) => (
+                <button
+                  key={p.label}
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => update({ filters: { ...f, duotone: { light: p.light, dark: p.dark }, preset: null } })}
+                  className="flex h-7 items-center gap-1.5 rounded-lg bg-field px-2 text-[11px] font-medium hover:bg-line disabled:opacity-45"
+                >
+                  <span aria-hidden className="size-3 rounded-sm border border-line" style={{ background: `linear-gradient(135deg, ${p.dark} 50%, ${p.light} 50%)` }} />
+                  <span className="truncate">{p.label}</span>
+                </button>
+              ))}
+            </div>
             <Row label="Light">
               <ColorField name="Light" value={duotone.light} disabled={disabled} onChange={(light, final) => update({ filters: { ...f, duotone: { ...duotone, light }, preset: null } }, final)} />
             </Row>
@@ -308,6 +330,62 @@ export function FiltersSection({
         <Row label="Invert colours">
           <Switch label="Invert colours" checked={Boolean(f.invert)} disabled={disabled} onChange={(invert) => update({ filters: { ...f, invert, preset: null } })} />
         </Row>
+        <Slider
+          label="Hue rotate"
+          value={f.hueRotate ?? 0}
+          min={-180}
+          max={180}
+          step={1}
+          readout={(v) => `${Math.round(v)}°`}
+          disabled={disabled}
+          onChange={(hueRotate, final) => update({ filters: { ...f, hueRotate, preset: null } }, final)}
+        />
+        <Slider
+          label="Risograph"
+          value={f.halftone ?? 0}
+          min={0}
+          max={40}
+          step={2}
+          readout={(v) => (v < 4 ? "Off" : `${Math.round(v)} px`)}
+          disabled={disabled}
+          onChange={(v, final) => update({ filters: { ...f, halftone: v < 4 ? 0 : v, preset: null } }, final)}
+        />
+        <Slider label="Glitch RGB" value={f.glitch ?? 0} min={0} max={1} disabled={disabled} onChange={(glitch, final) => update({ filters: { ...f, glitch, preset: null } }, final)} />
+        <Slider label="Soft edge" value={f.edgeFade ?? 0} min={0} max={1} disabled={disabled} onChange={(edgeFade, final) => update({ filters: { ...f, edgeFade, preset: null } }, final)} />
+        {f.vignette > 0 && (
+          <Row label="Vignette tint">
+            <ColorField name="Vignette colour" value={f.vignetteColor ?? "#000000"} disabled={disabled} onChange={(vignetteColor, final) => update({ filters: { ...f, vignetteColor }, preset: null }, final)} />
+          </Row>
+        )}
+        <Row label="Levels curve">
+          <Switch
+            label="Levels curve"
+            checked={Boolean(f.levels)}
+            disabled={disabled}
+            onChange={(on) => update({ filters: { ...f, levels: on ? { black: 0.05, gamma: 1.05, white: 0.95 } : null, preset: null } })}
+          />
+        </Row>
+        {f.levels && (
+          <>
+            <Slider label="Black point" value={f.levels.black} min={0} max={0.85} disabled={disabled} onChange={(black, final) => update({ filters: { ...f, levels: { ...f.levels!, black }, preset: null } }, final)} />
+            <Slider label="Gamma" value={f.levels.gamma} min={0.25} max={2.5} step={0.05} readout={(v) => v.toFixed(2)} disabled={disabled} onChange={(gamma, final) => update({ filters: { ...f, levels: { ...f.levels!, gamma }, preset: null } }, final)} />
+            <Slider label="White point" value={f.levels.white} min={0.15} max={1} disabled={disabled} onChange={(white, final) => update({ filters: { ...f, levels: { ...f.levels!, white }, preset: null } }, final)} />
+          </>
+        )}
+        <Row label="Tilt-shift">
+          <Switch
+            label="Tilt-shift"
+            checked={Boolean(f.tiltShift)}
+            disabled={disabled}
+            onChange={(on) => update({ filters: { ...f, tiltShift: on ? { y: 0.5, band: 0.25, blur: 0.5 } : null, preset: null } })}
+          />
+        </Row>
+        {f.tiltShift && (
+          <>
+            <Slider label="Focus Y" value={f.tiltShift.y} min={0} max={1} disabled={disabled} onChange={(y, final) => update({ filters: { ...f, tiltShift: { ...f.tiltShift!, y }, preset: null } }, final)} />
+            <Slider label="Blur amount" value={f.tiltShift.blur} min={0} max={1} disabled={disabled} onChange={(blur, final) => update({ filters: { ...f, tiltShift: { ...f.tiltShift!, blur }, preset: null } }, final)} />
+          </>
+        )}
         <div className="flex flex-col gap-2 border-t border-line pt-2.5">
           <span className="text-[12px] font-medium text-muted">Selective colour</span>
           <div role="group" aria-label="Colour range" className="grid grid-cols-6 gap-1">
@@ -351,6 +429,23 @@ export function FiltersSection({
               <Row label="Key colour">
                 <ColorField name="Chroma key colour" value={chroma.color} disabled={disabled} onChange={(color, final) => update({ filters: { ...f, chromaKey: { ...chroma, color }, preset: null } }, final)} />
               </Row>
+              {sampled && (
+                <div className="flex items-center justify-between gap-2 rounded-lg bg-bg2 px-2 py-1 text-[11px] text-muted">
+                  <span>Click swatch sampler to pick corner screen colour:</span>
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => {
+                      const r = sampled.data[0] ?? 0, g = sampled.data[1] ?? 255, b = sampled.data[2] ?? 0;
+                      const hex = `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase()}`;
+                      update({ filters: { ...f, chromaKey: { ...chroma, color: hex }, preset: null } });
+                    }}
+                    className="rounded-md bg-field px-2 py-1 font-medium text-text hover:bg-line"
+                  >
+                    Sample edge
+                  </button>
+                </div>
+              )}
               <Slider
                 label="Tolerance"
                 value={Math.round(chroma.tolerance * 100)}

@@ -1,6 +1,6 @@
 "use client";
 
-import { encodeGif, sceneStarts, timelineAudio, timelineDuration, timelineMedia, type Editor, type GifFrame } from "@vash/engine";
+import { buildZip, encodeGif, sceneStarts, timelineAudio, timelineDuration, timelineMedia, type Editor, type GifFrame } from "@vash/engine";
 import type { Doc } from "@vash/schema";
 import { ChevronDown, Download } from "lucide-react";
 import Link from "next/link";
@@ -48,8 +48,9 @@ export function VideoExportPopover({
   onOpenChange: (open: boolean) => void;
 }) {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
-  const [format, setFormat] = useState<"video" | "gif" | "sheet">("video");
+  const [format, setFormat] = useState<"video" | "gif" | "sheet" | "scenes">("video");
   const [fps, setFps] = useState<number>(15);
+  const [pingPong, setPingPong] = useState(false);
   const [scale, setScale] = useState<number>(1);
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -160,7 +161,8 @@ export function VideoExportPopover({
         frames.push({ rgba: ctx.getImageData(0, 0, gw, gh).data, delayMs });
         await new Promise((r) => setTimeout(r, 0));
       }
-      const bytes = encodeGif({ width: gw, height: gh, frames, loop: 0 });
+      const allFrames = pingPong && frames.length > 2 ? [...frames, ...frames.slice(1, -1).reverse()] : frames;
+      const bytes = encodeGif({ width: gw, height: gh, frames: allFrames, loop: 0 });
       save(new Blob([bytes.buffer as ArrayBuffer], { type: "image/gif" }), exportVideoName(doc.meta.title, "gif"));
       setDone(true);
     } catch (e) {
@@ -223,6 +225,46 @@ export function VideoExportPopover({
     }
   }
 
+  async function exportScenesZip() {
+    if (!editor || !media || !doc.video) return;
+    setError(null);
+    setDone(false);
+    player.current?.pause();
+    setProgress(0);
+    try {
+      await media.ready(timelineMedia(editor.core.doc));
+      const starts = sceneStarts(doc.video);
+      const fw = Math.min(1280, even(doc.artboard.width * scale));
+      const fh = even((fw * doc.artboard.height) / doc.artboard.width);
+      const s = fw / doc.artboard.width;
+      const canvas = Object.assign(document.createElement("canvas"), { width: fw, height: fh });
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Canvas is unavailable.");
+      const entries: Array<{ name: string; data: Uint8Array }> = [];
+      for (let i = 0; i < doc.video.scenes.length; i++) {
+        const t = starts[i]! + Math.min(250, Math.round(doc.video.scenes[i]!.durationMs / 2));
+        setProgress(t);
+        syncClips(editor.core.doc, t, media, false);
+        editor.renderFrame(ctx, t, [s, 0, 0, s, 0, 0], 1);
+        const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("PNG encode failed"))), "image/png"));
+        entries.push({ name: `scene-${String(i + 1).padStart(2, "0")}.png`, data: new Uint8Array(await blob.arrayBuffer()) });
+      }
+      const zip = buildZip(entries);
+      save(new Blob([zip.buffer as ArrayBuffer], { type: "application/zip" }), exportVideoName(`${doc.meta.title}-scenes`, "zip"));
+      setDone(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Scene bundle export failed.");
+    } finally {
+      setProgress(null);
+      const now = editor.core.doc;
+      if (now.video) {
+        pauseClips(now, media);
+        syncClips(now, sceneStarts(now.video)[now.video.current]!, media, false);
+      }
+      editor.invalidate();
+    }
+  }
+
   return (
     <div ref={root} className="relative">
       <button type="button" className={buttonClass("primary", "sm")} aria-haspopup="dialog" aria-expanded={open} aria-controls={id} onClick={() => onOpenChange(!open)}>
@@ -239,7 +281,7 @@ export function VideoExportPopover({
         >
           <div className="flex items-baseline justify-between">
             <h2 className="text-sm font-semibold">Export video</h2>
-            <span className="text-[13px] text-muted">{format === "gif" ? "GIF" : format === "sheet" ? "PNG" : type ? type.ext.toUpperCase() : "Video"}</span>
+            <span className="text-[13px] text-muted">{format === "gif" ? "GIF" : format === "sheet" ? "PNG" : format === "scenes" ? "ZIP" : type ? type.ext.toUpperCase() : "Video"}</span>
           </div>
 
           {signedIn === false ? (
@@ -270,7 +312,8 @@ export function VideoExportPopover({
                     [
                       { value: "video", label: type ? type.ext.toUpperCase() : "Video" },
                       { value: "gif", label: "GIF" },
-                      { value: "sheet", label: "Filmstrip" },
+                      { value: "sheet", label: "Sheet" },
+                      { value: "scenes", label: "ZIP" },
                     ] as const
                   ).map((f) => (
                     <button
@@ -313,6 +356,10 @@ export function VideoExportPopover({
                       </button>
                     ))}
                   </div>
+                  <label className="flex items-center justify-between pt-1 text-[12px] text-muted">
+                    <span>Ping-pong reverse loop</span>
+                    <input type="checkbox" checked={pingPong} onChange={(e) => setPingPong(e.target.checked)} className="size-4 accent-(--text)" />
+                  </label>
                 </div>
               )}
               <div className="flex flex-col gap-2">
@@ -350,7 +397,9 @@ export function VideoExportPopover({
                   ? "Animated GIF plays on a continuous loop with no sound."
                   : format === "sheet"
                     ? "Exports 8 evenly spaced frames as a 4 × 2 PNG contact sheet."
-                    : `The video plays once while it records, so this takes ${formatTime(duration)}. Keep this tab open and in view. The file includes the sound of clips, sound effects and music.`}
+                    : format === "scenes"
+                      ? "Exports a frame from every scene bundled into a single ZIP archive."
+                      : `The video plays once while it records, so this takes ${formatTime(duration)}. Keep this tab open and in view. The file includes the sound of clips, sound effects and music.`}
               </p>
               {recording && (
                 <div className="flex flex-col gap-1.5" aria-live="polite">
@@ -372,8 +421,8 @@ export function VideoExportPopover({
                   Cancel
                 </Button>
               ) : (
-                <Button onClick={() => void (format === "gif" ? exportGif() : format === "sheet" ? exportFilmstrip() : exportVideo())} disabled={!editor || !media || signedIn !== true} icon={<Download aria-hidden className="size-4" />}>
-                  {done ? "Downloaded. Export again" : format === "gif" ? "Export GIF" : format === "sheet" ? "Export filmstrip" : "Export video"}
+                <Button onClick={() => void (format === "gif" ? exportGif() : format === "sheet" ? exportFilmstrip() : format === "scenes" ? exportScenesZip() : exportVideo())} disabled={!editor || !media || signedIn !== true} icon={<Download aria-hidden className="size-4" />}>
+                  {done ? "Downloaded. Export again" : format === "gif" ? "Export GIF" : format === "sheet" ? "Export filmstrip" : format === "scenes" ? "Export scenes ZIP" : "Export video"}
                 </Button>
               )}
             </>

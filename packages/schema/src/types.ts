@@ -217,6 +217,20 @@ export interface Filters {
   invert?: boolean;
   /** Optional: sepia tone strength (0..1). */
   sepia?: number;
+  /** Optional: input levels (black point 0..0.9, gamma 0.2..3, white point 0.1..1). */
+  levels?: { black: number; gamma: number; white: number } | null;
+  /** Optional: horizontal miniature tilt-shift blur strip (`y` 0..1, `band` 0.05..0.8, `blur` 0..1). */
+  tiltShift?: { y: number; band: number; blur: number } | null;
+  /** Optional: Risograph halftone dot density (`0` off, `4..64`). */
+  halftone?: number;
+  /** Optional: horizontal RGB glitch slice displacement (`0..1`). */
+  glitch?: number;
+  /** Optional: hue rotation in degrees (`-180..180`). */
+  hueRotate?: number;
+  /** Optional: soft vignette edge transparency fade (`0..1`). */
+  edgeFade?: number;
+  /** Optional: custom colour for vignette darkening/tinting. */
+  vignetteColor?: Color | null;
 }
 
 export interface FrameContent {
@@ -297,6 +311,10 @@ export interface TextNode extends BaseNode {
   fill?: Fill | null;
   /** Optional: 3D extrusion behind letters. Omit or `null` for none. */
   extrude?: Extrude | null;
+  /** Optional: extra vertical spacing (px) between paragraphs separated by newlines. */
+  paraGap?: number;
+  /** Optional: renders lowercase letters in small capitals. */
+  smallCaps?: boolean;
 }
 
 export type ShapeGeometry =
@@ -305,12 +323,15 @@ export type ShapeGeometry =
   | { kind: "polygon"; sides: number }
   | { kind: "path"; d: string };
 
-export type StrokeDash = "solid" | "dashed" | "dotted";
+export type StrokeDash = "solid" | "dashed" | "dotted" | "long-dash" | "dash-dot" | "morse";
+
+/** Arrowhead or marker rendered at the start or end of a shape path stroke. */
+export type StrokeArrow = "none" | "arrow" | "triangle" | "dot" | "diamond";
 
 /** How a stroke's ends and corners look: square-cut (`butt`, the default) or rounded, as a pen draws. */
 export type StrokeCap = "butt" | "round";
 
-export type TextureKind = "grain" | "halftone" | "paper" | "scanlines";
+export type TextureKind = "grain" | "halftone" | "paper" | "scanlines" | "linen" | "stipple" | "contour" | "wood" | "terrazzo" | "noise-heavy";
 
 /**
  * A printed-matter texture painted inside the shape's outline, over its fill. Generated from a fixed seed, so it looks
@@ -326,8 +347,8 @@ export interface ShapeNode extends BaseNode {
   type: "shape";
   geometry: ShapeGeometry;
   fill: Fill | null;
-  /** `dash` is optional and defaults to solid; `cap` is optional and defaults to butt. */
-  stroke: { color: Color; width: number; dash?: StrokeDash; cap?: StrokeCap } | null;
+  /** `dash` is optional and defaults to solid; `cap` to butt; `startArrow`/`endArrow` to none. */
+  stroke: { color: Color; width: number; dash?: StrokeDash; cap?: StrokeCap; startArrow?: StrokeArrow; endArrow?: StrokeArrow } | null;
   /** Optional: a texture over the fill. Omit or `null` for none. */
   texture?: Texture | null;
   /** Optional: 3D extrusion behind the shape. Omit or `null` for none. */

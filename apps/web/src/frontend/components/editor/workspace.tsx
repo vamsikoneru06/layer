@@ -1,6 +1,7 @@
 "use client";
 
-import { copiedStyleOf, createEditor, hitTest, resizeDesign, toWorld, topLevelOf, ZOOM_MAX, ZOOM_MIN, type Editor, type EditorState, type Measure, type Viewport } from "@vash/engine";
+import { copiedStyleOf, createEditor, hitTest, renderDoc, resizeDesign, safeAreaGuides, toWorld, topLevelOf, ZOOM_MAX, ZOOM_MIN, type Editor, type EditorState, type Measure, type SafeAreaPreset, type Viewport } from "@vash/engine";
+import { pushRecent } from "@/frontend/lib/design-colors";
 import { parseDoc, type Doc } from "@vash/schema";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
@@ -45,7 +46,7 @@ import { FILTERS_SECTION_ID } from "./filters-section";
 import { PropertiesPanel } from "./properties-panel";
 import { ShortcutsDialog } from "./shortcuts-dialog";
 import { CommandPalette } from "./command-palette";
-import { AuditDialog, BarcodeDialog, BlobDialog, FindReplaceDialog, OffsetPathDialog, QrDialog, RepeatDialog, ReplaceColorDialog, ReplaceFontDialog, RoundCornersDialog, VectorGeneratorDialog } from "./tool-dialogs";
+import { AuditDialog, BarcodeDialog, BlobDialog, FindReplaceDialog, OffsetPathDialog, QrDialog, RepeatDialog, ReplaceColorDialog, ReplaceFontDialog, RoundCornersDialog, SvgImportDialog, VectorGeneratorDialog, WordAndMergeDialog } from "./tool-dialogs";
 import { TextEditor } from "./text-editor";
 import { DrawPanel, PenPanel } from "./draw-panel";
 import { ToolSwitch } from "./tool-switch";
@@ -162,11 +163,16 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
   const [vectorOpen, setVectorOpen] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const [barcodeOpen, setBarcodeOpen] = useState(false);
+  const [svgImportOpen, setSvgImportOpen] = useState(false);
+  const [wordMergeMode, setWordMergeMode] = useState<"wordcloud" | "merge" | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [presenting, setPresenting] = useState(false);
   const prefs = useEditorPrefs();
   const [menuAt, setMenuAt] = useState<{ x: number; y: number; onLayer: boolean } | null>(null);
   const [panelsHidden, setPanelsHidden] = useState(false);
+  const [splitCompare, setSplitCompare] = useState(false);
+  const [splitPct, setSplitPct] = useState(50);
+  const beforeCanvas = useRef<HTMLCanvasElement>(null);
   const [savedAt, setSavedAt] = useState(design.updatedAt);
   const [folderId, setFolderId] = useState(design.folderId);
   const role = design.role ?? "owner";
@@ -744,7 +750,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
 
   // The latest host. The actions below are memoised, so their host methods go through this ref and never run a stale closure.
   const toggleView = (key: keyof ViewSettings) => setView((v) => ({ ...v, [key]: !v[key] }));
-  const latestHost: Omit<ActionHost, "panelsHidden" | "canFullscreen" | "local" | "editor" | "view" | "guideCount"> = {
+  const latestHost: Omit<ActionHost, "panelsHidden" | "splitCompare" | "canFullscreen" | "local" | "editor" | "view" | "guideCount"> = {
     copy: () => void clipboard.copy(),
     cut: () => void clipboard.cut(),
     paste: () => void clipboard.paste(),
@@ -807,13 +813,25 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
     toggleSafeArea: () => toggleView("safeArea"),
     toggleMargins: () => toggleView("margins"),
     clearGuides: () => setGuides(() => ({ x: [], y: [] })),
+    applyGuidePreset: (preset: SafeAreaPreset) => {
+      const ab = editor?.core.doc.artboard ?? artboard;
+      const g = safeAreaGuides(ab.width, ab.height, preset);
+      setGuides(() => g);
+      setView((v) => ({ ...v, guides: true }));
+      toast({ message: `Applied ${preset} guides.`, duration: 3000 });
+    },
+    importSvg: () => setSvgImportOpen(true),
+    wordCloud: () => setWordMergeMode("wordcloud"),
+    dataMerge: () => setWordMergeMode("merge"),
+    toggleSplitCompare: () => setSplitCompare((on) => !on),
   };
   const hostRef = useRef(latestHost);
   hostRef.current = latestHost;
   const host = useMemo<ActionHost>(() => {
-    const call = (name: Exclude<keyof typeof latestHost, "measure">) => () => hostRef.current[name]();
+    const call = (name: Exclude<keyof typeof latestHost, "measure" | "applyGuidePreset" | "importSvg" | "wordCloud" | "dataMerge" | "toggleSplitCompare">) => () => hostRef.current[name]();
     return {
       panelsHidden,
+      splitCompare,
       canFullscreen: fullscreen.supported,
       local,
       editor: role === "editor",
@@ -866,8 +884,13 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       toggleSafeArea: call("toggleSafeArea"),
       toggleMargins: call("toggleMargins"),
       clearGuides: call("clearGuides"),
+      applyGuidePreset: (preset: SafeAreaPreset) => hostRef.current.applyGuidePreset?.(preset),
+      importSvg: () => hostRef.current.importSvg?.(),
+      wordCloud: () => hostRef.current.wordCloud?.(),
+      dataMerge: () => hostRef.current.dataMerge?.(),
+      toggleSplitCompare: () => hostRef.current.toggleSplitCompare?.(),
     };
-  }, [panelsHidden, fullscreen.supported, local, role, view, guideCount]);
+  }, [panelsHidden, splitCompare, fullscreen.supported, local, role, view, guideCount]);
 
   /** Opens Properties and brings the Filters section into view, with focus on its first control. */
   function showFilters() {
@@ -937,13 +960,39 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
   const canRedo = state?.canRedo;
   const zoomLevel = state?.viewport.zoom;
   const wireframe = state?.wireframe;
+  const pixelGrid = state?.pixelGrid;
+  const transparencyGrid = state?.transparencyGrid;
+  const guideOverlay = state?.guideOverlay;
+  const rulerUnit = state?.rulerUnit;
+  const colorVision = state?.colorVision;
+  const pickedColor = state?.pickedColor;
+  useEffect(() => {
+    if (pickedColor) pushRecent(pickedColor);
+  }, [pickedColor]);
   const copiedStyle = editor ? copiedStyleOf(editor.core) : null;
   const actions = useMemo(
     () =>
       editor && doc && selection && mode && zoomLevel !== undefined
-        ? buildActions({ doc, selection, mode, canUndo: !!canUndo, canRedo: !!canRedo, viewport: { zoom: zoomLevel }, wireframe: !!wireframe }, editor.core, host)
+        ? buildActions(
+            {
+              doc,
+              selection,
+              mode,
+              canUndo: !!canUndo,
+              canRedo: !!canRedo,
+              viewport: { zoom: zoomLevel },
+              wireframe: !!wireframe,
+              pixelGrid: !!pixelGrid,
+              transparencyGrid: !!transparencyGrid,
+              guideOverlay: guideOverlay ?? "none",
+              rulerUnit: rulerUnit ?? "px",
+              colorVision: colorVision ?? "none",
+            },
+            editor.core,
+            host,
+          )
         : null,
-    [editor, doc, selection, mode, canUndo, canRedo, zoomLevel, wireframe, copiedStyle, host],
+    [editor, doc, selection, mode, canUndo, canRedo, zoomLevel, wireframe, pixelGrid, transparencyGrid, guideOverlay, rulerUnit, colorVision, copiedStyle, host],
   );
 
   const zoom = zoomLevel ?? 1;
@@ -984,20 +1033,86 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
         <div className="relative flex min-w-0 flex-1 flex-col">
           {view.rulers && !compact && state && (
             <div className="flex flex-none">
-              <div aria-hidden className="flex-none bg-bg2" style={{ width: RULER_THICKNESS, height: RULER_THICKNESS }} />
-              <Ruler axis="x" viewport={state.viewport} length={size.width} page={{ start: 0, end: artboard.width }} onGuideStart={(e) => startGuide("y", e)} />
+              <button
+                type="button"
+                title="Cycle ruler units (px, in, cm, mm)"
+                aria-label={`Ruler unit ${state.rulerUnit}, click to switch`}
+                onClick={() => actions?.cycleRulerUnit.run()}
+                className="flex flex-none items-center justify-center bg-bg2 text-[9px] font-semibold text-muted hover:bg-field hover:text-text"
+                style={{ width: RULER_THICKNESS, height: RULER_THICKNESS }}
+              >
+                {state.rulerUnit}
+              </button>
+              <Ruler axis="x" viewport={state.viewport} length={size.width} page={{ start: 0, end: artboard.width }} unit={state.rulerUnit} onGuideStart={(e) => startGuide("y", e)} />
             </div>
           )}
           <div className="flex min-h-0 flex-1">
             {view.rulers && !compact && state && (
-              <Ruler axis="y" viewport={state.viewport} length={size.height} page={{ start: 0, end: artboard.height }} onGuideStart={(e) => startGuide("x", e)} />
+              <Ruler axis="y" viewport={state.viewport} length={size.height} page={{ start: 0, end: artboard.height }} unit={state.rulerUnit} onGuideStart={(e) => startGuide("x", e)} />
             )}
-            <div ref={container} {...photoDrop} className="relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-[20px]">
+            <div
+              ref={container}
+              {...photoDrop}
+              className="relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-[20px]"
+              style={colorVision && colorVision !== "none" ? { filter: `url(#vash-cvd-${colorVision})` } : undefined}
+            >
+              <svg aria-hidden width="0" height="0" className="pointer-events-none absolute">
+                <defs>
+                  <filter id="vash-cvd-protanopia"><feColorMatrix type="matrix" values="0.567 0.433 0 0 0 0.558 0.442 0 0 0 0 0.242 0.758 0 0 0 0 0 1 0" /></filter>
+                  <filter id="vash-cvd-deuteranopia"><feColorMatrix type="matrix" values="0.625 0.375 0 0 0 0.7 0.3 0 0 0 0 0.3 0.7 0 0 0 0 0 1 0" /></filter>
+                  <filter id="vash-cvd-tritanopia"><feColorMatrix type="matrix" values="0.95 0.05 0 0 0 0 0.433 0.567 0 0 0 0.475 0.525 0 0 0 0 0 1 0" /></filter>
+                  <filter id="vash-cvd-achromatopsia"><feColorMatrix type="matrix" values="0.299 0.587 0.114 0 0 0.299 0.587 0.114 0 0 0.299 0.587 0.114 0 0 0 0 0 1 0" /></filter>
+                </defs>
+              </svg>
               {state && <ArtboardGlow scene={scene} viewport={state.viewport} size={artboard} version={state.doc} />}
               <canvas ref={scene} className="absolute inset-0" aria-hidden />
               <canvas ref={overlay} tabIndex={-1} className="absolute inset-0 touch-none outline-none" aria-label="Design canvas. Use the Layers panel to select layers with the keyboard." />
               {/* The video as it plays, with transitions; shown only while playing or scrubbing. */}
               <canvas ref={player} className="pointer-events-none invisible absolute inset-0 size-full" aria-hidden />
+              {splitCompare && state && (
+                <>
+                  <canvas
+                    ref={(el) => {
+                      beforeCanvas.current = el;
+                      if (!el) return;
+                      const cx = el.getContext("2d");
+                      if (!cx) return;
+                      const dpr = window.devicePixelRatio || 1;
+                      el.width = Math.max(1, Math.round(size.width * dpr));
+                      el.height = Math.max(1, Math.round(size.height * dpr));
+                      cx.setTransform(1, 0, 0, 1, 0, 0);
+                      cx.clearRect(0, 0, el.width, el.height);
+                      const baseline = current.doc;
+                      const v = state.viewport;
+                      renderDoc(cx, baseline, [v.zoom * dpr, 0, 0, v.zoom * dpr, v.panX * dpr, v.panY * dpr], { measure, image: previewImage, dpr }, { background: true });
+                    }}
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 size-full"
+                    style={{ clipPath: `inset(0 ${100 - splitPct}% 0 0)` }}
+                  />
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-y-0 z-10 w-[1.5px] bg-text/80 shadow-[0_0_6px_rgba(0,0,0,.35)]"
+                    style={{ left: `${splitPct}%` }}
+                  />
+                  <div className="glass-panel absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2.5 rounded-xl px-3 py-1.5 text-[11px] font-medium">
+                    <span className="text-muted">Saved</span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={splitPct}
+                      onChange={(e) => setSplitPct(Number(e.target.value))}
+                      aria-label="Split compare position"
+                      className="h-1.5 w-28 accent-text"
+                    />
+                    <span className="text-text">Current</span>
+                    <button type="button" onClick={() => setSplitCompare(false)} className="rounded bg-field px-1.5 py-0.5 text-[11px] hover:bg-line">
+                      Close
+                    </button>
+                  </div>
+                </>
+              )}
               {state && state.doc.root.length === 0 && !state.dragging && !(compact && sheet) && state.doc.artboard.background.type !== "image" && (
                 // A blank page says how to start, with buttons for the two usual first steps. Clicks elsewhere pass through.
                 <div
@@ -1052,10 +1167,29 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
                 </div>
               )}
               {panelsHidden && !compact && (
-                <button type="button" onClick={() => setPanelsHidden(false)} className="glass-btn glass-secondary absolute top-3 right-3 h-8 rounded-lg px-3 text-[13px]">
-                  <GlassSurface variant="secondary" />
-                  <span className="glass-label">Show panels</span>
-                </button>
+                <div className="glass-panel absolute top-3 right-3 z-20 flex items-center gap-1.5 rounded-xl px-2 py-1 text-[12px]">
+                  <button
+                    type="button"
+                    disabled={Boolean(actions?.undo.disabled)}
+                    onClick={() => actions?.undo.run()}
+                    className="h-7 rounded-lg px-2 text-muted hover:bg-field hover:text-text disabled:opacity-40"
+                  >
+                    Undo
+                  </button>
+                  <button
+                    type="button"
+                    disabled={Boolean(actions?.redo.disabled)}
+                    onClick={() => actions?.redo.run()}
+                    className="h-7 rounded-lg px-2 text-muted hover:bg-field hover:text-text disabled:opacity-40"
+                  >
+                    Redo
+                  </button>
+                  <span className="px-1.5 tabular-nums text-muted">{Math.round(zoom * 100)}%</span>
+                  <button type="button" onClick={() => setPanelsHidden(false)} className="glass-btn glass-secondary h-7 rounded-lg px-2.5 text-[12px]">
+                    <GlassSurface variant="secondary" />
+                    <span className="glass-label">Show panels</span>
+                  </button>
+                </div>
               )}
             </div>
           </div>
@@ -1085,6 +1219,15 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
                   measure={measure}
                   image={previewImage}
                   onRestore={restore}
+                  currentDoc={state?.doc}
+                  onRestoreCheckpoint={(cpDoc) => {
+                    if (!editor) return;
+                    editor.core.endTextEdit(false);
+                    editor.core.history.reset(cpDoc);
+                    editor.core.dispatch({ type: "meta", patch: { ...cpDoc.meta } });
+                    setHistoryOpen(false);
+                    toast({ message: "Checkpoint restored.", duration: 2500 });
+                  }}
                   onClose={() => setHistoryOpen(false)}
                 />
                 {local && (
@@ -1125,7 +1268,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       {compact && sheet === "edit" && !historyOpen && (
         <MobileSheetPanel title="Edit" onClose={() => setSheet(null)}>
           {state && editor && actions && (
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">
               <PropertiesPanel state={state} core={editor.core} actions={actions} mac={mac} image={media?.image} />
             </div>
           )}
@@ -1160,6 +1303,15 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
               measure={measure}
               image={previewImage}
               onRestore={restore}
+              currentDoc={state?.doc}
+              onRestoreCheckpoint={(cpDoc) => {
+                if (!editor) return;
+                editor.core.endTextEdit(false);
+                editor.core.history.reset(cpDoc);
+                editor.core.dispatch({ type: "meta", patch: { ...cpDoc.meta } });
+                setHistoryOpen(false);
+                toast({ message: "Checkpoint restored.", duration: 2500 });
+              }}
               onClose={() => setHistoryOpen(false)}
             />
           </div>
@@ -1248,6 +1400,8 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       <VectorGeneratorDialog open={vectorOpen} onClose={() => setVectorOpen(false)} core={editor?.core ?? null} />
       <QrDialog open={qrOpen} onClose={() => setQrOpen(false)} core={editor?.core ?? null} />
       <BarcodeDialog open={barcodeOpen} onClose={() => setBarcodeOpen(false)} core={editor?.core ?? null} />
+      <SvgImportDialog open={svgImportOpen} onClose={() => setSvgImportOpen(false)} core={editor?.core ?? null} />
+      <WordAndMergeDialog open={wordMergeMode !== null} mode={wordMergeMode ?? "wordcloud"} onClose={() => setWordMergeMode(null)} core={editor?.core ?? null} />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} actions={actions} mac={mac} />
       {presenting && <PresentView doc={state?.doc ?? design.doc} designId={local ? undefined : design.id} pageId={current.pageId} onClose={() => setPresenting(false)} />}
       <DesignInfoDialog open={infoOpen} onClose={() => setInfoOpen(false)} doc={state?.doc ?? design.doc} savedAt={savedAt} />

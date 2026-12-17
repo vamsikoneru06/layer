@@ -214,6 +214,8 @@ export function createEditor(o: EditorOptions): Editor {
       dpr,
       hidden: s.editing,
       wireframe: s.wireframe,
+      transparencyGrid: s.transparencyGrid,
+      soloLayerId: s.soloLayerId,
       layerFx: s.doc.video?.fx ? (id) => s.doc.video?.fx?.[id] ?? null : undefined,
       fxTimeMs: 600,
     });

@@ -21,7 +21,7 @@ describe("STYLE_FIELDS", () => {
   it("pins the style fields of every node type", () => {
     expect(STYLE_FIELDS).toEqual({
       frame: ["opacity", "shadow", "glow", "innerShadow", "filters", "border", "dieCut"],
-      text: ["opacity", "shadow", "glow", "innerShadow", "font", "size", "color", "fill", "align", "lineHeight", "letterSpacing", "fit", "outline", "highlight", "list", "transformCase", "decoration", "extrude"],
+      text: ["opacity", "shadow", "glow", "innerShadow", "font", "size", "color", "fill", "align", "lineHeight", "letterSpacing", "fit", "outline", "highlight", "list", "transformCase", "decoration", "extrude", "paraGap", "smallCaps"],
       shape: ["opacity", "shadow", "glow", "innerShadow", "fill", "stroke", "extrude"],
       sticker: ["opacity", "shadow", "glow", "innerShadow", "dieCut"],
       group: ["opacity", "shadow", "glow", "innerShadow"],
@@ -41,7 +41,7 @@ describe("STYLE_FIELDS", () => {
       table: ["id", "type", "name", "transform", "width", "height", "visible", "lock", "alt", "rows"],
     };
     // Every optional key is present on the samples, so the test sees all of them.
-    const withText: Node = { ...text("t", {}), outline: null, highlight: null, list: "none", transformCase: "none", decoration: "none", fill: null, extrude: null };
+    const withText: Node = { ...text("t", {}), outline: null, highlight: null, list: "none", transformCase: "none", decoration: "none", fill: null, extrude: null, paraGap: 0, smallCaps: false };
     const withFrame: Node = { ...frame("f", {}), border: null, dieCut: null, erase: [], retouch: [] };
     const withSticker: Node = { ...(sticker("k") as Extract<Node, { type: "sticker" }>), dieCut: null };
     const withGroup: Node = { ...group("g", {}, []), mask: false, layout: null };

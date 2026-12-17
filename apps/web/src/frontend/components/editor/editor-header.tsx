@@ -76,15 +76,17 @@ export function EditorHeader({
     // Three floating groups: the design on the left, history in the middle, sharing on the right.
     // Each glass group is its own stacking context (backdrop-filter), so the header is raised as a whole:
     // otherwise the panels below paint over its menus and the Export popover.
-    <header className={cn("relative z-30 h-12 flex-none items-center gap-2", compact ? "flex" : "grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]")}>
-      <div className={cn("glass-panel flex h-12 max-w-full min-w-0 items-center gap-2 justify-self-start rounded-2xl pr-3 pl-2", compact && "flex-1 gap-1 pr-2")}>
+    <header className="relative z-30 flex h-12 flex-none items-center justify-between gap-2">
+      <div className={cn("glass-panel flex h-12 min-w-0 items-center gap-2 rounded-2xl pr-3 pl-2", compact ? "flex-1 gap-1 pr-2" : "max-w-full shrink")}>
         <Link href="/designs" aria-label="Back to your designs" className="flex-none rounded-lg transition-opacity hover:opacity-75">
           <Image src="/vash-logo.png" alt="" width={28} height={28} className="size-7 rounded-lg" priority />
         </Link>
         {actions && (compact ? <PhoneMenu actions={actions} mac={mac} /> : <MenuBar actions={actions} mac={mac} />)}
         {showTitle && <span aria-hidden className="h-5 w-px flex-none bg-line" />}
         {showTitle && <TitleField title={doc.meta.title} editing={renaming} onEditingChange={onRenamingChange} onCommit={(title) => editor?.core.dispatch({ type: "meta", patch: { title } })} />}
-        <SaveIndicator status={status} local={local} onRetry={onRetry} onResolve={onResolve} compact={compact} />
+        <div className="min-w-0 shrink overflow-hidden text-ellipsis whitespace-nowrap">
+          <SaveIndicator status={status} local={local} onRetry={onRetry} onResolve={onResolve} compact={compact} />
+        </div>
       </div>
       {showGroups && (
         <div className="glass-panel flex h-12 flex-none items-center gap-0.5 rounded-2xl px-1.5">

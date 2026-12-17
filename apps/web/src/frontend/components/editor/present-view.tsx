@@ -24,6 +24,7 @@ export function PresentView({ doc, designId, pageId, onClose }: { doc: Doc; desi
   const root = useRef<HTMLDivElement>(null);
   const [docs, setDocs] = useState<Doc[] | null>(null);
   const [index, setIndex] = useState(0);
+  const [elapsedSec, setElapsedSec] = useState(0);
   const [slides, setSlides] = useState<Record<number, Slide>>({});
   const [chrome, setChrome] = useState(true);
   const renderer = useRef<PageJpegRenderer | null>(null);
@@ -136,6 +137,8 @@ export function PresentView({ doc, designId, pageId, onClose }: { doc: Doc; desi
 
   useEffect(() => {
     root.current?.focus();
+    const timer = window.setInterval(() => setElapsedSec((s) => s + 1), 1000);
+    return () => window.clearInterval(timer);
   }, []);
 
   const slide = slides[index];
@@ -172,6 +175,14 @@ export function PresentView({ doc, designId, pageId, onClose }: { doc: Doc; desi
         <span className="min-w-14 text-center text-sm tabular-nums" aria-live="polite">
           {count ? `${index + 1} / ${count}` : ""}
         </span>
+        <button
+          type="button"
+          title="Click to reset presenter timer"
+          onClick={() => setElapsedSec(0)}
+          className="rounded-md px-2 py-0.5 text-xs text-muted tabular-nums hover:bg-field hover:text-text"
+        >
+          {String(Math.floor(elapsedSec / 60)).padStart(2, "0")}:{String(elapsedSec % 60).padStart(2, "0")}
+        </button>
         <IconButton label="Next slide" onClick={() => setIndex((i) => Math.min(count - 1, i + 1))} disabled={index >= count - 1}>
           <ChevronRight aria-hidden />
         </IconButton>

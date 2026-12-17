@@ -1,7 +1,27 @@
 import { defaultFilters, SELECTIVE_RANGES, type Filters } from "@vash/schema";
 
 /** The numeric adjustments. Optional structured/toggle fields are left out. */
-export type FilterValues = Omit<Filters, "preset" | "duotone" | "pixelate" | "selective" | "chromaKey" | "splitTone" | "chromatic" | "posterize" | "threshold" | "invert" | "sepia">;
+export type FilterValues = Omit<
+  Filters,
+  | "preset"
+  | "duotone"
+  | "pixelate"
+  | "selective"
+  | "chromaKey"
+  | "splitTone"
+  | "chromatic"
+  | "posterize"
+  | "threshold"
+  | "invert"
+  | "sepia"
+  | "levels"
+  | "tiltShift"
+  | "halftone"
+  | "glitch"
+  | "hueRotate"
+  | "edgeFade"
+  | "vignetteColor"
+>;
 export const FILTER_KEYS = ["brightness", "contrast", "saturation", "warmth", "tint", "highlights", "shadows", "vignette", "grain", "blur", "sharpen"] as const;
 
 /** Presets are parameter sets; picking one replaces every value. Keys match the schema's preset pattern. */
@@ -47,7 +67,13 @@ export const isNeutral = (f: Filters): boolean =>
   !(f.posterize && f.posterize >= 2) &&
   f.threshold == null &&
   !f.invert &&
-  (f.sepia ?? 0) === 0;
+  (f.sepia ?? 0) === 0 &&
+  !f.levels &&
+  !f.tiltShift &&
+  (f.halftone ?? 0) === 0 &&
+  (f.glitch ?? 0) === 0 &&
+  (f.hueRotate ?? 0) === 0 &&
+  (f.edgeFade ?? 0) === 0;
 
 const filterHash = (f: Filters) =>
   [
@@ -58,6 +84,13 @@ const filterHash = (f: Filters) =>
     f.threshold != null ? f.threshold.toFixed(3) : "-",
     f.invert ? "1" : "0",
     (f.sepia ?? 0).toFixed(3),
+    f.levels ? `${f.levels.black.toFixed(2)}/${f.levels.gamma.toFixed(2)}/${f.levels.white.toFixed(2)}` : "-",
+    f.tiltShift ? `${f.tiltShift.y.toFixed(2)}/${f.tiltShift.band.toFixed(2)}/${f.tiltShift.blur.toFixed(2)}` : "-",
+    (f.halftone ?? 0).toFixed(1),
+    (f.glitch ?? 0).toFixed(3),
+    (f.hueRotate ?? 0).toFixed(1),
+    (f.edgeFade ?? 0).toFixed(3),
+    f.vignetteColor ?? "-",
     f.duotone ? `${f.duotone.light}/${f.duotone.dark}` : "-",
     f.splitTone ? `${f.splitTone.shadows}/${f.splitTone.highlights}/${f.splitTone.balance.toFixed(2)}` : "-",
     f.selective
@@ -138,6 +171,11 @@ uniform float u_chromaTol, u_chromaSoft;
 uniform float u_chromatic, u_posterize, u_threshold, u_invert, u_sepia;
 uniform float u_splitTone, u_splitBalance;
 uniform vec3 u_splitLight, u_splitShadow;
+uniform float u_hueRotate, u_glitch, u_halftone, u_edgeFade;
+uniform vec3 u_levels; // x=black, y=gamma, z=white
+uniform float u_hasLevels;
+uniform vec3 u_tiltShift; // x=y, y=band, z=blur
+uniform vec3 u_vignetteColor;
 uniform vec2 u_aspect;
 uniform vec2 u_size;
 uniform vec4 u_box;
@@ -179,13 +217,23 @@ void main() {
   vec2 uv = u_flip ? vec2(v_uv.x, 1.0 - v_uv.y) : v_uv;
   // Pixelate comes first: every sample reads the centre of its block.
   vec2 suv = uv;
+  if (u_glitch > 0.0) {
+    float band = floor(suv.y * 28.0);
+    float off = (hash(vec2(band, 3.1)) - 0.5) * 0.06 * u_glitch * step(0.55, hash(vec2(band, 9.7)));
+    suv.x = clamp(suv.x + off, 0.0, 1.0);
+  }
   if (u_pixel > 0.0) suv = (floor(uv * u_size / u_pixel) + 0.5) * u_pixel / u_size;
   vec4 src = texture(u_tex, suv);
   vec3 c = src.rgb;
-  if (u_chromatic > 0.0) {
-    vec2 shift = (suv - 0.5) * u_chromatic * 0.03;
-    c.r = texture(u_tex, suv + shift).r;
-    c.b = texture(u_tex, suv - shift).b;
+  if (u_tiltShift.z > 0.0) {
+    float distBand = abs(suv.y - u_tiltShift.x);
+    float mixBlur = smoothstep(u_tiltShift.y * 0.5, u_tiltShift.y * 0.5 + 0.25, distBand) * u_tiltShift.z;
+    if (mixBlur > 0.01) c = mix(c, texture(u_soft, suv).rgb, clamp(mixBlur, 0.0, 1.0));
+  }
+  if (u_chromatic > 0.0 || u_glitch > 0.0) {
+    vec2 shift = (suv - 0.5) * (u_chromatic * 0.03) + vec2(u_glitch * 0.018, 0.0);
+    c.r = texture(u_tex, clamp(suv + shift, 0.0, 1.0)).r;
+    c.b = texture(u_tex, clamp(suv - shift, 0.0, 1.0)).b;
   }
   if (u_sharpen > 0.0) c += (c - texture(u_soft, suv).rgb) * u_sharpen * 2.0;
 
@@ -235,19 +283,40 @@ void main() {
     float bw = step(u_threshold, dot(c, vec3(0.2126, 0.7152, 0.0722)));
     c = vec3(bw);
   }
+  if (u_hasLevels > 0.5) {
+    c = clamp((c - u_levels.x) / max(0.02, u_levels.z - u_levels.x), 0.0, 1.0);
+    c = pow(c, vec3(1.0 / max(0.2, u_levels.y)));
+  }
+  if (abs(u_hueRotate) > 0.5) {
+    vec3 h3 = rgb2hsl(clamp(c, 0.0, 1.0));
+    h3.x = fract(h3.x + u_hueRotate / 360.0);
+    c = hsl2rgb(h3);
+  }
   if (u_invert > 0.5) c = 1.0 - clamp(c, 0.0, 1.0);
+  if (u_halftone >= 4.0) {
+    vec2 cell = suv * u_size / u_halftone;
+    vec2 fuv = fract(cell) - 0.5;
+    float lum = dot(clamp(c, 0.0, 1.0), vec3(0.2126, 0.7152, 0.0722));
+    float dotMask = smoothstep(0.62 * (1.0 - lum), 0.62 * (1.0 - lum) - 0.08, length(fuv));
+    c = mix(c, vec3(1.0 - dotMask * 0.92), 0.85);
+  }
 
   if (u_vignette > 0.0) {
     // Centred on the part of the photo the frame shows, and round in that box's proportions.
     vec2 box = (u_box.zw - u_box.xy) * u_size;
     vec2 p = (uv - u_box.xy) / (u_box.zw - u_box.xy);
     float d = length((p - 0.5) * box / max(box.x, box.y)) * 1.414;
-    c *= 1.0 - u_vignette * smoothstep(0.35, 1.0, d);
+    c = mix(c, u_vignetteColor, u_vignette * smoothstep(0.35, 1.0, d));
   }
   // Grain is tied to the photo, not to pixels, so the preview and a 3x export look alike.
   if (u_grain > 0.0) c += (hash(floor(uv * u_aspect * 700.0)) - 0.5) * u_grain * 0.2;
 
   float alpha = src.a;
+  if (u_edgeFade > 0.0) {
+    vec2 p = (uv - u_box.xy) / max(vec2(0.001), u_box.zw - u_box.xy);
+    float edgeD = max(abs(p.x - 0.5), abs(p.y - 0.5)) * 2.0;
+    alpha *= 1.0 - smoothstep(1.0 - u_edgeFade, 1.0, edgeD);
+  }
   if (u_chroma > 0.5) {
     float keyDist = distance(clamp(c, 0.0, 1.0), u_chromaColor);
     alpha *= smoothstep(u_chromaTol, u_chromaTol + max(0.01, u_chromaSoft), keyDist);
@@ -407,8 +476,9 @@ export function createFilterRenderer(o: { onRestored?: () => void } = {}): { app
       base = b.tex;
     }
     let soft: WebGLTexture = base;
-    if (f.sharpen > 0) {
-      blur(s, base, a, c, Math.max(1, 0.0015 * side));
+    if (f.sharpen > 0 || (f.tiltShift?.blur ?? 0) > 0) {
+      const blurStrength = Math.max(f.sharpen > 0 ? 0.0015 : 0, (f.tiltShift?.blur ?? 0) * 0.014);
+      blur(s, base, a, c, Math.max(1, blurStrength * side));
       soft = c.tex;
     }
 
@@ -455,6 +525,14 @@ export function createFilterRenderer(o: { onRestored?: () => void } = {}): { app
     gl.uniform1f(u("u_splitBalance"), f.splitTone?.balance ?? 0);
     gl.uniform3f(u("u_splitLight"), ...(f.splitTone ? hexToRgb(f.splitTone.highlights) : black));
     gl.uniform3f(u("u_splitShadow"), ...(f.splitTone ? hexToRgb(f.splitTone.shadows) : black));
+    gl.uniform1f(u("u_hueRotate"), f.hueRotate ?? 0);
+    gl.uniform1f(u("u_glitch"), f.glitch ?? 0);
+    gl.uniform1f(u("u_halftone"), f.halftone ?? 0);
+    gl.uniform1f(u("u_edgeFade"), f.edgeFade ?? 0);
+    gl.uniform1f(u("u_hasLevels"), f.levels ? 1 : 0);
+    gl.uniform3f(u("u_levels"), f.levels?.black ?? 0, f.levels?.gamma ?? 1, f.levels?.white ?? 1);
+    gl.uniform3f(u("u_tiltShift"), f.tiltShift?.y ?? 0.5, f.tiltShift?.band ?? 0.25, f.tiltShift?.blur ?? 0);
+    gl.uniform3f(u("u_vignetteColor"), ...(f.vignetteColor ? hexToRgb(f.vignetteColor) : black));
     gl.uniform2f(u("u_aspect"), width / side, height / side);
     gl.uniform2f(u("u_size"), width, height);
     gl.uniform4f(u("u_box"), ...visible);

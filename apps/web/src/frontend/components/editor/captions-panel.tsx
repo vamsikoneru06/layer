@@ -2,7 +2,10 @@
 
 import {
   addCaptionCue,
+  exportCaptionsSrt,
+  exportCaptionsVtt,
   newNodeId,
+  parseSrtOrVtt,
   regroup,
   removeCaptionCue,
   sceneClipFrames,
@@ -14,7 +17,7 @@ import {
   type Editor,
 } from "@vash/engine";
 import { defaultCaptionStyle, FONT_FAMILIES, LIMITS, type CaptionCue, type CaptionStyle, type Doc } from "@vash/schema";
-import { Captions as CaptionsIcon, Loader2, Plus, Trash2, X } from "lucide-react";
+import { Captions as CaptionsIcon, Download, Loader2, Plus, Trash2, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { DOWNLOAD_MB } from "@/frontend/lib/captions/model";
 import { CAPTION_LANGUAGES, decodeClipAudio, scriptFamily, transcribe, videoSoundtrack, whisperWorker, type TranscribeProgress } from "@/frontend/lib/captions/transcribe";
@@ -320,18 +323,65 @@ export function CaptionsPanel({ editor, media, player }: { editor: Editor | null
 
       {(captions || !hasClips) && (
         <section className="flex flex-col gap-2 border-t-[.5px] border-line pt-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
             <h3 className="text-[12px] font-medium text-muted">{captions ? `Captions (${captions.cues.length})` : "Captions"}</h3>
-            <button
-              type="button"
-              onClick={addAtPlayhead}
-              disabled={!!captions && captions.cues.length >= LIMITS.captionCuesMax}
-              className="flex h-7 items-center gap-1 rounded-lg bg-field px-2 text-[11px] font-medium hover:bg-line disabled:opacity-40"
-            >
-              <Plus aria-hidden className="size-3" />
-              Add at playhead
-            </button>
+            <div className="flex items-center gap-1">
+              <label className="flex h-7 cursor-pointer items-center gap-1 rounded-lg bg-field px-2 text-[11px] font-medium hover:bg-line">
+                <Upload aria-hidden className="size-3" />
+                SRT/VTT
+                <input
+                  type="file"
+                  accept=".srt,.vtt,text/vtt,application/x-subrip"
+                  hidden
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = "";
+                    if (!f) return;
+                    const cues = parseSrtOrVtt(await f.text());
+                    if (cues.length === 0) {
+                      setMessage("No timed cues found in that subtitle file.");
+                      return;
+                    }
+                    const nextStyle = captions?.style ?? defaultCaptionStyle();
+                    const cmd = setCaptions(editor.core.doc, { cues, style: nextStyle });
+                    if (cmd) editor.core.dispatch(cmd);
+                    setMessage(`Imported ${cues.length} caption cues.`);
+                  }}
+                />
+              </label>
+              <button
+                type="button"
+                onClick={addAtPlayhead}
+                disabled={!!captions && captions.cues.length >= LIMITS.captionCuesMax}
+                className="flex h-7 items-center gap-1 rounded-lg bg-field px-2 text-[11px] font-medium hover:bg-line disabled:opacity-40"
+              >
+                <Plus aria-hidden className="size-3" />
+                Add at playhead
+              </button>
+            </div>
           </div>
+          {captions && captions.cues.length > 0 && (
+            <div className="flex gap-1.5">
+              {(["srt", "vtt"] as const).map((fmt) => (
+                <button
+                  key={fmt}
+                  type="button"
+                  onClick={() => {
+                    const text = fmt === "srt" ? exportCaptionsSrt(captions.cues) : exportCaptionsVtt(captions.cues);
+                    const blob = new Blob([text], { type: fmt === "srt" ? "application/x-subrip" : "text/vtt" });
+                    const url = URL.createObjectURL(blob);
+                    const a = Object.assign(document.createElement("a"), { href: url, download: `${(doc.meta.title || "captions").replace(/\s+/g, "-")}.${fmt}` });
+                    a.click();
+                    setTimeout(() => URL.revokeObjectURL(url), 5000);
+                  }}
+                  className="flex h-7 flex-1 items-center justify-center gap-1 rounded-lg bg-field px-2 text-[11px] font-medium hover:bg-line"
+                >
+                  <Download aria-hidden className="size-3" />
+                  Export .{fmt}
+                </button>
+              ))}
+            </div>
+          )}
           {captions?.cues.map((cue) => (
             <CueRow key={cue.id} cue={cue} uppercase={style?.uppercase ?? false} editor={editor} onSeek={() => seek(cue.startMs)} />
           ))}

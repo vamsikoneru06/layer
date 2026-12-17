@@ -1,8 +1,8 @@
 "use client";
 
 import { FONT_FAMILIES, LIMITS, type TableNode } from "@vash/schema";
-import { csvToTableRows } from "@vash/engine";
-import { AlignCenter, AlignLeft, AlignRight, Plus, Trash2, Upload } from "lucide-react";
+import { csvToTableRows, parseMarkdownTable } from "@vash/engine";
+import { AlignCenter, AlignLeft, AlignRight, ArrowDownUp, Plus, Repeat, Trash2, Upload } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/frontend/components/ui/button";
 import { ColorField, NumberField, Row, Section, Segmented, SelectField, Switch } from "./fields";
@@ -47,11 +47,33 @@ export function TableSection({ node, disabled, update }: { node: TableNode; disa
   const colCount = node.rows[0]?.length ?? 1;
 
   const importCsv = () => {
-    const parsed = csvToTableRows(csvText);
+    const md = csvText.includes("|") ? parseMarkdownTable(csvText) : null;
+    const parsed = md ?? csvToTableRows(csvText);
     if (parsed.length === 0) return;
     update({ rows: parsed });
     setCsvOpen(false);
     setCsvText("");
+  };
+
+  const sortCol = (ascending: boolean) => {
+    if (rowCount < (node.headerRow ? 3 : 2)) return;
+    const head = node.headerRow ? [node.rows[0]!] : [];
+    const body = (node.headerRow ? node.rows.slice(1) : [...node.rows]).map((r) => [...r]);
+    body.sort((a, b) => {
+      const va = (a[0] ?? "").trim(), vb = (b[0] ?? "").trim();
+      const na = Number(va.replace(/[,%$₹]/g, "")), nb = Number(vb.replace(/[,%$₹]/g, ""));
+      const cmp = va !== "" && vb !== "" && Number.isFinite(na) && Number.isFinite(nb)
+        ? na - nb
+        : va.localeCompare(vb, undefined, { numeric: true, sensitivity: "base" });
+      return ascending ? cmp : -cmp;
+    });
+    update({ rows: [...head, ...body] });
+  };
+
+  const transpose = () => {
+    if (rowCount > LIMITS.tableColsMax || colCount > LIMITS.tableRowsMax) return;
+    const next = Array.from({ length: colCount }, (_, c) => Array.from({ length: rowCount }, (_, r) => node.rows[r]?.[c] ?? ""));
+    update({ rows: next });
   };
 
   const setCell = (r: number, c: number, val: string) => {
@@ -91,15 +113,21 @@ export function TableSection({ node, disabled, update }: { node: TableNode; disa
           Col
         </Button>
         <Button variant="secondary" size="sm" disabled={disabled} onClick={() => setCsvOpen((v) => !v)} icon={<Upload aria-hidden className="size-3" />}>
-          CSV
+          CSV / MD
+        </Button>
+        <Button variant="secondary" size="sm" disabled={disabled || rowCount < 2} onClick={() => sortCol(true)} icon={<ArrowDownUp aria-hidden className="size-3" />} title="Sort rows A to Z by first column">
+          Sort A-Z
+        </Button>
+        <Button variant="secondary" size="sm" disabled={disabled || colCount > LIMITS.tableRowsMax || rowCount > LIMITS.tableColsMax} onClick={transpose} icon={<Repeat aria-hidden className="size-3" />} title="Transpose rows and columns">
+          Transpose
         </Button>
       </div>
       {csvOpen && (
         <div className="flex flex-col gap-1.5 rounded-lg bg-bg2 p-2">
           <textarea
             rows={4}
-            aria-label="Table CSV data"
-            placeholder={"Name,Role,Score\nAsha,Lead,98"}
+            aria-label="Table CSV or Markdown data"
+            placeholder={"Name,Role,Score\nAsha,Lead,98\nOr paste | Col | Col | Markdown"}
             value={csvText}
             onChange={(e) => setCsvText(e.target.value)}
             className="w-full rounded-md bg-field p-2 text-[12px] outline-none focus-visible:outline-2 focus-visible:outline-text"

@@ -485,3 +485,109 @@ export function planMatchSize(doc: Doc, ids: readonly NodeId[], mode: EditMode, 
 
 export const matchSizeSelection = (core: EditorCore, axis: MatchSizeAxis): boolean =>
   runPlan(core, planMatchSize(core.doc, core.getState().selection, core.mode, axis));
+
+/** Swaps the centres of two selected top-level layers. */
+export function planSwapPositions(doc: Doc, ids: readonly NodeId[], mode: EditMode): Plan {
+  const roots = ids.filter((id) => doc.nodes[id] && parentOf(doc, id) === null);
+  if (roots.length !== 2) return refuse("Select two top-level layers to swap their positions.");
+  const a = doc.nodes[roots[0]!]!;
+  const b = doc.nodes[roots[1]!]!;
+  return checked(
+    doc,
+    {
+      type: "batch",
+      commands: [
+        { type: "update", id: a.id, patch: { transform: { ...a.transform, x: b.transform.x, y: b.transform.y } } },
+        { type: "update", id: b.id, patch: { transform: { ...b.transform, x: a.transform.x, y: a.transform.y } } },
+      ],
+    },
+    mode,
+    roots,
+    "Swapped positions.",
+  );
+}
+
+export const swapPositionsSelection = (core: EditorCore): boolean =>
+  runPlan(core, planSwapPositions(core.doc, core.getState().selection, core.mode));
+
+/** Swaps the visual widths and heights of two selected top-level layers. */
+export function planSwapSizes(doc: Doc, ids: readonly NodeId[], mode: EditMode): Plan {
+  const roots = ids.filter((id) => doc.nodes[id] && parentOf(doc, id) === null);
+  if (roots.length !== 2) return refuse("Select two top-level layers to swap their sizes.");
+  const a = doc.nodes[roots[0]!]!;
+  const b = doc.nodes[roots[1]!]!;
+  return checked(
+    doc,
+    {
+      type: "batch",
+      commands: [
+        { type: "update", id: a.id, patch: { width: b.width, height: b.height } },
+        { type: "update", id: b.id, patch: { width: a.width, height: a.height } },
+      ],
+    },
+    mode,
+    roots,
+    "Swapped sizes.",
+  );
+}
+
+export const swapSizesSelection = (core: EditorCore): boolean =>
+  runPlan(core, planSwapSizes(core.doc, core.getState().selection, core.mode));
+
+/** Distributes selected top-level layers with an explicit fixed gap (`gapPx`) along X or Y. */
+export function planSetSpacing(doc: Doc, ids: readonly NodeId[], mode: EditMode, axis: "x" | "y", gapPx: number): Plan {
+  const roots = ids.filter((id) => doc.nodes[id] && parentOf(doc, id) === null);
+  if (roots.length < 2) return refuse("Select at least two layers to set explicit spacing.");
+  const gap = Math.max(-500, Math.min(2000, gapPx));
+  const entries = roots
+    .map((id) => ({ id, node: doc.nodes[id]!, box: worldBounds(doc, id) }))
+    .filter((e): e is { id: NodeId; node: NonNullable<typeof e.node>; box: NonNullable<typeof e.box> } => e.box !== null);
+  if (entries.length < 2) return refuse("Select at least two visible layers.");
+  entries.sort((a, b) => (axis === "x" ? a.box.minX - b.box.minX : a.box.minY - b.box.minY));
+
+  let cursor = axis === "x" ? entries[0]!.box.maxX + gap : entries[0]!.box.maxY + gap;
+  const commands: Command[] = [];
+  for (let i = 1; i < entries.length; i++) {
+    const e = entries[i]!;
+    const currentMin = axis === "x" ? e.box.minX : e.box.minY;
+    const span = axis === "x" ? e.box.maxX - e.box.minX : e.box.maxY - e.box.minY;
+    const delta = cursor - currentMin;
+    if (Math.abs(delta) > 1e-4) {
+      commands.push({
+        type: "update",
+        id: e.id,
+        patch: {
+          transform: {
+            ...e.node.transform,
+            x: axis === "x" ? e.node.transform.x + delta : e.node.transform.x,
+            y: axis === "y" ? e.node.transform.y + delta : e.node.transform.y,
+          },
+        },
+      });
+    }
+    cursor += span + gap;
+  }
+  if (commands.length === 0) return refuse(`Layers are already spaced ${gap} px apart.`);
+  return checked(doc, { type: "batch", commands }, mode, roots, `Spaced layers ${gap} px apart.`);
+}
+
+export const setSpacingSelection = (core: EditorCore, axis: "x" | "y", gapPx: number): boolean =>
+  runPlan(core, planSetSpacing(core.doc, core.getState().selection, core.mode, axis, gapPx));
+
+/** Resets rotation, scale, flip and skew on selected layers while preserving position and size. */
+export function planResetTransform(doc: Doc, ids: readonly NodeId[], mode: EditMode): Plan {
+  const roots = ids.filter((id) => doc.nodes[id] && parentOf(doc, id) === null);
+  if (roots.length === 0) return refuse("Select a layer to reset its transform.");
+  const commands: Command[] = roots.map((id) => {
+    const n = doc.nodes[id]!;
+    return {
+      type: "update",
+      id,
+      patch: { transform: { x: n.transform.x, y: n.transform.y, rotation: 0, scaleX: 1, scaleY: 1 } },
+    };
+  });
+  return checked(doc, { type: "batch", commands }, mode, roots, "Reset rotation, scale and skew.");
+}
+
+export const resetTransformSelection = (core: EditorCore): boolean =>
+  runPlan(core, planResetTransform(core.doc, core.getState().selection, core.mode));

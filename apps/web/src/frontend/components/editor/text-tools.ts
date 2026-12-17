@@ -1,12 +1,28 @@
 import { LIMITS, type TextNode } from "@vash/schema";
 
-export type Case = "upper" | "title" | "lower";
+export type Case = "upper" | "title" | "lower" | "sentence";
 
-/** Rewrites text in a case. Title case capitalises the first letter of each word and lowers the rest. */
+const SMALL_WORDS = new Set(["a", "an", "and", "as", "at", "but", "by", "for", "in", "nor", "of", "on", "or", "per", "the", "to", "via"]);
+
+/** Rewrites text in a case (`upper`, smart editorial `title`, `lower`, or `sentence`). */
 export function changeCase(text: string, to: Case): string {
   if (to === "upper") return text.toLocaleUpperCase();
   if (to === "lower") return text.toLocaleLowerCase();
-  return text.toLocaleLowerCase().replace(/(^|[\s\-("'“‘])(\p{L})/gu, (_, gap: string, letter: string) => gap + letter.toLocaleUpperCase());
+  if (to === "sentence") {
+    return text.toLocaleLowerCase().replace(/(^\s*|[.!?]\s+)(\p{L})/gu, (_, lead: string, ch: string) => lead + ch.toLocaleUpperCase());
+  }
+  const words = text.toLocaleLowerCase().split(/(\s+)/);
+  let wordIndex = 0;
+  const totalWords = words.filter((w) => /\S/.test(w)).length;
+  return words
+    .map((part) => {
+      if (!/\S/.test(part)) return part;
+      const isEdge = wordIndex === 0 || wordIndex === totalWords - 1;
+      wordIndex++;
+      if (!isEdge && SMALL_WORDS.has(part)) return part;
+      return part.replace(/(^|[-("'“‘])(\p{L})/gu, (_, gap: string, letter: string) => gap + letter.toLocaleUpperCase());
+    })
+    .join("");
 }
 
 /** A one-click look for a text layer. Sizes are a share of the design's shorter side, like inserted text. */

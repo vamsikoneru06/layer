@@ -102,6 +102,26 @@ export function TextEffectsSection({ node, page, disabled, update }: { node: Tex
         valueText={(v) => (Math.round(v) === 0 ? "Straight" : Math.round(v) > 0 ? `Arch ${Math.round(v)}` : `Smile ${-Math.round(v)}`)}
         onChange={(value, final) => update({ curve: value }, final)}
       />
+      <div className="grid grid-cols-4 gap-1">
+        {(
+          [
+            { label: "Flat", val: 0 },
+            { label: "Arch", val: 45 },
+            { label: "Smile", val: -45 },
+            { label: "Badge", val: 100 },
+          ] as const
+        ).map((preset) => (
+          <button
+            key={preset.label}
+            type="button"
+            disabled={disabled}
+            onClick={() => update({ curve: preset.val })}
+            className="h-7 rounded-lg bg-field px-1.5 text-[11px] font-medium hover:bg-line disabled:opacity-45"
+          >
+            {preset.label}
+          </button>
+        ))}
+      </div>
     </Section>
   );
 }

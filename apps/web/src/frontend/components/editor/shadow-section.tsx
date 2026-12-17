@@ -14,6 +14,26 @@ export function ShadowSection({ node, disabled, update }: { node: Node; disabled
       <Row label="Show shadow">
         <Switch label="Shadow" checked={!!s} disabled={disabled} onChange={(on) => update({ shadow: on ? { ...DEFAULT_SHADOW } : null })} />
       </Row>
+      <div className="grid grid-cols-2 gap-1">
+        {(
+          [
+            { label: "Soft float", val: { color: "#00000038", blur: 28, offsetX: 0, offsetY: 12 } },
+            { label: "Hard card", val: { color: "#1D1D1F", blur: 0, offsetX: 6, offsetY: 6 } },
+            { label: "Long cast", val: { color: "#00000044", blur: 36, offsetX: 14, offsetY: 20 } },
+            { label: "Contact", val: { color: "#00000050", blur: 10, offsetX: 0, offsetY: 4 } },
+          ] as const
+        ).map((p) => (
+          <button
+            key={p.label}
+            type="button"
+            disabled={disabled}
+            onClick={() => update({ shadow: { ...p.val } })}
+            className="h-7 rounded-lg bg-field px-2 text-[11px] font-medium hover:bg-line disabled:opacity-45"
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
       {s && (
         <>
           <ColorField name="Shadow" value={s.color} disabled={disabled} onChange={(color, final) => update({ shadow: { ...s, color } }, final)} />

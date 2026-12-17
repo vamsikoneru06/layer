@@ -370,7 +370,7 @@ export function InsertRail({
     const current = open ?? "text";
     return (
       <div className="flex min-h-0 flex-1 flex-col">
-        <nav aria-label="Add to design" data-scroll-x className="flex flex-none gap-1 overflow-x-auto px-2 pt-2 pb-1">
+        <nav aria-label="Add to design" data-scroll-x className="flex flex-none gap-1 overflow-x-auto px-2 pt-2 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {tabs.map(({ key, label, Icon }) => (
             <button
               key={key}

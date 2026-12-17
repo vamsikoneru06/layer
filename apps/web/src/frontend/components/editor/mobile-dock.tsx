@@ -40,16 +40,16 @@ export function MobileDock({ open, onOpenChange, pages, onFit }: { open: MobileS
 /** A panel opened from the dock. It sits in the layout above the dock, so the canvas shrinks rather than hides. */
 export function MobileSheetPanel({ title, onClose, tall = true, children }: { title?: string; onClose: () => void; tall?: boolean; children: ReactNode }) {
   return (
-    <section aria-label={title} className={cn("glass-panel flex max-h-[46svh] flex-none flex-col overflow-hidden rounded-[20px] text-[13px]", tall && "h-[46svh]")}>
+    <section aria-label={title} className={cn("glass-panel flex max-h-[46svh] flex-none flex-col overflow-hidden overscroll-contain rounded-[20px] text-[13px]", tall && "h-[46svh]")}>
       {title && (
-        <header className="flex flex-none items-center justify-between gap-2 py-1.5 pr-1.5 pl-4">
+        <header className="sticky top-0 z-10 flex shrink-0 items-center justify-between gap-2 bg-bg/85 py-1.5 pr-1.5 pl-4 backdrop-blur-md">
           <h2 className="text-[15px] font-semibold">{title}</h2>
           <IconButton label="Close" onClick={onClose}>
             <X aria-hidden />
           </IconButton>
         </header>
       )}
-      <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden overscroll-contain">{children}</div>
     </section>
   );
 }

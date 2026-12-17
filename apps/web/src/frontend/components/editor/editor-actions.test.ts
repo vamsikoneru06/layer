@@ -396,6 +396,10 @@ describe("object controls", () => {
       "-",
       "Flip horizontal",
       "Flip vertical",
+      "Swap positions",
+      "Swap sizes",
+      "Connect with curved arrow",
+      "Reset rotation, scale and skew",
       "-",
       "Union",
       "Subtract",
@@ -406,6 +410,11 @@ describe("object controls", () => {
       "Round path corners…",
       "Simplify path",
       "Reverse path direction",
+      "Roughen shape edges",
+      "Add concentric rings",
+      "Smooth path curves",
+      "Simplify path anchors",
+      "Copy shape as SVG",
       "Recognise doodle shape",
       "-",
       "Mask with bottom layer",
@@ -469,7 +478,7 @@ describe("object controls", () => {
       "Split into words",
       "Step and repeat…",
     ]);
-    expect(labels(toMenuItems(a, CONTEXT_LAYOUTS.canvas, false))).toEqual(["Paste", "Select all", "-", "Chart", "Table", "Blob generator…", "Star, spiral or wave…", "QR code…", "Barcode…"]);
+    expect(labels(toMenuItems(a, CONTEXT_LAYOUTS.canvas, false))).toEqual(["Paste", "Select all", "-", "Chart", "Table", "Blob generator…", "Star, spiral or wave…", "QR code…", "Barcode…", "-", "Insert Swiss poster starter"]);
   });
 
   it("passes the new shortcuts to the menus and lists them in the shortcuts dialog", () => {
@@ -594,7 +603,7 @@ describe("canvas view switches", () => {
   it("lists Resize design in the File menu after Design info, and hands it to the host", () => {
     const h = host();
     const a = actionsFor(new EditorCore(docOf([])), h);
-    expect(labels(toMenuItems(a, MENUS.file, false))).toEqual(["New design", "Open", "Make a copy", "-", "Rename", "Move to folder", "Design info", "Version history", "Share link", "Resize design", "-", "Save", "Download", "Export JSON backup", "Import JSON backup…", "-", "Design audit…"]);
+    expect(labels(toMenuItems(a, MENUS.file, false))).toEqual(["New design", "Open", "Make a copy", "-", "Rename", "Move to folder", "Design info", "Version history", "Share link", "Resize design", "-", "Save", "Download", "Export JSON backup", "Import JSON backup…", "-", "Design audit…", "Purge unused assets"]);
     a.resizeDesign.run();
     expect(h.resizeDesign).toHaveBeenCalledOnce();
     expect(a.resizeDesign.disabled).toBeUndefined();
@@ -619,15 +628,24 @@ describe("canvas view switches", () => {
       "Actual size",
       "-",
       "Rulers",
+      "Ruler unit (px)",
       "Guides",
       "Grid",
+      "Pixel grid (400%+ zoom)",
+      "Transparency checkerboard",
       "Layout grid",
+      "Composition overlay (none)",
+      "Colour vision preview (none)",
       "Wireframe outlines",
+      "Split compare (Before / After)",
       "-",
       "Snap to objects",
       "Snap to guides",
       "Safe area",
       "Margins",
+      "Add Reels / TikTok safe guides",
+      "Add YouTube Shorts safe guides",
+      "Add 3 mm print bleed guides",
       "Clear guides",
       "-",
       "Fullscreen",
@@ -641,5 +659,24 @@ describe("canvas view switches", () => {
   it("passes the checked state to menu rows, and leaves other rows without one", () => {
     const a = actionsFor(new EditorCore(docOf([])), host({ view: { ...DEFAULT_VIEW, rulers: true } }));
     expect(toMenuItems(a, ["toggleRulers", "fit"], false)).toMatchObject([{ label: "Rulers", checked: true, shortcut: "Shift+R" }, { label: "Fit to screen", checked: undefined }]);
+  });
+
+  it("supports Batch E actions: purgeUnusedAssets, insertPosterSwiss, and toggleSplitCompare", () => {
+    const doc = docOf([]);
+    doc.assets["stale"] = { id: "stale", kind: "photo", mime: "image/png", width: 50, height: 50 };
+    const core = new EditorCore(doc);
+    const toggleSplitCompare = vi.fn();
+    const a = actionsFor(core, host({ splitCompare: true, toggleSplitCompare }));
+    expect(a.purgeUnusedAssets.disabled).toBeUndefined();
+    a.purgeUnusedAssets.run();
+    expect(core.doc.assets["stale"]).toBeUndefined();
+    expect(actionsFor(core, host()).purgeUnusedAssets.disabled).toBeDefined();
+
+    a.insertPosterSwiss.run();
+    expect(core.doc.root.length).toBe(3);
+
+    expect(a.toggleSplitCompare.checked).toBe(true);
+    a.toggleSplitCompare.run();
+    expect(toggleSplitCompare).toHaveBeenCalledOnce();
   });
 });
