@@ -388,21 +388,28 @@ describe("object controls", () => {
       "-",
       "Distribute horizontally",
       "Distribute vertically",
+      "Distribute centers horizontally",
+      "Distribute centers vertically",
       "Arrange in a circle",
       "Tidy up into a grid",
+      "Arrange into masonry columns",
       "Match width to key",
       "Match height to key",
       "Match size to key",
       "-",
       "Flip horizontal",
       "Flip vertical",
+      "Mirror across canvas center",
+      "Fit selection to page",
       "Swap positions",
       "Swap sizes",
+      "Swap layer contents",
       "Connect with curved arrow",
       "Reset rotation, scale and skew",
       "-",
       "Union",
       "Subtract",
+      "Punch shape out of stack",
       "Intersect",
       "Exclude",
       "Outline stroke",
@@ -411,6 +418,8 @@ describe("object controls", () => {
       "Simplify path",
       "Reverse path direction",
       "Roughen shape edges",
+      "Subdivide vector path segments",
+      "Convert path to calligraphy ribbon",
       "Add concentric rings",
       "Smooth path curves",
       "Simplify path anchors",
@@ -678,5 +687,18 @@ describe("canvas view switches", () => {
     expect(a.toggleSplitCompare.checked).toBe(true);
     a.toggleSplitCompare.run();
     expect(toggleSplitCompare).toHaveBeenCalledOnce();
+  });
+
+  it("supports Batch 200 theme flip, center distribution, and artboard contain fit actions", () => {
+    const core = new EditorCore(docOf([rect("a", 100), rect("b", 500), rect("c", 900)]));
+    const a = actionsFor(core, host());
+    a.flipThemeLightDark.run();
+    expect(core.doc.artboard.background).toEqual({ type: "solid", color: "#18181B" });
+
+    core.select(["a", "b", "c"]);
+    const sel = actionsFor(core, host());
+    expect(sel.distributeCentersX.disabled).toBeUndefined();
+    sel.distributeCentersX.run();
+    expect(core.doc.nodes.b!.transform.x).toBe(500);
   });
 });

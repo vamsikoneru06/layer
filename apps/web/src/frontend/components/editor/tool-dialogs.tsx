@@ -20,12 +20,15 @@ import {
   offsetPathBlocker,
   parseSvgSnippet,
   planDataMerge,
+  planFixAllContrastIssues,
   planOffsetPath,
   planPurgeUnusedAssets,
   planRepeat,
   planReplaceColor,
   planReplaceFont,
   planRoundCorners,
+  planSuggestMissingAltText,
+  printPreflightSummary,
   QR_MAX_BYTES,
   REPEAT_MAX,
   repeatSelection,
@@ -644,9 +647,32 @@ function AuditBody({ onClose, core }: { onClose: () => void; core: EditorCore })
   const [, setTick] = useState(0);
   const issues = auditDesign(core.doc);
   const unusedCount = findUnusedAssets(core.doc).length;
+  const preflight = printPreflightSummary(core.doc);
+  const contrastPlan = planFixAllContrastIssues(core.doc, core.mode);
+  const altPlan = planSuggestMissingAltText(core.doc, core.mode);
 
   return (
     <Dialog open onClose={onClose} title="Design audit">
+      <div className="flex flex-wrap items-center gap-2 rounded-xl bg-bg2 px-3 py-2 text-[11px] text-muted">
+        <span className="font-medium text-text">{preflight.dimensions}</span>
+        <span>· {preflight.layerCount} layers</span>
+        <span>· {preflight.fonts.length} font{preflight.fonts.length === 1 ? "" : "s"}</span>
+        {preflight.neonCount > 0 && <span>· {preflight.neonCount} neon RGB</span>}
+      </div>
+      {(contrastPlan.ok || altPlan.ok) && (
+        <div className="flex flex-wrap gap-1.5">
+          {contrastPlan.ok && (
+            <Button variant="secondary" size="sm" onClick={() => { runPlan(core, contrastPlan); setTick((n) => n + 1); }}>
+              Fix all contrast
+            </Button>
+          )}
+          {altPlan.ok && (
+            <Button variant="secondary" size="sm" onClick={() => { runPlan(core, altPlan); setTick((n) => n + 1); }}>
+              Suggest missing alt
+            </Button>
+          )}
+        </div>
+      )}
       {issues.length === 0 ? (
         <p className="rounded-xl bg-bg2 p-3 text-[13px] text-muted">
           No accessibility or layout issues found on this page. Contrast, font sizes, bounds and alt text look good.

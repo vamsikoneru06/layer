@@ -128,13 +128,15 @@ const TYPE_OPTIONAL_KEYS: Record<string, readonly string[]> = {
   group: ["mask", "layout"],
 };
 /** Optional on frame filters. Omitted means absent, like `null`. */
-const FILTER_OPTIONAL_KEYS = ["duotone", "pixelate", "selective", "chromaKey", "splitTone", "chromatic", "posterize", "threshold", "invert", "sepia", "levels", "tiltShift", "halftone", "glitch", "hueRotate", "edgeFade", "vignetteColor"] as const;
-const TEXT_LISTS = ["none", "bullet", "number"] as const;
+const FILTER_OPTIONAL_KEYS = ["duotone", "pixelate", "selective", "chromaKey", "splitTone", "chromatic", "posterize", "threshold", "invert", "sepia", "levels", "tiltShift", "halftone", "glitch", "hueRotate", "edgeFade", "vignetteColor", "matteLift", "vibrance", "tintWash", "radialFocus"] as const;
+const TEXT_LISTS = ["none", "bullet", "number", "check"] as const;
 const FILTER_SIGNED = ["brightness", "contrast", "saturation", "warmth", "tint", "highlights", "shadows"] as const;
 const FILTER_UNSIGNED = ["vignette", "grain", "blur", "sharpen"] as const;
 const STROKE_CAPS = ["butt", "round"] as const;
+const STROKE_JOINS = ["miter", "round", "bevel"] as const;
 const STROKE_DASHES = ["solid", "dashed", "dotted", "long-dash", "dash-dot", "morse"] as const;
 const STROKE_ARROWS = ["none", "arrow", "triangle", "dot", "diamond"] as const;
+const AUDIO_EQ_PRESETS = ["flat", "voice-clarity", "warm-podcast", "radio-cut", "bass-boost"] as const;
 
 /** C0 and C1 control characters (tab and newline included). Written as a loop: a regex would trip no-control-regex. */
 function hasControlChar(s: string): boolean {
@@ -425,6 +427,10 @@ function checkFilters(c: Checker, v: unknown, path: string): void {
   if (v.hueRotate !== undefined) c.number(v.hueRotate, join(path, "hueRotate"), -180, 180);
   if (v.edgeFade !== undefined) c.number(v.edgeFade, join(path, "edgeFade"), 0, 1);
   if (v.vignetteColor !== undefined) c.nullable(v.vignetteColor, join(path, "vignetteColor"), (col, p) => c.color(col, p));
+  if (v.matteLift !== undefined) c.number(v.matteLift, join(path, "matteLift"), 0, 1);
+  if (v.vibrance !== undefined) c.number(v.vibrance, join(path, "vibrance"), -1, 1);
+  if (v.tintWash !== undefined) c.nullable(v.tintWash, join(path, "tintWash"), (col, p) => c.color(col, p));
+  if (v.radialFocus !== undefined) c.number(v.radialFocus, join(path, "radialFocus"), 0, 1);
 }
 
 function checkNode(c: Checker, key: string, v: unknown, path: string): void {
@@ -532,11 +538,13 @@ function checkNode(c: Checker, key: string, v: unknown, path: string): void {
       c.nullable(v.fill, join(path, "fill"), (f, p) => checkFill(c, f, p));
       if (v.stroke !== null) {
         const sp = join(path, "stroke");
-        if (c.object(v.stroke, sp, ["color", "width"], ["dash", "cap", "startArrow", "endArrow"])) {
+        if (c.object(v.stroke, sp, ["color", "width"], ["dash", "cap", "join", "dashOffset", "startArrow", "endArrow"])) {
           c.color(v.stroke.color, join(sp, "color"));
           c.number(v.stroke.width, join(sp, "width"), 0, LIMITS.strokeWidthMax);
           if (v.stroke.dash !== undefined) c.oneOf(v.stroke.dash, join(sp, "dash"), STROKE_DASHES);
           if (v.stroke.cap !== undefined) c.oneOf(v.stroke.cap, join(sp, "cap"), STROKE_CAPS);
+          if (v.stroke.join !== undefined) c.oneOf(v.stroke.join, join(sp, "join"), STROKE_JOINS);
+          if (v.stroke.dashOffset !== undefined) c.number(v.stroke.dashOffset, join(sp, "dashOffset"), 0, 200);
           if (v.stroke.startArrow !== undefined) c.oneOf(v.stroke.startArrow, join(sp, "startArrow"), STROKE_ARROWS);
           if (v.stroke.endArrow !== undefined) c.oneOf(v.stroke.endArrow, join(sp, "endArrow"), STROKE_ARROWS);
         }
@@ -832,12 +840,13 @@ function checkVideo(c: Checker, v: unknown, maxNodes: number): void {
   let total = 0;
   v.scenes.forEach((scene, i) => {
     const path = `video.scenes.${i}`;
-    if (!c.object(scene, path, ["id", "name", "durationMs", "root", "background", "enter", "exit"])) return;
+    if (!c.object(scene, path, ["id", "name", "durationMs", "root", "background", "enter", "exit"], ["notes"])) return;
     if (c.id(scene.id, join(path, "id"))) {
       if (ids.has(scene.id)) c.fail(join(path, "id"), "duplicate scene id");
       ids.add(scene.id);
     }
     c.string(scene.name, join(path, "name"), 0, LIMITS.nameChars);
+    if (scene.notes !== undefined) c.string(scene.notes, join(path, "notes"), 0, 1000);
     const duration = c.integer(scene.durationMs, join(path, "durationMs"), LIMITS.sceneMsMin, LIMITS.sceneMsMax) ? (scene.durationMs as number) : 0;
     total += duration;
     if (c.array(scene.root, join(path, "root"), 0, maxNodes)) scene.root.forEach((id, j) => c.id(id, join(join(path, "root"), j)));
@@ -893,7 +902,7 @@ function checkVideo(c: Checker, v: unknown, maxNodes: number): void {
     const trackIds = new Set<string>();
     v.audio.forEach((track, i) => {
       const ap = `video.audio.${i}`;
-      if (!c.object(track, ap, ["id", "assetId", "name", "startMs", "trimStartMs", "trimEndMs", "volume", "loop"], ["duck", "fadeInMs", "fadeOutMs", "muted", "speed"])) return;
+      if (!c.object(track, ap, ["id", "assetId", "name", "startMs", "trimStartMs", "trimEndMs", "volume", "loop"], ["duck", "fadeInMs", "fadeOutMs", "muted", "speed", "eqPreset"])) return;
       if (c.id(track.id, join(ap, "id"))) {
         if (trackIds.has(track.id)) c.fail(join(ap, "id"), "duplicate audio track id");
         trackIds.add(track.id);
@@ -912,6 +921,7 @@ function checkVideo(c: Checker, v: unknown, maxNodes: number): void {
       if (track.fadeOutMs !== undefined) c.integer(track.fadeOutMs, join(ap, "fadeOutMs"), 0, LIMITS.audioFadeMsMax);
       if (track.muted !== undefined) c.boolean(track.muted, join(ap, "muted"));
       if (track.speed !== undefined) c.number(track.speed, join(ap, "speed"), LIMITS.audioSpeedMin, LIMITS.audioSpeedMax);
+      if (track.eqPreset !== undefined) c.oneOf(track.eqPreset, join(ap, "eqPreset"), AUDIO_EQ_PRESETS);
     });
   }
   if (Object.hasOwn(v, "captions")) checkCaptions(c, v.captions, "video.captions");

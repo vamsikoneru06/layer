@@ -123,7 +123,7 @@ function wrap(node: TextNode, size: number, measure: Measure, maxWidth: number):
     push(current, true);
     if (list !== "none" && paragraph.trim() !== "") {
       number++;
-      lines[first]!.marker = list === "bullet" ? "•" : `${number}.`;
+      lines[first]!.marker = list === "bullet" ? "•" : list === "check" ? "☐" : `${number}.`;
     }
     paraIndex++;
   }

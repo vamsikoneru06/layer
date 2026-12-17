@@ -1,9 +1,10 @@
 "use client";
 
-import { moveLayer, parentOf, renameLayer, toggleLockOfLayer, type EditorCore, type EditorState } from "@vash/engine";
+import { layerTreeStats, moveLayer, parentOf, planBatchRenameLayers, renameLayer, runPlan, toggleLockOfLayer, type EditorCore, type EditorState } from "@vash/engine";
 import { LIMITS, type Node, type NodeId } from "@vash/schema";
-import { ChartColumn, ChevronDown, ChevronRight, Crosshair, Eye, EyeOff, Group, Image as ImageIcon, Lock, LockOpen, MessageSquare, Search, Shapes, Sticker, Table2, Type } from "lucide-react";
+import { ChartColumn, ChevronDown, ChevronRight, Crosshair, Eye, EyeOff, FolderMinus, FolderPlus, Group, Image as ImageIcon, Lock, LockOpen, MessageSquare, Search, Shapes, Sticker, Table2, Tag, Type } from "lucide-react";
 import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent } from "react";
+import { Button } from "@/frontend/components/ui/button";
 import { useToast } from "@/frontend/components/ui/toast";
 import { readLayerNotes } from "@/frontend/lib/layer-notes";
 import { dropIndex, layerName } from "@/frontend/lib/layer-order";
@@ -37,7 +38,10 @@ export function LayersPanel({ state, core }: { state: EditorState; core: EditorC
   const [drop, setDrop] = useState<Drop | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<LayerFilter>("all");
+  const [batchOpen, setBatchOpen] = useState(false);
+  const [batchBase, setBatchBase] = useState("Layer");
   const layerNotes = readLayerNotes(doc.id);
+  const stats = layerTreeStats(doc);
   const toast = useToast();
   // A row that was moved or renamed is drawn again as a new element in the list, so focus is put back on it afterwards.
   const focusAfter = useRef<NodeId | null>(null);
@@ -277,7 +281,7 @@ export function LayersPanel({ state, core }: { state: EditorState; core: EditorC
             className="h-8 w-full rounded-lg bg-field pr-2.5 pl-8 text-[12px] outline-none placeholder:text-muted focus-visible:outline-2 focus-visible:outline-text"
           />
         </label>
-        <div role="group" aria-label="Filter layers" className="flex flex-wrap gap-1">
+        <div role="group" aria-label="Filter layers" className="flex flex-wrap items-center gap-1">
           {FILTERS.map((f) => (
             <button
               key={f.value}
@@ -292,7 +296,53 @@ export function LayersPanel({ state, core }: { state: EditorState; core: EditorC
               {f.label}
             </button>
           ))}
+          {stats.groups > 0 && (
+            <button
+              type="button"
+              title="Expand or collapse all groups"
+              aria-label="Toggle collapse all groups"
+              onClick={() => {
+                const groupIds = Object.values(doc.nodes).filter((n) => n.type === "group").map((n) => n.id);
+                setCollapsed((prev) => (prev.size === 0 ? new Set(groupIds) : new Set()));
+              }}
+              className="ml-auto grid size-6 place-items-center rounded-md bg-field text-muted hover:text-text"
+            >
+              {collapsed.size > 0 ? <FolderPlus aria-hidden className="size-3.5" /> : <FolderMinus aria-hidden className="size-3.5" />}
+            </button>
+          )}
+          {selection.length >= 2 && (
+            <button
+              type="button"
+              title="Batch sequential rename"
+              aria-label="Batch rename selected layers"
+              onClick={() => setBatchOpen((v) => !v)}
+              className="grid size-6 place-items-center rounded-md bg-field text-muted hover:text-text"
+            >
+              <Tag aria-hidden className="size-3.5" />
+            </button>
+          )}
         </div>
+        {batchOpen && selection.length >= 2 && (
+          <form
+            className="flex items-center gap-1.5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              runPlan(core, planBatchRenameLayers(core.doc, selection, { base: batchBase, numbered: true }, core.mode));
+              setBatchOpen(false);
+            }}
+          >
+            <input
+              value={batchBase}
+              onChange={(e) => setBatchBase(e.target.value)}
+              placeholder="Base name (01, 02...)"
+              aria-label="Batch layer name pattern"
+              className="h-7 min-w-0 flex-1 rounded-md border-[.5px] border-line bg-field px-2 text-[11px] outline-none"
+            />
+            <Button type="submit" size="sm" variant="secondary">
+              Rename {selection.length}
+            </Button>
+          </form>
+        )}
       </div>
       <ul
         ref={list}
@@ -300,10 +350,14 @@ export function LayersPanel({ state, core }: { state: EditorState; core: EditorC
         onDragLeave={(e) => {
           if (!e.currentTarget.contains(e.relatedTarget as globalThis.Node | null)) setDrop(null);
         }}
-        className="flex flex-col gap-0.5 overflow-y-auto px-2 pt-0.5 pb-4"
+        className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2 pt-0.5 pb-2"
       >
         {rows(doc.root, 0)}
       </ul>
+      <div className="flex flex-none items-center justify-between border-t-[.5px] border-line px-3 py-1.5 text-[11px] text-muted tabular-nums">
+        <span>{stats.total} layers{stats.groups > 0 ? ` · ${stats.groups} groups` : ""}</span>
+        <span>{stats.hidden > 0 ? `${stats.hidden} hidden` : stats.locked > 0 ? `${stats.locked} locked` : `${Object.keys(layerNotes).length} notes`}</span>
+      </div>
     </div>
   );
 }

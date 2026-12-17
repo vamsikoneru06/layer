@@ -1,7 +1,7 @@
 "use client";
 
 import { CHART_KINDS, LIMITS, type ChartKind, type ChartNode, type NodeId } from "@vash/schema";
-import { csvToChartData, planReleaseMask, runPlan, type EditorCore } from "@vash/engine";
+import { CHART_PALETTES, csvToChartData, planReleaseMask, runPlan, type EditorCore } from "@vash/engine";
 import { Plus, Upload, X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/frontend/components/ui/button";
@@ -140,6 +140,53 @@ export function ChartSection({ node, disabled, update }: { node: ChartNode; disa
           </div>
         </div>
       )}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={disabled || node.data.length < 2}
+          onClick={() => update({ data: [...node.data].sort((a, b) => a.value - b.value) })}
+        >
+          Sort asc
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={disabled || node.data.length < 2}
+          onClick={() => update({ data: [...node.data].sort((a, b) => b.value - a.value) })}
+        >
+          Sort desc
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={disabled || node.data.reduce((s, d) => s + Math.max(0, d.value), 0) <= 0}
+          onClick={() => {
+            const sum = node.data.reduce((s, d) => s + Math.max(0, d.value), 0);
+            if (sum > 0) update({ data: node.data.map((d) => ({ ...d, value: Math.round((Math.max(0, d.value) / sum) * 1000) / 10 })) });
+          }}
+        >
+          Normalize %
+        </Button>
+      </div>
+      <div className="grid grid-cols-2 gap-1">
+        {CHART_PALETTES.map((pal) => (
+          <button
+            key={pal.id}
+            type="button"
+            disabled={disabled}
+            onClick={() => update({ colors: [...pal.colors] })}
+            className="flex h-7 items-center gap-1.5 rounded-lg bg-field px-2 text-[11px] font-medium hover:bg-line disabled:opacity-45"
+          >
+            <span className="flex -space-x-1">
+              {pal.colors.slice(0, 3).map((hex) => (
+                <span key={hex} className="size-2.5 rounded-full border border-bg" style={{ backgroundColor: hex }} />
+              ))}
+            </span>
+            <span className="truncate">{pal.label}</span>
+          </button>
+        ))}
+      </div>
       <p className="text-[13px] text-muted">Colours</p>
       <ol className="flex flex-col gap-1.5" aria-label="Chart colours">
         {node.colors.map((c, i) => (

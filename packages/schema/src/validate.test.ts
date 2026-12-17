@@ -329,9 +329,9 @@ describe("optional text outline, highlight and list", () => {
 
   it("rejects a list value outside the allowlist, including null", () => {
     const unknown = issuesOf(withBox((d) => { d.nodes.heading.list = "checkbox"; }));
-    expect(unknown).toEqual([{ path: "nodes.heading.list", message: "must be one of: none, bullet, number" }]);
+    expect(unknown).toEqual([{ path: "nodes.heading.list", message: "must be one of: none, bullet, number, check" }]);
     const nullList = issuesOf(withBox((d) => { d.nodes.heading.list = null; }));
-    expect(nullList).toEqual([{ path: "nodes.heading.list", message: "must be one of: none, bullet, number" }]);
+    expect(nullList).toEqual([{ path: "nodes.heading.list", message: "must be one of: none, bullet, number, check" }]);
   });
 
   it("rejects the text-only keys on non-text nodes", () => {
@@ -611,5 +611,17 @@ describe("gradients, patterns, glow, masks, die-cuts, the photo eraser and chart
       .toEqual([{ path: "nodes.chart.data.1.value", message: "must be between 0 and 1000000000" }]);
     expect(issuesOf(mutate((d) => { d.nodes.chart = { ...structuredClone(chart), font: { ...chart.font, assetId: "asset1" } }; d.root.push("chart"); })))
       .toEqual([{ path: "nodes.chart.font.assetId", message: "is not allowed" }]);
+  });
+
+  it("accepts stroke join/dashOffset, check list, and shader matteLift/vibrance/tintWash/radialFocus", () => {
+    expect(issuesOf(mutate((d) => {
+      d.nodes.box = { ...structuredClone(box), stroke: { color: "#1D1D1F", width: 4, join: "bevel", dashOffset: 12, dash: "dashed" } };
+      d.root.push("box");
+      d.nodes.heading.list = "check";
+      d.nodes.photo1.filters.matteLift = 0.25;
+      d.nodes.photo1.filters.vibrance = 0.4;
+      d.nodes.photo1.filters.tintWash = "#12A594";
+      d.nodes.photo1.filters.radialFocus = 0.5;
+    }))).toEqual([]);
   });
 });

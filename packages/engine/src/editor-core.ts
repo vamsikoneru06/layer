@@ -10,7 +10,7 @@ import { limitText } from "./text";
 import type { Viewport } from "./viewport";
 
 /** Guide overlays drawn lightly over the canvas (view-only, not part of the document). */
-export type GuideOverlayMode = "none" | "thirds" | "golden" | "diagonal" | "crosshair";
+export type GuideOverlayMode = "none" | "thirds" | "golden" | "diagonal" | "crosshair" | "spiral" | "polar" | "isometric" | "print-trim";
 
 /** Ruler measurement unit (rendered via 96 DPI conversion). */
 export type RulerUnit = "px" | "in" | "cm" | "mm";

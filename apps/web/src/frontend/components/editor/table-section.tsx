@@ -1,8 +1,8 @@
 "use client";
 
 import { FONT_FAMILIES, LIMITS, type TableNode } from "@vash/schema";
-import { csvToTableRows, parseMarkdownTable } from "@vash/engine";
-import { AlignCenter, AlignLeft, AlignRight, ArrowDownUp, Plus, Repeat, Trash2, Upload } from "lucide-react";
+import { csvToTableRows, exportTableMarkdown, parseMarkdownTable } from "@vash/engine";
+import { AlignCenter, AlignLeft, AlignRight, ArrowDownUp, Check, Plus, Repeat, Sigma, Trash2, Upload } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/frontend/components/ui/button";
 import { ColorField, NumberField, Row, Section, Segmented, SelectField, Switch } from "./fields";
@@ -205,6 +205,44 @@ export function TableSection({ node, disabled, update }: { node: TableNode; disa
       <Row label="Border">
         <ColorField name="Table border colour" value={node.borderColor} disabled={disabled} onChange={(borderColor, final) => update({ borderColor }, final)} />
       </Row>
+      <div className="flex flex-wrap gap-1.5">
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={disabled || node.rows.length >= LIMITS.tableRowsMax}
+          icon={<Sigma aria-hidden className="size-3.5" />}
+          onClick={() => {
+            const start = node.headerRow ? 1 : 0;
+            const cols = node.rows[0]?.length ?? 0;
+            if (cols === 0 || node.rows.length <= start) return;
+            const row = Array.from({ length: cols }, (_, c) => {
+              if (c === 0) return "Total";
+              let sum = 0;
+              let num = 0;
+              for (let r = start; r < node.rows.length; r++) {
+                const raw = (node.rows[r]?.[c] ?? "").replace(/[$,%\s]/g, "");
+                const v = Number(raw);
+                if (raw !== "" && Number.isFinite(v)) { sum += v; num++; }
+              }
+              return num > 0 ? String(Math.round(sum * 100) / 100) : "-";
+            });
+            update({ rows: [...node.rows, row] });
+          }}
+        >
+          Sum row
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          icon={<Check aria-hidden className="size-3.5" />}
+          onClick={() => {
+            const md = exportTableMarkdown(node);
+            void navigator.clipboard?.writeText(md).catch(() => {});
+          }}
+        >
+          Copy Markdown
+        </Button>
+      </div>
     </Section>
   );
 }

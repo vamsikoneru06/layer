@@ -1,6 +1,21 @@
 "use client";
 
-import { ANIMATION_PRESETS, MOTION_PATH_PRESETS, planKineticPreset, setAnimation, setKeyframes, setLayerTiming, setMotionPath, type EditorCore, type EditorState, type KineticPresetKind } from "@vash/engine";
+import {
+  ANIMATION_PRESETS,
+  LOOP_MOTION_PRESETS,
+  MOTION_PATH_PRESETS,
+  planKineticPreset,
+  planReverseKeyframes,
+  quantizeKeyframesToMs,
+  scaleLayerKeyframes,
+  setAnimation,
+  setKeyframes,
+  setLayerTiming,
+  setMotionPath,
+  type EditorCore,
+  type EditorState,
+  type KineticPresetKind,
+} from "@vash/engine";
 import { KEYFRAME_EASES, LIMITS, type Keyframe, type KeyframeEase, type LayerAnimation, type LayerMotion, type LoopKind, type MotionKind, type MotionPath } from "@vash/schema";
 import { Plus, X } from "lucide-react";
 import { Button } from "@/frontend/components/ui/button";
@@ -234,6 +249,43 @@ function KeyframesSubSection({ doc, id, core }: { doc: NonNullable<EditorState["
         <Button variant="secondary" size="sm" disabled={keyframes.length >= LIMITS.keyframesMax} onClick={addKeyframe} icon={<Plus aria-hidden className="size-3" />}>
           Add keyframe
         </Button>
+      </div>
+      <div className="flex flex-wrap gap-1">
+        {LOOP_MOTION_PRESETS.map((lp) => (
+          <button
+            key={lp.id}
+            type="button"
+            onClick={() => save(lp.keyframes.filter((k) => k.timeMs <= sceneMs))}
+            className="h-6 rounded-md bg-field px-2 text-[11px] font-medium text-text hover:bg-line"
+          >
+            {lp.label}
+          </button>
+        ))}
+        {keyframes.length >= 2 && (
+          <>
+            <button
+              type="button"
+              onClick={() => { const cmd = planReverseKeyframes(core.doc, id); if (cmd) core.dispatch(cmd); }}
+              className="h-6 rounded-md bg-field px-2 text-[11px] font-medium text-text hover:bg-line"
+            >
+              Reverse
+            </button>
+            <button
+              type="button"
+              onClick={() => { const cmd = scaleLayerKeyframes(core.doc, id, 0.75); if (cmd) core.dispatch(cmd); }}
+              className="h-6 rounded-md bg-field px-2 text-[11px] font-medium text-text hover:bg-line"
+            >
+              0.75×
+            </button>
+            <button
+              type="button"
+              onClick={() => { const cmd = quantizeKeyframesToMs(core.doc, id, 250); if (cmd) core.dispatch(cmd); }}
+              className="h-6 rounded-md bg-field px-2 text-[11px] font-medium text-text hover:bg-line"
+            >
+              Snap 250ms
+            </button>
+          </>
+        )}
       </div>
       {keyframes.map((kf, i) => (
         <div key={i} className="flex flex-col gap-1.5 rounded-lg bg-bg2 p-2">

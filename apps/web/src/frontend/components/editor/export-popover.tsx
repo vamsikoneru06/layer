@@ -1,6 +1,7 @@
 "use client";
 
-import { buildZip, checkExport, createFilterRenderer, exportDocHtmlCss, exportPng, resizeDoc, type Editor, type FilterFn } from "@vash/engine";
+import { APP_ICON_SIZES, buildZip, checkExport, createFilterRenderer, exportCssDesignTokens, exportDocHtmlCss, exportPng, optimizeSvgMarkup, resizeDoc, type Editor, type FilterFn } from "@vash/engine";
+import { designColors } from "@/frontend/lib/design-colors";
 import type { Doc } from "@vash/schema";
 import { Check, ChevronDown, Code2, Download, LockKeyhole } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
@@ -75,8 +76,10 @@ export function ExportPopover({
   const [error, setError] = useState<string | null>(null);
   const [pagesLoad, setPagesLoad] = useState<PagesLoad | null>(null);
   const [scopeChoice, setScopeChoice] = useState<PageScope | null>(null);
-  const [zipMode, setZipMode] = useState<"pages" | "social">("pages");
+  const [zipMode, setZipMode] = useState<"pages" | "social" | "icons">("pages");
+  const [optimizeSvg, setOptimizeSvg] = useState(true);
   const [htmlCopied, setHtmlCopied] = useState(false);
+  const [tokensCopied, setTokensCopied] = useState(false);
   const [account, setAccount] = useState<Account>("checking");
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
@@ -161,15 +164,18 @@ export function ExportPopover({
     try {
       let file: Blob;
       if (fileType === "svg") {
-        file = await editor.exportSvg();
+        const rawSvg = await editor.exportSvg();
+        file = optimizeSvg ? new Blob([optimizeSvgMarkup(await rawSvg.text())], { type: "image/svg+xml" }) : rawSvg;
       } else if (fileType === "zip") {
         const docsToZip: Array<{ name: string; d: Doc }> =
           zipMode === "social"
             ? SOCIAL_PACK_TARGETS.map((t) => ({ name: `${t.name}.png`, d: resizeDoc(doc, t).doc }))
-            : (pageCount > 1 && pages ? pages.map((p) => (p.id === pageId ? doc : p.doc)) : [doc]).map((d, i) => ({
-                name: `page-${i + 1}.png`,
-                d,
-              }));
+            : zipMode === "icons"
+              ? APP_ICON_SIZES.map((sz) => ({ name: `icon-${sz}x${sz}.png`, d: resizeDoc(doc, { format: "custom", width: sz, height: sz }).doc }))
+              : (pageCount > 1 && pages ? pages.map((p) => (p.id === pageId ? doc : p.doc)) : [doc]).map((d, i) => ({
+                  name: `page-${i + 1}.png`,
+                  d,
+                }));
         const loader = (await import("@/frontend/lib/images")).createImageLoader(() => {}, undefined, designId ? designPhotoLookup(designId) : undefined);
         const measureCtx = document.createElement("canvas").getContext("2d")!;
         const measure = (text: string, font: { family: string; weight: number; style: "normal" | "italic" }, sz: number) => {
@@ -188,7 +194,7 @@ export function ExportPopover({
             zipMode === "pages" && i === 0 && docsToZip.length === 1
               ? await editor.exportPng({ scale, transparent, ...print })
               : await exportPng(item.d, {
-                  scale: zipMode === "social" ? 1 : scale,
+                  scale: zipMode === "pages" ? scale : 1,
                   transparent,
                   ...print,
                   measure,
@@ -281,9 +287,15 @@ export function ExportPopover({
               )}
 
               {fileType === "svg" && (
-                <p className="text-[13px] text-muted">
-                  Shapes and text stay sharp at any size. Charts, stickers, curved text and filtered photos are included as pictures.
-                </p>
+                <>
+                  <p className="text-[13px] text-muted">
+                    Shapes and text stay sharp at any size. Charts, stickers, curved text and filtered photos are included as pictures.
+                  </p>
+                  <div className="flex items-center justify-between text-[13px] font-medium">
+                    Optimize SVG decimals
+                    <Switch label="Optimize SVG" checked={optimizeSvg} onChange={setOptimizeSvg} />
+                  </div>
+                </>
               )}
 
               {fileType !== "svg" && (
@@ -330,7 +342,8 @@ export function ExportPopover({
                     value={zipMode}
                     options={[
                       { value: "pages", label: "Pages" },
-                      { value: "social", label: "Social pack (4 sizes)" },
+                      { value: "social", label: "Social (4)" },
+                      { value: "icons", label: "Icons (6)" },
                     ]}
                     onChange={setZipMode}
                   />
@@ -369,19 +382,36 @@ export function ExportPopover({
               >
                 {phase === "rendering" ? "Rendering…" : phase === "done" ? `Downloaded${savedBytes === null ? "" : `, ${formatFileSize(savedBytes)}`}` : "Download"}
               </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                icon={htmlCopied ? <Check aria-hidden className="size-3.5" /> : <Code2 aria-hidden className="size-3.5" />}
-                onClick={() => {
-                  const html = exportDocHtmlCss(doc);
-                  void navigator.clipboard?.writeText(html).catch(() => {});
-                  setHtmlCopied(true);
-                  setTimeout(() => setHtmlCopied(false), 1800);
-                }}
-              >
-                {htmlCopied ? "Copied HTML/CSS" : "Copy HTML/CSS"}
-              </Button>
+              <div className="grid grid-cols-2 gap-1.5">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={htmlCopied ? <Check aria-hidden className="size-3.5" /> : <Code2 aria-hidden className="size-3.5" />}
+                  onClick={() => {
+                    const html = exportDocHtmlCss(doc);
+                    void navigator.clipboard?.writeText(html).catch(() => {});
+                    setHtmlCopied(true);
+                    setTimeout(() => setHtmlCopied(false), 1800);
+                  }}
+                >
+                  {htmlCopied ? "Copied HTML" : "Copy HTML"}
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={tokensCopied ? <Check aria-hidden className="size-3.5" /> : <Code2 aria-hidden className="size-3.5" />}
+                  onClick={() => {
+                    const colors = designColors(doc, 10);
+                    const fonts = [...new Set(Object.values(doc.nodes).map((n) => ("font" in n && n.font?.family ? n.font.family : "")).filter(Boolean))];
+                    const css = exportCssDesignTokens(colors, fonts);
+                    void navigator.clipboard?.writeText(css).catch(() => {});
+                    setTokensCopied(true);
+                    setTimeout(() => setTokensCopied(false), 1800);
+                  }}
+                >
+                  {tokensCopied ? "Copied CSS" : "CSS tokens"}
+                </Button>
+              </div>
             </>
           )}
         </div>

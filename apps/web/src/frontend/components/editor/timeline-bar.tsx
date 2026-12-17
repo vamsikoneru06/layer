@@ -1,6 +1,6 @@
 "use client";
 
-import { addMarker, addScene, duplicateScene, goToScene, locate, moveScene, newNodeId, removeMarker, removeScene, sceneLayerBars, sceneStarts, splitScene, timelineDuration, trimSceneAt, timelineMedia, updateScene, type Command, type Editor } from "@vash/engine";
+import { addMarker, addScene, duplicateScene, exportMarkersAsYouTubeChapters, goToScene, locate, moveScene, newNodeId, planSnapScenesToMarkers, removeMarker, removeScene, sceneLayerBars, sceneStarts, splitScene, timelineDuration, trimSceneAt, timelineMedia, updateScene, type Command, type Editor } from "@vash/engine";
 import { LIMITS, type Doc, type Scene } from "@vash/schema";
 import { ArrowLeftToLine, ArrowRightToLine, ChevronLeft, ChevronRight, Copy, Flag, Music, Pause, Play, Plus, Repeat, Scissors, Trash2, Volume2, X } from "lucide-react";
 import { useEffect, useImperativeHandle, useRef, useState, type Ref, type RefObject } from "react";
@@ -477,6 +477,12 @@ export function TimelineBar({
         >
           <Repeat aria-hidden />
         </button>
+        <IconButton label="Step back 1 frame" onClick={() => seek(Math.max(0, shown - 33))}>
+          <ChevronLeft aria-hidden />
+        </IconButton>
+        <IconButton label="Step forward 1 frame" onClick={() => seek(Math.min(duration, shown + 33))}>
+          <ChevronRight aria-hidden />
+        </IconButton>
         <IconButton
           label="Add chapter marker at playhead"
           onClick={() => dispatch(addMarker(editor.core.doc, shown, `Marker ${(video.markers?.length ?? 0) + 1}`))}
@@ -523,6 +529,25 @@ export function TimelineBar({
               </button>
             </span>
           ))}
+          {video.scenes.length >= 2 && (
+            <button
+              type="button"
+              onClick={() => void planSnapScenesToMarkers(editor.core)}
+              className="flex-none rounded-md bg-field px-2 py-0.5 font-medium text-text hover:bg-line"
+            >
+              Snap scenes
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              const txt = exportMarkersAsYouTubeChapters(video.markers!);
+              void navigator.clipboard?.writeText(txt).catch(() => {});
+            }}
+            className="flex-none rounded-md bg-field px-2 py-0.5 font-medium text-text hover:bg-line"
+          >
+            Copy chapters
+          </button>
         </div>
       )}
 

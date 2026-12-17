@@ -21,11 +21,15 @@ export type FilterValues = Omit<
   | "hueRotate"
   | "edgeFade"
   | "vignetteColor"
+  | "matteLift"
+  | "vibrance"
+  | "tintWash"
+  | "radialFocus"
 >;
 export const FILTER_KEYS = ["brightness", "contrast", "saturation", "warmth", "tint", "highlights", "shadows", "vignette", "grain", "blur", "sharpen"] as const;
 
 /** Presets are parameter sets; picking one replaces every value. Keys match the schema's preset pattern. */
-export const FILTER_PRESETS: readonly { key: string; label: string; values: Partial<FilterValues> }[] = [
+export const FILTER_PRESETS: readonly { key: string; label: string; values: Partial<Filters> }[] = [
   { key: "warm", label: "Warm", values: { warmth: 0.35, saturation: 0.1, contrast: 0.05 } },
   { key: "cool", label: "Cool", values: { warmth: -0.35, tint: -0.05, contrast: 0.05 } },
   { key: "vivid", label: "Vivid", values: { saturation: 0.45, contrast: 0.2, highlights: -0.1 } },
@@ -39,6 +43,13 @@ export const FILTER_PRESETS: readonly { key: string; label: string; values: Part
   { key: "soft", label: "Soft", values: { blur: 0.25, brightness: 0.1, highlights: 0.1, contrast: -0.1 } },
   { key: "pastel", label: "Pastel", values: { saturation: -0.35, brightness: 0.15, highlights: 0.2, contrast: -0.15 } },
   { key: "retro", label: "Retro", values: { warmth: 0.2, tint: 0.1, saturation: -0.2, grain: 0.2, vignette: 0.3 } },
+  { key: "portra", label: "Portra 400", values: { warmth: 0.16, vibrance: 0.22, highlights: -0.12, matteLift: 0.08, grain: 0.18 } },
+  { key: "velvia", label: "Velvia", values: { saturation: 0.35, vibrance: 0.4, contrast: 0.18, shadows: -0.15 } },
+  { key: "cinestill", label: "CineStill", values: { warmth: -0.15, tint: 0.12, contrast: 0.22, vignette: 0.35, splitTone: { highlights: "#F59E0B", shadows: "#0F766E", balance: -0.1 } } },
+  { key: "trix", label: "Tri-X 400", values: { saturation: -1, contrast: 0.38, grain: 0.45, matteLift: 0.05 } },
+  { key: "polaroid", label: "Instant", values: { warmth: 0.18, matteLift: 0.22, saturation: -0.12, tintWash: "#FDE68A", vignette: 0.28 } },
+  { key: "silver", label: "Silver Gel", values: { saturation: -1, highlights: 0.18, shadows: -0.22, contrast: 0.25 } },
+  { key: "infrared", label: "IR Glow", values: { saturation: -0.75, hueRotate: 150, contrast: 0.45, radialFocus: 0.35 } },
 ];
 
 export function presetFilters(key: string | null): Filters {
@@ -73,7 +84,11 @@ export const isNeutral = (f: Filters): boolean =>
   (f.halftone ?? 0) === 0 &&
   (f.glitch ?? 0) === 0 &&
   (f.hueRotate ?? 0) === 0 &&
-  (f.edgeFade ?? 0) === 0;
+  (f.edgeFade ?? 0) === 0 &&
+  (f.matteLift ?? 0) === 0 &&
+  (f.vibrance ?? 0) === 0 &&
+  !f.tintWash &&
+  (f.radialFocus ?? 0) === 0;
 
 const filterHash = (f: Filters) =>
   [
@@ -91,6 +106,10 @@ const filterHash = (f: Filters) =>
     (f.hueRotate ?? 0).toFixed(1),
     (f.edgeFade ?? 0).toFixed(3),
     f.vignetteColor ?? "-",
+    (f.matteLift ?? 0).toFixed(3),
+    (f.vibrance ?? 0).toFixed(3),
+    f.tintWash ?? "-",
+    (f.radialFocus ?? 0).toFixed(3),
     f.duotone ? `${f.duotone.light}/${f.duotone.dark}` : "-",
     f.splitTone ? `${f.splitTone.shadows}/${f.splitTone.highlights}/${f.splitTone.balance.toFixed(2)}` : "-",
     f.selective
@@ -176,6 +195,8 @@ uniform vec3 u_levels; // x=black, y=gamma, z=white
 uniform float u_hasLevels;
 uniform vec3 u_tiltShift; // x=y, y=band, z=blur
 uniform vec3 u_vignetteColor;
+uniform float u_matteLift, u_vibrance, u_radialFocus, u_hasTintWash;
+uniform vec3 u_tintWash;
 uniform vec2 u_aspect;
 uniform vec2 u_size;
 uniform vec4 u_box;
@@ -244,6 +265,13 @@ void main() {
   c += u_shadows * 0.25 * (1.0 - smoothstep(0.0, 0.5, luma));
   luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c = mix(vec3(luma), c, 1.0 + u_saturation);
+  if (abs(u_vibrance) > 0.005) {
+    float mx = max(c.r, max(c.g, c.b));
+    float mn = min(c.r, min(c.g, c.b));
+    float sat = mx - mn;
+    float skinProtect = 1.0 - smoothstep(0.15, 0.65, sat);
+    c = mix(vec3(luma), c, 1.0 + u_vibrance * skinProtect);
+  }
   c += vec3(u_warmth * 0.1 + u_tint * 0.05, -u_tint * 0.1, -u_warmth * 0.1 + u_tint * 0.05);
 
   if (u_hasSel > 0.5) {
@@ -307,6 +335,19 @@ void main() {
     vec2 p = (uv - u_box.xy) / (u_box.zw - u_box.xy);
     float d = length((p - 0.5) * box / max(box.x, box.y)) * 1.414;
     c = mix(c, u_vignetteColor, u_vignette * smoothstep(0.35, 1.0, d));
+  }
+  if (u_matteLift > 0.0) {
+    c = max(c, vec3(u_matteLift * 0.18));
+    c = mix(c, vec3(0.12) + c * 0.88, u_matteLift * 0.45);
+  }
+  if (u_hasTintWash > 0.5) {
+    float lum = dot(clamp(c, 0.0, 1.0), vec3(0.2126, 0.7152, 0.0722));
+    c = mix(c, mix(c * u_tintWash, u_tintWash * (0.25 + 0.75 * lum), 0.55), 0.45);
+  }
+  if (u_radialFocus > 0.0) {
+    vec2 p = (uv - u_box.xy) / max(vec2(0.001), u_box.zw - u_box.xy);
+    float d = length(p - 0.5) * 1.414;
+    c = mix(c, c * 0.25, u_radialFocus * smoothstep(0.28, 0.95, d));
   }
   // Grain is tied to the photo, not to pixels, so the preview and a 3x export look alike.
   if (u_grain > 0.0) c += (hash(floor(uv * u_aspect * 700.0)) - 0.5) * u_grain * 0.2;
@@ -533,6 +574,11 @@ export function createFilterRenderer(o: { onRestored?: () => void } = {}): { app
     gl.uniform3f(u("u_levels"), f.levels?.black ?? 0, f.levels?.gamma ?? 1, f.levels?.white ?? 1);
     gl.uniform3f(u("u_tiltShift"), f.tiltShift?.y ?? 0.5, f.tiltShift?.band ?? 0.25, f.tiltShift?.blur ?? 0);
     gl.uniform3f(u("u_vignetteColor"), ...(f.vignetteColor ? hexToRgb(f.vignetteColor) : black));
+    gl.uniform1f(u("u_matteLift"), f.matteLift ?? 0);
+    gl.uniform1f(u("u_vibrance"), f.vibrance ?? 0);
+    gl.uniform1f(u("u_radialFocus"), f.radialFocus ?? 0);
+    gl.uniform1f(u("u_hasTintWash"), f.tintWash ? 1 : 0);
+    gl.uniform3f(u("u_tintWash"), ...(f.tintWash ? hexToRgb(f.tintWash) : black));
     gl.uniform2f(u("u_aspect"), width / side, height / side);
     gl.uniform2f(u("u_size"), width, height);
     gl.uniform4f(u("u_box"), ...visible);

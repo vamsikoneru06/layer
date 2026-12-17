@@ -612,7 +612,7 @@ export function moveScene(doc: Doc, from: number, to: number): Command | null {
   return timeline({ ...video, scenes, current: scenes.findIndex((s) => s.id === currentId) }, doc.root, doc.artboard.background);
 }
 
-export type ScenePatch = Partial<Pick<Scene, "name" | "durationMs" | "enter" | "exit">>;
+export type ScenePatch = Partial<Pick<Scene, "name" | "durationMs" | "enter" | "exit" | "notes">>;
 
 const clampMs = (v: number, min: number, max: number) => Math.round(Math.max(min, Math.min(max, v)));
 

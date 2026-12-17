@@ -231,6 +231,14 @@ export interface Filters {
   edgeFade?: number;
   /** Optional: custom colour for vignette darkening/tinting. */
   vignetteColor?: Color | null;
+  /** Optional: fade film black point lift (0..1). */
+  matteLift?: number;
+  /** Optional: skin-safe saturation boost (-1..1). */
+  vibrance?: number;
+  /** Optional: monochrome colour wash overlay or null for off. */
+  tintWash?: Color | null;
+  /** Optional: radial zoom/spotlight focus vignette (0..1). */
+  radialFocus?: number;
 }
 
 export interface FrameContent {
@@ -266,7 +274,7 @@ export interface FontSpec {
   assetId?: AssetId;
 }
 
-export type TextList = "none" | "bullet" | "number";
+export type TextList = "none" | "bullet" | "number" | "check";
 export type TextCase = "none" | "uppercase" | "lowercase" | "capitalize";
 export type TextDecoration = "none" | "underline" | "strike";
 
@@ -328,6 +336,9 @@ export type StrokeDash = "solid" | "dashed" | "dotted" | "long-dash" | "dash-dot
 /** Arrowhead or marker rendered at the start or end of a shape path stroke. */
 export type StrokeArrow = "none" | "arrow" | "triangle" | "dot" | "diamond";
 
+/** How corners look where two stroke segments meet. */
+export type StrokeJoin = "miter" | "round" | "bevel";
+
 /** How a stroke's ends and corners look: square-cut (`butt`, the default) or rounded, as a pen draws. */
 export type StrokeCap = "butt" | "round";
 
@@ -348,7 +359,7 @@ export interface ShapeNode extends BaseNode {
   geometry: ShapeGeometry;
   fill: Fill | null;
   /** `dash` is optional and defaults to solid; `cap` to butt; `startArrow`/`endArrow` to none. */
-  stroke: { color: Color; width: number; dash?: StrokeDash; cap?: StrokeCap; startArrow?: StrokeArrow; endArrow?: StrokeArrow } | null;
+  stroke: { color: Color; width: number; dash?: StrokeDash; cap?: StrokeCap; join?: StrokeJoin; dashOffset?: number; startArrow?: StrokeArrow; endArrow?: StrokeArrow } | null;
   /** Optional: a texture over the fill. Omit or `null` for none. */
   texture?: Texture | null;
   /** Optional: 3D extrusion behind the shape. Omit or `null` for none. */
@@ -483,6 +494,8 @@ export interface Scene {
   background: Fill | null;
   enter: Transition;
   exit: Transition;
+  /** Optional director script or stage notes for the scene. */
+  notes?: string;
 }
 
 /**
@@ -723,6 +736,8 @@ export interface AudioTrack {
   muted?: boolean;
   /** Optional playback speed multiplier (`0.5` to `2`). */
   speed?: number;
+  /** Optional parametric EQ tone preset during playback. */
+  eqPreset?: "flat" | "voice-clarity" | "warm-podcast" | "radio-cut" | "bass-boost";
 }
 
 export interface TimelineMarker {

@@ -1,7 +1,20 @@
 "use client";
 
-import { addAudioTrack, addBeatMarkers, removeAudioTrack, splitAudioTrack, timelineDuration, updateAudioTrack, type AudioTrackPatch, type Editor } from "@vash/engine";
-import { type AudioAssetRef, LIMITS } from "@vash/schema";
+import {
+  addAudioTrack,
+  addBeatMarkers,
+  AUDIO_EQ_PROFILES,
+  planCrossfadeAudioTracks,
+  planMixBalance,
+  planTrimAudioAtPlayhead,
+  removeAudioTrack,
+  splitAudioTrack,
+  timelineDuration,
+  updateAudioTrack,
+  type AudioTrackPatch,
+  type Editor,
+} from "@vash/engine";
+import { type AudioAssetRef, type AudioTrack, LIMITS } from "@vash/schema";
 import { Music, Scissors, Trash2, Upload } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -9,7 +22,7 @@ import { GlassSurface } from "@/frontend/components/ui/glass-surface";
 import { ApiError, AUDIO_ACCEPT, getMe, listSounds, uploadAudio, type Photo } from "@/frontend/lib/api";
 import { useWaveformPeaks } from "@/frontend/lib/audio-waveform";
 import { formatTime } from "@/frontend/lib/video-playback";
-import { NumberField, Row, Section, Slider, Switch } from "./fields";
+import { NumberField, Row, Section, SelectField, Slider, Switch } from "./fields";
 
 const SOUND_MIMES = ["audio/mpeg", "audio/mp4", "audio/wav", "audio/ogg"] as const;
 
@@ -307,6 +320,43 @@ export function AudioPanel({ editor, getPlayheadMs }: { editor: Editor | null; g
                   readout={(v) => `${v.toFixed(2)}×`}
                   onChange={(speed) => set({ speed })}
                 />
+                <Row label="EQ profile">
+                  <div className="w-[144px]">
+                    <SelectField
+                      name={`EQ for ${track.name || "sound"}`}
+                      value={track.eqPreset ?? "flat"}
+                      onChange={(eqPreset) => set({ eqPreset: eqPreset as AudioTrack["eqPreset"] })}
+                    >
+                      {AUDIO_EQ_PROFILES.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.label}
+                        </option>
+                      ))}
+                    </SelectField>
+                  </div>
+                </Row>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const cmd = planTrimAudioAtPlayhead(editor.core.doc, track.id, Math.max(0, Math.round(getPlayheadMs ? getPlayheadMs() : 0)), "start");
+                      if (cmd) editor.core.dispatch(cmd);
+                    }}
+                    className="h-7 rounded-lg bg-bg px-2 text-[11px] font-medium hover:bg-line"
+                  >
+                    Trim in here
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const cmd = planTrimAudioAtPlayhead(editor.core.doc, track.id, Math.max(0, Math.round(getPlayheadMs ? getPlayheadMs() : 0)), "end");
+                      if (cmd) editor.core.dispatch(cmd);
+                    }}
+                    className="h-7 rounded-lg bg-bg px-2 text-[11px] font-medium hover:bg-line"
+                  >
+                    Trim out here
+                  </button>
+                </div>
                 <Row label="Mute">
                   <Switch checked={Boolean(track.muted)} label="Mute this track" onChange={(muted) => set({ muted })} />
                 </Row>
@@ -322,7 +372,7 @@ export function AudioPanel({ editor, getPlayheadMs }: { editor: Editor | null; g
         </Section>
       )}
       {editor && video && (
-        <Section title="Beat markers">
+        <Section title="Beat markers & mix">
           <div className="grid grid-cols-3 gap-1.5">
             {[90, 120, 140].map((bpm) => (
               <button
@@ -338,6 +388,31 @@ export function AudioPanel({ editor, getPlayheadMs }: { editor: Editor | null; g
               </button>
             ))}
           </div>
+          {tracks.length > 0 && (
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  const cmd = planMixBalance(editor.core.doc);
+                  if (cmd) editor.core.dispatch(cmd);
+                }}
+                className="h-7 rounded-lg bg-field px-2 text-[11px] font-medium hover:bg-line"
+              >
+                Auto balance mix
+              </button>
+              <button
+                type="button"
+                disabled={tracks.length < 2}
+                onClick={() => {
+                  const cmd = planCrossfadeAudioTracks(editor.core.doc, 800);
+                  if (cmd) editor.core.dispatch(cmd);
+                }}
+                className="h-7 rounded-lg bg-field px-2 text-[11px] font-medium hover:bg-line disabled:opacity-40"
+              >
+                Crossfade tracks
+              </button>
+            </div>
+          )}
         </Section>
       )}
     </>

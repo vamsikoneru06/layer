@@ -1,8 +1,33 @@
 "use client";
 
-import { insertChart, insertGrid, insertLayer, insertMockup, insertShape, insertTable, type Editor, type GridOptions, type InsertKind, type MockupKind, type ShapeSpec } from "@vash/engine";
-import { Captions, Film, Image as ImageIcon, Music, Scissors, Shapes, Sparkles, Sticker, Type, Volume2, type LucideIcon } from "lucide-react";
+import {
+  insertBubblePlot,
+  insertChart,
+  insertCircularBadgeText,
+  insertDotMatrixPattern,
+  insertFunnelGraphic,
+  insertGrid,
+  insertLayer,
+  insertMockup,
+  insertOrgTree,
+  insertQuadrantMatrix,
+  insertRadarShapeChart,
+  insertRadialSunburst,
+  insertShape,
+  insertTable,
+  insertUiComponent,
+  insertVectorProShape,
+  insertVennDiagram,
+  type Editor,
+  type GridOptions,
+  type InsertKind,
+  type MockupKind,
+  type ShapeSpec,
+  type VectorProKind,
+} from "@vash/engine";
+import { Captions, Film, Image as ImageIcon, Music, Pin, Scissors, Shapes, Sparkles, Sticker, Type, Volume2, type LucideIcon } from "lucide-react";
 import { useState, type ReactNode, type RefObject } from "react";
+import { readPinnedShapes, togglePinnedShape } from "@/frontend/lib/pinned-favorites";
 import { ICONS } from "@/frontend/lib/icon-paths";
 import type { createImageLoader } from "@/frontend/lib/images";
 import { filterByName } from "@/frontend/lib/element-helpers";
@@ -277,6 +302,7 @@ function Panel({
             ))}
           </div>
         </section>
+        <ProShapesAndDiagramsSection editor={editor} />
         <IconsSection add={addShape} />
       </>
     );
@@ -409,6 +435,110 @@ export function InsertRail({
         ))}
       </nav>
       {open && <div className="glass-panel flex w-[260px] flex-none flex-col gap-3 overflow-y-auto rounded-[20px] p-4">{panel(open)}</div>}
+    </>
+  );
+}
+
+const PRO_SHAPE_ITEMS: ReadonlyArray<{ id: VectorProKind; label: string }> = [
+  { id: "gear", label: "Gear" },
+  { id: "squircle", label: "Squircle" },
+  { id: "arrow", label: "Block arrow" },
+  { id: "ribbon", label: "Ribbon" },
+  { id: "callout", label: "Callout" },
+  { id: "seal", label: "Starburst" },
+  { id: "chamfer", label: "Chamfer" },
+];
+
+function ProShapesAndDiagramsSection({ editor }: { editor: Editor | null }) {
+  const [pins, setPins] = useState<string[]>(readPinnedShapes);
+  const items = PRO_SHAPE_ITEMS;
+  const pinnedItems = items.filter((it) => pins.includes(it.id));
+
+  return (
+    <>
+      {pinnedItems.length > 0 && (
+        <section className="flex flex-col gap-1.5">
+          <h3 className="text-[12px] font-medium text-muted">Pinned shapes</h3>
+          <div className="flex flex-wrap gap-1">
+            {pinnedItems.map((it) => (
+              <button
+                key={it.id}
+                type="button"
+                onClick={() => editor && insertVectorProShape(editor.core, it.id)}
+                className="h-7 rounded-lg bg-field px-2 text-[11px] font-medium hover:bg-line"
+              >
+                {it.label}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+      <section className="flex flex-col gap-1.5">
+        <h3 className="text-[12px] font-medium text-muted">Pro vector primitives</h3>
+        <div className="grid grid-cols-2 gap-1.5">
+          {items.map((it) => (
+            <div key={it.id} className="flex items-center gap-0.5 rounded-lg bg-field pr-1">
+              <button
+                type="button"
+                onClick={() => editor && insertVectorProShape(editor.core, it.id)}
+                className="h-7 min-w-0 flex-1 truncate px-2 text-left text-[11px] font-medium hover:text-text"
+              >
+                {it.label}
+              </button>
+              <button
+                type="button"
+                aria-label={`Pin ${it.label}`}
+                aria-pressed={pins.includes(it.id)}
+                onClick={() => setPins(togglePinnedShape(it.id))}
+                className={`grid size-5 place-items-center rounded text-muted hover:text-text ${pins.includes(it.id) ? "text-text" : "opacity-50"}`}
+              >
+                <Pin aria-hidden className="size-3" />
+              </button>
+            </div>
+          ))}
+          <button type="button" onClick={() => editor && insertDotMatrixPattern(editor.core)} className="h-7 rounded-lg bg-field px-2 text-left text-[11px] font-medium hover:bg-line">
+            Dot matrix
+          </button>
+          <button type="button" onClick={() => editor && insertRadialSunburst(editor.core)} className="h-7 rounded-lg bg-field px-2 text-left text-[11px] font-medium hover:bg-line">
+            Sunburst rays
+          </button>
+        </div>
+      </section>
+      <section className="flex flex-col gap-1.5">
+        <h3 className="text-[12px] font-medium text-muted">Diagrams & UI blocks</h3>
+        <div className="grid grid-cols-2 gap-1.5">
+          <button type="button" onClick={() => editor && insertRadarShapeChart(editor.core)} className="h-7 rounded-lg bg-field px-2 text-left text-[11px] font-medium hover:bg-line">
+            Radar chart
+          </button>
+          <button type="button" onClick={() => editor && insertBubblePlot(editor.core)} className="h-7 rounded-lg bg-field px-2 text-left text-[11px] font-medium hover:bg-line">
+            Bubble plot
+          </button>
+          <button type="button" onClick={() => editor && insertFunnelGraphic(editor.core)} className="h-7 rounded-lg bg-field px-2 text-left text-[11px] font-medium hover:bg-line">
+            Funnel chart
+          </button>
+          <button type="button" onClick={() => editor && insertVennDiagram(editor.core)} className="h-7 rounded-lg bg-field px-2 text-left text-[11px] font-medium hover:bg-line">
+            Venn diagram
+          </button>
+          <button type="button" onClick={() => editor && insertQuadrantMatrix(editor.core)} className="h-7 rounded-lg bg-field px-2 text-left text-[11px] font-medium hover:bg-line">
+            2x2 Matrix
+          </button>
+          <button type="button" onClick={() => editor && insertOrgTree(editor.core)} className="h-7 rounded-lg bg-field px-2 text-left text-[11px] font-medium hover:bg-line">
+            Org chart
+          </button>
+          <button type="button" onClick={() => editor && insertCircularBadgeText(editor.core)} className="h-7 rounded-lg bg-field px-2 text-left text-[11px] font-medium hover:bg-line">
+            Stamp badge
+          </button>
+          <button type="button" onClick={() => editor && insertUiComponent(editor.core, "button")} className="h-7 rounded-lg bg-field px-2 text-left text-[11px] font-medium hover:bg-line">
+            UI Button
+          </button>
+          <button type="button" onClick={() => editor && insertUiComponent(editor.core, "code-card")} className="h-7 rounded-lg bg-field px-2 text-left text-[11px] font-medium hover:bg-line">
+            Code card
+          </button>
+          <button type="button" onClick={() => editor && insertUiComponent(editor.core, "quote-card")} className="h-7 rounded-lg bg-field px-2 text-left text-[11px] font-medium hover:bg-line">
+            Quote card
+          </button>
+        </div>
+      </section>
     </>
   );
 }

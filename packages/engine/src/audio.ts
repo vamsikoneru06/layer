@@ -9,7 +9,7 @@ export const DEFAULT_TRACK_VOLUME = 0.8;
 /** The shortest trimmed part of a sound file a track can play. */
 const MIN_AUDIO_WINDOW_MS = 100;
 
-export type AudioTrackPatch = Partial<Pick<AudioTrack, "name" | "startMs" | "trimStartMs" | "trimEndMs" | "volume" | "loop" | "duck" | "fadeInMs" | "fadeOutMs" | "muted" | "speed">>;
+export type AudioTrackPatch = Partial<Pick<AudioTrack, "name" | "startMs" | "trimStartMs" | "trimEndMs" | "volume" | "loop" | "duck" | "fadeInMs" | "fadeOutMs" | "muted" | "speed" | "eqPreset">>;
 
 const withAudio = (doc: Doc, video: VideoTimeline, audio: AudioTrack[]): Command => ({
   type: "timeline",

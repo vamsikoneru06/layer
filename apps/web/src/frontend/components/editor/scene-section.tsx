@@ -3,6 +3,8 @@
 import {
   applyAutoAnimateMatch,
   applyCinemaGrade,
+  applyTransitionAllScenes,
+  insertChapterTitleScene,
   insertCountdownScenes,
   insertLowerThird,
   insertProgressBar,
@@ -233,6 +235,24 @@ export function SceneSection({ doc, core }: { doc: Doc; core: EditorCore }) {
           <Button variant="secondary" size="sm" disabled={video.scenes.length <= 1} onClick={() => { const cmd = planRippleDeleteScene(core.doc, index); if (cmd) core.dispatch(cmd); }}>
             Ripple del
           </Button>
+          <Button variant="secondary" size="sm" disabled={video.scenes.length >= LIMITS.scenes} onClick={() => void insertChapterTitleScene(core)}>
+            Chapter card
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => { const cmd = applyTransitionAllScenes(core.doc, scene.enter, scene.exit); if (cmd) core.dispatch(cmd); }}>
+            Sync trans all
+          </Button>
+        </div>
+        <div className="flex flex-col gap-1 pt-1">
+          <span className="text-[11px] font-medium text-muted">Director script notes</span>
+          <textarea
+            rows={2}
+            maxLength={1000}
+            aria-label="Scene script notes"
+            placeholder="Add voiceover cues or direction notes for this scene..."
+            value={scene.notes ?? ""}
+            onChange={(e) => set({ notes: e.target.value })}
+            className="w-full resize-none rounded-lg border-[.5px] border-line bg-field px-2 py-1.5 text-[12px] text-text outline-none focus:border-text/40"
+          />
         </div>
       </div>
       <p className="text-[12px] text-muted">Transitions fade or slide against black. A video can be up to {LIMITS.videoMsMax / 1000} seconds long.</p>

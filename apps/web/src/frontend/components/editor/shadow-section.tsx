@@ -1,6 +1,8 @@
 "use client";
 
 import { LIMITS, type Node, type Shadow } from "@vash/schema";
+import { shadowFromAngle } from "@vash/engine";
+import { Button } from "@/frontend/components/ui/button";
 import { ColorField, NumberField, Row, Section, Slider, Switch } from "./fields";
 
 /** What a layer gets when its shadow is switched on: a soft shadow, 25% black, a little below the layer. */
@@ -68,6 +70,27 @@ export function ShadowSection({ node, disabled, update }: { node: Node; disabled
               onCommit={(offsetY) => update({ shadow: { ...s, offsetY } })}
             />
           </div>
+          <Slider
+            label="Light angle"
+            value={Math.round(((Math.atan2(s.offsetY, s.offsetX) * 180) / Math.PI + 360) % 360)}
+            min={0}
+            max={359}
+            step={5}
+            disabled={disabled}
+            readout={(v) => `${Math.round(v)} deg`}
+            onChange={(angle, final) => {
+              const dist = Math.max(4, Math.round(Math.hypot(s.offsetX, s.offsetY)));
+              update({ shadow: shadowFromAngle(angle, dist, s.blur, s.color) }, final);
+            }}
+          />
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={disabled}
+            onClick={() => update({ shadow: { color: "#00000028", blur: 32, offsetX: 0, offsetY: 16 } })}
+          >
+            Deep studio elevation
+          </Button>
         </>
       )}
     </Section>

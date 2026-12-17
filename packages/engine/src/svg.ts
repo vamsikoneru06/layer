@@ -117,9 +117,10 @@ export function buildSvg(doc: Doc, o: SvgOptions): string {
         const fill = node.fill ? ` fill="${paint(node.fill, w, h)}"` : ` fill="none"`;
         const st = node.stroke && node.stroke.width > 0 ? node.stroke : null;
         const dashArr = st ? strokeDashArray(st.dash, st.width) : [];
-        const dash = dashArr.length > 0 ? ` stroke-dasharray="${dashArr.map(n).join(" ")}"${st?.dash === "dotted" ? ' stroke-linecap="round"' : ""}` : "";
-        const cap = st?.cap === "round" ? ` stroke-linecap="round" stroke-linejoin="round"` : "";
-        const stroke = st ? ` stroke="${st.color}" stroke-width="${n(st.width)}"${dash}${cap}` : "";
+        const dash = dashArr.length > 0 ? ` stroke-dasharray="${dashArr.map(n).join(" ")}"${st?.dashOffset ? ` stroke-dashoffset="${n(st.dashOffset)}"` : ""}${st?.dash === "dotted" ? ' stroke-linecap="round"' : ""}` : "";
+        const cap = st?.cap === "round" ? ` stroke-linecap="round"` : "";
+        const join = st?.join && st.join !== "miter" ? ` stroke-linejoin="${st.join}"` : st?.cap === "round" ? ` stroke-linejoin="round"` : "";
+        const stroke = st ? ` stroke="${st.color}" stroke-width="${n(st.width)}"${dash}${cap}${join}` : "";
         let markers = "";
         if (st && node.geometry.kind === "path" && ((st.startArrow && st.startArrow !== "none") || (st.endArrow && st.endArrow !== "none"))) {
           const eps = pathEndpoints(node.geometry.d, w, h);

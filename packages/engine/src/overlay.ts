@@ -165,6 +165,67 @@ export function renderOverlay(ctx: CanvasRenderingContext2D, doc: Doc, v: Viewpo
     } else if (s.guideOverlay === "crosshair") {
       drawOverlayLine({ x: width / 2, y: 0 }, { x: width / 2, y: height });
       drawOverlayLine({ x: 0, y: height / 2 }, { x: width, y: height / 2 });
+    } else if (s.guideOverlay === "polar") {
+      const cx = width / 2;
+      const cy = height / 2;
+      const rMax = Math.hypot(cx, cy);
+      for (let i = 0; i < 12; i++) {
+        const ang = (i * Math.PI) / 6;
+        drawOverlayLine({ x: cx, y: cy }, { x: cx + Math.cos(ang) * rMax, y: cy + Math.sin(ang) * rMax });
+      }
+      ctx.save();
+      ctx.strokeStyle = "rgba(0,113,227,0.5)";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      const sc = toScreen(v, { x: cx, y: cy });
+      for (const f of [0.25, 0.5, 0.75, 1]) {
+        ctx.beginPath();
+        ctx.arc(sc.x, sc.y, Math.min(width, height) * 0.5 * f * v.zoom, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else if (s.guideOverlay === "spiral") {
+      // Golden sections + recursive Fibonacci corner focal points
+      const phi = 0.618034;
+      let rx = 0, ry = 0, rw = width, rh = height;
+      for (let step = 0; step < 5; step++) {
+        const dir = step % 4;
+        if (dir === 0) {
+          const cut = rw * phi;
+          drawOverlayLine({ x: rx + cut, y: ry }, { x: rx + cut, y: ry + rh });
+          rx += cut;
+          rw -= cut;
+        } else if (dir === 1) {
+          const cut = rh * phi;
+          drawOverlayLine({ x: rx, y: ry + cut }, { x: rx + rw, y: ry + cut });
+          ry += cut;
+          rh -= cut;
+        } else if (dir === 2) {
+          const cut = rw * (1 - phi);
+          drawOverlayLine({ x: rx + cut, y: ry }, { x: rx + cut, y: ry + rh });
+          rw = cut;
+        } else {
+          const cut = rh * (1 - phi);
+          drawOverlayLine({ x: rx, y: ry + cut }, { x: rx + rw, y: ry + cut });
+          rh = cut;
+        }
+      }
+    } else if (s.guideOverlay === "isometric") {
+      const step = Math.max(40, Math.round(Math.min(width, height) / 10));
+      const slope = Math.tan(Math.PI / 6);
+      for (let x = -height; x <= width + height; x += step) {
+        drawOverlayLine({ x, y: 0 }, { x: x + height / slope, y: height });
+        drawOverlayLine({ x, y: 0 }, { x: x - height / slope, y: height });
+      }
+    } else if (s.guideOverlay === "print-trim") {
+      const inset = Math.round(Math.min(width, height) * 0.03);
+      const box = [
+        { x: inset, y: inset },
+        { x: width - inset, y: inset },
+        { x: width - inset, y: height - inset },
+        { x: inset, y: height - inset },
+      ].map((p) => toScreen(v, p));
+      haloStroke(ctx, box, true, "#DC2626", true);
     }
   }
 

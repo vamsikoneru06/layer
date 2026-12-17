@@ -355,27 +355,30 @@ function drawShape(ctx: Ctx, n: ShapeNode): void {
     else ctx.fill();
   }
   if (n.stroke && n.stroke.width > 0) {
-    const { color, width, dash = "solid", cap = "butt", startArrow = "none", endArrow = "none" } = n.stroke;
+    const { color, width, dash = "solid", cap = "butt", join, dashOffset, startArrow = "none", endArrow = "none" } = n.stroke;
     ctx.strokeStyle = color;
     ctx.lineWidth = width;
-    // A round cap also rounds the corners, as a pen stroke does.
     if (cap === "round") {
       ctx.lineCap = "round";
-      ctx.lineJoin = "round";
+      ctx.lineJoin = join ?? "round";
+    } else if (join && join !== "miter") {
+      ctx.lineJoin = join;
     }
     const dashArr = strokeDashArray(dash, width);
     // Dash lengths are in node units, like the stroke width, so they scale with the node.
     if (dashArr.length > 0) {
       ctx.setLineDash(dashArr);
+      if (dashOffset) ctx.lineDashOffset = dashOffset;
       if (dash === "dotted") ctx.lineCap = "round";
     }
     if (path) ctx.stroke(path);
     else ctx.stroke();
-    if (dashArr.length > 0) ctx.setLineDash([]);
-    if (dash === "dotted" || cap === "round") {
-      ctx.lineCap = "butt";
-      ctx.lineJoin = "miter";
+    if (dashArr.length > 0) {
+      ctx.setLineDash([]);
+      if (dashOffset) ctx.lineDashOffset = 0;
     }
+    if (dash === "dotted" || cap === "round") ctx.lineCap = "butt";
+    if (cap === "round" || (join && join !== "miter")) ctx.lineJoin = "miter";
     if (n.geometry.kind === "path" && (startArrow !== "none" || endArrow !== "none")) {
       const eps = pathEndpoints(n.geometry.d, n.width, n.height);
       if (eps) {

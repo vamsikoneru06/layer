@@ -2,14 +2,19 @@
 
 import {
   addCaptionCue,
+  auditCaptionsTiming,
+  CAPTION_STYLE_PRESETS,
   exportCaptionsSrt,
   exportCaptionsVtt,
+  mergeAdjacentCaptions,
   newNodeId,
   parseSrtOrVtt,
   regroup,
   removeCaptionCue,
   sceneClipFrames,
   setCaptions,
+  shiftAllCaptionsMs,
+  splitLongCaptions,
   timelineDuration,
   updateCaptionCue,
   updateCaptionStyle,
@@ -360,6 +365,74 @@ export function CaptionsPanel({ editor, media, player }: { editor: Editor | null
               </button>
             </div>
           </div>
+          {captions && captions.cues.length > 0 && (() => {
+            const stats = auditCaptionsTiming(captions.cues);
+            return (
+              <div className="flex flex-col gap-1.5">
+                <p className="text-[11px] tabular-nums text-muted">
+                  {stats.words} words · ~{stats.avgWpm} wpm{stats.longCues > 0 ? ` · ${stats.longCues} long` : ""}
+                </p>
+                <div className="flex flex-wrap gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = splitLongCaptions(captions.cues, 42);
+                      const cmd = setCaptions(editor.core.doc, { ...captions, cues: next });
+                      if (cmd) editor.core.dispatch(cmd);
+                    }}
+                    className="h-6 rounded-md bg-field px-2 text-[11px] font-medium hover:bg-line"
+                  >
+                    Split long
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = mergeAdjacentCaptions(captions.cues, 250);
+                      const cmd = setCaptions(editor.core.doc, { ...captions, cues: next });
+                      if (cmd) editor.core.dispatch(cmd);
+                    }}
+                    className="h-6 rounded-md bg-field px-2 text-[11px] font-medium hover:bg-line"
+                  >
+                    Merge close
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = shiftAllCaptionsMs(captions.cues, -250);
+                      const cmd = setCaptions(editor.core.doc, { ...captions, cues: next });
+                      if (cmd) editor.core.dispatch(cmd);
+                    }}
+                    className="h-6 rounded-md bg-field px-2 text-[11px] font-medium hover:bg-line"
+                  >
+                    -0.25s
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = shiftAllCaptionsMs(captions.cues, 250);
+                      const cmd = setCaptions(editor.core.doc, { ...captions, cues: next });
+                      if (cmd) editor.core.dispatch(cmd);
+                    }}
+                    className="h-6 rounded-md bg-field px-2 text-[11px] font-medium hover:bg-line"
+                  >
+                    +0.25s
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-1">
+                  {CAPTION_STYLE_PRESETS.map((cp) => (
+                    <button
+                      key={cp.id}
+                      type="button"
+                      onClick={() => setStyle(cp.patch)}
+                      className="h-6 rounded-md bg-field px-2 text-left text-[11px] font-medium hover:bg-line"
+                    >
+                      {cp.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
           {captions && captions.cues.length > 0 && (
             <div className="flex gap-1.5">
               {(["srt", "vtt"] as const).map((fmt) => (

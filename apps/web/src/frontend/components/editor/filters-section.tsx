@@ -2,12 +2,15 @@
 
 import {
   autoEnhanceFromImageData,
+  computeAutoLevelsFromRgba,
+  computeAutoWhiteBalance,
   computeHistogram,
   ENHANCER_PRESETS,
   extractPhotoPaletteFromRgba,
   FILTER_PRESETS,
   isNeutral,
   presetFilters,
+  SHADER_EFFECT_PRESETS,
   type EditorCore,
   type FilterValues,
   type ImageState,
@@ -180,7 +183,7 @@ export function FiltersSection({
             <polyline fill="none" stroke="currentColor" strokeWidth="1" strokeOpacity="0.45" points={histPolyline(histogram.lum, 180, 44)} />
           </svg>
           {palette && palette.length > 0 && (
-            <div className="flex items-center gap-1 pt-1">
+            <div className="flex flex-wrap items-center gap-1 pt-1">
               {palette.map((hex) => (
                 <button
                   key={hex}
@@ -188,10 +191,36 @@ export function FiltersSection({
                   title={`Apply ${hex} to background`}
                   aria-label={`Apply ${hex} to design background`}
                   onClick={() => core?.dispatch({ type: "artboard", patch: { background: { type: "solid", color: hex } } })}
-                  className="h-6 flex-1 rounded border border-line transition hover:scale-105"
+                  className="h-6 min-w-[20px] flex-1 rounded border border-line transition hover:scale-105"
                   style={{ backgroundColor: hex }}
                 />
               ))}
+              {sampled && (
+                <>
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => {
+                      const wb = computeAutoWhiteBalance(sampled.data);
+                      update({ filters: { ...f, ...wb, preset: null } });
+                    }}
+                    className="h-6 rounded bg-field px-1.5 text-[10px] font-medium hover:bg-line"
+                  >
+                    Auto WB
+                  </button>
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => {
+                      const levels = computeAutoLevelsFromRgba(sampled.data);
+                      update({ filters: { ...f, levels, preset: null } });
+                    }}
+                    className="h-6 rounded bg-field px-1.5 text-[10px] font-medium hover:bg-line"
+                  >
+                    Auto levels
+                  </button>
+                </>
+              )}
             </div>
           )}
         </div>
@@ -226,6 +255,19 @@ export function FiltersSection({
         {FILTER_PRESETS.map((p) => (
           <button key={p.key} type="button" aria-pressed={f.preset === p.key} disabled={disabled} onClick={() => update({ filters: presetFilters(p.key) })} className={chip(f.preset === p.key)}>
             {p.label}
+          </button>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-1.5 pt-1">
+        {SHADER_EFFECT_PRESETS.map((sp) => (
+          <button
+            key={sp.id}
+            type="button"
+            disabled={disabled}
+            onClick={() => update({ filters: { ...defaultFilters(), ...sp.patch } })}
+            className={chip(false)}
+          >
+            {sp.label}
           </button>
         ))}
       </div>
@@ -350,6 +392,17 @@ export function FiltersSection({
           disabled={disabled}
           onChange={(v, final) => update({ filters: { ...f, halftone: v < 4 ? 0 : v, preset: null } }, final)}
         />
+        <Slider label="Vibrance" value={f.vibrance ?? 0} min={-1} max={1} disabled={disabled} onChange={(vibrance, final) => update({ filters: { ...f, vibrance, preset: null } }, final)} />
+        <Slider label="Matte lift" value={f.matteLift ?? 0} min={0} max={1} disabled={disabled} onChange={(matteLift, final) => update({ filters: { ...f, matteLift, preset: null } }, final)} />
+        <Slider label="Radial focus" value={f.radialFocus ?? 0} min={0} max={1} disabled={disabled} onChange={(radialFocus, final) => update({ filters: { ...f, radialFocus, preset: null } }, final)} />
+        <Row label="Tint wash">
+          <Switch label="Tint wash" checked={Boolean(f.tintWash)} disabled={disabled} onChange={(on) => update({ filters: { ...f, tintWash: on ? "#FDE68A" : null, preset: null } })} />
+        </Row>
+        {f.tintWash && (
+          <Row label="Wash colour">
+            <ColorField name="Tint wash colour" value={f.tintWash} disabled={disabled} onChange={(tintWash, final) => update({ filters: { ...f, tintWash, preset: null } }, final)} />
+          </Row>
+        )}
         <Slider label="Glitch RGB" value={f.glitch ?? 0} min={0} max={1} disabled={disabled} onChange={(glitch, final) => update({ filters: { ...f, glitch, preset: null } }, final)} />
         <Slider label="Soft edge" value={f.edgeFade ?? 0} min={0} max={1} disabled={disabled} onChange={(edgeFade, final) => update({ filters: { ...f, edgeFade, preset: null } }, final)} />
         {f.vignette > 0 && (

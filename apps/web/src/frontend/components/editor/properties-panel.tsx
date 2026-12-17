@@ -4,10 +4,15 @@ import {
   alignSelection,
   apply,
   applyCommand,
+  applyFontPairing,
+  ARTBOARD_PRESET_GROUPS,
+  balanceTextLines,
   checkPolicy,
+  cleanTypographyPunctuation,
   computeSubjectFocusCrop,
   computeTopAlignedCrop,
   contrastRatio,
+  FONT_PAIRINGS,
   FX_PRESETS,
   fxPresetMeta,
   generateHarmony,
@@ -16,29 +21,52 @@ import {
   insertPosterComposition,
   newNodeId,
   nextSampleCopy,
+  nodeCssSnippet,
+  pathMetrics,
   placePhoto,
+  planAutoClipFrame,
   planConcentricRings,
   planCreateReflection,
+  planDirectionalStagger,
+  planDistributeCenters,
+  planDropCapStyle,
   planFitTextBox,
+  planFitToArtboard,
+  planFlipLightDarkTheme,
   planFrameAspect,
   planFrameMaskPreset,
   planIsometricTransform,
+  planMasonryArrange,
+  planMirrorPath,
+  planOffsetArray,
+  planPathToCalligraphyRibbon,
   planReplacePhoto,
+  planResetAllStyles,
   planResetFilters,
   planResetTransform,
   planRoughenPath,
+  planScallopBorder,
   planSetGroupLayout,
   planSetSpacing,
   planSimplifyAnchors,
+  planSliceImageCarousel,
   planSmoothAllAnchors,
+  planSplitTextColumns,
   planStaggerAnimation,
+  planStaircaseArrange,
+  planSubdividePath,
+  planSwapContents,
   planSwapPositions,
   planSwapSizes,
   planSyncTextStyle,
+  planTrimTextHeight,
+  planWrapPolaroid,
   removePhoto,
   rotation,
   runPlan,
   suggestContrastColor,
+  swapArtboardOrientation,
+  textStatistics,
   traceRasterToSvgPath,
   updateFx,
   wcagGrade,
@@ -53,7 +81,7 @@ import {
   type PosterStarterKind,
   type SampleCategory,
 } from "@vash/engine";
-import { defaultLayerFx, FONT_FAMILIES, LIMITS, type AutoLayout, type BlendMode, type FrameNode, type FxKind, type GroupNode, type Node, type NodeId, type ShapeNode, type StrokeArrow, type StrokeDash, type TextCase, type TextDecoration, type TextNode, type TextureKind } from "@vash/schema";
+import { defaultLayerFx, FONT_FAMILIES, LIMITS, type AutoLayout, type BlendMode, type FrameNode, type FxKind, type GroupNode, type Node, type NodeId, type ShapeNode, type StrokeArrow, type StrokeDash, type StrokeJoin, type TextCase, type TextDecoration, type TextList, type TextNode, type TextureKind } from "@vash/schema";
 import {
   AlignCenter,
   AlignCenterHorizontal,
@@ -246,15 +274,46 @@ function ArrangeSection({ actions, mac, state, core }: { actions: Actions; mac: 
             </Button>
           </div>
         )}
+        {state.selection.length >= 2 && (
+          <div className="grid grid-cols-3 gap-1.5 pt-1">
+            <Button variant="secondary" size="sm" onClick={() => runPlan(core, planDistributeCenters(core.doc, state.selection, "x", core.mode))}>
+              Centers H
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => runPlan(core, planDistributeCenters(core.doc, state.selection, "y", core.mode))}>
+              Centers V
+            </Button>
+            <Button variant="secondary" size="sm" disabled={state.selection.length !== 2} onClick={() => runPlan(core, planSwapContents(core.doc, state.selection, core.mode))}>
+              Swap data
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => runPlan(core, planMasonryArrange(core.doc, state.selection, 2, 16, core.mode))}>
+              Masonry
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => runPlan(core, planStaircaseArrange(core.doc, state.selection, 24, 24, core.mode))}>
+              Staircase
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => runPlan(core, planAutoClipFrame(core.doc, state.selection, core.mode))}>
+              Clip mask
+            </Button>
+          </div>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-1 pt-0.5">
           <RotateRow state={state} core={core} />
-          <button
-            type="button"
-            onClick={() => runPlan(core, planResetTransform(core.doc, state.selection, core.mode))}
-            className="h-7 rounded-lg px-2 text-[11px] font-medium text-muted hover:bg-field hover:text-text"
-          >
-            Reset all
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => runPlan(core, planResetAllStyles(core.doc, state.selection, core.mode))}
+              className="h-7 rounded-lg px-2 text-[11px] font-medium text-muted hover:bg-field hover:text-text"
+            >
+              Clear FX
+            </button>
+            <button
+              type="button"
+              onClick={() => runPlan(core, planResetTransform(core.doc, state.selection, core.mode))}
+              className="h-7 rounded-lg px-2 text-[11px] font-medium text-muted hover:bg-field hover:text-text"
+            >
+              Reset all
+            </button>
+          </div>
         </div>
       </div>
     </Section>
@@ -352,7 +411,7 @@ function PanelBody({
         </Section>
         {doc.video && (
           <Section title="Stagger animation">
-            <p className="text-[12px] text-muted">Cascade entrance delays across the selected layers in stacking order.</p>
+            <p className="text-[12px] text-muted">Cascade entrance delays across the selected layers.</p>
             <div className="flex flex-wrap gap-1.5">
               {[100, 150, 250].map((ms) => (
                 <Button
@@ -365,6 +424,19 @@ function PanelBody({
                   }}
                 >
                   Stagger {ms} ms
+                </Button>
+              ))}
+              {(["forward", "reverse", "center-out"] as const).map((dir) => (
+                <Button
+                  key={dir}
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    const cmd = planDirectionalStagger(doc, selection, dir, 120);
+                    if (cmd) core.dispatch(cmd);
+                  }}
+                >
+                  {dir}
                 </Button>
               ))}
             </div>
@@ -405,11 +477,57 @@ function PanelBody({
             <NumberField label="W" name="Design width" value={art.width} min={LIMITS.artboardMin} max={LIMITS.artboardMax} disabled={!resizable} onCommit={(width) => change({ type: "artboard", patch: { width } })} />
             <NumberField label="H" name="Design height" value={art.height} min={LIMITS.artboardMin} max={LIMITS.artboardMax} disabled={!resizable} onCommit={(height) => change({ type: "artboard", patch: { height } })} />
           </div>
+          {resizable && (
+            <div className="grid grid-cols-2 gap-1.5">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  const flipped = swapArtboardOrientation(doc);
+                  core.history.reset(flipped);
+                  core.dispatch({ type: "meta", patch: { ...flipped.meta } });
+                }}
+              >
+                Flip W / H
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => runPlan(core, planFlipLightDarkTheme(doc, mode))}>
+                Flip theme
+              </Button>
+            </div>
+          )}
+          {resizable && (
+            <SelectField
+              name="Canvas size preset"
+              value=""
+              onChange={(val) => {
+                const [w, h] = val.split("x").map(Number);
+                if (w && h) change({ type: "artboard", patch: { width: w, height: h } });
+              }}
+            >
+              <option value="">Size presets...</option>
+              {ARTBOARD_PRESET_GROUPS.flatMap((g) =>
+                g.items.map((it) => (
+                  <option key={it.label} value={`${it.width}x${it.height}`}>
+                    {g.group}: {it.label} ({it.width}x{it.height})
+                  </option>
+                )),
+              )}
+            </SelectField>
+          )}
           {!resizable && <p className="text-[12px] text-muted">The template sets this design&apos;s size.</p>}
         </Section>
         <BackgroundSection core={core} doc={doc} change={change} />
         <ColorHarmonySection core={core} doc={doc} change={change} />
         <LayoutGridSection doc={doc} disabled={!allowed({ type: "artboard", patch: { layoutGrid: art.layoutGrid ?? null } })} change={(patch, final) => change({ type: "artboard", patch }, final)} />
+        <Section title="Font pairings">
+          <div className="grid grid-cols-2 gap-1.5">
+            {FONT_PAIRINGS.map((p) => (
+              <Button key={p.id} variant="secondary" size="sm" onClick={() => runPlan(core, applyFontPairing(doc, p.id, mode))}>
+                {p.label}
+              </Button>
+            ))}
+          </div>
+        </Section>
         <Section title="Poster starters">
           <div className="grid grid-cols-2 gap-1.5">
             {(
@@ -563,6 +681,25 @@ function PanelBody({
             </SelectField>
           </div>
         </Row>
+        <div className="grid grid-cols-3 gap-1">
+          <Button variant="secondary" size="sm" disabled={layoutLocked} onClick={() => runPlan(core, planFitToArtboard(doc, [node.id], "contain", mode))}>
+            Fit page
+          </Button>
+          <Button variant="secondary" size="sm" disabled={layoutLocked} onClick={() => runPlan(core, planFitToArtboard(doc, [node.id], "cover", mode))}>
+            Fill page
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              const css = nodeCssSnippet(node);
+              void navigator.clipboard?.writeText(css).catch(() => {});
+              core.setChrome({ notice: "Copied CSS box snippet." });
+            }}
+          >
+            Copy CSS
+          </Button>
+        </div>
       </Section>
 
       <ShadowSection node={node} disabled={locked} update={update} />
@@ -734,6 +871,28 @@ function TextSection({
       <Row label="Decoration">
         <Segmented name="Text decoration" value={node.decoration ?? "none"} options={DECORATIONS} disabled={disabled} onChange={(decoration) => update({ decoration })} />
       </Row>
+      <Row label="List markers">
+        <Segmented
+          name="List style"
+          value={node.list ?? "none"}
+          options={[
+            { value: "none", label: "Off" },
+            { value: "bullet", label: "Bullet" },
+            { value: "number", label: "1." },
+            { value: "check", label: "Check" },
+          ] satisfies { value: TextList; label: string }[]}
+          disabled={disabled}
+          onChange={(list) => update({ list })}
+        />
+      </Row>
+      {(() => {
+        const stats = textStatistics(node.content);
+        return (
+          <p className="text-[11px] text-muted tabular-nums">
+            {stats.words} words · {stats.chars} chars · ~{stats.readingSec}s read
+          </p>
+        );
+      })()}
       <div className="flex items-center justify-between gap-2 rounded-lg bg-bg2 px-2.5 py-1.5 text-[12px]">
         <span className="text-muted">
           Contrast <strong className="font-semibold text-text tabular-nums">{ratio.toFixed(1)}:1</strong> ({grade})
@@ -756,7 +915,7 @@ function TextSection({
           Fill copy
         </Button>
       </div>
-      <div className="grid grid-cols-3 gap-1.5">
+      <div className="grid grid-cols-2 gap-1.5">
         <Button
           variant="secondary"
           size="sm"
@@ -787,6 +946,21 @@ function TextSection({
           title="Try a direct headline hook format"
         >
           Try hook
+        </Button>
+        <Button variant="secondary" size="sm" disabled={disabled} onClick={() => update({ content: cleanTypographyPunctuation(node.content).slice(0, limit) })}>
+          Smart quotes
+        </Button>
+        <Button variant="secondary" size="sm" disabled={disabled} onClick={() => update({ content: balanceTextLines(node.content).slice(0, limit) })}>
+          Balance lines
+        </Button>
+        <Button variant="secondary" size="sm" disabled={disabled} onClick={() => runPlan(core, planDropCapStyle(core.doc, [node.id], core.mode))}>
+          Drop cap
+        </Button>
+        <Button variant="secondary" size="sm" disabled={disabled} onClick={() => runPlan(core, planSplitTextColumns(core.doc, [node.id], 2, 24, core.mode))}>
+          2 Columns
+        </Button>
+        <Button variant="secondary" size="sm" disabled={disabled} onClick={() => runPlan(core, planTrimTextHeight(core.doc, [node.id], (t, _f, s) => t.length * s * 0.56, core.mode))}>
+          Trim height
         </Button>
       </div>
       {authoring ? (
@@ -1038,14 +1212,44 @@ function ShapeSection({ core, node, disabled, update }: { core: EditorCore; node
           <Row label="Round ends">
             <Switch label="Round ends and corners" checked={st.cap === "round"} disabled={disabled} onChange={(round) => update({ stroke: { ...st, cap: round ? "round" : "butt" } })} />
           </Row>
+          <Row label="Corner join">
+            <SelectField name="Stroke join" value={st.join ?? "miter"} disabled={disabled} onChange={(v) => update({ stroke: { ...st, join: v as StrokeJoin } })}>
+              <option value="miter">Miter (sharp)</option>
+              <option value="round">Round</option>
+              <option value="bevel">Bevel</option>
+            </SelectField>
+          </Row>
+          {st.dash && st.dash !== "solid" && (
+            <Slider
+              label="Dash offset"
+              value={st.dashOffset ?? 0}
+              min={0}
+              max={100}
+              step={1}
+              readout={(v) => `${Math.round(v)} px`}
+              disabled={disabled}
+              onChange={(dashOffset, final) => update({ stroke: { ...st, dashOffset } }, final)}
+            />
+          )}
         </>
       )}
+      {(() => {
+        const m = pathMetrics(node);
+        return (
+          <p className="text-[11px] text-muted tabular-nums">
+            Perimeter {m.perimeter} px · Area {m.area} px² · {m.pointCount} pts
+          </p>
+        );
+      })()}
       <div className="grid grid-cols-2 gap-1.5 pt-1">
         <Button variant="secondary" size="sm" disabled={disabled} onClick={() => runPlan(core, planRoughenPath(core.doc, [node.id], core.mode))}>
           Roughen edges
         </Button>
         <Button variant="secondary" size="sm" disabled={disabled} onClick={() => runPlan(core, planConcentricRings(core.doc, [node.id], core.mode))}>
           Concentric rings
+        </Button>
+        <Button variant="secondary" size="sm" disabled={disabled} onClick={() => runPlan(core, planOffsetArray(core.doc, [node.id], 3, 18, core.mode))}>
+          Offset array
         </Button>
         {g.kind === "path" && (
           <>
@@ -1054,6 +1258,15 @@ function ShapeSection({ core, node, disabled, update }: { core: EditorCore; node
             </Button>
             <Button variant="secondary" size="sm" disabled={disabled} onClick={() => runPlan(core, planSimplifyAnchors(core.doc, node.id, core.mode))}>
               Simplify points
+            </Button>
+            <Button variant="secondary" size="sm" disabled={disabled} onClick={() => runPlan(core, planSubdividePath(core.doc, [node.id], core.mode))}>
+              Subdivide
+            </Button>
+            <Button variant="secondary" size="sm" disabled={disabled} onClick={() => runPlan(core, planMirrorPath(core.doc, [node.id], "x", core.mode))}>
+              Mirror path X
+            </Button>
+            <Button variant="secondary" size="sm" disabled={disabled} onClick={() => runPlan(core, planPathToCalligraphyRibbon(core.doc, [node.id], core.mode, 12))}>
+              Taper ribbon
             </Button>
           </>
         )}
@@ -1429,6 +1642,15 @@ function PhotoSection({
             )}
             <Button variant="secondary" size="sm" disabled={disabled} onClick={() => runPlan(core, planCreateReflection(doc, node.id, core.mode))}>
               Reflection
+            </Button>
+            <Button variant="secondary" size="sm" disabled={disabled} onClick={() => runPlan(core, planWrapPolaroid(doc, [node.id], node.name, core.mode))}>
+              Polaroid
+            </Button>
+            <Button variant="secondary" size="sm" disabled={disabled} onClick={() => runPlan(core, planSliceImageCarousel(doc, [node.id], 3, core.mode))}>
+              Carousel 3×
+            </Button>
+            <Button variant="secondary" size="sm" disabled={disabled} onClick={() => runPlan(core, planScallopBorder(doc, [node.id], core.mode))}>
+              Scallop matte
             </Button>
             <Button variant="secondary" size="sm" disabled={layoutLocked} onClick={() => runPlan(core, planIsometricTransform(doc, [node.id], "left", core.mode))}>
               Isometric
