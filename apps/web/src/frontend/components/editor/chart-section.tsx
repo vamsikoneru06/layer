@@ -1,7 +1,7 @@
 "use client";
 
 import { CHART_KINDS, LIMITS, type ChartKind, type ChartNode, type NodeId } from "@vash/schema";
-import { CHART_PALETTES, csvToChartData, planReleaseMask, runPlan, type EditorCore } from "@vash/engine";
+import { CHART_PALETTES, csvToChartData, exportChartAsCsv, planNormalizeChartPercent, planReleaseMask, runPlan, type EditorCore } from "@vash/engine";
 import { Plus, Upload, X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/frontend/components/ui/button";
@@ -42,7 +42,7 @@ function LabelInput({ value, name, disabled, onCommit }: { value: string; name: 
 }
 
 /** A chart's type, its rows of labels and values, its colours and what it shows. Every row is edited in place. */
-export function ChartSection({ node, disabled, update }: { node: ChartNode; disabled: boolean; update: Update }) {
+export function ChartSection({ node, core, disabled, update }: { node: ChartNode; core?: EditorCore; disabled: boolean; update: Update }) {
   const [csvOpen, setCsvOpen] = useState(false);
   const [csvText, setCsvText] = useState("");
   const pie = node.chart === "pie" || node.chart === "donut";
@@ -226,6 +226,35 @@ export function ChartSection({ node, disabled, update }: { node: ChartNode; disa
       <Row label="Show values">
         <Switch label="Show values" checked={node.values} disabled={disabled} onChange={(values) => update({ values })} />
       </Row>
+      <div className="flex flex-wrap gap-1.5 pt-1">
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={disabled}
+          onClick={() => {
+            if (core) {
+              runPlan(core, planNormalizeChartPercent(core.doc, node.id, core.mode));
+            } else {
+              const sum = node.data.reduce((s, d) => s + Math.max(0, d.value), 0);
+              if (sum > 0) update({ data: node.data.map((d) => ({ ...d, value: Math.round((Math.max(0, d.value) / sum) * 1000) / 10 })) });
+            }
+          }}
+        >
+          Normalize %
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => {
+            const csv = core
+              ? exportChartAsCsv(core.doc, node.id)
+              : ["label,value", ...node.data.map((d) => `${JSON.stringify(d.label)},${d.value}`)].join("\n");
+            if (csv) void navigator.clipboard?.writeText(csv).catch(() => {});
+          }}
+        >
+          Copy CSV
+        </Button>
+      </div>
     </Section>
   );
 }

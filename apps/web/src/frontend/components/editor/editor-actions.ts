@@ -11,8 +11,21 @@ import {
   flipSelection,
   groupSelection,
   handleKey,
+  insertBentoGrid,
   insertCalendarGrid,
   insertChart,
+  insertEditorialStack,
+  insertIsometricCube,
+  insertSparklineCard,
+  planAutoNameLayers,
+  planConsolidateSimilarColors,
+  planIsolateSelection,
+  planPixelPerfectSnap,
+  planPushOverlaps,
+  planRevealAllLayers,
+  planSortRootLayers,
+  planSwapFillStroke,
+  planUnlockAllLayers,
   insertDiagramWidget,
   insertFlowchartNode,
   insertMeshBackground,
@@ -262,9 +275,37 @@ export const ACTION_IDS = [
   "toggleSafeArea",
   "toggleMargins",
   "clearGuides",
+  "openStudioHub",
+  "insertBentoGrid",
+  "insertIsoCube",
+  "insertEditorialStack",
+  "insertSparklineCard",
+  "autoNameLayers",
+  "sortLayersY",
+  "revealAllLayers",
+  "unlockAllLayers",
+  "isolateSelection",
+  "pixelPerfectSnap",
+  "pushOverlaps",
+  "consolidateColors",
+  "swapFillStroke",
+  "flipLightDark",
 ] as const;
 
 export type ActionId = (typeof ACTION_IDS)[number];
+
+export type ActionCategory = "All" | "Edit" | "Insert" | "Vector" | "Type" | "Color" | "Layout" | "View" | "File";
+
+export function categoryOfAction(id: ActionId): Exclude<ActionCategory, "All"> {
+  if (/^(newDesign|open|makeCopy|rename|moveToFolder|designInfo|versionHistory|share|resizeDesign|save|download|exportJson|importJson|auditDesign|purgeUnusedAssets|openStudioHub)$/.test(id)) return "File";
+  if (/^(insert|importSvg)/.test(id)) return "Insert";
+  if (/^(union|subtract|intersect|exclude|outlineStroke|offsetPath|roundCorners|simplifyPath|reversePath|roughenPath|subdividePath|calligraphyRibbon|punchOut|recognizeShape|smoothCorner|blob)$/.test(id)) return "Vector";
+  if (/^(split|dropCap|fitText|syncText|snapType|dataMerge|findReplace|replaceFont|text)/.test(id)) return "Type";
+  if (/^(replaceColor|copyStyle|pasteStyle|consolidateColors|swapFillStroke|flipLightDark)/.test(id)) return "Color";
+  if (/^(zoom|fit|actualSize|fullscreen|present|togglePanels|shortcuts|preferences|toggleRulers|toggleGuides|toggleGrid|toggleSnap|toggleSafe|toggleMargins|clearGuides|toggleWireframe|togglePixelGrid|toggleTransparencyGrid|toggleLayoutGrid|toggleSplitCompare|rulerUnit|cvd|safeArea)/.test(id)) return "View";
+  if (/^(align|distribute|bring|send|flip|group|ungroup|arrange|tidy|masonry|match|mirror|swap|connect|resetTransform|pixelPerfectSnap|pushOverlaps|autoNameLayers|sortLayersY|revealAllLayers|unlockAllLayers|isolateSelection)/.test(id)) return "Layout";
+  return "Edit";
+}
 
 export interface Action {
   id: ActionId;
@@ -351,6 +392,7 @@ export interface ActionHost {
   dataMerge?: () => void;
   splitCompare?: boolean;
   toggleSplitCompare?: () => void;
+  openStudioHub?: () => void;
 }
 
 const DELETE_KEY = { key: "Delete", mod: false, shift: false, alt: false } as const;
@@ -606,6 +648,21 @@ export function buildActions(state: ActionState, core: EditorCore, host: ActionH
     { id: "toggleSafeArea", label: "Safe area", checked: host.view.safeArea, run: host.toggleSafeArea },
     { id: "toggleMargins", label: "Margins", checked: host.view.margins, run: host.toggleMargins },
     { id: "clearGuides", label: "Clear guides", disabled: host.guideCount === 0 ? "No guides to clear." : undefined, run: host.clearGuides },
+    { id: "openStudioHub", label: "Studio Hub and 25 Starter Kits…", run: () => host.openStudioHub?.() },
+    { id: "insertBentoGrid", label: "Bento grid layout", run: () => void insertBentoGrid(core, "editorial") },
+    { id: "insertIsoCube", label: "Isometric vector cube", run: () => void insertIsometricCube(core) },
+    { id: "insertEditorialStack", label: "Editorial headline stack", run: () => void insertEditorialStack(core) },
+    { id: "insertSparklineCard", label: "KPI sparkline card", run: () => void insertSparklineCard(core) },
+    { id: "autoNameLayers", label: "Auto-name generic layers", disabled: reasonOf(planAutoNameLayers(doc, state.mode)), run: () => void runPlan(core, planAutoNameLayers(core.doc, core.mode)) },
+    { id: "sortLayersY", label: "Sort layers top to bottom", disabled: reasonOf(planSortRootLayers(doc, "y", state.mode)), run: () => void runPlan(core, planSortRootLayers(core.doc, "y", core.mode)) },
+    { id: "revealAllLayers", label: "Reveal all hidden layers", disabled: reasonOf(planRevealAllLayers(doc, state.mode)), run: () => void runPlan(core, planRevealAllLayers(core.doc, core.mode)) },
+    { id: "unlockAllLayers", label: "Unlock all layers", disabled: reasonOf(planUnlockAllLayers(doc, state.mode)), run: () => void runPlan(core, planUnlockAllLayers(core.doc, core.mode)) },
+    { id: "isolateSelection", label: "Isolate selected layers", disabled: reasonOf(planIsolateSelection(doc, selection, state.mode)), run: () => void runPlan(core, planIsolateSelection(core.doc, core.getState().selection, core.mode)) },
+    { id: "pixelPerfectSnap", label: "Snap selection to whole pixels", disabled: reasonOf(planPixelPerfectSnap(doc, selection, state.mode)), run: () => void runPlan(core, planPixelPerfectSnap(core.doc, core.getState().selection, core.mode)) },
+    { id: "pushOverlaps", label: "Push overlapping layers apart", disabled: reasonOf(planPushOverlaps(doc, selection, 16, state.mode)), run: () => void runPlan(core, planPushOverlaps(core.doc, core.getState().selection, 16, core.mode)) },
+    { id: "consolidateColors", label: "Consolidate near-identical colours", disabled: reasonOf(planConsolidateSimilarColors(doc, 10, state.mode)), run: () => void runPlan(core, planConsolidateSimilarColors(core.doc, 10, core.mode)) },
+    { id: "swapFillStroke", label: "Swap fill and stroke colours", disabled: reasonOf(planSwapFillStroke(doc, selection, state.mode)), run: () => void runPlan(core, planSwapFillStroke(core.doc, core.getState().selection, core.mode)) },
+    { id: "flipLightDark", label: "Flip canvas light / dark palette", disabled: reasonOf(planFlipLightDarkTheme(doc, state.mode)), run: () => void runPlan(core, planFlipLightDarkTheme(core.doc, core.mode)) },
   ];
   return Object.fromEntries(list.map((a) => [a.id, a])) as Record<ActionId, Action>;
 }
@@ -615,8 +672,8 @@ type Layout = readonly (ActionId | "separator")[];
 export const MENUS = {
   file: ["newDesign", "open", "makeCopy", "separator", "rename", "moveToFolder", "designInfo", "versionHistory", "share", "resizeDesign", "separator", "save", "download", "exportJson", "importJson", "separator", "auditDesign", "purgeUnusedAssets"],
   edit: ["undo", "redo", "separator", "cut", "copy", "paste", "copyStyle", "pasteStyle", "duplicate", "stepRepeat", "delete", "separator", "selectAll", "selectInvert", "selectLocked", "selectHidden", "selectOverlapping", "selectSameFill", "selectSameStroke", "selectSameFont", "selectSameType", "group", "ungroup", "separator", "findReplace", "replaceColor", "replaceFont", "auditDesign", "commandPalette"],
-  insert: ["insertChart", "insertTable", "insertInvoiceTable", "insertBlob", "insertVector", "insertQr", "insertBarcode", "importSvg", "separator", "insertStatCard", "insertFlowchart", "insertProgressRing", "insertCalendar", "insertTypographyScale", "insertWordCloud", "separator", "insertCollageSplit", "insertMeshBg", "insertMoodboard", "insertBackdropIso", "insertBackdropRadar", "insertBackdropHalftone", "insertBackdropStripes", "insertBackdropConfetti"],
-  text: ["splitLetters", "splitWords", "splitLines", "separator", "dropCap", "splitText2Cols", "fitTextBox", "syncTextStyle", "snapTypeScale", "dataMerge"],
+  insert: ["openStudioHub", "separator", "insertChart", "insertTable", "insertInvoiceTable", "insertBlob", "insertVector", "insertIsoCube", "insertQr", "insertBarcode", "importSvg", "separator", "insertBentoGrid", "insertSparklineCard", "insertEditorialStack", "insertStatCard", "insertFlowchart", "insertProgressRing", "insertCalendar", "insertTypographyScale", "insertWordCloud", "separator", "insertCollageSplit", "insertMeshBg", "insertMoodboard", "insertBackdropIso", "insertBackdropRadar", "insertBackdropHalftone", "insertBackdropStripes", "insertBackdropConfetti"],
+  text: ["insertEditorialStack", "separator", "splitLetters", "splitWords", "splitLines", "separator", "dropCap", "splitText2Cols", "fitTextBox", "syncTextStyle", "snapTypeScale", "dataMerge"],
   arrange: [
     "bringForward",
     "bringToFront",
@@ -709,7 +766,7 @@ export const MENUS = {
     "separator",
     "preferences",
   ],
-  help: ["shortcuts"],
+  help: ["shortcuts", "openStudioHub"],
 } as const satisfies Record<string, Layout>;
 
 export const CONTEXT_LAYOUTS = {

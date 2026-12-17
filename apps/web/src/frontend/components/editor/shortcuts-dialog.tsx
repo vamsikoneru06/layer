@@ -6,13 +6,14 @@ import { Button } from "@/frontend/components/ui/button";
 import { Dialog } from "@/frontend/components/ui/dialog";
 import { formatShortcut, OTHER_SHORTCUTS, SHORTCUT_ACTIONS, SHORTCUT_NAMES, type Action, type ActionId } from "./editor-actions";
 
-type ShortcutCat = "all" | "edit" | "arrange" | "view";
+type ShortcutCat = "all" | "edit" | "arrange" | "tools" | "view";
 
 export function ShortcutsDialog({ open, onClose, actions, mac }: { open: boolean; onClose: () => void; actions: Record<ActionId, Action>; mac: boolean }) {
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState<ShortcutCat>("all");
   const catOf = (name: string): ShortcutCat => {
     const lo = name.toLowerCase();
+    if (/tool|eyedropper|pen tool|draw tool|hand tool|select tool/.test(lo)) return "tools";
     if (/zoom|ruler|grid|wireframe|panel|present/.test(lo)) return "view";
     if (/align|group|bring|send|flip|lock|mask|rotate/.test(lo)) return "arrange";
     return "edit";
@@ -40,7 +41,7 @@ export function ShortcutsDialog({ open, onClose, actions, mac }: { open: boolean
         />
       </div>
       <div role="tablist" aria-label="Shortcut categories" className="flex gap-1">
-        {(["all", "edit", "arrange", "view"] as const).map((c) => (
+        {(["all", "edit", "arrange", "tools", "view"] as const).map((c) => (
           <button
             key={c}
             type="button"

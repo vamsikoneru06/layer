@@ -4,9 +4,15 @@ import {
   ANIMATION_PRESETS,
   LOOP_MOTION_PRESETS,
   MOTION_PATH_PRESETS,
+  planBounceKeyframes,
   planKineticPreset,
+  planPingPongKeyframes,
+  planPresetMotionPath,
   planReverseKeyframes,
+  planSnapDelaysToMarkers,
+  planThinKeyframes,
   quantizeKeyframesToMs,
+  runPlan,
   scaleLayerKeyframes,
   setAnimation,
   setKeyframes,
@@ -368,6 +374,35 @@ function MotionPathSubSection({ doc, id, core }: { doc: NonNullable<EditorState[
           </Row>
         </>
       )}
+      <div className="flex flex-col gap-1.5 border-t border-line pt-2.5">
+        <span className="text-[12px] font-medium text-muted">Choreography paths & bounce</span>
+        <div className="grid grid-cols-3 gap-1.5">
+          {(["orbit", "figure8", "wave"] as const).map((kind) => (
+            <button
+              key={kind}
+              type="button"
+              onClick={() => runPlan(core, planPresetMotionPath(core.doc, [id], kind, 90, Math.min(sceneMs, 2400), core.mode))}
+              className="h-7 rounded-md bg-field px-2 text-[11px] font-medium capitalize text-text hover:bg-line"
+            >
+              {kind}
+            </button>
+          ))}
+        </div>
+        <div className="grid grid-cols-2 gap-1.5">
+          <button type="button" onClick={() => runPlan(core, planBounceKeyframes(core.doc, [id], 44, 900, core.mode))} className="h-7 rounded-md bg-field px-2 text-[11px] font-medium text-text hover:bg-line">
+            4-pt bounce
+          </button>
+          <button type="button" onClick={() => runPlan(core, planPingPongKeyframes(core.doc, id, core.mode))} className="h-7 rounded-md bg-field px-2 text-[11px] font-medium text-text hover:bg-line">
+            Ping-pong loop
+          </button>
+          <button type="button" onClick={() => runPlan(core, planThinKeyframes(core.doc, id, 150, core.mode))} className="h-7 rounded-md bg-field px-2 text-[11px] font-medium text-text hover:bg-line">
+            Simplify keys
+          </button>
+          <button type="button" onClick={() => runPlan(core, planSnapDelaysToMarkers(core.doc, [id], core.mode))} className="h-7 rounded-md bg-field px-2 text-[11px] font-medium text-text hover:bg-line">
+            Snap to beat
+          </button>
+        </div>
+      </div>
       <div className="flex flex-col gap-1.5 border-t border-line pt-2.5">
         <span className="text-[12px] font-medium text-muted">Kinetic presets</span>
         <div className="grid grid-cols-2 gap-1.5">

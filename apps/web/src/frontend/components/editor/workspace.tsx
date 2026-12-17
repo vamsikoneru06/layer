@@ -46,7 +46,22 @@ import { FILTERS_SECTION_ID } from "./filters-section";
 import { PropertiesPanel } from "./properties-panel";
 import { ShortcutsDialog } from "./shortcuts-dialog";
 import { CommandPalette } from "./command-palette";
-import { AuditDialog, BarcodeDialog, BlobDialog, FindReplaceDialog, OffsetPathDialog, QrDialog, RepeatDialog, ReplaceColorDialog, ReplaceFontDialog, RoundCornersDialog, SvgImportDialog, VectorGeneratorDialog, WordAndMergeDialog } from "./tool-dialogs";
+import {
+  AuditDialog,
+  BarcodeDialog,
+  BlobDialog,
+  FindReplaceDialog,
+  OffsetPathDialog,
+  QrDialog,
+  RepeatDialog,
+  ReplaceColorDialog,
+  ReplaceFontDialog,
+  RoundCornersDialog,
+  StudioHubDialog,
+  SvgImportDialog,
+  VectorGeneratorDialog,
+  WordAndMergeDialog,
+} from "./tool-dialogs";
 import { TextEditor } from "./text-editor";
 import { DrawPanel, PenPanel } from "./draw-panel";
 import { ToolSwitch } from "./tool-switch";
@@ -166,6 +181,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
   const [svgImportOpen, setSvgImportOpen] = useState(false);
   const [wordMergeMode, setWordMergeMode] = useState<"wordcloud" | "merge" | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [studioHubOpen, setStudioHubOpen] = useState(false);
   const [presenting, setPresenting] = useState(false);
   const prefs = useEditorPrefs();
   const [menuAt, setMenuAt] = useState<{ x: number; y: number; onLayer: boolean } | null>(null);
@@ -779,6 +795,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
     insertQr: () => setQrOpen(true),
     insertBarcode: () => setBarcodeOpen(true),
     commandPalette: () => setPaletteOpen(true),
+    openStudioHub: () => setStudioHubOpen(true),
     share: () => setShareOpen(true),
     save: () => void saveNow(),
     download: () => setExportOpen(true),
@@ -828,7 +845,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
   const hostRef = useRef(latestHost);
   hostRef.current = latestHost;
   const host = useMemo<ActionHost>(() => {
-    const call = (name: Exclude<keyof typeof latestHost, "measure" | "applyGuidePreset" | "importSvg" | "wordCloud" | "dataMerge" | "toggleSplitCompare">) => () => hostRef.current[name]();
+    const call = (name: Exclude<keyof typeof latestHost, "measure" | "applyGuidePreset" | "importSvg" | "wordCloud" | "dataMerge" | "toggleSplitCompare" | "openStudioHub">) => () => hostRef.current[name]();
     return {
       panelsHidden,
       splitCompare,
@@ -860,6 +877,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       insertQr: call("insertQr"),
       insertBarcode: call("insertBarcode"),
       commandPalette: call("commandPalette"),
+      openStudioHub: () => hostRef.current.openStudioHub?.(),
       save: call("save"),
       download: call("download"),
       exportJson: call("exportJson"),
@@ -1402,6 +1420,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       <BarcodeDialog open={barcodeOpen} onClose={() => setBarcodeOpen(false)} core={editor?.core ?? null} />
       <SvgImportDialog open={svgImportOpen} onClose={() => setSvgImportOpen(false)} core={editor?.core ?? null} />
       <WordAndMergeDialog open={wordMergeMode !== null} mode={wordMergeMode ?? "wordcloud"} onClose={() => setWordMergeMode(null)} core={editor?.core ?? null} />
+      <StudioHubDialog open={studioHubOpen} onClose={() => setStudioHubOpen(false)} core={editor?.core ?? null} />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} actions={actions} mac={mac} />
       {presenting && <PresentView doc={state?.doc ?? design.doc} designId={local ? undefined : design.id} pageId={current.pageId} onClose={() => setPresenting(false)} />}
       <DesignInfoDialog open={infoOpen} onClose={() => setInfoOpen(false)} doc={state?.doc ?? design.doc} savedAt={savedAt} />

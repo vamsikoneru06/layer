@@ -7,18 +7,27 @@ import {
   applyFontPairing,
   ARTBOARD_PRESET_GROUPS,
   balanceTextLines,
+  beautifyFractions,
   checkPolicy,
   cleanTypographyPunctuation,
   computeSubjectFocusCrop,
   computeTopAlignedCrop,
+  computeVisualBalance,
   contrastRatio,
+  ELEVATION_LEVELS,
   FONT_PAIRINGS,
   FX_PRESETS,
   fxPresetMeta,
   generateHarmony,
   generateHookHeadlines,
+  insertBentoGrid,
+  insertEditorialStack,
   insertMoodboardSwatches,
+  insertPageScaffold,
+  insertPhotoGalleryStrip,
   insertPosterComposition,
+  insertSparklineCard,
+  METALLIC_CONIC_PRESETS,
   newNodeId,
   nextSampleCopy,
   nodeCssSnippet,
@@ -29,15 +38,35 @@ import {
   planCreateReflection,
   planDirectionalStagger,
   planDistributeCenters,
+  planDominoCascade,
   planDropCapStyle,
   planFitTextBox,
   planFitToArtboard,
+  planFlattenGradientFill,
   planFlipLightDarkTheme,
+  planFlowWrapSelection,
   planFrameAspect,
   planFrameMaskPreset,
+  planHandDrawnJitter,
   planIsometricTransform,
   planMasonryArrange,
+  planMatrixDuplicate,
+  planMergeTextNodes,
   planMirrorPath,
+  planPixelPerfectSnap,
+  planPushOverlaps,
+  planQuantizeGradientAngles,
+  planReflectiveClone,
+  planSlicePhotoGrid,
+  planSnapSelectionTo12ColGrid,
+  planSplitParagraphs,
+  planSwapFillStroke,
+  planSyncFiltersFromKey,
+  planTightenDisplayTracking,
+  planVerticalStacker,
+  planWrapWithPaddingBox,
+  textReadabilityReport,
+  transformDevCase,
   planOffsetArray,
   planPathToCalligraphyRibbon,
   planReplacePhoto,
@@ -443,6 +472,39 @@ function PanelBody({
           </Section>
         )}
         {actions && <ArrangeSection actions={actions} mac={mac} state={state} core={core} />}
+        <Section title="Studio batch tools" collapsible defaultOpen={false}>
+          <div className="grid grid-cols-2 gap-1.5">
+            <Button variant="secondary" size="sm" onClick={() => runPlan(core, planPushOverlaps(doc, selection, 16, mode))}>
+              Push overlaps
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => runPlan(core, planFlowWrapSelection(doc, selection, doc.artboard.width * 0.85, 16, 16, mode))}>
+              Flow wrap
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => runPlan(core, planVerticalStacker(doc, selection, 16, "center", mode))}>
+              Stack center
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => runPlan(core, planSnapSelectionTo12ColGrid(doc, selection, 20, 48, mode))}>
+              12-col snap
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => runPlan(core, planReflectiveClone(doc, selection, "x", mode))}>
+              Mirror clone
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => runPlan(core, planPixelPerfectSnap(doc, selection, mode))}>
+              Pixel snap
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => runPlan(core, planMergeTextNodes(doc, selection, mode))}>
+              Merge text
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => runPlan(core, planSyncFiltersFromKey(doc, selection, mode))}>
+              Sync filters
+            </Button>
+            {doc.video && (
+              <Button variant="secondary" size="sm" onClick={() => runPlan(core, planDominoCascade(doc, selection, 90, "slide-up", mode))}>
+                Domino stagger
+              </Button>
+            )}
+          </div>
+        </Section>
       </div>
     );
   }
@@ -519,7 +581,7 @@ function PanelBody({
         <BackgroundSection core={core} doc={doc} change={change} />
         <ColorHarmonySection core={core} doc={doc} change={change} />
         <LayoutGridSection doc={doc} disabled={!allowed({ type: "artboard", patch: { layoutGrid: art.layoutGrid ?? null } })} change={(patch, final) => change({ type: "artboard", patch }, final)} />
-        <Section title="Font pairings">
+        <Section title="Font pairings" collapsible defaultOpen={false}>
           <div className="grid grid-cols-2 gap-1.5">
             {FONT_PAIRINGS.map((p) => (
               <Button key={p.id} variant="secondary" size="sm" onClick={() => runPlan(core, applyFontPairing(doc, p.id, mode))}>
@@ -528,7 +590,7 @@ function PanelBody({
             ))}
           </div>
         </Section>
-        <Section title="Poster starters">
+        <Section title="Poster starters" collapsible defaultOpen={false}>
           <div className="grid grid-cols-2 gap-1.5">
             {(
               [
@@ -542,6 +604,31 @@ function PanelBody({
                 {label}
               </Button>
             ))}
+          </div>
+        </Section>
+        <Section title="Bento & canvas studio" collapsible defaultOpen={false}>
+          <div className="rounded-lg bg-field px-2.5 py-1.5 text-[11px] text-muted">
+            Visual balance score: {computeVisualBalance(doc).score}/100
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            <Button variant="secondary" size="sm" onClick={() => insertBentoGrid(core, "editorial")}>
+              Bento editorial
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => insertBentoGrid(core, "metrics")}>
+              Bento metrics
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => insertPageScaffold(core, "two-col")}>
+              2-col scaffold
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => insertEditorialStack(core)}>
+              Editorial stack
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => insertSparklineCard(core)}>
+              Sparkline KPI
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => actions?.openStudioHub?.run()}>
+              Studio Hub...
+            </Button>
           </div>
         </Section>
         <ApplyBrandKit core={core} mode={mode} />
@@ -608,8 +695,8 @@ function PanelBody({
         />
       )}
       {node.type === "text" && <TextFillSection node={node} disabled={locked} update={update} />}
-      {node.type === "chart" && <ChartSection node={node} disabled={locked} update={update} />}
-      {node.type === "table" && <TableSection node={node} disabled={locked} update={update} />}
+      {node.type === "chart" && <ChartSection node={node} core={core} disabled={locked} update={update} />}
+      {node.type === "table" && <TableSection node={node} core={core} disabled={locked} update={update} />}
       {node.type === "group" && node.mask && <MaskSection core={core} id={node.id} disabled={locked} />}
       {node.type === "group" && !node.mask && <GroupLayoutSection core={core} node={node} disabled={layoutLocked} />}
       {node.type === "shape" && <ShapeSection core={core} node={node} disabled={locked} update={update} />}
@@ -993,6 +1080,38 @@ function TextSection({
       <p aria-live="polite" className={note?.tone === "warn" ? "text-[12px] text-[var(--warn)]" : "text-[12px] text-muted"}>
         {note?.text}
       </p>
+      <div className="flex flex-col gap-1.5 border-t border-line pt-2.5">
+        <div className="flex items-center justify-between text-[11px]">
+          <span className="font-medium text-muted">Typography studio</span>
+          <span className="rounded bg-field px-1.5 py-0.5 text-[10px] text-muted">
+            {textReadabilityReport(node.content).grade}
+          </span>
+        </div>
+        <div className="grid grid-cols-3 gap-1">
+          {(["snake", "kebab", "camel"] as const).map((k) => (
+            <button
+              key={k}
+              type="button"
+              disabled={disabled}
+              onClick={() => update({ content: transformDevCase(node.content, k) })}
+              className="h-6 rounded-md bg-field px-1.5 text-[11px] font-medium hover:bg-line disabled:opacity-45"
+            >
+              {k}
+            </button>
+          ))}
+        </div>
+        <div className="grid grid-cols-2 gap-1.5">
+          <Button variant="secondary" size="sm" disabled={disabled} onClick={() => update({ content: beautifyFractions(node.content) })}>
+            Fractions (½)
+          </Button>
+          <Button variant="secondary" size="sm" disabled={disabled} onClick={() => runPlan(core, planTightenDisplayTracking(core.doc, [node.id], core.mode))}>
+            Optical track
+          </Button>
+          <Button variant="secondary" size="sm" disabled={disabled} onClick={() => runPlan(core, planSplitParagraphs(core.doc, [node.id], 12, core.mode))}>
+            Split paras
+          </Button>
+        </div>
+      </div>
     </Section>
   );
 }
@@ -1319,6 +1438,55 @@ function ShapeSection({ core, node, disabled, update }: { core: EditorCore; node
           onChange={(cornerRadius, corners) => update({ geometry: corners ? { kind: "rect", cornerRadius, corners } : { kind: "rect", cornerRadius } })}
         />
       )}
+      <div className="flex flex-col gap-1.5 border-t border-line pt-2.5">
+        <span className="text-[11px] font-medium text-muted">Vector & gradient studio</span>
+        <div className="grid grid-cols-2 gap-1.5">
+          <Button variant="secondary" size="sm" disabled={disabled} onClick={() => runPlan(core, planSwapFillStroke(core.doc, [node.id], core.mode))}>
+            Swap fill/stroke
+          </Button>
+          <Button variant="secondary" size="sm" disabled={disabled} onClick={() => runPlan(core, planWrapWithPaddingBox(core.doc, [node.id], 18, core.mode))}>
+            Wrap card
+          </Button>
+          <Button variant="secondary" size="sm" disabled={disabled} onClick={() => runPlan(core, planHandDrawnJitter(core.doc, [node.id], 0.015, core.mode))}>
+            Hand jitter
+          </Button>
+          <Button variant="secondary" size="sm" disabled={disabled} onClick={() => runPlan(core, planMatrixDuplicate(core.doc, [node.id], 2, 2, 16, 16, core.mode))}>
+            2x2 Matrix
+          </Button>
+          <Button variant="secondary" size="sm" disabled={disabled} onClick={() => runPlan(core, planQuantizeGradientAngles(core.doc, [node.id], core.mode))}>
+            Snap grad 45°
+          </Button>
+          <Button variant="secondary" size="sm" disabled={disabled} onClick={() => runPlan(core, planFlattenGradientFill(core.doc, [node.id], core.mode))}>
+            Flatten grad
+          </Button>
+        </div>
+        <div className="grid grid-cols-3 gap-1">
+          {METALLIC_CONIC_PRESETS.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              disabled={disabled}
+              onClick={() => update({ fill: m.fill })}
+              className="h-6 rounded-md bg-field px-1.5 text-[10px] font-medium hover:bg-line disabled:opacity-45"
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+        <div className="grid grid-cols-5 gap-1">
+          {ELEVATION_LEVELS.map((el) => (
+            <button
+              key={el.level}
+              type="button"
+              disabled={disabled}
+              onClick={() => update({ shadow: el.shadow })}
+              className="h-6 rounded-md bg-field text-[10px] font-medium hover:bg-line disabled:opacity-45"
+            >
+              E{el.level}
+            </button>
+          ))}
+        </div>
+      </div>
     </Section>
   );
 }
@@ -1767,6 +1935,14 @@ function PhotoSection({
           )}
         </>
       )}
+      <div className="grid grid-cols-2 gap-1.5 border-t border-line pt-2">
+        <Button variant="secondary" size="sm" disabled={disabled} onClick={() => runPlan(core, planSlicePhotoGrid(doc, [node.id], 2, 2, 12, core.mode))}>
+          Slice 2x2 grid
+        </Button>
+        <Button variant="secondary" size="sm" disabled={disabled} onClick={() => void insertPhotoGalleryStrip(core, 3, 14)}>
+          3-photo strip
+        </Button>
+      </div>
     </Section>
   );
 }

@@ -1,35 +1,57 @@
 "use client";
 
 import {
+  analyzeTimelinePacing,
   auditDesign,
+  auditPhotoAspectDistortion,
+  auditPrintBleedAndInk,
   BARCODE_MAX_CHARS,
   barcodePath,
+  buildDevJsonManifest,
+  buildSvgSpriteSheet,
+  buildTailwindTokensSnippet,
   collectDocColors,
   collectDocFonts,
+  computeBookSpineMm,
+  computeEan13CheckDigit,
+  computePrintDimensions,
+  computeVisualBalance,
+  estimateAudioLoudnessHealth,
   extractMergeFields,
+  findLayerHealthIssues,
   findText,
   findUnusedAssets,
   formatQrPayload,
+  generate603010Palette,
   generateBlobPath,
   insertBarcode,
   insertBlob,
   insertQr,
+  insertStarterKit,
   insertSvgPath,
   insertVectorShape,
   insertWordCloud,
   offsetPathBlocker,
   parseSvgSnippet,
+  planAutoNameLayers,
+  planConsolidateSimilarColors,
   planDataMerge,
+  planEnforceMinFontSize,
   planFixAllContrastIssues,
+  planFlipLightDarkTheme,
   planOffsetPath,
+  planPruneEmptyAndHidden,
+  planPruneMicroSlivers,
   planPurgeUnusedAssets,
   planRepeat,
   planReplaceColor,
   planReplaceFont,
   planRoundCorners,
+  planShiftDocTemperature,
   planSuggestMissingAltText,
   printPreflightSummary,
   QR_MAX_BYTES,
+  reduceAspectRatio,
   REPEAT_MAX,
   repeatSelection,
   replaceDocColor,
@@ -37,6 +59,7 @@ import {
   replaceText,
   runPlan,
   spiralPath,
+  STARTER_KITS_300,
   starPath,
   wavePath,
   type EditorCore,
@@ -855,6 +878,245 @@ function WordAndMergeForm({ mode, onClose, core }: { mode: "wordcloud" | "merge"
           Cancel
         </Button>
         <Button onClick={run}>{mode === "wordcloud" ? "Insert word cloud" : "Apply merge"}</Button>
+      </div>
+    </Dialog>
+  );
+}
+
+type HubTab = "kits" | "print" | "color" | "dev" | "workflow";
+
+/** Unified Studio Hub organizing Starter Kits, Print Prepress, Color Science, Dev Handoff, and Document Workflow utilities. */
+export function StudioHubDialog({ open, onClose, core }: { open: boolean; onClose: () => void; core: EditorCore | null }) {
+  return open && core ? <StudioHubForm onClose={onClose} core={core} /> : null;
+}
+
+function StudioHubForm({ onClose, core }: { onClose: () => void; core: EditorCore }) {
+  const [tab, setTab] = useState<HubTab>("kits");
+  const [kitCat, setKitCat] = useState<"All" | "Editorial" | "Product" | "Social" | "Print & Docs">("All");
+  const [dpi, setDpi] = useState(300);
+  const [pages, setPages] = useState(180);
+  const [ean12, setEan12] = useState("590123412345");
+  const [accentHex, setAccentHex] = useState("#18181B");
+  const [copiedMsg, setCopiedMsg] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
+  void tick;
+
+  const doc = core.doc;
+  const dims = computePrintDimensions(doc.artboard.width, doc.artboard.height, dpi);
+  const bleedAudit = auditPrintBleedAndInk(doc, dpi, 3);
+  const ratio = reduceAspectRatio(doc.artboard.width, doc.artboard.height);
+  const ean13 = computeEan13CheckDigit(ean12);
+  const spineMm = computeBookSpineMm(pages, 100, "uncoated");
+  const pal = generate603010Palette(accentHex, false);
+  const layerHealth = findLayerHealthIssues(doc);
+  const photoDistort = auditPhotoAspectDistortion(doc);
+  const balance = computeVisualBalance(doc);
+  const pacing = analyzeTimelinePacing(doc);
+  const loudness = estimateAudioLoudnessHealth(doc);
+
+  const copySnippet = async (text: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedMsg(`Copied ${label}`);
+      setTimeout(() => setCopiedMsg(null), 2000);
+    } catch {
+      setCopiedMsg(`Copy ${label} failed`);
+    }
+  };
+
+  return (
+    <Dialog open onClose={onClose} title="Studio Hub">
+      <div role="tablist" aria-label="Studio Hub sections" className="flex flex-wrap gap-1 border-b-[.5px] border-line pb-2">
+        {(
+          [
+            ["kits", "Kits (25)"],
+            ["print", "Print & Bleed"],
+            ["color", "Color Lab"],
+            ["dev", "Dev & Tokens"],
+            ["workflow", "Workflow"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            onClick={() => setTab(id)}
+            className={`h-7 rounded-lg px-2.5 text-[12px] font-medium ${tab === id ? "bg-text text-bg" : "bg-field text-muted hover:text-text"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "kits" && (
+        <div className="flex flex-col gap-2.5">
+          <div className="flex flex-wrap gap-1">
+            {(["All", "Editorial", "Product", "Social", "Print & Docs"] as const).map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => setKitCat(c)}
+                className={`h-6 rounded-md px-2 text-[11px] font-medium ${kitCat === c ? "bg-text text-bg" : "bg-field text-muted hover:text-text"}`}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+          <div className="grid max-h-[42vh] grid-cols-2 gap-1.5 overflow-y-auto pr-1">
+            {STARTER_KITS_300.filter((k) => kitCat === "All" || k.category === kitCat).map((kit) => (
+              <button
+                key={kit.id}
+                type="button"
+                onClick={() => {
+                  insertStarterKit(core, kit.id);
+                  onClose();
+                }}
+                className="flex flex-col gap-0.5 rounded-lg bg-field p-2 text-left hover:bg-line"
+              >
+                <span className="truncate text-[12px] font-semibold text-text">{kit.title}</span>
+                <span className="truncate text-[11px] text-muted">{kit.summary}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {tab === "print" && (
+        <div className="flex flex-col gap-3 text-[12px]">
+          <Row label="Target DPI">
+            <Segmented
+              name="Target DPI"
+              value={String(dpi)}
+              options={[
+                { value: "150", label: "150" },
+                { value: "300", label: "300" },
+                { value: "600", label: "600" },
+              ]}
+              onChange={(v) => setDpi(Number(v))}
+            />
+          </Row>
+          <div className="grid grid-cols-2 gap-2 rounded-lg bg-field p-2.5">
+            <span>Physical size: {dims.widthIn} × {dims.heightIn} in</span>
+            <span>Metric: {dims.widthMm} × {dims.heightMm} mm</span>
+            <span>Aspect ratio: {ratio}</span>
+            <span>Megapixels: {dims.megapixels} MP</span>
+            <span>Bleed clearance: {bleedAudit.bleedPx} px (3 mm)</span>
+            <span>Max CMYK TAC: {bleedAudit.maxInkTac}%</span>
+          </div>
+          {bleedAudit.warnings.length > 0 && (
+            <p className="rounded-lg bg-bg2 p-2 text-[11px] text-muted">{bleedAudit.warnings.join(" ")}</p>
+          )}
+          <div className="grid grid-cols-2 gap-2">
+            <NumberField label="Pages" name="Interior book pages" value={pages} min={12} max={1200} onCommit={setPages} />
+            <div className="flex h-8 items-center justify-between rounded-lg bg-field px-2.5">
+              <span className="text-muted">Spine</span>
+              <span className="font-semibold tabular-nums">{spineMm} mm</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              aria-label="12 digit barcode prefix"
+              value={ean12}
+              onChange={(e) => setEan12(e.target.value)}
+              className="h-8 flex-1 rounded-lg bg-field px-2.5 font-mono text-[12px] outline-none"
+            />
+            <span className="rounded-lg bg-bg2 px-2.5 py-1.5 font-mono text-[12px]">
+              {ean13 ? `EAN-13: ${ean13}` : "Need 12 digits"}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {tab === "color" && (
+        <div className="flex flex-col gap-3 text-[12px]">
+          <Row label="60-30-10 Seed colour">
+            <ColorField name="Palette seed" value={accentHex} onChange={setAccentHex} />
+          </Row>
+          <div className="grid grid-cols-4 gap-2">
+            {(
+              [
+                ["60% Primary", pal.primary60],
+                ["30% Surface", pal.secondary30],
+                ["10% Accent", pal.accent10],
+                ["Ink", pal.ink],
+              ] as const
+            ).map(([lbl, hex]) => (
+              <div key={lbl} className="flex flex-col gap-1 rounded-lg bg-field p-2">
+                <div className="h-6 rounded" style={{ backgroundColor: hex }} />
+                <span className="text-[10px] font-medium">{lbl}</span>
+                <span className="font-mono text-[10px] text-muted">{hex}</span>
+              </div>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            <Button size="sm" variant="secondary" onClick={() => { runPlan(core, planConsolidateSimilarColors(core.doc, 10, core.mode)); setTick((n) => n + 1); }}>
+              Consolidate similar colours
+            </Button>
+            <Button size="sm" variant="secondary" onClick={() => { runPlan(core, planShiftDocTemperature(core.doc, 12, core.mode)); setTick((n) => n + 1); }}>
+              Warm +12 deg
+            </Button>
+            <Button size="sm" variant="secondary" onClick={() => { runPlan(core, planShiftDocTemperature(core.doc, -12, core.mode)); setTick((n) => n + 1); }}>
+              Cool -12 deg
+            </Button>
+            <Button size="sm" variant="secondary" onClick={() => { runPlan(core, planFlipLightDarkTheme(core.doc, core.mode)); setTick((n) => n + 1); }}>
+              Flip light / dark
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {tab === "dev" && (
+        <div className="flex flex-col gap-2.5 text-[12px]">
+          <div className="flex flex-wrap gap-1.5">
+            <Button size="sm" variant="secondary" onClick={() => void copySnippet(buildTailwindTokensSnippet(doc), "Tailwind v4 tokens")}>
+              Copy Tailwind @theme
+            </Button>
+            <Button size="sm" variant="secondary" onClick={() => void copySnippet(buildDevJsonManifest(doc), "JSON manifest")}>
+              Copy JSON manifest
+            </Button>
+            <Button size="sm" variant="secondary" onClick={() => void copySnippet(buildSvgSpriteSheet(doc), "SVG sprite sheet")}>
+              Copy SVG sprite
+            </Button>
+          </div>
+          <pre className="max-h-48 overflow-auto rounded-lg bg-field p-2.5 font-mono text-[11px] text-text">
+            {buildTailwindTokensSnippet(doc)}
+          </pre>
+          {copiedMsg && <p className="text-[11px] font-medium text-text">{copiedMsg}</p>}
+        </div>
+      )}
+
+      {tab === "workflow" && (
+        <div className="flex flex-col gap-2.5 text-[12px]">
+          <div className="grid grid-cols-2 gap-2 rounded-lg bg-field p-2.5">
+            <span>Visual balance: {balance.score}/100</span>
+            <span>Slivers (&lt;4px): {layerHealth.microSlivers.length}</span>
+            <span>Deep groups (4+): {layerHealth.deepGroups.length}</span>
+            <span>Stretched photos: {photoDistort.length}</span>
+            {doc.video && <span>Video total: {(pacing.totalMs / 1000).toFixed(1)}s</span>}
+            {doc.video && <span>Audio peak sum: {loudness.peakSum}</span>}
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            <Button size="sm" variant="secondary" onClick={() => { runPlan(core, planAutoNameLayers(core.doc, core.mode)); setTick((n) => n + 1); }}>
+              Auto-name layers
+            </Button>
+            <Button size="sm" variant="secondary" onClick={() => { runPlan(core, planPruneEmptyAndHidden(core.doc, core.mode)); setTick((n) => n + 1); }}>
+              Remove hidden/empty
+            </Button>
+            <Button size="sm" variant="secondary" onClick={() => { runPlan(core, planPruneMicroSlivers(core.doc, core.mode)); setTick((n) => n + 1); }}>
+              Prune &lt;4px slivers
+            </Button>
+            <Button size="sm" variant="secondary" onClick={() => { runPlan(core, planEnforceMinFontSize(core.doc, 12, core.mode)); setTick((n) => n + 1); }}>
+              Enforce 12px min type
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <div className="flex justify-end">
+        <Button variant="secondary" onClick={onClose}>
+          Close
+        </Button>
       </div>
     </Dialog>
   );

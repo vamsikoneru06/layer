@@ -1,7 +1,7 @@
 "use client";
 
 import { FONT_FAMILIES, LIMITS, type TableNode } from "@vash/schema";
-import { csvToTableRows, exportTableMarkdown, parseMarkdownTable } from "@vash/engine";
+import { csvToTableRows, exportTableMarkdown, parseMarkdownTable, planTableOperation, runPlan, type EditorCore } from "@vash/engine";
 import { AlignCenter, AlignLeft, AlignRight, ArrowDownUp, Check, Plus, Repeat, Sigma, Trash2, Upload } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/frontend/components/ui/button";
@@ -40,7 +40,7 @@ function CellInput({ value, name, disabled, onCommit }: { value: string; name: s
 }
 
 /** Editable table cells, row/column controls, header toggle and table styling. */
-export function TableSection({ node, disabled, update }: { node: TableNode; disabled: boolean; update: Update }) {
+export function TableSection({ node, core, disabled, update }: { node: TableNode; core?: EditorCore; disabled: boolean; update: Update }) {
   const [csvOpen, setCsvOpen] = useState(false);
   const [csvText, setCsvText] = useState("");
   const rowCount = node.rows.length;
@@ -242,6 +242,19 @@ export function TableSection({ node, disabled, update }: { node: TableNode; disa
         >
           Copy Markdown
         </Button>
+        {core && (
+          <>
+            <Button variant="secondary" size="sm" disabled={disabled} onClick={() => runPlan(core, planTableOperation(core.doc, node.id, { kind: "zebra" }, core.mode))}>
+              Zebra theme
+            </Button>
+            <Button variant="secondary" size="sm" disabled={disabled} onClick={() => runPlan(core, planTableOperation(core.doc, node.id, { kind: "sort", colIdx: 0 }, core.mode))}>
+              Sort col 1
+            </Button>
+            <Button variant="secondary" size="sm" disabled={disabled} onClick={() => runPlan(core, planTableOperation(core.doc, node.id, { kind: "strip-empty" }, core.mode))}>
+              Clean empty
+            </Button>
+          </>
+        )}
       </div>
     </Section>
   );

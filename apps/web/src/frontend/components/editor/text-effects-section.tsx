@@ -41,7 +41,7 @@ export function TextEffectsSection({ node, page, disabled, update }: { node: Tex
   // The highlight band is drawn behind straight lines only, so it is switched off while the text is curved.
   const curved = curve !== 0;
   return (
-    <Section title="Effects">
+    <Section title="Effects" collapsible defaultOpen={Boolean(o || h || curved)}>
       <Row label="Outline">
         <Switch label="Outline" checked={!!o} disabled={disabled} onChange={(on) => update({ outline: on ? { color: outlineColorFor(node.color, page), width: DEFAULT_OUTLINE_WIDTH } : null })} />
       </Row>

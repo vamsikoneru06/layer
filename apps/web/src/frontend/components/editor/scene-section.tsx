@@ -4,13 +4,18 @@ import {
   applyAutoAnimateMatch,
   applyCinemaGrade,
   applyTransitionAllScenes,
+  exportSceneScriptNotesMarkdown,
   insertChapterTitleScene,
   insertCountdownScenes,
   insertLowerThird,
   insertProgressBar,
   insertSplitScreen,
+  planAutoExitFades,
+  planBatchTransitionSpeed,
+  planKenBurnsAllFrames,
   planRippleDeleteScene,
   retimeVideo,
+  runPlan,
   updateScene,
   type CinemaGradePreset,
   type EditorCore,
@@ -241,9 +246,37 @@ export function SceneSection({ doc, core }: { doc: Doc; core: EditorCore }) {
           <Button variant="secondary" size="sm" onClick={() => { const cmd = applyTransitionAllScenes(core.doc, scene.enter, scene.exit); if (cmd) core.dispatch(cmd); }}>
             Sync trans all
           </Button>
+          <Button variant="secondary" size="sm" onClick={() => runPlan(core, planKenBurnsAllFrames(core.doc, 0.14, core.mode))}>
+            Ken Burns all
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => runPlan(core, planAutoExitFades(core.doc, 300, core.mode))}>
+            Auto exit fades
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => runPlan(core, planBatchTransitionSpeed(core.doc, 450, core.mode))}>
+            0.45s cuts
+          </Button>
         </div>
         <div className="flex flex-col gap-1 pt-1">
-          <span className="text-[11px] font-medium text-muted">Director script notes</span>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-medium text-muted">Director script notes</span>
+            <button
+              type="button"
+              onClick={() => {
+                const md = exportSceneScriptNotesMarkdown(core.doc);
+                const blob = new Blob([md], { type: "text/markdown" });
+                const url = URL.createObjectURL(blob);
+                const a = Object.assign(document.createElement("a"), {
+                  href: url,
+                  download: `${(core.doc.meta.title || "script").replace(/\s+/g, "-")}-script.md`,
+                });
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(url), 5000);
+              }}
+              className="text-[10px] font-medium text-muted hover:text-text"
+            >
+              Export .md
+            </button>
+          </div>
           <textarea
             rows={2}
             maxLength={1000}

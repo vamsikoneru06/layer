@@ -1,6 +1,22 @@
 "use client";
 
-import { APP_ICON_SIZES, buildZip, checkExport, createFilterRenderer, exportCssDesignTokens, exportDocHtmlCss, exportPng, optimizeSvgMarkup, resizeDoc, type Editor, type FilterFn } from "@vash/engine";
+import {
+  APP_ICON_SIZES,
+  buildDevJsonManifest,
+  buildTailwindTokensSnippet,
+  buildZip,
+  checkExport,
+  computePrintDimensions,
+  createFilterRenderer,
+  exportCssDesignTokens,
+  exportDocHtmlCss,
+  exportPng,
+  optimizeSvgMarkup,
+  reduceAspectRatio,
+  resizeDoc,
+  type Editor,
+  type FilterFn,
+} from "@vash/engine";
 import { designColors } from "@/frontend/lib/design-colors";
 import type { Doc } from "@vash/schema";
 import { Check, ChevronDown, Code2, Download, LockKeyhole } from "lucide-react";
@@ -80,6 +96,8 @@ export function ExportPopover({
   const [optimizeSvg, setOptimizeSvg] = useState(true);
   const [htmlCopied, setHtmlCopied] = useState(false);
   const [tokensCopied, setTokensCopied] = useState(false);
+  const [tailwindCopied, setTailwindCopied] = useState(false);
+  const [manifestCopied, setManifestCopied] = useState(false);
   const [account, setAccount] = useState<Account>("checking");
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
@@ -382,6 +400,12 @@ export function ExportPopover({
               >
                 {phase === "rendering" ? "Rendering…" : phase === "done" ? `Downloaded${savedBytes === null ? "" : `, ${formatFileSize(savedBytes)}`}` : "Download"}
               </Button>
+              <div className="rounded-lg bg-field px-2.5 py-1.5 text-[11px] text-muted">
+                {(() => {
+                  const p = computePrintDimensions(doc.artboard.width, doc.artboard.height, 300);
+                  return `${reduceAspectRatio(doc.artboard.width, doc.artboard.height)} ratio | ${p.widthIn} x ${p.heightIn} in at 300 DPI`;
+                })()}
+              </div>
               <div className="grid grid-cols-2 gap-1.5">
                 <Button
                   variant="secondary"
@@ -410,6 +434,30 @@ export function ExportPopover({
                   }}
                 >
                   {tokensCopied ? "Copied CSS" : "CSS tokens"}
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={tailwindCopied ? <Check aria-hidden className="size-3.5" /> : <Code2 aria-hidden className="size-3.5" />}
+                  onClick={() => {
+                    void navigator.clipboard?.writeText(buildTailwindTokensSnippet(doc)).catch(() => {});
+                    setTailwindCopied(true);
+                    setTimeout(() => setTailwindCopied(false), 1800);
+                  }}
+                >
+                  {tailwindCopied ? "Copied @theme" : "Tailwind v4"}
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={manifestCopied ? <Check aria-hidden className="size-3.5" /> : <Code2 aria-hidden className="size-3.5" />}
+                  onClick={() => {
+                    void navigator.clipboard?.writeText(buildDevJsonManifest(doc)).catch(() => {});
+                    setManifestCopied(true);
+                    setTimeout(() => setManifestCopied(false), 1800);
+                  }}
+                >
+                  {manifestCopied ? "Copied JSON" : "Dev manifest"}
                 </Button>
               </div>
             </>

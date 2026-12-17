@@ -5,16 +5,21 @@ import {
   auditCaptionsTiming,
   CAPTION_STYLE_PRESETS,
   exportCaptionsSrt,
+  exportCaptionsTranscript,
   exportCaptionsVtt,
   mergeAdjacentCaptions,
   newNodeId,
   parseSrtOrVtt,
+  planFixCaptionTimingAndMinDur,
+  planTransformCaptionCase,
   regroup,
   removeCaptionCue,
+  runPlan,
   sceneClipFrames,
   setCaptions,
   shiftAllCaptionsMs,
   splitLongCaptions,
+  stripCaptionFillerWords,
   timelineDuration,
   updateCaptionCue,
   updateCaptionStyle,
@@ -453,6 +458,62 @@ export function CaptionsPanel({ editor, media, player }: { editor: Editor | null
                   Export .{fmt}
                 </button>
               ))}
+            </div>
+          )}
+          {captions && captions.cues.length > 0 && (
+            <div className="flex flex-col gap-1.5 rounded-xl bg-bg2 p-2">
+              <span className="text-[11px] font-medium text-muted">Clean & export transcript</span>
+              <div className="grid grid-cols-2 gap-1">
+                <button
+                  type="button"
+                  onClick={() => runPlan(editor.core, stripCaptionFillerWords(editor.core.doc, editor.core.mode))}
+                  className="h-6 rounded-md bg-field px-2 text-[11px] font-medium hover:bg-line"
+                >
+                  Strip fillers
+                </button>
+                <button
+                  type="button"
+                  onClick={() => runPlan(editor.core, planFixCaptionTimingAndMinDur(editor.core.doc, 900, editor.core.mode))}
+                  className="h-6 rounded-md bg-field px-2 text-[11px] font-medium hover:bg-line"
+                >
+                  Fix min timing
+                </button>
+                <button
+                  type="button"
+                  onClick={() => runPlan(editor.core, planTransformCaptionCase(editor.core.doc, "sentence", editor.core.mode))}
+                  className="h-6 rounded-md bg-field px-2 text-[11px] font-medium hover:bg-line"
+                >
+                  Sentence case
+                </button>
+                <button
+                  type="button"
+                  onClick={() => runPlan(editor.core, planTransformCaptionCase(editor.core.doc, "title", editor.core.mode))}
+                  className="h-6 rounded-md bg-field px-2 text-[11px] font-medium hover:bg-line"
+                >
+                  Title case
+                </button>
+                {(["markdown", "txt"] as const).map((fmt) => (
+                  <button
+                    key={fmt}
+                    type="button"
+                    onClick={() => {
+                      const out = exportCaptionsTranscript(editor.core.doc, fmt);
+                      if (!out) return;
+                      const blob = new Blob([out], { type: "text/plain" });
+                      const url = URL.createObjectURL(blob);
+                      const a = Object.assign(document.createElement("a"), {
+                        href: url,
+                        download: `${(doc.meta.title || "transcript").replace(/\s+/g, "-")}.${fmt === "markdown" ? "md" : "txt"}`,
+                      });
+                      a.click();
+                      setTimeout(() => URL.revokeObjectURL(url), 5000);
+                    }}
+                    className="h-6 rounded-md bg-field px-2 text-[11px] font-medium hover:bg-line"
+                  >
+                    .{fmt === "markdown" ? "md" : "txt"} notes
+                  </button>
+                ))}
+              </div>
             </div>
           )}
           {captions?.cues.map((cue) => (

@@ -4,10 +4,16 @@ import {
   addAudioTrack,
   addBeatMarkers,
   AUDIO_EQ_PROFILES,
+  estimateAudioLoudnessHealth,
   planCrossfadeAudioTracks,
+  planGenerateBeatMarkers,
+  planMasterOutroAudioFade,
   planMixBalance,
+  planSequenceAudioEndToEnd,
+  planSfxAtSceneCuts,
   planTrimAudioAtPlayhead,
   removeAudioTrack,
+  runPlan,
   splitAudioTrack,
   timelineDuration,
   updateAudioTrack,
@@ -372,7 +378,16 @@ export function AudioPanel({ editor, getPlayheadMs }: { editor: Editor | null; g
         </Section>
       )}
       {editor && video && (
-        <Section title="Beat markers & mix">
+        <Section title="Beat markers & mix" collapsible defaultOpen>
+          {tracks.length > 0 && (() => {
+            const health = estimateAudioLoudnessHealth(editor.core.doc);
+            return (
+              <div className="flex flex-col gap-1 rounded-lg bg-field px-2.5 py-2 text-[11px]">
+                <span className="font-medium text-text">Active tracks: {health.unmutedTracks} (peak sum {health.peakSum})</span>
+                {health.warning && <span className="text-muted">{health.warning}</span>}
+              </div>
+            );
+          })()}
           <div className="grid grid-cols-3 gap-1.5">
             {[90, 120, 140].map((bpm) => (
               <button
@@ -387,6 +402,22 @@ export function AudioPanel({ editor, getPlayheadMs }: { editor: Editor | null; g
                 {bpm} BPM
               </button>
             ))}
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={() => runPlan(editor.core, planGenerateBeatMarkers(editor.core.doc, 120, true, editor.core.mode))}
+              className="h-7 rounded-lg bg-field px-2 text-[11px] font-medium hover:bg-line"
+            >
+              120 BPM bars
+            </button>
+            <button
+              type="button"
+              onClick={() => runPlan(editor.core, planSfxAtSceneCuts(editor.core.doc, "whoosh", 0.6, editor.core.mode))}
+              className="h-7 rounded-lg bg-field px-2 text-[11px] font-medium hover:bg-line"
+            >
+              SFX at scene cuts
+            </button>
           </div>
           {tracks.length > 0 && (
             <div className="grid grid-cols-2 gap-1.5">
@@ -410,6 +441,21 @@ export function AudioPanel({ editor, getPlayheadMs }: { editor: Editor | null; g
                 className="h-7 rounded-lg bg-field px-2 text-[11px] font-medium hover:bg-line disabled:opacity-40"
               >
                 Crossfade tracks
+              </button>
+              <button
+                type="button"
+                disabled={tracks.length < 2}
+                onClick={() => runPlan(editor.core, planSequenceAudioEndToEnd(editor.core.doc, 0, editor.core.mode))}
+                className="h-7 rounded-lg bg-field px-2 text-[11px] font-medium hover:bg-line disabled:opacity-40"
+              >
+                Sequence end-to-end
+              </button>
+              <button
+                type="button"
+                onClick={() => runPlan(editor.core, planMasterOutroAudioFade(editor.core.doc, 1500, editor.core.mode))}
+                className="h-7 rounded-lg bg-field px-2 text-[11px] font-medium hover:bg-line"
+              >
+                1.5s outro fade
               </button>
             </div>
           )}

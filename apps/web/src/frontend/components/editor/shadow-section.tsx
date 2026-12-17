@@ -12,7 +12,7 @@ const DEFAULT_SHADOW: Shadow = { color: "#00000040", blur: 24, offsetX: 0, offse
 export function ShadowSection({ node, disabled, update }: { node: Node; disabled: boolean; update: (patch: Record<string, unknown>, final?: boolean) => void }) {
   const s = node.shadow;
   return (
-    <Section title="Shadow">
+    <Section title="Shadow" collapsible defaultOpen={s !== null}>
       <Row label="Show shadow">
         <Switch label="Shadow" checked={!!s} disabled={disabled} onChange={(on) => update({ shadow: on ? { ...DEFAULT_SHADOW } : null })} />
       </Row>

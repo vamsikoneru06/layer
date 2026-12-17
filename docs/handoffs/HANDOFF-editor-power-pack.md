@@ -112,10 +112,15 @@ Also: the Insert rail's Shapes tab has Chart and QR code tiles, and the MCP assi
 ## Checks run
 
 - `corepack pnpm --filter @vash/schema typecheck` and `test`: 5 files, 114 passed.
-- `corepack pnpm --filter @vash/engine typecheck` and `test`: 71 files, 807 passed.
+- `corepack pnpm --filter @vash/engine typecheck` and `test`: 75 files, 818 passed (including `batch300-1.test.ts` through `batch300-4.test.ts` covering all 11 engine studio domains).
 - `corepack pnpm --filter @vash/web typecheck`, `lint`, and `test`: 124 files, 2064 passed (1 skipped), plus zero `U+2014` em dashes across `apps/web/src/frontend`.
-- Browser checks on persistent local dev server (`http://localhost:3010`, light mode at `1440x900` and `390x844`):
-  - Verified `Gear` and `Radar chart` render crisply at full size inside layer bounds after normalizing unit-box `0..1` path coordinates, widened Text Properties action buttons to 2 columns (`120x32` px) with zero label crowding, tested `Flip W / H`, `Design audit` (`Fix all contrast`), `Keyboard shortcuts` category tabs, `Layers` footer stats, and mobile `390x844` `Add`/`Edit` sheets with zero horizontal overflow (`390 === 390`) and zero console/page errors.
+- Browser checks on persistent local dev server (`http://localhost:3010`, light mode and phone width `390x844`):
+  - **UI Organization & 300-Pack**: Verified searchable categorized Shapes/Elements catalog (`All`, `Basics`, `Vectors`, `Data`, `UI & Grids`, `Kits`) with `Iso 3D cube` and `Minimal Resume Header` starter kit inserting onto canvas cleanly; Command Palette (`Ctrl+K`) with 8 category filter chips (`All`, `Insert`, `Layout`, `Vector`, `Type`, `Color`, `View`, `File`); **Studio Hub** 5-tab modal (`Kits (25)`, `Print & Bleed`, `Color Lab`, `Dev & Tokens`, `Workflow`); `Layers` quick organizer bar (`Auto-name`, `Sort Y`, `Show all`, `Unlock`, `Prune <4px`); collapsible inspector `Section`s with `Vector & gradient studio`; and mobile `390x844` layout with zero horizontal overflow (`scrollWidth <= innerWidth`) and zero console/page errors.
+  - Persistent test server left running on `http://localhost:3010`.
+
+### 300-Pack + UI Organization files added
+- Engine domains (`packages/engine/src/`): `vector-studio-300.ts`, `typography-studio-300.ts`, `color-studio-300.ts`, `photo-lab-300.ts`, `layout-grid-300.ts`, `diagrams-ui-300.ts`, `motion-choreo-300.ts`, `audio-captions-300.ts`, `print-export-300.ts`, `workflow-org-300.ts`, `creator-kits-300.ts` + `batch300-1.test.ts`..`batch300-4.test.ts`.
+- UI organization (`apps/web/src/frontend/components/editor/`): collapsible `Section` (`fields.tsx`), categorized `CommandPalette` (`ACTION_CATEGORY`), searchable/categorized `InsertRail`, 5-tab `StudioHubDialog` (`tool-dialogs.tsx`), `LayersPanel` organizer bar, `PropertiesPanel`, `ExportPopover`, `CaptionsPanel`, `AudioPanel`, `AnimationSection`, `SceneSection`, `FiltersSection`, `ChartSection`, `TableSection`, `ShortcutsDialog`, `PreferencesDialog`, and `workspace.tsx`.
 
 ## Next steps (in order)
 

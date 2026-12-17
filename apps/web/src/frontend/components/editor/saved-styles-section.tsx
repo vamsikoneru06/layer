@@ -34,7 +34,7 @@ export function SavedStylesSection({ node, core, disabled }: { node: Node; core:
   };
 
   return (
-    <Section title="Saved styles">
+    <Section title="Saved styles" collapsible defaultOpen={false}>
       {naming ? (
         <div className="flex items-center gap-1.5">
           <input
@@ -131,7 +131,7 @@ export function SavedStylesSection({ node, core, disabled }: { node: Node; core:
 export function SavedComponentsSection({ node, core }: { node: Node; core: EditorCore }) {
   const items = useSyncExternalStore(subscribeSavedComponents, getSavedComponents, () => EMPTY_COMPONENTS);
   return (
-    <Section title="Components">
+    <Section title="Components" collapsible defaultOpen={false}>
       <Button
         variant="secondary"
         size="sm"

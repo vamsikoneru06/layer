@@ -1,6 +1,22 @@
 "use client";
 
-import { layerTreeStats, moveLayer, parentOf, planBatchRenameLayers, renameLayer, runPlan, toggleLockOfLayer, type EditorCore, type EditorState } from "@vash/engine";
+import {
+  layerTreeStats,
+  moveLayer,
+  parentOf,
+  planAutoNameLayers,
+  planBatchRenameLayers,
+  planIsolateSelection,
+  planPruneMicroSlivers,
+  planRevealAllLayers,
+  planSortRootLayers,
+  planUnlockAllLayers,
+  renameLayer,
+  runPlan,
+  toggleLockOfLayer,
+  type EditorCore,
+  type EditorState,
+} from "@vash/engine";
 import { LIMITS, type Node, type NodeId } from "@vash/schema";
 import { ChartColumn, ChevronDown, ChevronRight, Crosshair, Eye, EyeOff, FolderMinus, FolderPlus, Group, Image as ImageIcon, Lock, LockOpen, MessageSquare, Search, Shapes, Sticker, Table2, Tag, Type } from "lucide-react";
 import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent } from "react";
@@ -343,6 +359,35 @@ export function LayersPanel({ state, core }: { state: EditorState; core: EditorC
             </Button>
           </form>
         )}
+        <div role="group" aria-label="Layer cleanup tools" className="flex flex-wrap gap-1 pt-0.5">
+          {(
+            [
+              ["Auto-name", () => runPlan(core, planAutoNameLayers(core.doc, core.mode))],
+              ["Sort Y", () => runPlan(core, planSortRootLayers(core.doc, "y", core.mode))],
+              ["Show all", () => runPlan(core, planRevealAllLayers(core.doc, core.mode))],
+              ["Unlock", () => runPlan(core, planUnlockAllLayers(core.doc, core.mode))],
+              ["Prune <4px", () => runPlan(core, planPruneMicroSlivers(core.doc, core.mode))],
+            ] as const
+          ).map(([lbl, fn]) => (
+            <button
+              key={lbl}
+              type="button"
+              onClick={fn}
+              className="h-6 rounded-md bg-field px-2 text-[10px] font-medium text-muted hover:bg-line hover:text-text"
+            >
+              {lbl}
+            </button>
+          ))}
+          {selection.length > 0 && (
+            <button
+              type="button"
+              onClick={() => runPlan(core, planIsolateSelection(core.doc, selection, core.mode))}
+              className="h-6 rounded-md bg-field px-2 text-[10px] font-medium text-muted hover:bg-line hover:text-text"
+            >
+              Isolate
+            </button>
+          )}
+        </div>
       </div>
       <ul
         ref={list}

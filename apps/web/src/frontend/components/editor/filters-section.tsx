@@ -5,11 +5,13 @@ import {
   computeAutoLevelsFromRgba,
   computeAutoWhiteBalance,
   computeHistogram,
+  EDITORIAL_DUOTONES,
   ENHANCER_PRESETS,
   extractPhotoPaletteFromRgba,
   FILTER_PRESETS,
   isNeutral,
   presetFilters,
+  PRO_LOOK_PATCHES,
   SHADER_EFFECT_PRESETS,
   type EditorCore,
   type FilterValues,
@@ -521,6 +523,39 @@ export function FiltersSection({
               />
             </>
           )}
+        </div>
+        <div className="flex flex-col gap-2 border-t border-line pt-2.5">
+          <span className="text-[12px] font-medium text-muted">Pro Looks & Duotone Ink</span>
+          <div className="grid grid-cols-2 gap-1.5">
+            {Object.entries(PRO_LOOK_PATCHES).map(([lookId, patch]) => (
+              <button
+                key={lookId}
+                type="button"
+                disabled={disabled}
+                onClick={() => update({ filters: { ...defaultFilters(), ...patch, preset: null } })}
+                className="h-7 rounded-md bg-field px-2 text-left text-[11px] font-medium capitalize text-text hover:bg-line disabled:opacity-45"
+              >
+                {lookId.replace(/-/g, " ")}
+              </button>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            {EDITORIAL_DUOTONES.map((dt) => (
+              <button
+                key={dt.id}
+                type="button"
+                disabled={disabled}
+                onClick={() => update({ filters: { ...f, duotone: { light: dt.light, dark: dt.dark }, preset: null } })}
+                className="flex h-7 items-center gap-1.5 rounded-md bg-field px-2 text-left text-[11px] font-medium text-text hover:bg-line disabled:opacity-45"
+              >
+                <span className="flex size-3 flex-none overflow-hidden rounded-sm">
+                  <span className="w-1/2" style={{ backgroundColor: dt.dark }} />
+                  <span className="w-1/2" style={{ backgroundColor: dt.light }} />
+                </span>
+                <span className="truncate">{dt.label}</span>
+              </button>
+            ))}
+          </div>
         </div>
         <div className="flex flex-col items-start gap-1.5">
           <Button variant="secondary" size="sm" disabled={resetReason !== null} onClick={onReset}>
