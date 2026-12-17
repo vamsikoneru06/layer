@@ -2,11 +2,13 @@
 
 import {
   analyzeTimelinePacing,
+  applyOccasionTemplateToDoc,
   auditDesign,
   auditPhotoAspectDistortion,
   auditPrintBleedAndInk,
   BARCODE_MAX_CHARS,
   barcodePath,
+  BEGINNER_GUIDE_TOPICS,
   buildDevJsonManifest,
   buildSvgSpriteSheet,
   buildTailwindTokensSnippet,
@@ -31,6 +33,8 @@ import {
   insertSvgPath,
   insertVectorShape,
   insertWordCloud,
+  OCCASION_DOMAINS,
+  OCCASION_THEMES,
   offsetPathBlocker,
   parseSvgSnippet,
   planAutoNameLayers,
@@ -68,6 +72,7 @@ import {
 } from "@vash/engine";
 import { FONT_FAMILIES } from "@vash/schema";
 import { useState } from "react";
+import { setBeginnerHints, useBeginnerHints } from "@/frontend/lib/beginner-hints";
 import { Button } from "@/frontend/components/ui/button";
 import { Dialog } from "@/frontend/components/ui/dialog";
 import { ColorField, NumberField, Row, Segmented, SelectField, Slider, Switch } from "./fields";
@@ -883,15 +888,16 @@ function WordAndMergeForm({ mode, onClose, core }: { mode: "wordcloud" | "merge"
   );
 }
 
-type HubTab = "kits" | "print" | "color" | "dev" | "workflow";
+type HubTab = "occasions" | "kits" | "print" | "color" | "dev" | "workflow";
 
-/** Unified Studio Hub organizing Starter Kits, Print Prepress, Color Science, Dev Handoff, and Document Workflow utilities. */
+/** Unified Studio Hub organizing Occasion Domains, Starter Kits, Print Prepress, Color Science, Dev Handoff, and Workflow utilities. */
 export function StudioHubDialog({ open, onClose, core }: { open: boolean; onClose: () => void; core: EditorCore | null }) {
   return open && core ? <StudioHubForm onClose={onClose} core={core} /> : null;
 }
 
 function StudioHubForm({ onClose, core }: { onClose: () => void; core: EditorCore }) {
-  const [tab, setTab] = useState<HubTab>("kits");
+  const [tab, setTab] = useState<HubTab>("occasions");
+  const [themeId, setThemeId] = useState<string>(OCCASION_THEMES[0]!.id);
   const [kitCat, setKitCat] = useState<"All" | "Editorial" | "Product" | "Social" | "Print & Docs">("All");
   const [dpi, setDpi] = useState(300);
   const [pages, setPages] = useState(180);
@@ -929,6 +935,7 @@ function StudioHubForm({ onClose, core }: { onClose: () => void; core: EditorCor
       <div role="tablist" aria-label="Studio Hub sections" className="flex flex-wrap gap-1 border-b-[.5px] border-line pb-2">
         {(
           [
+            ["occasions", "Occasions (15)"],
             ["kits", "Kits (25)"],
             ["print", "Print & Bleed"],
             ["color", "Color Lab"],
@@ -948,6 +955,41 @@ function StudioHubForm({ onClose, core }: { onClose: () => void; core: EditorCor
           </button>
         ))}
       </div>
+
+      {tab === "occasions" && (
+        <div className="flex flex-col gap-2.5">
+          <div className="flex flex-wrap items-center gap-1">
+            {OCCASION_THEMES.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setThemeId(t.id)}
+                aria-pressed={themeId === t.id}
+                className={`flex h-7 items-center gap-1.5 rounded-lg px-2 text-[11px] font-medium ${themeId === t.id ? "bg-text text-bg" : "bg-field text-muted hover:text-text"}`}
+              >
+                <span className="size-2.5 rounded-sm border border-black/15" style={{ backgroundColor: t.accent }} />
+                {t.name}
+              </button>
+            ))}
+          </div>
+          <div className="grid max-h-[40vh] grid-cols-2 gap-1.5 overflow-y-auto pr-1">
+            {OCCASION_DOMAINS.map((d) => (
+              <button
+                key={d.id}
+                type="button"
+                onClick={() => {
+                  applyOccasionTemplateToDoc(core, d.id, themeId, true);
+                  onClose();
+                }}
+                className="flex flex-col gap-0.5 rounded-lg bg-field p-2 text-left hover:bg-line"
+              >
+                <span className="truncate text-[12px] font-semibold text-text">{d.title}</span>
+                <span className="truncate text-[11px] text-muted">{d.shortNote}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {tab === "kits" && (
         <div className="flex flex-col gap-2.5">
@@ -1116,6 +1158,96 @@ function StudioHubForm({ onClose, core }: { onClose: () => void; core: EditorCor
       <div className="flex justify-end">
         <Button variant="secondary" onClick={onClose}>
           Close
+        </Button>
+      </div>
+    </Dialog>
+  );
+}
+
+/** Interactive Beginner Handbook answering What every tool is, Why to use it, and How to edit step by step. */
+export function BeginnerGuideDialog({
+  open,
+  onClose,
+  onOpenOccasions,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onOpenOccasions?: () => void;
+}) {
+  return open ? <BeginnerGuideBody onClose={onClose} onOpenOccasions={onOpenOccasions} /> : null;
+}
+
+function BeginnerGuideBody({
+  onClose,
+  onOpenOccasions,
+}: {
+  onClose: () => void;
+  onOpenOccasions?: () => void;
+}) {
+  const [topicId, setTopicId] = useState(BEGINNER_GUIDE_TOPICS[0]!.id);
+  const hintsOn = useBeginnerHints();
+  const topic = BEGINNER_GUIDE_TOPICS.find((t) => t.id === topicId) ?? BEGINNER_GUIDE_TOPICS[0]!;
+
+  return (
+    <Dialog open onClose={onClose} title="Beginner Guide: What, Why & How">
+      <div role="tablist" aria-label="Guide topics" className="flex flex-wrap gap-1 border-b-[.5px] border-line pb-2">
+        {BEGINNER_GUIDE_TOPICS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={topic.id === t.id}
+            onClick={() => setTopicId(t.id)}
+            className={`h-7 rounded-lg px-2.5 text-[11px] font-medium ${topic.id === t.id ? "bg-text text-bg" : "bg-field text-muted hover:text-text"}`}
+          >
+            {t.title.split(" (")[0]}
+          </button>
+        ))}
+      </div>
+
+      <div className="flex flex-col gap-3 rounded-xl bg-field p-3.5 text-[13px]">
+        <h3 className="text-[14px] font-semibold text-text">{topic.title}</h3>
+        <div className="flex flex-col gap-1">
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-muted">What it is</span>
+          <p className="leading-relaxed text-text">{topic.what}</p>
+        </div>
+        <div className="flex flex-col gap-1">
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-muted">Why use it</span>
+          <p className="leading-relaxed text-text">{topic.why}</p>
+        </div>
+        <div className="flex flex-col gap-1">
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-muted">How to use it (3 simple steps)</span>
+          <ol className="flex flex-col gap-1 text-[12px] text-text">
+            {topic.how.map((step, idx) => (
+              <li key={idx}>
+                {idx + 1}. {step}
+              </li>
+            ))}
+          </ol>
+        </div>
+        <p className="rounded-lg bg-bg px-2.5 py-2 text-[12px] text-muted">Tip: {topic.tip}</p>
+      </div>
+
+      <Row label="Show contextual hints in inspector">
+        <Switch label="Show contextual hints in inspector" checked={hintsOn} onChange={setBeginnerHints} />
+      </Row>
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {onOpenOccasions ? (
+          <Button
+            size="sm"
+            onClick={() => {
+              onClose();
+              onOpenOccasions();
+            }}
+          >
+            Browse 15 Occasion Templates
+          </Button>
+        ) : (
+          <span />
+        )}
+        <Button variant="secondary" onClick={onClose}>
+          Done
         </Button>
       </div>
     </Dialog>

@@ -1,6 +1,6 @@
 "use client";
 
-import { copiedStyleOf, createEditor, hitTest, renderDoc, resizeDesign, safeAreaGuides, toWorld, topLevelOf, ZOOM_MAX, ZOOM_MIN, type Editor, type EditorState, type Measure, type SafeAreaPreset, type Viewport } from "@vash/engine";
+import { applyOccasionTemplateToDoc, copiedStyleOf, createEditor, hitTest, renderDoc, resizeDesign, safeAreaGuides, toWorld, topLevelOf, ZOOM_MAX, ZOOM_MIN, type Editor, type EditorState, type Measure, type SafeAreaPreset, type Viewport } from "@vash/engine";
 import { pushRecent } from "@/frontend/lib/design-colors";
 import { parseDoc, type Doc } from "@vash/schema";
 import { useRouter } from "next/navigation";
@@ -49,6 +49,7 @@ import { CommandPalette } from "./command-palette";
 import {
   AuditDialog,
   BarcodeDialog,
+  BeginnerGuideDialog,
   BlobDialog,
   FindReplaceDialog,
   OffsetPathDialog,
@@ -182,6 +183,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
   const [wordMergeMode, setWordMergeMode] = useState<"wordcloud" | "merge" | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [studioHubOpen, setStudioHubOpen] = useState(false);
+  const [beginnerGuideOpen, setBeginnerGuideOpen] = useState(false);
   const [presenting, setPresenting] = useState(false);
   const prefs = useEditorPrefs();
   const [menuAt, setMenuAt] = useState<{ x: number; y: number; onLayer: boolean } | null>(null);
@@ -343,6 +345,12 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
         if (!reloading) s.change(doc);
       }
     });
+    if (typeof window !== "undefined" && e.core.doc.root.length === 0) {
+      const sp = new URLSearchParams(window.location.search);
+      const occ = sp.get("occasion");
+      const thm = sp.get("theme") ?? undefined;
+      if (occ) applyOccasionTemplateToDoc(e.core, occ, thm, true);
+    }
     const warn = (ev: BeforeUnloadEvent) => {
       if (s.dirty) ev.preventDefault();
     };
@@ -796,6 +804,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
     insertBarcode: () => setBarcodeOpen(true),
     commandPalette: () => setPaletteOpen(true),
     openStudioHub: () => setStudioHubOpen(true),
+    openBeginnerGuide: () => setBeginnerGuideOpen(true),
     share: () => setShareOpen(true),
     save: () => void saveNow(),
     download: () => setExportOpen(true),
@@ -845,7 +854,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
   const hostRef = useRef(latestHost);
   hostRef.current = latestHost;
   const host = useMemo<ActionHost>(() => {
-    const call = (name: Exclude<keyof typeof latestHost, "measure" | "applyGuidePreset" | "importSvg" | "wordCloud" | "dataMerge" | "toggleSplitCompare" | "openStudioHub">) => () => hostRef.current[name]();
+    const call = (name: Exclude<keyof typeof latestHost, "measure" | "applyGuidePreset" | "importSvg" | "wordCloud" | "dataMerge" | "toggleSplitCompare" | "openStudioHub" | "openBeginnerGuide">) => () => hostRef.current[name]();
     return {
       panelsHidden,
       splitCompare,
@@ -878,6 +887,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       insertBarcode: call("insertBarcode"),
       commandPalette: call("commandPalette"),
       openStudioHub: () => hostRef.current.openStudioHub?.(),
+      openBeginnerGuide: () => hostRef.current.openBeginnerGuide?.(),
       save: call("save"),
       download: call("download"),
       exportJson: call("exportJson"),
@@ -1033,6 +1043,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
         onRenamingChange={setRenaming}
         actions={actions}
         mac={mac}
+        onBeginnerGuide={() => setBeginnerGuideOpen(true)}
         saveToAccount={local ? <SaveToAccount id={design.id} saver={saver} compact={compact} /> : null}
         exportControl={
           (state?.doc ?? design.doc).video ? (
@@ -1421,6 +1432,11 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       <SvgImportDialog open={svgImportOpen} onClose={() => setSvgImportOpen(false)} core={editor?.core ?? null} />
       <WordAndMergeDialog open={wordMergeMode !== null} mode={wordMergeMode ?? "wordcloud"} onClose={() => setWordMergeMode(null)} core={editor?.core ?? null} />
       <StudioHubDialog open={studioHubOpen} onClose={() => setStudioHubOpen(false)} core={editor?.core ?? null} />
+      <BeginnerGuideDialog
+        open={beginnerGuideOpen}
+        onClose={() => setBeginnerGuideOpen(false)}
+        onOpenOccasions={() => openRail("occasions")}
+      />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} actions={actions} mac={mac} />
       {presenting && <PresentView doc={state?.doc ?? design.doc} designId={local ? undefined : design.id} pageId={current.pageId} onClose={() => setPresenting(false)} />}
       <DesignInfoDialog open={infoOpen} onClose={() => setInfoOpen(false)} doc={state?.doc ?? design.doc} savedAt={savedAt} />

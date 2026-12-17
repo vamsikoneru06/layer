@@ -2,7 +2,7 @@
 
 import type { Editor } from "@vash/engine";
 import type { Doc } from "@vash/schema";
-import { Play, Redo2, Undo2 } from "lucide-react";
+import { HelpCircle, Play, Redo2, Undo2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -37,6 +37,7 @@ export function EditorHeader({
   pageId,
   presence,
   onPresent,
+  onBeginnerGuide,
   compact = false,
 }: {
   editor: Editor | null;
@@ -66,6 +67,8 @@ export function EditorHeader({
   presence?: ReactNode;
   /** Starts the slideshow. Omitted where presenting does not apply (videos play in the editor). */
   onPresent?: () => void;
+  /** Opens the plain-English Beginner Guide ("What, Why & How"). */
+  onBeginnerGuide?: () => void;
   /** A phone or small tablet: one menu button, and Present and the co-editors move out of the header. */
   compact?: boolean;
 }) {
@@ -100,6 +103,19 @@ export function EditorHeader({
       )}
       <div className={cn("glass-panel flex h-12 flex-none items-center gap-2 justify-self-end rounded-2xl px-2", compact && "gap-1.5", !showGroups && "hidden")}>
         {!compact && presence}
+        {onBeginnerGuide && (
+          compact ? (
+            <IconButton label="Beginner guide: What, why and how" onClick={onBeginnerGuide}>
+              <HelpCircle aria-hidden />
+            </IconButton>
+          ) : (
+            <button type="button" onClick={onBeginnerGuide} className="glass-btn glass-secondary flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-[13px] font-medium">
+              <GlassSurface variant="secondary" />
+              <HelpCircle aria-hidden className="glass-label size-3.5" />
+              <span className="glass-label">Guide</span>
+            </button>
+          )
+        )}
         {saveToAccount}
         {onPresent && !compact && (
           <button type="button" onClick={onPresent} className="glass-btn glass-secondary flex h-8 items-center gap-1.5 rounded-xl px-3 text-[13px] font-medium">

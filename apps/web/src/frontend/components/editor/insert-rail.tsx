@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  applyOccasionTemplateToDoc,
   insertBentoGrid,
   insertBubblePlot,
   insertBulletProgressBar,
@@ -35,6 +36,10 @@ import {
   insertVector300Shape,
   insertVectorProShape,
   insertVennDiagram,
+  OCCASION_DOMAINS,
+  OCCASION_THEMES,
+  planSwitchOccasionTheme,
+  runPlan,
   STARTER_KITS_300,
   type Editor,
   type GridOptions,
@@ -44,7 +49,7 @@ import {
   type Vector300ShapeKind,
   type VectorProKind,
 } from "@vash/engine";
-import { Captions, Film, Image as ImageIcon, Music, Pin, Scissors, Search, Shapes, Sparkles, Sticker, Type, Volume2, type LucideIcon } from "lucide-react";
+import { CalendarHeart, Captions, Film, Image as ImageIcon, Music, Pin, Scissors, Search, Shapes, Sparkles, Sticker, Type, Volume2, type LucideIcon } from "lucide-react";
 import { Section } from "./fields";
 import { useState, type ReactNode, type RefObject } from "react";
 import { readPinnedShapes, togglePinnedShape } from "@/frontend/lib/pinned-favorites";
@@ -66,9 +71,10 @@ import type { PlayerHandle } from "./timeline-bar";
 
 type Media = ReturnType<typeof createImageLoader>;
 
-export type InsertTab = "text" | "shapes" | "stickers" | "collage" | "photos" | "videos" | "captions" | "fx" | "sfx" | "music";
+export type InsertTab = "occasions" | "text" | "shapes" | "stickers" | "collage" | "photos" | "videos" | "captions" | "fx" | "sfx" | "music";
 
 const TABS: readonly { key: InsertTab; label: string; Icon: LucideIcon }[] = [
+  { key: "occasions", label: "Templates", Icon: CalendarHeart },
   { key: "text", label: "Text", Icon: Type },
   { key: "shapes", label: "Shapes", Icon: Shapes },
   { key: "stickers", label: "Stickers", Icon: Sticker },
@@ -241,6 +247,9 @@ function Panel({
   media?: Media | null;
   player?: RefObject<PlayerHandle | null>;
 }) {
+  if (tab === "occasions") {
+    return <OccasionsCatalogPanel editor={editor} />;
+  }
   if (tab === "text") {
     return (
       <>
@@ -437,6 +446,117 @@ const VECTOR300_ITEMS: ReadonlyArray<{ id: Vector300ShapeKind; label: string }> 
 ];
 
 type ShapesCat = "all" | "basics" | "vectors" | "diagrams" | "ui" | "kits";
+
+function OccasionsCatalogPanel({ editor }: { editor: Editor | null }) {
+  const [query, setQuery] = useState("");
+  const [kindFilter, setKindFilter] = useState<"all" | "Occasion" | "Domain">("all");
+  const [themeId, setThemeId] = useState<string>(OCCASION_THEMES[0]!.id);
+  const needle = query.trim().toLowerCase();
+  const items = OCCASION_DOMAINS.filter((d) => {
+    if (kindFilter !== "all" && d.kind !== kindFilter) return false;
+    return !needle || d.title.toLowerCase().includes(needle) || d.shortNote.toLowerCase().includes(needle);
+  });
+
+  return (
+    <>
+      <div className="flex flex-col gap-0.5">
+        <h2 className="text-[14px] font-semibold">Occasions & Domains</h2>
+        <p className="text-[11px] text-muted">Pick an occasion or industry, choose a theme, then customize everything.</p>
+      </div>
+      <div className="relative">
+        <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted" />
+        <input
+          type="search"
+          aria-label="Search occasions and domains"
+          placeholder="Search 15 occasions..."
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="h-8 w-full rounded-lg bg-field pr-2.5 pl-8 text-[12px] text-text outline-none placeholder:text-muted focus:outline-2 focus:outline-offset-1 focus:outline-text"
+        />
+      </div>
+      <div className="flex flex-col gap-1.5 rounded-xl bg-field p-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-semibold text-text">Theme preset</span>
+          <button
+            type="button"
+            onClick={() => editor && runPlan(editor.core, planSwitchOccasionTheme(editor.core.doc, themeId, editor.core.mode))}
+            className="text-[10px] font-medium text-muted underline hover:text-text"
+          >
+            Recolour current page
+          </button>
+        </div>
+        <div className="grid grid-cols-1 gap-1">
+          {OCCASION_THEMES.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setThemeId(t.id)}
+              aria-pressed={themeId === t.id}
+              className={cn(
+                "flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-[11px] font-medium",
+                themeId === t.id ? "bg-text text-bg" : "bg-bg text-text hover:bg-line",
+              )}
+            >
+              <span className="truncate">{t.name}</span>
+              <span className="flex items-center gap-1">
+                <span className="size-3 rounded border border-black/15" style={{ backgroundColor: t.background }} />
+                <span className="size-3 rounded border border-black/15" style={{ backgroundColor: t.accent }} />
+                <span className="size-3 rounded border border-black/15" style={{ backgroundColor: t.leafAccent }} />
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div role="tablist" aria-label="Filter template category" className="flex gap-1">
+        {(
+          [
+            ["all", "All (15)"],
+            ["Occasion", "Occasions"],
+            ["Domain", "Domains"],
+          ] as const
+        ).map(([val, lbl]) => (
+          <button
+            key={val}
+            type="button"
+            role="tab"
+            aria-selected={kindFilter === val}
+            onClick={() => setKindFilter(val)}
+            className={cn("h-6 flex-1 rounded-lg px-2 text-[11px] font-medium", kindFilter === val ? "bg-text text-bg" : "bg-field text-muted hover:text-text")}
+          >
+            {lbl}
+          </button>
+        ))}
+      </div>
+      <div className="flex flex-col gap-2 pb-2">
+        {items.map((domain) => (
+          <div key={domain.id} className="flex flex-col gap-1.5 rounded-xl bg-field p-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[12px] font-semibold text-text">{domain.title}</span>
+              <span className="rounded bg-bg px-1.5 py-0.5 text-[10px] font-medium text-muted">{domain.kind}</span>
+            </div>
+            <p className="text-[11px] leading-snug text-muted">{domain.shortNote}</p>
+            <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+              <button
+                type="button"
+                onClick={() => editor && applyOccasionTemplateToDoc(editor.core, domain.id, themeId, true)}
+                className="h-7 rounded-lg bg-text px-2 text-[11px] font-medium text-bg hover:opacity-90"
+              >
+                Use template
+              </button>
+              <button
+                type="button"
+                onClick={() => editor && applyOccasionTemplateToDoc(editor.core, domain.id, themeId, false)}
+                className="h-7 rounded-lg bg-bg px-2 text-[11px] font-medium text-text hover:bg-line"
+              >
+                Add to page
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
 
 function ShapesCatalogPanel({
   addShape,

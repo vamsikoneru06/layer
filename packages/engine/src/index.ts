@@ -618,3 +618,20 @@ export {
   STARTER_KITS_300,
   type StarterKitMeta,
 } from "./creator-kits-300";
+export {
+  applyOccasionTemplateToDoc,
+  buildOccasionTemplateNodes,
+  createOccasionDoc,
+  OCCASION_DOMAINS,
+  OCCASION_THEMES,
+  occasionById,
+  planSwitchOccasionTheme,
+  themeById,
+  type OccasionTemplateDomain,
+  type OccasionTheme,
+} from "./occasion-templates";
+export {
+  BEGINNER_GUIDE_TOPICS,
+  beginnerGuideForSelection,
+  type BeginnerGuideTopic,
+} from "./beginner-guide";

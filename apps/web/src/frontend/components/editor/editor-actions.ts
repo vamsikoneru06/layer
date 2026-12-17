@@ -290,6 +290,7 @@ export const ACTION_IDS = [
   "consolidateColors",
   "swapFillStroke",
   "flipLightDark",
+  "openBeginnerGuide",
 ] as const;
 
 export type ActionId = (typeof ACTION_IDS)[number];
@@ -297,7 +298,7 @@ export type ActionId = (typeof ACTION_IDS)[number];
 export type ActionCategory = "All" | "Edit" | "Insert" | "Vector" | "Type" | "Color" | "Layout" | "View" | "File";
 
 export function categoryOfAction(id: ActionId): Exclude<ActionCategory, "All"> {
-  if (/^(newDesign|open|makeCopy|rename|moveToFolder|designInfo|versionHistory|share|resizeDesign|save|download|exportJson|importJson|auditDesign|purgeUnusedAssets|openStudioHub)$/.test(id)) return "File";
+  if (/^(newDesign|open|makeCopy|rename|moveToFolder|designInfo|versionHistory|share|resizeDesign|save|download|exportJson|importJson|auditDesign|purgeUnusedAssets|openStudioHub|openBeginnerGuide)$/.test(id)) return "File";
   if (/^(insert|importSvg)/.test(id)) return "Insert";
   if (/^(union|subtract|intersect|exclude|outlineStroke|offsetPath|roundCorners|simplifyPath|reversePath|roughenPath|subdividePath|calligraphyRibbon|punchOut|recognizeShape|smoothCorner|blob)$/.test(id)) return "Vector";
   if (/^(split|dropCap|fitText|syncText|snapType|dataMerge|findReplace|replaceFont|text)/.test(id)) return "Type";
@@ -393,6 +394,7 @@ export interface ActionHost {
   splitCompare?: boolean;
   toggleSplitCompare?: () => void;
   openStudioHub?: () => void;
+  openBeginnerGuide?: () => void;
 }
 
 const DELETE_KEY = { key: "Delete", mod: false, shift: false, alt: false } as const;
@@ -663,6 +665,7 @@ export function buildActions(state: ActionState, core: EditorCore, host: ActionH
     { id: "consolidateColors", label: "Consolidate near-identical colours", disabled: reasonOf(planConsolidateSimilarColors(doc, 10, state.mode)), run: () => void runPlan(core, planConsolidateSimilarColors(core.doc, 10, core.mode)) },
     { id: "swapFillStroke", label: "Swap fill and stroke colours", disabled: reasonOf(planSwapFillStroke(doc, selection, state.mode)), run: () => void runPlan(core, planSwapFillStroke(core.doc, core.getState().selection, core.mode)) },
     { id: "flipLightDark", label: "Flip canvas light / dark palette", disabled: reasonOf(planFlipLightDarkTheme(doc, state.mode)), run: () => void runPlan(core, planFlipLightDarkTheme(core.doc, core.mode)) },
+    { id: "openBeginnerGuide", label: "Beginner guide: What, why & how…", run: () => host.openBeginnerGuide?.() },
   ];
   return Object.fromEntries(list.map((a) => [a.id, a])) as Record<ActionId, Action>;
 }
@@ -766,7 +769,7 @@ export const MENUS = {
     "separator",
     "preferences",
   ],
-  help: ["shortcuts", "openStudioHub"],
+  help: ["openBeginnerGuide", "shortcuts", "openStudioHub"],
 } as const satisfies Record<string, Layout>;
 
 export const CONTEXT_LAYOUTS = {

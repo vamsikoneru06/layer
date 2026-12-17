@@ -8,6 +8,7 @@ import {
   ARTBOARD_PRESET_GROUPS,
   balanceTextLines,
   beautifyFractions,
+  beginnerGuideForSelection,
   checkPolicy,
   cleanTypographyPunctuation,
   computeSubjectFocusCrop,
@@ -172,6 +173,8 @@ import { LayoutGridSection } from "./layout-grid-section";
 import { SavedComponentsSection, SavedStylesSection } from "./saved-styles-section";
 import { TableSection } from "./table-section";
 import { changeCase, presetPatch, TEXT_PRESETS, type Case } from "./text-tools";
+import { ChevronDown, ChevronRight, HelpCircle, Lightbulb, X } from "lucide-react";
+import { setBeginnerHints, useBeginnerHints } from "@/frontend/lib/beginner-hints";
 import { TextEffectsSection } from "./text-effects-section";
 
 const TYPE_LABEL: Record<Node["type"], string> = { frame: "Photo frame", text: "Text", shape: "Shape", sticker: "Sticker", group: "Group", chart: "Chart", table: "Table" };
@@ -369,8 +372,72 @@ export function PropertiesPanel({
   const colors = useMemo(() => designColors(state.doc, 16), [state.doc]);
   return (
     <DocColorsContext value={colors}>
-      <PanelBody state={state} core={core} actions={actions} mac={mac} image={image} />
+      <div className="flex flex-col gap-4">
+        <BeginnerHintCard doc={state.doc} selection={state.selection} onOpenGuide={() => actions?.openBeginnerGuide?.run()} />
+        <PanelBody state={state} core={core} actions={actions} mac={mac} image={image} />
+      </div>
     </DocColorsContext>
+  );
+}
+
+function BeginnerHintCard({ doc, selection, onOpenGuide }: { doc: EditorState["doc"]; selection: readonly NodeId[]; onOpenGuide: () => void }) {
+  const hintsOn = useBeginnerHints();
+  const [stepsOpen, setStepsOpen] = useState(false);
+  if (!hintsOn) {
+    return (
+      <div className="flex items-center justify-between gap-2 rounded-xl bg-field px-2.5 py-1.5 text-[11px]">
+        <button type="button" onClick={() => setBeginnerHints(true)} className="flex items-center gap-1.5 font-medium text-muted hover:text-text">
+          <Lightbulb aria-hidden className="size-3.5" />
+          Show beginner hints
+        </button>
+        <button type="button" onClick={onOpenGuide} className="font-medium text-text underline">
+          Full guide
+        </button>
+      </div>
+    );
+  }
+  const topic = beginnerGuideForSelection(doc, selection);
+  return (
+    <div className="flex flex-col gap-1.5 rounded-xl border-[.5px] border-line bg-bg2 p-2.5 text-[11px]">
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex items-center gap-1 font-semibold text-text">
+          <Lightbulb aria-hidden className="size-3.5 text-muted" />
+          {topic.title}
+        </span>
+        <div className="flex items-center gap-1">
+          <button type="button" onClick={onOpenGuide} className="flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-medium text-muted hover:bg-field hover:text-text">
+            <HelpCircle aria-hidden className="size-3" />
+            Guide
+          </button>
+          <button
+            type="button"
+            aria-label="Hide beginner hints"
+            onClick={() => setBeginnerHints(false)}
+            className="grid size-5 place-items-center rounded text-muted hover:bg-field hover:text-text"
+          >
+            <X aria-hidden className="size-3" />
+          </button>
+        </div>
+      </div>
+      <p className="leading-snug text-text"><strong className="font-semibold">What:</strong> {topic.what}</p>
+      <p className="leading-snug text-muted"><strong className="font-semibold text-text">Why:</strong> {topic.why}</p>
+      <button
+        type="button"
+        onClick={() => setStepsOpen((s) => !s)}
+        aria-expanded={stepsOpen}
+        className="flex items-center gap-1 self-start text-[11px] font-medium text-text hover:underline"
+      >
+        {stepsOpen ? <ChevronDown aria-hidden className="size-3" /> : <ChevronRight aria-hidden className="size-3" />}
+        How to edit (3 easy steps)
+      </button>
+      {stepsOpen && (
+        <ol className="flex flex-col gap-1 border-t-[.5px] border-line pt-1.5 text-[11px] text-muted">
+          {topic.how.map((step, i) => (
+            <li key={i}>{i + 1}. {step}</li>
+          ))}
+        </ol>
+      )}
+    </div>
   );
 }
 
