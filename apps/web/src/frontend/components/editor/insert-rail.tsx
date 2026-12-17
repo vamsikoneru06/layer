@@ -178,18 +178,31 @@ function CatalogTiles({ entries, add }: { entries: readonly CatalogShape[]; add:
 
 function IconsSection({ add }: { add: (spec: ShapeSpec) => void }) {
   const [query, setQuery] = useState("");
-  const icons = filterByName(ICONS, query);
+  const [cat, setCat] = useState("All");
+  const categories = ["All", "Celebration", "Nature", "Social", "Food & Cafe", "Travel", "Business", "Creative", "UI & Arrows"];
+  const icons = filterByName(ICONS, query).filter((ic) => cat === "All" || ic.category === cat);
   return (
-    <section className="flex flex-col gap-2">
-      <h3 className="text-[12px] font-medium text-muted">Icons</h3>
+    <Section title="Vector Icons" badge={String(ICONS.length)} collapsible defaultOpen>
       <input
         type="search"
         aria-label="Search icons"
-        placeholder="Search icons"
+        placeholder="Search 134 icons..."
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         className="h-8 min-w-0 rounded-lg bg-field px-2.5 text-[13px] text-text outline-none placeholder:text-muted focus:outline-2 focus:outline-offset-1 focus:outline-text"
       />
+      <div className="flex flex-wrap gap-1">
+        {categories.map((c) => (
+          <button
+            key={c}
+            type="button"
+            onClick={() => setCat(c)}
+            className={cn("h-6 rounded-md px-2 text-[10px] font-medium", cat === c ? "bg-text text-bg" : "bg-field text-muted hover:text-text")}
+          >
+            {c}
+          </button>
+        ))}
+      </div>
       {icons.length === 0 ? (
         <p className="text-[12px] text-muted">No icons match.</p>
       ) : (
@@ -214,7 +227,7 @@ function IconsSection({ add }: { add: (spec: ShapeSpec) => void }) {
           ))}
         </div>
       )}
-    </section>
+    </Section>
   );
 }
 

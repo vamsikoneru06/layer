@@ -125,6 +125,9 @@ Also: the Insert rail's Shapes tab has Chart and QR code tiles, and the MCP assi
   - `packages/engine/src/occasion-templates.ts` (`76` engine test files / `821` passed via `occasion-templates.test.ts`): **15 Occasion & Domain families** (Wedding, Birthday, Festivals, Graduation, Baby Shower, Anniversary, Travel, Restaurant/Cafe, Creators/Podcast, Tech/SaaS, Real Estate, Fashion/Atelier, Wellness/Fitness, Concerts/Music, Workshops/Certificates) x **5 switchable Themes** (`Botanical Ivory` pastel tulip/blush/mint aesthetic, `Minimal Editorial`, `Midnight Gold`, `Terracotta Sage`, `Coastal Sky`) + `planSwitchOccasionTheme` non-destructive recolouring & `createOccasionDoc`.
   - `packages/engine/src/beginner-guide.ts` + `BeginnerGuideDialog` + `BeginnerHintCard` (`apps/web/src/frontend/lib/beginner-hints.ts`): plain-English **What, Why & How** interactive guidance matched live to selection, toggleable in the inspector and reachable from the top `Guide` button and `Help` menu.
   - `/home` (`dashboard.tsx` + `use-create-design.ts`) & `InsertRail` **`Templates`** tab: theme switcher + 15-domain launcher directly creating populated themed canvases.
+  - **Icons & Pastel Stickers Pack**:
+    - Expanded `apps/web/scripts/build-icons.ts` & generated `apps/web/src/frontend/lib/icon-paths.ts` to **134 unit-box vector icons** organized across 8 filter categories (`Celebration`, `Nature`, `Social`, `Food & Cafe`, `Travel`, `Business`, `Creative`, `UI & Arrows`) in `insert-rail.tsx`.
+    - Added **32 hand-crafted pastel bold-outline SVG stickers** (`apps/web/scripts/build-pastel-stickers.ts`, `public/stickers/pastel-*.svg` & `occ-*.svg`, registered in `src/shared/stickers.ts` with `stickers.test.ts` passing) and surfaced them under the **`Illustrated`** category pill at the top of `stickers-panel.tsx`.
 
 ## Next steps (in order)
 
