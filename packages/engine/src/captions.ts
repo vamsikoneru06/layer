@@ -324,7 +324,7 @@ export function parseSrt(srt: string, newId: () => string): CaptionCue[] {
     const [from = "", to = ""] = lines[at]!.split("-->");
     const start = srtTime(from);
     const end = srtTime(to.trim().split(/\s+/)[0] ?? "");
-    const text = lines.slice(at + 1).join(" ").replace(/<[^>]*>|\{\\[^}]*\}/g, "").replace(/\s+/g, " ").trim().slice(0, LIMITS.captionChars);
+    const text = lines.slice(at + 1).join(" ").replace(/<[^>]*>|\{\\[^}]*\}/g, "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, LIMITS.captionChars);
     if (start === null || end === null || !text || start >= LIMITS.videoMsMax) continue;
     const endMs = Math.min(LIMITS.videoMsMax, end);
     if (endMs <= start) continue;
