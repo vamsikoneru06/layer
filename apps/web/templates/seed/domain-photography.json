@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 3,
+  "id": "domain-photography",
+  "kind": "template",
+  "meta": {
+    "title": "Monochrome Portrait Series",
+    "category": "photography",
+    "tags": [
+      "photography",
+      "portfolio",
+      "portrait",
+      "gallery"
+    ],
+    "format": "ig-post"
+  },
+  "artboard": {
+    "width": 1080,
+    "height": 1080,
+    "background": {
+      "type": "solid",
+      "color": "#181818"
+    }
+  },
+  "root": [
+    "p1",
+    "h1",
+    "sub"
+  ],
+  "nodes": {
+    "p1": {
+      "id": "p1",
+      "name": "Portrait",
+      "transform": {
+        "x": 540,
+        "y": 430,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 800,
+      "height": 660,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 4
+      },
+      "content": {
+        "assetId": "efd42f98-3e89-8ca9-aa2b-6ba23e4978ae",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "h1": {
+      "id": "h1",
+      "name": "Series",
+      "transform": {
+        "x": 540,
+        "y": 842,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 800,
+      "height": 68,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "STUDIES IN LIGHT · 2026",
+      "font": {
+        "family": "Inter",
+        "weight": 600,
+        "style": "normal"
+      },
+      "size": 32,
+      "color": "#F5F5F5",
+      "align": "center",
+      "lineHeight": 1.2,
+      "letterSpacing": 4,
+      "fit": "shrink",
+      "maxChars": 34
+    },
+    "sub": {
+      "id": "sub",
+      "name": "Credit",
+      "transform": {
+        "x": 540,
+        "y": 914,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 800,
+      "height": 52,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "35mm Silver Gelatin · Exhibition Print Series",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 22,
+      "color": "#A3A3A3",
+      "align": "center",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 56
+    }
+  },
+  "assets": {
+    "efd42f98-3e89-8ca9-aa2b-6ba23e4978ae": {
+      "id": "efd42f98-3e89-8ca9-aa2b-6ba23e4978ae",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 937,
+      "height": 1400
+    }
+  },
+  "video": null
+}

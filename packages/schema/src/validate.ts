@@ -378,6 +378,7 @@ function checkAsset(c: Checker, key: string, v: unknown, path: string): void {
 }
 
 const DIRECTIONS = ["left", "right", "up", "down"] as const;
+const ZOOM_DIRECTIONS = ["in", "out"] as const;
 
 function checkTransition(c: Checker, v: unknown, path: string): number {
   const kind = typeof v === "object" && v !== null ? (v as Obj).kind : undefined;
@@ -385,18 +386,21 @@ function checkTransition(c: Checker, v: unknown, path: string): number {
     c.object(v, path, ["kind"]);
     return 0;
   }
-  if (kind === "fade" || kind === "slide") {
-    if (!c.object(v, path, kind === "fade" ? ["kind", "durationMs"] : ["kind", "direction", "durationMs"])) return 0;
-    if (kind === "slide") c.oneOf(v.direction, join(path, "direction"), DIRECTIONS);
+  if (kind === "fade" || kind === "dissolve" || kind === "blur" || kind === "slide" || kind === "wipe" || kind === "zoom") {
+    const keys = kind === "slide" || kind === "wipe" || kind === "zoom" ? ["kind", "direction", "durationMs"] : ["kind", "durationMs"];
+    if (!c.object(v, path, keys)) return 0;
+    if (kind === "slide" || kind === "wipe") c.oneOf(v.direction, join(path, "direction"), DIRECTIONS);
+    if (kind === "zoom") c.oneOf(v.direction, join(path, "direction"), ZOOM_DIRECTIONS);
     return c.integer(v.durationMs, join(path, "durationMs"), LIMITS.transitionMsMin, LIMITS.transitionMsMax) ? (v.durationMs as number) : 0;
   }
-  c.fail(join(path, "kind"), "must be one of: none, fade, slide");
+  c.fail(join(path, "kind"), "must be one of: none, fade, dissolve, blur, slide, wipe, zoom");
   return 0;
 }
 
 /** The timeline's shape. Which scene holds which layers is checked with the rest of the structure. */
 const MOTIONS = ["none", "fade", "slide-up", "slide-down", "slide-left", "slide-right", "zoom-in", "zoom-out", "pop", "typewriter", "blur", "flip", "bounce", "wipe"] as const;
 const LOOPS = ["pulse", "float", "spin", "wiggle", "swing", "heartbeat"] as const;
+const EASINGS = ["linear", "ease-in", "ease-out", "ease-in-out", "spring"] as const;
 const CAMERAS = ["zoom-in", "zoom-out", "pan-left", "pan-right", "pan-up", "pan-down"] as const;
 const FX_KINDS = [
   "none",
@@ -421,6 +425,14 @@ const FX_KINDS = [
   "snow",
   "rain",
   "confetti",
+  "chromakey",
+  "pixelate",
+  "sepia",
+  "invert",
+  "posterize",
+  "letterbox",
+  "rgb-split",
+  "vignette-pulse",
 ] as const;
 const SFX_PRESETS = [
   "whoosh",
@@ -448,37 +460,67 @@ const SFX_PRESETS = [
 ] as const;
 
 function checkMotion(c: Checker, v: unknown, path: string): void {
-  if (!c.object(v, path, ["kind", "durationMs", "delayMs"])) return;
+  if (!c.object(v, path, ["kind", "durationMs", "delayMs"], ["easing"])) return;
   c.oneOf(v.kind, join(path, "kind"), MOTIONS);
   c.integer(v.durationMs, join(path, "durationMs"), 0, LIMITS.motionMsMax);
   c.integer(v.delayMs, join(path, "delayMs"), 0, LIMITS.sceneMsMax);
+  if (v.easing !== undefined) c.oneOf(v.easing, join(path, "easing"), EASINGS);
 }
 
 function checkLayerSettings(c: Checker, v: unknown, path: string): void {
-  const keys = typeof v === "object" && v !== null && Object.hasOwn(v, "camera") ? ["animation", "clip", "camera"] : ["animation", "clip"];
-  if (!c.object(v, path, keys)) return;
-  c.nullable(v.camera ?? null, join(path, "camera"), (cam, p) => {
-    if (!c.object(cam, p, ["kind", "amount"])) return;
-    c.oneOf(cam.kind, join(p, "kind"), CAMERAS);
-    c.number(cam.amount, join(p, "amount"), LIMITS.cameraAmountMin, LIMITS.cameraAmountMax);
-  });
+  if (!c.object(v, path, ["animation", "clip"], ["camera", "timing", "keyframes"])) return;
+  if (v.camera !== undefined) {
+    c.nullable(v.camera, join(path, "camera"), (cam, p) => {
+      if (!c.object(cam, p, ["kind", "amount"])) return;
+      c.oneOf(cam.kind, join(p, "kind"), CAMERAS);
+      c.number(cam.amount, join(p, "amount"), LIMITS.cameraAmountMin, LIMITS.cameraAmountMax);
+    });
+  }
+  if (v.timing !== undefined) {
+    c.nullable(v.timing, join(path, "timing"), (timing, p) => {
+      if (!c.object(timing, p, ["startMs", "endMs"])) return;
+      const start = c.integer(timing.startMs, join(p, "startMs"), 0, LIMITS.sceneMsMax);
+      c.nullable(timing.endMs, join(p, "endMs"), (end, ep) => {
+        if (c.integer(end, ep, 1, LIMITS.sceneMsMax) && start && (end as number) <= (timing.startMs as number)) c.fail(ep, "must be after startMs");
+      });
+    });
+  }
+  if (v.keyframes !== undefined && c.array(v.keyframes, join(path, "keyframes"), 0, LIMITS.keyframesMax)) {
+    const kfIds = new Set<string>();
+    v.keyframes.forEach((kf, i) => {
+      const kp = join(join(path, "keyframes"), i);
+      if (!c.object(kf, kp, ["id", "timeMs"], ["x", "y", "scaleX", "scaleY", "rotation", "opacity", "easing"])) return;
+      if (c.id(kf.id, join(kp, "id"))) {
+        if (kfIds.has(kf.id)) c.fail(join(kp, "id"), "duplicate keyframe id");
+        kfIds.add(kf.id);
+      }
+      c.integer(kf.timeMs, join(kp, "timeMs"), 0, LIMITS.sceneMsMax);
+      if (kf.x !== undefined) c.number(kf.x, join(kp, "x"), -LIMITS.coordinate, LIMITS.coordinate);
+      if (kf.y !== undefined) c.number(kf.y, join(kp, "y"), -LIMITS.coordinate, LIMITS.coordinate);
+      if (kf.scaleX !== undefined) c.number(kf.scaleX, join(kp, "scaleX"), LIMITS.scaleMin, LIMITS.scaleMax);
+      if (kf.scaleY !== undefined) c.number(kf.scaleY, join(kp, "scaleY"), LIMITS.scaleMin, LIMITS.scaleMax);
+      if (kf.rotation !== undefined) c.number(kf.rotation, join(kp, "rotation"), -LIMITS.rotation, LIMITS.rotation);
+      if (kf.opacity !== undefined) c.number(kf.opacity, join(kp, "opacity"), 0, 1);
+      if (kf.easing !== undefined) c.oneOf(kf.easing, join(kp, "easing"), EASINGS);
+    });
+  }
   c.nullable(v.animation, join(path, "animation"), (a, p) => {
-    const loops = typeof a === "object" && a !== null && Object.hasOwn(a, "loop");
-    if (!c.object(a, p, loops ? ["in", "out", "loop"] : ["in", "out"])) return;
-    if (loops) c.oneOf(a.loop, join(p, "loop"), LOOPS);
+    if (!c.object(a, p, ["in", "out"], ["loop"])) return;
+    if (a.loop !== undefined) c.oneOf(a.loop, join(p, "loop"), LOOPS);
     checkMotion(c, a.in, join(p, "in"));
     checkMotion(c, a.out, join(p, "out"));
   });
   c.nullable(v.clip, join(path, "clip"), (clip, p) => {
-    const clipKeys = typeof clip === "object" && clip !== null && Object.hasOwn(clip, "volume") ? ["trimStartMs", "trimEndMs", "speed", "loop", "volume"] : ["trimStartMs", "trimEndMs", "speed", "loop"];
-    if (!c.object(clip, p, clipKeys)) return;
+    if (!c.object(clip, p, ["trimStartMs", "trimEndMs", "speed", "loop"], ["volume", "reversed", "freezeAtMs"])) return;
     const start = c.integer(clip.trimStartMs, join(p, "trimStartMs"), 0, LIMITS.clipMsMax);
     c.nullable(clip.trimEndMs, join(p, "trimEndMs"), (end, ep) => {
       if (c.integer(end, ep, 1, LIMITS.clipMsMax) && start && (end as number) <= (clip.trimStartMs as number)) c.fail(ep, "must be after trimStartMs");
     });
     c.number(clip.speed, join(p, "speed"), LIMITS.clipSpeedMin, LIMITS.clipSpeedMax);
     c.boolean(clip.loop, join(p, "loop"));
-    if (clipKeys.length === 5) c.number(clip.volume, join(p, "volume"), 0, 1);
+    if (clip.volume !== undefined) c.number(clip.volume, join(p, "volume"), 0, 1);
+    if (clip.reversed !== undefined) c.boolean(clip.reversed, join(p, "reversed"));
+    if (clip.freezeAtMs !== undefined) c.nullable(clip.freezeAtMs, join(p, "freezeAtMs"), (f, fp) => c.integer(f, fp, 0, LIMITS.clipMsMax));
   });
 }
 

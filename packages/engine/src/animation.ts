@@ -1,4 +1,21 @@
-import { LIMITS, type CameraKind, type CameraMove, type Doc, type FrameContent, type LayerAnimation, type LayerMotion, type LayerSettings, type LoopKind, type MotionKind, type NodeId, type VideoTimeline } from "@vash/schema";
+import {
+  LIMITS,
+  type CameraKind,
+  type CameraMove,
+  type Doc,
+  type EasingKind,
+  type FrameContent,
+  type LayerAnimation,
+  type LayerKeyframe,
+  type LayerMotion,
+  type LayerSettings,
+  type LayerTiming,
+  type LoopKind,
+  type MotionKind,
+  type NodeId,
+  type Transform,
+  type VideoTimeline,
+} from "@vash/schema";
 import type { Command } from "./commands";
 
 /**
@@ -45,6 +62,27 @@ const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
 /** Turns -0 into 0. */
 const clean = (v: number): number => (v === 0 ? 0 : v);
 const easeOut = (p: number): number => 1 - (1 - p) ** 3;
+
+export function easeCurve(easing: EasingKind | undefined, p: number): number {
+  const t = clamp01(p);
+  switch (easing) {
+    case "linear":
+      return t;
+    case "ease-in":
+      return t * t * t;
+    case "ease-in-out":
+      return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+    case "spring": {
+      if (t >= 1) return 1;
+      if (t <= 0) return 0;
+      const decay = Math.exp(-6 * t);
+      return 1 - decay * Math.cos(t * Math.PI * 3.5);
+    }
+    case "ease-out":
+    default:
+      return easeOut(t);
+  }
+}
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 /** Lands and bounces twice, like a dropped ball. */
 function bounceOut(p: number): number {
@@ -58,12 +96,13 @@ function bounceOut(p: number): number {
  * and 1 is the resting state. "in" runs p from 0 to 1; "out" runs it from 1 to 0, so the out motion is
  * the in motion played backwards.
  */
-function stateAt(kind: MotionKind, p: number): MotionState {
+function stateAt(kind: MotionKind, p: number, easing?: EasingKind): MotionState {
   if (p >= 1) return REST;
-  const away = 1 - easeOut(p);
+  const e = easeCurve(easing, p);
+  const away = 1 - e;
   switch (kind) {
     case "fade":
-      return { ...REST, alpha: easeOut(p) };
+      return { ...REST, alpha: clamp01(e) };
     // A slide-up comes in from below and moves up into place; the others follow the same rule.
     case "slide-up":
       return { ...REST, dy: away * SLIDE_OFFSET };
@@ -74,23 +113,23 @@ function stateAt(kind: MotionKind, p: number): MotionState {
     case "slide-right":
       return { ...REST, dx: -away * SLIDE_OFFSET };
     case "zoom-in":
-      return { ...REST, scale: lerp(0.6, 1, easeOut(p)) };
+      return { ...REST, scale: Math.max(0.01, lerp(0.6, 1, e)) };
     case "zoom-out":
-      return { ...REST, scale: lerp(1.3, 1, easeOut(p)) };
+      return { ...REST, scale: Math.max(0.01, lerp(1.3, 1, e)) };
     case "pop":
       // Grows to 1.1 (the overshoot) and settles back to 1 while fading in.
-      return { ...REST, alpha: easeOut(clamp01(p / 0.5)), scale: p < 0.7 ? 1.1 * easeOut(p / 0.7) : lerp(1.1, 1, easeOut((p - 0.7) / 0.3)) };
+      return { ...REST, alpha: clamp01(easeCurve(easing, clamp01(p / 0.5))), scale: p < 0.7 ? 1.1 * easeCurve(easing, p / 0.7) : lerp(1.1, 1, easeCurve(easing, (p - 0.7) / 0.3)) };
     case "blur":
       // Comes into focus while fading in, settling from slightly larger.
-      return { ...REST, alpha: easeOut(p), blur: away, scale: lerp(1.06, 1, easeOut(p)) };
+      return { ...REST, alpha: clamp01(e), blur: clamp01(away), scale: Math.max(0.01, lerp(1.06, 1, e)) };
     case "flip":
       // Turns over a horizontal axis: starts edge-on and opens to full height.
-      return { ...REST, alpha: clamp01(p * 4), flip: easeOut(p) };
+      return { ...REST, alpha: clamp01(p * 4), flip: clamp01(e) };
     case "bounce":
       // Drops in from above and bounces to rest.
       return { ...REST, alpha: clamp01(p * 5), dy: -(1 - bounceOut(p)) * SLIDE_OFFSET * 1.5 };
     case "wipe":
-      return { ...REST, wipe: easeOut(p) };
+      return { ...REST, wipe: clamp01(e) };
     default:
       return REST;
   }
@@ -137,12 +176,32 @@ export function loopAt(kind: LoopKind, ms: number): Pick<MotionState, "dy" | "sc
   }
 }
 
-/** The state of a layer `local` ms into a scene of `sceneMs` ms, with its "in", "out" and loop motions combined. */
-export function motionAt(anim: LayerAnimation, local: number, sceneMs: number): MotionState {
+/** Resolves a layer's active [start, end] window inside a scene of `sceneMs`. */
+export function layerWindow(timing: LayerTiming | null | undefined, sceneMs: number): { startMs: number; endMs: number; durationMs: number } {
+  const startMs = Math.max(0, Math.min(sceneMs, finite(timing?.startMs ?? 0)));
+  const rawEnd = timing?.endMs ?? sceneMs;
+  const endMs = Math.max(startMs, Math.min(sceneMs, finite(rawEnd, sceneMs)));
+  return { startMs, endMs, durationMs: Math.max(0, endMs - startMs) };
+}
+
+/** True when layer `id` is visible at `local` ms inside a scene of `sceneMs`. */
+export function isLayerVisibleAt(layers: VideoTimeline["layers"], id: NodeId, local: number, sceneMs: number): boolean {
+  const timing = layers[id]?.timing;
+  if (!timing) return true;
   const t = finite(local);
-  const end = finite(sceneMs);
-  const a = stateAt(anim.in.kind, progressAt(anim.in, t, end, false));
-  const b = stateAt(anim.out.kind, progressAt(anim.out, t, end, true));
+  const scene = finite(sceneMs);
+  const { startMs, endMs } = layerWindow(timing, scene);
+  // The end is exclusive (so two halves of a split never show together) except at the scene's own end.
+  return t >= startMs && (t < endMs || endMs >= scene);
+}
+
+/** The state of a layer `local` ms into a scene of `sceneMs` ms, with its "in", "out" and loop motions combined. */
+export function motionAt(anim: LayerAnimation, local: number, sceneMs: number, timing?: LayerTiming | null): MotionState {
+  const win = layerWindow(timing, finite(sceneMs));
+  const t = finite(local) - win.startMs;
+  const end = win.durationMs;
+  const a = stateAt(anim.in.kind, progressAt(anim.in, t, end, false), anim.in.easing);
+  const b = stateAt(anim.out.kind, progressAt(anim.out, t, end, true), anim.out.easing);
   // A loop starts with the in motion.
   const delay = Math.max(0, finite(anim.in.delayMs));
   const l = anim.loop && t >= delay ? loopAt(anim.loop, t - delay) : { dy: 0, scale: 1, rotation: 0 };
@@ -158,6 +217,44 @@ export function motionAt(anim: LayerAnimation, local: number, sceneMs: number): 
   };
 }
 
+/** Interpolates a layer's keyframe list at `local` ms over its resting transform and opacity. */
+export function interpolateKeyframes(
+  keyframes: readonly LayerKeyframe[] | undefined,
+  local: number,
+  baseTransform: Transform,
+  baseOpacity: number,
+): { transform: Transform; opacity: number } | null {
+  if (!keyframes || keyframes.length === 0) return null;
+  const sorted = [...keyframes].sort((a, b) => a.timeMs - b.timeMs);
+  const t = finite(local);
+  const prop = (key: "x" | "y" | "scaleX" | "scaleY" | "rotation" | "opacity", fallback: number): number => {
+    const withVal = sorted.filter((k) => k[key] !== undefined);
+    if (withVal.length === 0) return fallback;
+    if (t <= withVal[0]!.timeMs) return withVal[0]![key]!;
+    if (t >= withVal[withVal.length - 1]!.timeMs) return withVal[withVal.length - 1]![key]!;
+    for (let i = 0; i < withVal.length - 1; i++) {
+      const a = withVal[i]!;
+      const b = withVal[i + 1]!;
+      if (t >= a.timeMs && t <= b.timeMs) {
+        const span = Math.max(1, b.timeMs - a.timeMs);
+        const e = easeCurve(b.easing ?? a.easing ?? "ease-in-out", (t - a.timeMs) / span);
+        return lerp(a[key]!, b[key]!, e);
+      }
+    }
+    return fallback;
+  };
+  return {
+    transform: {
+      x: prop("x", baseTransform.x),
+      y: prop("y", baseTransform.y),
+      rotation: prop("rotation", baseTransform.rotation),
+      scaleX: Math.max(LIMITS.scaleMin, prop("scaleX", baseTransform.scaleX)),
+      scaleY: Math.max(LIMITS.scaleMin, prop("scaleY", baseTransform.scaleY)),
+    },
+    opacity: clamp01(prop("opacity", baseOpacity)),
+  };
+}
+
 /** True when a state moves, scales, turns or fades the layer. */
 const moves = (m: MotionState): boolean => m.alpha !== 1 || m.dx !== 0 || m.dy !== 0 || m.scale !== 1 || m.rotation !== 0 || m.flip !== 1;
 
@@ -169,22 +266,32 @@ const moves = (m: MotionState): boolean => m.alpha !== 1 || m.dx !== 0 || m.dy !
 export function animateView(view: Doc, layers: VideoTimeline["layers"], local: number, sceneMs: number): Doc {
   let nodes: Doc["nodes"] | null = null;
   for (const id of view.root) {
-    const animation = layers[id]?.animation;
+    const settings = layers[id];
     const node = view.nodes[id];
-    if (!animation || !node) continue;
-    const m = motionAt(animation, local, sceneMs);
-    if (!moves(m)) continue;
+    if (!settings || !node) continue;
+    if (!isLayerVisibleAt(layers, id, local, sceneMs)) {
+      if (node.visible) {
+        nodes ??= { ...view.nodes };
+        nodes[id] = { ...node, visible: false };
+      }
+      continue;
+    }
+    const kf = interpolateKeyframes(settings.keyframes, local, node.transform, node.opacity);
+    const baseTransform = kf ? kf.transform : node.transform;
+    const baseOpacity = kf ? kf.opacity : node.opacity;
+    const m = settings.animation ? motionAt(settings.animation, local, sceneMs, settings.timing) : REST;
+    if (!kf && !moves(m)) continue;
     nodes ??= { ...view.nodes };
     nodes[id] = {
       ...node,
-      opacity: clean(clamp01(node.opacity * m.alpha)),
+      opacity: clean(clamp01(baseOpacity * m.alpha)),
       transform: {
-        ...node.transform,
-        x: node.transform.x + m.dx * view.artboard.width,
-        y: node.transform.y + m.dy * view.artboard.height,
-        rotation: node.transform.rotation + m.rotation,
-        scaleX: node.transform.scaleX * m.scale,
-        scaleY: node.transform.scaleY * m.scale * m.flip,
+        ...baseTransform,
+        x: baseTransform.x + m.dx * view.artboard.width,
+        y: baseTransform.y + m.dy * view.artboard.height,
+        rotation: baseTransform.rotation + m.rotation,
+        scaleX: baseTransform.scaleX * m.scale,
+        scaleY: baseTransform.scaleY * m.scale * m.flip,
       },
     };
   }
@@ -261,9 +368,9 @@ export interface LayerLook {
 export function layerLooks(view: Doc, layers: VideoTimeline["layers"], local: number, sceneMs: number): Record<NodeId, LayerLook> | null {
   let out: Record<NodeId, LayerLook> | null = null;
   for (const id of view.root) {
-    const animation = layers[id]?.animation;
-    if (!animation) continue;
-    const m = motionAt(animation, local, sceneMs);
+    const settings = layers[id];
+    if (!settings?.animation) continue;
+    const m = motionAt(settings.animation, local, sceneMs, settings.timing);
     if (m.blur > 0 || m.wipe < 1) (out ??= {})[id] = { blur: m.blur, wipe: m.wipe };
   }
   return out;
@@ -279,12 +386,15 @@ export function layerLooks(view: Doc, layers: VideoTimeline["layers"], local: nu
 export function textReveal(view: Doc, layers: VideoTimeline["layers"], local: number, sceneMs: number): Record<NodeId, number> | null {
   let out: Record<NodeId, number> | null = null;
   for (const id of view.root) {
-    const animation = layers[id]?.animation;
+    const settings = layers[id];
+    const animation = settings?.animation;
     if (!animation || view.nodes[id]?.type !== "text") continue;
     const typesIn = animation.in.kind === "typewriter";
     const typesOut = animation.out.kind === "typewriter";
     if (!typesIn && !typesOut) continue;
-    const shown = Math.min(typesIn ? progressAt(animation.in, local, sceneMs, false) : 1, typesOut ? progressAt(animation.out, local, sceneMs, true) : 1);
+    const win = layerWindow(settings.timing, finite(sceneMs));
+    const t = finite(local) - win.startMs;
+    const shown = Math.min(typesIn ? progressAt(animation.in, t, win.durationMs, false) : 1, typesOut ? progressAt(animation.out, t, win.durationMs, true) : 1);
     (out ??= {})[id] = shown;
   }
   return out;
@@ -297,8 +407,12 @@ const bounded = (v: number, max: number): number => Math.round(Math.max(0, Math.
 
 const LOOP_KINDS: readonly LoopKind[] = ["pulse", "float", "spin", "wiggle", "swing", "heartbeat"];
 
+const EASING_KINDS: readonly EasingKind[] = ["linear", "ease-in", "ease-out", "ease-in-out", "spring"];
+
 function clampMotion(m: LayerMotion): LayerMotion {
-  return { kind: m.kind, durationMs: bounded(m.durationMs, LIMITS.motionMsMax), delayMs: bounded(m.delayMs, LIMITS.sceneMsMax) };
+  const base: LayerMotion = { kind: m.kind, durationMs: bounded(m.durationMs, LIMITS.motionMsMax), delayMs: bounded(m.delayMs, LIMITS.sceneMsMax) };
+  if (m.easing && EASING_KINDS.includes(m.easing)) base.easing = m.easing;
+  return base;
 }
 
 /**
@@ -325,7 +439,84 @@ export function setAnimation(doc: Doc, id: NodeId, animation: LayerAnimation | n
 }
 
 /** True when a layer has no video settings left, so its entry can go. */
-export const isEmpty = (s: LayerSettings): boolean => s.animation === null && s.clip === null && !s.camera;
+export const isEmpty = (s: LayerSettings): boolean => s.animation === null && s.clip === null && !s.camera && !s.timing && !(s.keyframes?.length);
+
+/** Sets (or with null, clears) the scene-local start/end timing window for layer `id`. */
+export function setLayerTiming(doc: Doc, id: NodeId, timing: LayerTiming | null): Command | null {
+  const video = doc.video;
+  if (!video || !doc.nodes[id]) return null;
+  const sceneMs = video.scenes[video.current]?.durationMs ?? LIMITS.sceneMsMax;
+  const layers: Record<NodeId, LayerSettings> = { ...video.layers };
+  let cleanTiming: LayerTiming | null = null;
+  if (timing) {
+    const startMs = Math.round(Math.max(0, Math.min(sceneMs - 100, finite(timing.startMs))));
+    const endMs = timing.endMs === null ? null : Math.round(Math.max(startMs + 100, Math.min(sceneMs, finite(timing.endMs))));
+    if (startMs > 0 || (endMs !== null && endMs < sceneMs)) cleanTiming = { startMs, endMs };
+  }
+  const prev = video.layers[id];
+  const next: LayerSettings = { animation: prev?.animation ?? null, clip: prev?.clip ?? null, ...prev };
+  if (cleanTiming) next.timing = cleanTiming;
+  else delete next.timing;
+  if (isEmpty(next)) delete layers[id];
+  else layers[id] = next;
+  if (JSON.stringify(layers) === JSON.stringify(video.layers)) return null;
+  return { type: "timeline", video: { ...video, layers }, root: doc.root, background: doc.artboard.background };
+}
+
+/** Adds or replaces a keyframe on layer `id` (up to `LIMITS.keyframesMax`), sorted by `timeMs`. */
+export function addKeyframe(doc: Doc, id: NodeId, keyframe: LayerKeyframe): Command | null {
+  const video = doc.video;
+  if (!video || !doc.nodes[id]) return null;
+  const prev = video.layers[id];
+  const existing = prev?.keyframes ?? [];
+  if (!existing.some((k) => k.id === keyframe.id) && existing.length >= LIMITS.keyframesMax) return null;
+  const sceneMs = video.scenes[video.current]?.durationMs ?? LIMITS.sceneMsMax;
+  const within = (v: number | undefined, min: number, max: number): number | undefined => (v === undefined || !Number.isFinite(v) ? undefined : Math.max(min, Math.min(max, v)));
+  const cleanKf: LayerKeyframe = { id: keyframe.id, timeMs: Math.round(Math.max(0, Math.min(sceneMs, finite(keyframe.timeMs)))) };
+  const values = {
+    x: within(keyframe.x, -LIMITS.coordinate, LIMITS.coordinate),
+    y: within(keyframe.y, -LIMITS.coordinate, LIMITS.coordinate),
+    scaleX: within(keyframe.scaleX, LIMITS.scaleMin, LIMITS.scaleMax),
+    scaleY: within(keyframe.scaleY, LIMITS.scaleMin, LIMITS.scaleMax),
+    rotation: within(keyframe.rotation, -LIMITS.rotation, LIMITS.rotation),
+    opacity: within(keyframe.opacity, 0, 1),
+  };
+  for (const [key, v] of Object.entries(values)) if (v !== undefined) cleanKf[key as keyof typeof values] = v;
+  if (keyframe.easing && EASING_KINDS.includes(keyframe.easing)) cleanKf.easing = keyframe.easing;
+  const keyframes = [...existing.filter((k) => k.id !== cleanKf.id), cleanKf].sort((a, b) => a.timeMs - b.timeMs);
+  const next: LayerSettings = { animation: prev?.animation ?? null, clip: prev?.clip ?? null, ...prev, keyframes };
+  const layers = { ...video.layers, [id]: next };
+  return { type: "timeline", video: { ...video, layers }, root: doc.root, background: doc.artboard.background };
+}
+
+/** Removes a keyframe from layer `id` by keyframe id. */
+export function removeKeyframe(doc: Doc, id: NodeId, keyframeId: string): Command | null {
+  const video = doc.video;
+  const prev = video?.layers[id];
+  if (!video || !prev?.keyframes?.length) return null;
+  const keyframes = prev.keyframes.filter((k) => k.id !== keyframeId);
+  if (keyframes.length === prev.keyframes.length) return null;
+  const layers: Record<NodeId, LayerSettings> = { ...video.layers };
+  const next: LayerSettings = { ...prev };
+  if (keyframes.length > 0) next.keyframes = keyframes;
+  else delete next.keyframes;
+  if (isEmpty(next)) delete layers[id];
+  else layers[id] = next;
+  return { type: "timeline", video: { ...video, layers }, root: doc.root, background: doc.artboard.background };
+}
+
+/** Clears all keyframes on layer `id`. */
+export function clearKeyframes(doc: Doc, id: NodeId): Command | null {
+  const video = doc.video;
+  const prev = video?.layers[id];
+  if (!video || !prev?.keyframes?.length) return null;
+  const layers: Record<NodeId, LayerSettings> = { ...video.layers };
+  const next: LayerSettings = { ...prev };
+  delete next.keyframes;
+  if (isEmpty(next)) delete layers[id];
+  else layers[id] = next;
+  return { type: "timeline", video: { ...video, layers }, root: doc.root, background: doc.artboard.background };
+}
 
 /**
  * Sets (or with null, removes) the camera move of frame `id`, which must hold a photo or clip.

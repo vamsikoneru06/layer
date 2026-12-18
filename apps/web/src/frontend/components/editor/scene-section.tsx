@@ -4,25 +4,51 @@ import { updateScene, type EditorCore, type ScenePatch } from "@vash/engine";
 import { LIMITS, type Doc, type Transition } from "@vash/schema";
 import { NumberField, Row, Section, SelectField } from "./fields";
 
-const KINDS = ["none", "fade", "slide-left", "slide-right", "slide-up", "slide-down"] as const;
+const KINDS = [
+  "none",
+  "fade",
+  "dissolve",
+  "blur",
+  "slide-left",
+  "slide-right",
+  "slide-up",
+  "slide-down",
+  "wipe-left",
+  "wipe-right",
+  "wipe-up",
+  "wipe-down",
+  "zoom-in",
+  "zoom-out",
+] as const;
 type Kind = (typeof KINDS)[number];
 
 const KIND_LABEL: Record<Kind, string> = {
   none: "None",
   fade: "Fade",
+  dissolve: "Dissolve",
+  blur: "Blur",
   "slide-left": "Slide left",
   "slide-right": "Slide right",
   "slide-up": "Slide up",
   "slide-down": "Slide down",
+  "wipe-left": "Wipe left",
+  "wipe-right": "Wipe right",
+  "wipe-up": "Wipe up",
+  "wipe-down": "Wipe down",
+  "zoom-in": "Zoom in",
+  "zoom-out": "Zoom out",
 };
 
 const DEFAULT_MS = 500;
 
-const kindOf = (t: Transition): Kind => (t.kind === "slide" ? `slide-${t.direction}` : t.kind);
+const kindOf = (t: Transition): Kind =>
+  t.kind === "slide" ? `slide-${t.direction}` : t.kind === "wipe" ? `wipe-${t.direction}` : t.kind === "zoom" ? `zoom-${t.direction}` : t.kind;
 
 function toTransition(kind: Kind, durationMs: number): Transition {
   if (kind === "none") return { kind: "none" };
-  if (kind === "fade") return { kind: "fade", durationMs };
+  if (kind === "fade" || kind === "dissolve" || kind === "blur") return { kind, durationMs };
+  if (kind.startsWith("wipe-")) return { kind: "wipe", direction: kind.slice("wipe-".length) as "left" | "right" | "up" | "down", durationMs };
+  if (kind.startsWith("zoom-")) return { kind: "zoom", direction: kind.slice("zoom-".length) as "in" | "out", durationMs };
   return { kind: "slide", direction: kind.slice("slide-".length) as "left" | "right" | "up" | "down", durationMs };
 }
 
@@ -118,7 +144,7 @@ export function SceneSection({ doc, core }: { doc: Doc; core: EditorCore }) {
       </Row>
       <TransitionRows label="Enter" value={scene.enter} onChange={(enter) => set({ enter })} />
       <TransitionRows label="Exit" value={scene.exit} onChange={(exit) => set({ exit })} />
-      <p className="text-[12px] text-muted">Transitions fade or slide against black. A video can be up to {LIMITS.videoMsMax / 1000} seconds long.</p>
+      <p className="text-[12px] text-muted">Transitions fade, dissolve, blur, wipe, zoom or slide. A video can be up to {LIMITS.videoMsMax / 1000} seconds long.</p>
     </Section>
   );
 }

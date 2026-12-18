@@ -221,3 +221,15 @@ Uncommitted on `feat/video-editor` on top of `39417fd` (nothing pushed; `.github
   - Item 3: Owner decision on whether published templates (`backend/templates/draft.ts`) may include author graphics (`sticker` assets).
   - Item 5: Audio / background music track for video designs (schema + migration 0015 + MIME sniffing + playback/export mixing + Terms/Privacy).
   - Item 7: Presenting video designs fullscreen.
+
+## Round 14 (Claude, 2026-12-19): Antigravity Round 13 reviewed and ported onto main
+
+Antigravity's Round 13 sat uncommitted in its own worktree on top of old `main` (`bb8773d`), while `main` had moved on with #86 and #88 (music tracks, captions, audio uploads). This round ports it onto current `main` in `worktrees/ag-review`, branch `review/antigravity-round13`. Nothing is committed.
+
+- **Kept from Antigravity**: 20 new categories plus 20 domain templates (280 total), easing, layer timing, split and trim at the playhead, keyframes, dissolve, blur, wipe and zoom transitions, reverse and freeze for clips, 8 new FX, the multi-track timeline view, preview speed and mute, and full-screen Present for video designs.
+- **Dropped in favour of main**: Antigravity's audio cues, captions, migration `0015_audio_assets`, audio probing and the Terms and Privacy edits; `main`'s versions from #88 cover the same ground. Its video templates now use `main`'s caption shape.
+- **Fixed**: split halves overlapping at the cut, keyframe values outside `LIMITS`, keyframes bypassing template locks, dissolve fading through black instead of blending scenes, wipe and blur state leaking into captions, freeze frame using a playhead from another scene, reversed clips starting to play forwards, Present not pausing the editor player, the duplicate "presentations" category, and video template pages titled "Custom size" with "export a PNG".
+- **Added**: SRT import and export for `main`'s captions (`parseSrt`, `formatSrt`, two buttons in the Captions panel).
+- **Details**: `docs/superpowers/specs/2026-12-18-200-features-20-domains-roadmap.md` section 2.
+- **Checked**: `tsc`, `eslint` and `vitest` for schema (108 tests), engine (675) and web (2138, 1 skipped); browser on port 3790 (dark, light, phone width): playback, dissolve between scenes, Present for a video design, tracks view, keyframe lock, SRT import, and the templates page.
+- **Left**: reversed clips seek every frame, so they may be choppy on slow machines.

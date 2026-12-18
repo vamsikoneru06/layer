@@ -100,7 +100,7 @@ describe("POST /api/templates", () => {
     expect((await publish(alice, { designId: draft.id, thumbnailAssetId: photo.id })).status).toBe(422);
     expect((await publish(bob, { designId: draft.id, thumbnailAssetId: thumb.id })).status).toBe(404);
     expect((await publish(null, { designId: draft.id, thumbnailAssetId: thumb.id })).status).toBe(401);
-    expect((await publish(alice, { designId: draft.id, thumbnailAssetId: thumb.id, category: "weddings" })).status).toBe(400);
+    expect((await publish(alice, { designId: draft.id, thumbnailAssetId: thumb.id, category: "unknown-category" })).status).toBe(400);
   });
 
   it("counts published copies toward the author's quota, and refuses to go over it", async () => {

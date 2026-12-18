@@ -24,8 +24,16 @@ export function checkPolicy(doc: Doc, cmd: Command, mode: EditMode): PolicyResul
     case "insert":
     case "meta":
     case "asset":
-    case "timeline":
       return OK;
+    case "timeline": {
+      // Keyframes set position, scale and rotation, so they are layout: a template's locks apply.
+      const before = doc.video?.layers ?? {};
+      for (const [id, layer] of Object.entries(cmd.video?.layers ?? {})) {
+        const lock = doc.nodes[id]?.lock ?? "free";
+        if (lock !== "free" && layer.keyframes !== before[id]?.keyframes) return { ok: false, reason: lock === "locked" ? LOCKED : LAYOUT_LOCKED };
+      }
+      return OK;
+    }
     case "artboard": {
       // Resizing would pull locked layers (a template's, or ones the person locked) apart; the background is always the user's.
       const resizing = "width" in cmd.patch || "height" in cmd.patch;

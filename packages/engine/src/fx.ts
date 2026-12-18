@@ -34,6 +34,14 @@ export const FX_PRESETS: readonly FxPresetMeta[] = [
   { kind: "snow", label: "Snow", category: "Particles", description: "Soft flakes drifting down", secondaryLabel: "Flake size", defaultIntensity: 0.55, defaultSecondary: 0.5, defaultColor: "#FFFFFF" },
   { kind: "rain", label: "Rain", category: "Particles", description: "Falling streaks and a slightly darker sky", secondaryLabel: "Wind", defaultIntensity: 0.55, defaultSecondary: 0.35, defaultColor: "#CFE0FF" },
   { kind: "confetti", label: "Confetti", category: "Particles", description: "Colourful pieces tumbling down", secondaryLabel: "Piece size", defaultIntensity: 0.55, defaultSecondary: 0.5, defaultColor: "#FF4D8D" },
+  { kind: "chromakey", label: "Color key", category: "Stylize", description: "Make a solid background colour transparent", secondaryLabel: "Softness", defaultIntensity: 0.4, defaultSecondary: 0.25, defaultColor: "#00FF00" },
+  { kind: "pixelate", label: "Pixelate", category: "Stylize", description: "Crisp square pixel grid", secondaryLabel: "Contrast", defaultIntensity: 0.5, defaultSecondary: 0.3, defaultColor: "#FFFFFF" },
+  { kind: "sepia", label: "Warm sepia", category: "Film", description: "Classic warm monochrome film tone", secondaryLabel: "Contrast", defaultIntensity: 0.85, defaultSecondary: 0.35, defaultColor: "#D9B382" },
+  { kind: "invert", label: "Negative", category: "Stylize", description: "Invert colours like film negative", secondaryLabel: "Blend", defaultIntensity: 1, defaultSecondary: 0, defaultColor: "#FFFFFF" },
+  { kind: "posterize", label: "Posterize", category: "Stylize", description: "Reduce colours into bold graphic bands", secondaryLabel: "Bands", defaultIntensity: 0.65, defaultSecondary: 0.45, defaultColor: "#FFFFFF" },
+  { kind: "letterbox", label: "Cinema bars", category: "Lens", description: "Widescreen black bars top and bottom", secondaryLabel: "Fade", defaultIntensity: 0.55, defaultSecondary: 1, defaultColor: "#000000" },
+  { kind: "rgb-split", label: "RGB split", category: "Lens", description: "Animated red and cyan channel drift", secondaryLabel: "Speed", defaultIntensity: 0.5, defaultSecondary: 0.5, defaultColor: "#00F0FF" },
+  { kind: "vignette-pulse", label: "Pulse vignette", category: "Lighting", description: "Rhythmic breathing edge vignette", secondaryLabel: "Rate", defaultIntensity: 0.6, defaultSecondary: 0.45, defaultColor: "#000000" },
 ] as const;
 
 export function fxPresetMeta(kind: FxKind): FxPresetMeta | undefined {
@@ -666,6 +674,145 @@ export function applyCanvasFx(
           p.restore();
         }
       }, intensity);
+      return;
+    }
+
+    case "chromakey": {
+      const tmp = makeScratch(w, h);
+      if (!tmp) {
+        ctx.drawImage(src, 0, 0, w, h);
+        return;
+      }
+      tmp.ctx.drawImage(src, 0, 0, w, h);
+      if ("getImageData" in tmp.ctx && typeof tmp.ctx.getImageData === "function") {
+        const img = tmp.ctx.getImageData(0, 0, w, h);
+        const data = img.data;
+        const [kr, kg, kb] = hexToRgb(fx.color || "#00FF00");
+        const tol = 24 + intensity * 190;
+        const feather = Math.max(8, secondary * 90);
+        for (let i = 0; i < data.length; i += 4) {
+          const dr = data[i]! - kr;
+          const dg = data[i + 1]! - kg;
+          const db = data[i + 2]! - kb;
+          const dist = Math.hypot(dr, dg, db);
+          if (dist < tol) data[i + 3] = 0;
+          else if (dist < tol + feather) data[i + 3] = Math.round(data[i + 3]! * ((dist - tol) / feather));
+        }
+        tmp.ctx.putImageData(img, 0, 0);
+      }
+      ctx.drawImage(tmp.canvas, 0, 0, w, h);
+      return;
+    }
+
+    case "pixelate": {
+      const block = Math.max(2, Math.round(3 + intensity * 38));
+      const sw = Math.max(2, Math.round(w / block));
+      const sh = Math.max(2, Math.round(h / block));
+      const small = makeScratch(sw, sh);
+      if (!small) {
+        ctx.drawImage(src, 0, 0, w, h);
+        return;
+      }
+      setFilter(small.ctx, `contrast(${(1 + secondary * 0.6).toFixed(2)})`);
+      small.ctx.drawImage(src, 0, 0, sw, sh);
+      setFilter(small.ctx, "none");
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(small.canvas, 0, 0, sw, sh, 0, 0, w, h);
+      ctx.restore();
+      return;
+    }
+
+    case "sepia": {
+      ctx.save();
+      setFilter(ctx, `sepia(${intensity.toFixed(2)}) contrast(${(1 + secondary * 0.45).toFixed(2)})`);
+      ctx.drawImage(src, 0, 0, w, h);
+      setFilter(ctx, "none");
+      ctx.restore();
+      return;
+    }
+
+    case "invert": {
+      ctx.save();
+      setFilter(ctx, `invert(${intensity.toFixed(2)})`);
+      ctx.drawImage(src, 0, 0, w, h);
+      setFilter(ctx, "none");
+      ctx.restore();
+      return;
+    }
+
+    case "posterize": {
+      const tmp = makeScratch(w, h);
+      if (!tmp) {
+        ctx.drawImage(src, 0, 0, w, h);
+        return;
+      }
+      tmp.ctx.drawImage(src, 0, 0, w, h);
+      if ("getImageData" in tmp.ctx && typeof tmp.ctx.getImageData === "function") {
+        const img = tmp.ctx.getImageData(0, 0, w, h);
+        const data = img.data;
+        const levels = Math.max(2, Math.round(2 + (1 - secondary) * 8));
+        const step = 255 / (levels - 1);
+        for (let i = 0; i < data.length; i += 4) {
+          data[i] = Math.round(Math.round(data[i]! / step) * step);
+          data[i + 1] = Math.round(Math.round(data[i + 1]! / step) * step);
+          data[i + 2] = Math.round(Math.round(data[i + 2]! / step) * step);
+        }
+        tmp.ctx.putImageData(img, 0, 0);
+      }
+      ctx.drawImage(src, 0, 0, w, h);
+      ctx.save();
+      ctx.globalAlpha = intensity;
+      ctx.drawImage(tmp.canvas, 0, 0, w, h);
+      ctx.restore();
+      return;
+    }
+
+    case "letterbox": {
+      ctx.drawImage(src, 0, 0, w, h);
+      const barH = Math.round(h * (0.04 + intensity * 0.14));
+      const [r, g, b] = hexToRgb(fx.color || "#000000");
+      ctx.save();
+      ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${(0.5 + secondary * 0.5).toFixed(3)})`;
+      ctx.fillRect(0, 0, w, barH);
+      ctx.fillRect(0, h - barH, w, barH);
+      ctx.restore();
+      return;
+    }
+
+    case "rgb-split": {
+      const t = (Math.max(0, tMs) / 1000) * (1 + secondary * 4);
+      const shift = Math.sin(t * 2.5) * (4 + intensity * 18) * (Math.min(w, h) / 720);
+      ctx.drawImage(src, 0, 0, w, h);
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = 0.35 + intensity * 0.35;
+      drawShiftedChannel(ctx, src, w, h, shift, 0, "#FF2E63");
+      drawShiftedChannel(ctx, src, w, h, -shift, 0, fx.color || "#00F0FF");
+      ctx.restore();
+      return;
+    }
+
+    case "vignette-pulse": {
+      const t = (Math.max(0, tMs) / 1000) * (0.8 + secondary * 2.5);
+      const wave = 0.55 + 0.45 * Math.sin(t * Math.PI * 2);
+      const tmp = makeScratch(w, h);
+      if (!tmp) {
+        ctx.drawImage(src, 0, 0, w, h);
+        return;
+      }
+      const [r, g, b] = hexToRgb(fx.color || "#000000");
+      const outer = Math.hypot(w, h) / 2;
+      const inner = outer * (0.2 + (1 - wave) * 0.25);
+      const grad = tmp.ctx.createRadialGradient(w / 2, h / 2, inner, w / 2, h / 2, outer);
+      grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0)`);
+      grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, ${((0.3 + intensity * 0.65) * wave).toFixed(3)})`);
+      tmp.ctx.fillStyle = grad;
+      tmp.ctx.fillRect(0, 0, w, h);
+      tmp.ctx.globalCompositeOperation = "destination-in";
+      tmp.ctx.drawImage(src, 0, 0, w, h);
+      ctx.drawImage(src, 0, 0, w, h);
+      ctx.drawImage(tmp.canvas, 0, 0, w, h);
       return;
     }
 

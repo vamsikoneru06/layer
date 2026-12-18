@@ -1,0 +1,174 @@
+{
+  "schemaVersion": 3,
+  "id": "domain-newsletters",
+  "kind": "template",
+  "meta": {
+    "title": "Sunday Morning Dispatch",
+    "category": "newsletters",
+    "tags": [
+      "newsletter",
+      "digest",
+      "writing",
+      "issue"
+    ],
+    "format": "ig-post"
+  },
+  "artboard": {
+    "width": 1080,
+    "height": 1080,
+    "background": {
+      "type": "solid",
+      "color": "#FCFBF7"
+    }
+  },
+  "root": [
+    "p1",
+    "eyebrow",
+    "h1",
+    "sub"
+  ],
+  "nodes": {
+    "p1": {
+      "id": "p1",
+      "name": "Coffee cup",
+      "transform": {
+        "x": 540,
+        "y": 330,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 880,
+      "height": 480,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 16
+      },
+      "content": {
+        "assetId": "f9e4b2dc-1da2-8793-9adf-4c17ec9cdaa0",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "eyebrow": {
+      "id": "eyebrow",
+      "name": "Issue",
+      "transform": {
+        "x": 540,
+        "y": 638,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 880,
+      "height": 44,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "ISSUE 48 · SUNDAY DISPATCH",
+      "font": {
+        "family": "Inter",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 22,
+      "color": "#6E675F",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 4,
+      "fit": "shrink",
+      "maxChars": 36
+    },
+    "h1": {
+      "id": "h1",
+      "name": "Headline",
+      "transform": {
+        "x": 540,
+        "y": 756,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 880,
+      "height": 160,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Five essays worth reading with coffee",
+      "font": {
+        "family": "Lora",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 58,
+      "color": "#1F1D1A",
+      "align": "left",
+      "lineHeight": 1.15,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 48
+    },
+    "sub": {
+      "id": "sub",
+      "name": "Byline",
+      "transform": {
+        "x": 540,
+        "y": 900,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 880,
+      "height": 64,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Notes on craft, architecture and quiet tools.",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 26,
+      "color": "#5C564E",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 58
+    }
+  },
+  "assets": {
+    "f9e4b2dc-1da2-8793-9adf-4c17ec9cdaa0": {
+      "id": "f9e4b2dc-1da2-8793-9adf-4c17ec9cdaa0",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1050,
+      "height": 1400
+    }
+  },
+  "video": null
+}

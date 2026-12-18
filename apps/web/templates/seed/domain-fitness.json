@@ -1,0 +1,259 @@
+{
+  "schemaVersion": 3,
+  "id": "domain-fitness",
+  "kind": "template",
+  "meta": {
+    "title": "Morning Strength Session",
+    "category": "fitness",
+    "tags": [
+      "gym",
+      "fitness",
+      "strength",
+      "training"
+    ],
+    "format": "video-vertical"
+  },
+  "artboard": {
+    "width": 1080,
+    "height": 1920,
+    "background": {
+      "type": "solid",
+      "color": "#111315"
+    }
+  },
+  "root": [
+    "s1-photo",
+    "s1-shade",
+    "s1-title",
+    "s1-sub"
+  ],
+  "nodes": {
+    "s1-photo": {
+      "id": "s1-photo",
+      "name": "Gym session",
+      "transform": {
+        "x": 540,
+        "y": 960,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1080,
+      "height": 1920,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "17c924b8-4b59-8f41-ab61-238c0a9b72c1",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "s1-shade": {
+      "id": "s1-shade",
+      "name": "Shade",
+      "transform": {
+        "x": 540,
+        "y": 960,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1080,
+      "height": 1920,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "linear",
+        "angle": 180,
+        "stops": [
+          {
+            "offset": 0,
+            "color": "#00000099"
+          },
+          {
+            "offset": 0.5,
+            "color": "#00000033"
+          },
+          {
+            "offset": 1,
+            "color": "#000000CC"
+          }
+        ]
+      },
+      "stroke": null
+    },
+    "s1-title": {
+      "id": "s1-title",
+      "name": "Title",
+      "transform": {
+        "x": 540,
+        "y": 380,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 912,
+      "height": 240,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "6 AM STRENGTH CLUB",
+      "font": {
+        "family": "Bebas Neue",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 128,
+      "color": "#FFFFFF",
+      "align": "left",
+      "lineHeight": 1,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 28
+    },
+    "s1-sub": {
+      "id": "s1-sub",
+      "name": "Schedule",
+      "transform": {
+        "x": 540,
+        "y": 556,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 912,
+      "height": 72,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Small-group coaching · Trial week open",
+      "font": {
+        "family": "Inter",
+        "weight": 600,
+        "style": "normal"
+      },
+      "size": 32,
+      "color": "#E5E7EB",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 48
+    }
+  },
+  "assets": {
+    "17c924b8-4b59-8f41-ab61-238c0a9b72c1": {
+      "id": "17c924b8-4b59-8f41-ab61-238c0a9b72c1",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1120,
+      "height": 1400
+    }
+  },
+  "video": {
+    "scenes": [
+      {
+        "id": "s1",
+        "name": "Workout",
+        "durationMs": 3000,
+        "root": [],
+        "background": null,
+        "enter": {
+          "kind": "blur",
+          "durationMs": 400
+        },
+        "exit": {
+          "kind": "none"
+        }
+      }
+    ],
+    "current": 0,
+    "layers": {
+      "s1-photo": {
+        "animation": null,
+        "clip": null,
+        "camera": {
+          "kind": "zoom-in",
+          "amount": 0.16
+        }
+      },
+      "s1-title": {
+        "animation": {
+          "in": {
+            "kind": "bounce",
+            "durationMs": 550,
+            "delayMs": 100
+          },
+          "out": {
+            "kind": "none",
+            "durationMs": 0,
+            "delayMs": 0
+          }
+        },
+        "clip": null
+      }
+    },
+    "fx": {},
+    "sfx": [],
+    "captions": {
+      "style": {
+        "font": {
+          "family": "Montserrat",
+          "weight": 800,
+          "style": "normal"
+        },
+        "size": 65,
+        "color": "#FFFFFF",
+        "highlight": "#FFD60A",
+        "background": null,
+        "outline": {
+          "color": "#000000",
+          "width": 6
+        },
+        "shadow": true,
+        "uppercase": false,
+        "position": "bottom",
+        "margin": 0.14,
+        "maxWords": 4
+      },
+      "cues": [
+        {
+          "id": "cap-1",
+          "startMs": 100,
+          "endMs": 2800,
+          "text": "Three compound lifts. Forty-five minutes."
+        }
+      ]
+    }
+  }
+}

@@ -61,11 +61,14 @@ export function locate(video: VideoTimeline, t: number): { index: number; local:
   return { index: 0, local: 0 };
 }
 
-/** How a scene is drawn at a moment: its opacity and its offset as a fraction of the artboard. */
+/** How a scene is drawn at a moment: its opacity, offset as a fraction of the artboard, and optional scale/blur/wipe. */
 export interface TransitionState {
   alpha: number;
   dx: number;
   dy: number;
+  scale?: number;
+  blur?: number;
+  wipe?: { direction: "left" | "right" | "up" | "down"; progress: number };
 }
 
 const ease = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2);
@@ -83,6 +86,28 @@ const SLIDE: Record<"left" | "right" | "up" | "down", { x: number; y: number }> 
 function apply(t: Transition, progress: number, entering: boolean): TransitionState {
   const p = Math.max(0, Math.min(1, progress));
   if (t.kind === "fade") return { alpha: entering ? p : 1 - p, dx: 0, dy: 0 };
+  if (t.kind === "dissolve") {
+    const e = ease(p);
+    return { alpha: entering ? e : 1 - e, dx: 0, dy: 0 };
+  }
+  if (t.kind === "blur") {
+    const e = ease(p);
+    const alpha = entering ? e : 1 - e;
+    const blur = entering ? 1 - e : e;
+    return blur > 0 ? { alpha, dx: 0, dy: 0, blur } : { alpha, dx: 0, dy: 0 };
+  }
+  if (t.kind === "zoom") {
+    const e = ease(p);
+    const alpha = entering ? e : 1 - e;
+    const from = t.direction === "in" ? 0.78 : 1.24;
+    const scale = entering ? from + (1 - from) * e : 1 + (from - 1) * e;
+    return { alpha, dx: 0, dy: 0, scale };
+  }
+  if (t.kind === "wipe") {
+    const e = ease(p);
+    const vis = entering ? e : 1 - e;
+    return { alpha: 1, dx: 0, dy: 0, wipe: { direction: t.direction, progress: vis } };
+  }
   if (t.kind === "slide") {
     const d = SLIDE[t.direction];
     const away = entering ? 1 - ease(p) : ease(p);
@@ -106,6 +131,18 @@ export function transitionAt(scene: Scene, local: number): TransitionState {
 const views = new WeakMap<Doc, Map<number, Doc>>();
 
 /** Scene `index` as a still document (the document itself for the scene being edited). Cached. */
+/** The scene a dissolve at `local` ms into scene `index` blends with, and the moment of it that shows. */
+function dissolveNeighbour(video: VideoTimeline, index: number, local: number): { index: number; local: number } | null {
+  const scene = video.scenes[index]!;
+  if (scene.enter.kind === "dissolve" && local < scene.enter.durationMs && index > 0) {
+    return { index: index - 1, local: video.scenes[index - 1]!.durationMs };
+  }
+  if (scene.exit.kind === "dissolve" && local > scene.durationMs - scene.exit.durationMs && index < video.scenes.length - 1) {
+    return { index: index + 1, local: 0 };
+  }
+  return null;
+}
+
 export function sceneView(doc: Doc, index: number): Doc {
   const video = doc.video;
   if (!video || index === video.current) return doc;
@@ -165,14 +202,22 @@ function clipWindow(s: ClipSettings, clipMs: number): { start: number; end: numb
  */
 export function clipTimeFor(settings: ClipSettings, local: number, clipMs: number): number {
   const { start, end, length } = clipWindow(settings, clipMs);
+  if (settings.freezeAtMs !== undefined && settings.freezeAtMs !== null) {
+    return Math.max(start, Math.min(end, settings.freezeAtMs)) / 1000;
+  }
   if (length <= 0) return start / 1000;
   const played = Math.max(0, local) * settings.speed;
+  if (settings.reversed) {
+    if (played < length) return (end - played) / 1000;
+    return (settings.loop ? end - (played % length) : start) / 1000;
+  }
   if (played < length) return (start + played) / 1000;
   return (settings.loop ? start + (played % length) : end) / 1000;
 }
 
-/** True once a clip without loop has run out, so it holds its last frame and stops. */
+/** True once a clip without loop has run out (or is frozen), so it holds its frame and stops. */
 export function clipHeld(settings: ClipSettings, local: number, clipMs: number): boolean {
+  if (settings.freezeAtMs !== undefined && settings.freezeAtMs !== null) return true;
   return !settings.loop && Math.max(0, local) * settings.speed >= clipWindow(settings, clipMs).length;
 }
 
@@ -230,6 +275,22 @@ export function renderFrame(ctx: Ctx, doc: Doc, t: number, base: Mat, o: RenderO
     const { index, local } = locate(doc.video, t);
     const scene = doc.video.scenes[index]!;
     const state = transitionAt(scene, local);
+    // A dissolve blends with the neighbouring scene instead of black: the scene before it as it ends,
+    // or the scene after it as it starts, is drawn underneath while this one fades.
+    const neighbour = dissolveNeighbour(doc.video, index, local);
+    if (neighbour && state.alpha < 1) {
+      const still = sceneView(doc, neighbour.index);
+      const ms = doc.video.scenes[neighbour.index]!.durationMs;
+      const fxMap = doc.video.fx;
+      renderDoc(ctx, animateView(still, doc.video.layers, neighbour.local, ms), base, {
+        ...o,
+        reveal: textReveal(still, doc.video.layers, neighbour.local, ms),
+        looks: layerLooks(still, doc.video.layers, neighbour.local, ms),
+        blurMax: BLUR_MAX,
+        layerFx: fxMap && Object.keys(fxMap).length > 0 ? (nodeId: string) => fxMap[nodeId] ?? null : undefined,
+        fxTimeMs: neighbour.local,
+      });
+    }
     if (state.alpha > 0) {
       const fxMap = doc.video.fx;
       const sceneFx = fxMap?.[scene.id];
@@ -250,7 +311,35 @@ export function renderFrame(ctx: Ctx, doc: Doc, t: number, base: Mat, o: RenderO
               ]);
             })()
           : [1, 0, 0, 1, 0, 0];
-      const shifted = multiply(multiply(base, [1, 0, 0, 1, state.dx * width, state.dy * height]), shakeMat);
+      const scale = state.scale ?? 1;
+      const scaleMat: Mat =
+        scale !== 1
+          ? multiply(multiply([1, 0, 0, 1, width / 2, height / 2], [scale, 0, 0, scale, 0, 0]), [1, 0, 0, 1, -width / 2, -height / 2])
+          : [1, 0, 0, 1, 0, 0];
+      const shifted = multiply(multiply(multiply(base, [1, 0, 0, 1, state.dx * width, state.dy * height]), scaleMat), shakeMat);
+      // The wipe's clip and the blur filter apply to this scene only: restored before the captions.
+      ctx.save();
+      if (state.wipe) {
+        const p = Math.max(0, Math.min(1, state.wipe.progress));
+        ctx.beginPath();
+        switch (state.wipe.direction) {
+          case "left":
+            ctx.rect(0, 0, width * p, height);
+            break;
+          case "right":
+            ctx.rect(width * (1 - p), 0, width * p, height);
+            break;
+          case "up":
+            ctx.rect(0, 0, width, height * p);
+            break;
+          case "down":
+            ctx.rect(0, height * (1 - p), width, height * p);
+            break;
+        }
+        ctx.clip();
+      }
+      const transBlur = state.blur && state.blur > 0 ? Math.round(state.blur * 24 * o.dpr) : 0;
+      if (transBlur > 0 && "filter" in ctx) (ctx as CanvasRenderingContext2D).filter = `blur(${transBlur}px)`;
       const sceneMs = scene.durationMs;
       const still = sceneView(doc, index);
       const view = animateView(still, doc.video.layers, local, sceneMs);
@@ -266,7 +355,7 @@ export function renderFrame(ctx: Ctx, doc: Doc, t: number, base: Mat, o: RenderO
         const ph = Math.max(1, Math.round(height * sy));
         const scratch = makeTimelineScratch(pw, ph);
         if (scratch) {
-          const localBase = multiply([sx, 0, 0, sy, 0, 0], shakeMat);
+          const localBase = multiply(multiply([sx, 0, 0, sy, 0, 0], scaleMat), shakeMat);
           renderDoc(scratch.ctx, view, localBase, { ...renderOpts, alpha: 1 });
           ctx.save();
           ctx.setTransform(base[0] / sx, base[1] / sx, base[2] / sy, base[3] / sy, base[4] + state.dx * width * base[0], base[5] + state.dy * height * base[3]);
@@ -279,6 +368,7 @@ export function renderFrame(ctx: Ctx, doc: Doc, t: number, base: Mat, o: RenderO
       } else {
         renderDoc(ctx, view, shifted, renderOpts);
       }
+      ctx.restore();
     }
     // Captions sit above every scene and its transition, so they read the same all the way through.
     if (doc.video.captions) {
@@ -622,15 +712,26 @@ function normalizeClip(s: ClipSettings, clipMs: number): ClipSettings {
   }
   if (end !== null && end >= max) end = null;
   const volume = Math.round(Math.min(1, Math.max(0, clipVolume(s))) * 100) / 100;
-  // Full volume is the default, so it isn't stored.
-  return volume === 1 ? { trimStartMs: start, trimEndMs: end, speed, loop: s.loop } : { trimStartMs: start, trimEndMs: end, speed, loop: s.loop, volume };
+  const out: ClipSettings = { trimStartMs: start, trimEndMs: end, speed, loop: s.loop };
+  if (volume !== 1) out.volume = volume;
+  if (s.reversed) out.reversed = true;
+  if (s.freezeAtMs !== undefined && s.freezeAtMs !== null) {
+    out.freezeAtMs = clampMs(s.freezeAtMs, 0, max);
+  }
+  return out;
 }
 
 /** How loud a clip plays, 0 to 1. */
 export const clipVolume = (s: ClipSettings): number => s.volume ?? 1;
 
 const sameClip = (a: ClipSettings, b: ClipSettings) =>
-  a.trimStartMs === b.trimStartMs && a.trimEndMs === b.trimEndMs && a.speed === b.speed && a.loop === b.loop && clipVolume(a) === clipVolume(b);
+  a.trimStartMs === b.trimStartMs &&
+  a.trimEndMs === b.trimEndMs &&
+  a.speed === b.speed &&
+  a.loop === b.loop &&
+  clipVolume(a) === clipVolume(b) &&
+  Boolean(a.reversed) === Boolean(b.reversed) &&
+  (a.freezeAtMs ?? null) === (b.freezeAtMs ?? null);
 
 /**
  * Changes the clip settings of a clip frame. Unset fields keep their value; the animation of the
@@ -740,4 +841,70 @@ export function updateSfxCue(doc: Doc, cueId: string, patch: Partial<Pick<SfxCue
   };
   const sfx = existing.map((c, i) => (i === idx ? next : c)).sort((a, b) => a.timeMs - b.timeMs);
   return timeline({ ...video, sfx }, doc.root, doc.artboard.background);
+}
+
+/** Splits a top-level layer in the edited scene at `localMs`, duplicating it into two consecutive timed segments. */
+export function splitLayerAt(doc: Doc, id: NodeId, localMs: number): Command | null {
+  const video = doc.video;
+  const node = doc.nodes[id];
+  if (!video || !node || !doc.root.includes(id)) return null;
+  const sceneMs = video.scenes[video.current]?.durationMs ?? 0;
+  const prevTiming = video.layers[id]?.timing;
+  const start = prevTiming?.startMs ?? 0;
+  const end = prevTiming?.endMs ?? sceneMs;
+  const cut = Math.round(localMs);
+  if (cut - start < 100 || end - cut < 100) return null;
+
+  const copies = cloneSubtree((n) => doc.nodes[n], id, { dx: 0, dy: 0, freeLocks: false });
+  const max = doc.kind === "template" ? LIMITS.templateNodes : LIMITS.designNodes;
+  if (Object.keys(doc.nodes).length + copies.length > max) return null;
+  const copyRootId = copies[0]!.id;
+  const index = doc.root.indexOf(id) + 1;
+
+  const layers = { ...video.layers };
+  const prevSettings = layers[id] ?? { animation: null, clip: null };
+  const anim = prevSettings.animation;
+  const none = { kind: "none" as const, durationMs: 0, delayMs: 0 };
+  // The first half keeps the way in and the second half the way out, so the cut plays straight through.
+  layers[id] = { ...prevSettings, animation: anim && { ...anim, out: none }, timing: { startMs: start, endMs: cut } };
+  layers[copyRootId] = { ...prevSettings, animation: anim && { ...anim, in: none }, timing: { startMs: cut, endMs: end === sceneMs ? null : end } };
+  const effect = video.fx?.[id];
+  const fx = effect ? { ...video.fx, [copyRootId]: effect } : video.fx;
+
+  return chain(doc, [
+    () => ({ type: "insert", nodes: copies, parent: null, index }),
+    (d) => timeline({ ...d.video!, layers, ...(fx ? { fx } : {}) }, d.root, d.artboard.background),
+  ]);
+}
+
+/** Trims a top-level layer's timing start or end inside the current scene to `localMs`. */
+export function trimLayerAt(doc: Doc, id: NodeId, localMs: number, side: "start" | "end"): Command | null {
+  const video = doc.video;
+  if (!video || !doc.nodes[id] || !doc.root.includes(id)) return null;
+  const sceneMs = video.scenes[video.current]?.durationMs ?? 0;
+  const prev = video.layers[id]?.timing;
+  const start = prev?.startMs ?? 0;
+  const end = prev?.endMs ?? sceneMs;
+  const cut = Math.round(localMs);
+  if (side === "start") {
+    if (cut <= 0 || end - cut < 100) return null;
+    const layers = { ...video.layers, [id]: { animation: null, clip: null, ...video.layers[id], timing: { startMs: cut, endMs: prev?.endMs ?? null } } };
+    return timeline({ ...video, layers }, doc.root, doc.artboard.background);
+  }
+  if (cut >= sceneMs || cut - start < 100) return null;
+  const layers = { ...video.layers, [id]: { animation: null, clip: null, ...video.layers[id], timing: { startMs: start, endMs: cut } } };
+  return timeline({ ...video, layers }, doc.root, doc.artboard.background);
+}
+
+/** Freezes a video clip frame at its current playback position (or clears freeze when `freeze` is false). */
+export function freezeFrameAt(doc: Doc, frameId: NodeId, localMs: number, freeze = true): Command | null {
+  const video = doc.video;
+  const node = doc.nodes[frameId];
+  if (!video || node?.type !== "frame" || !node.content) return null;
+  const asset = doc.assets[node.content.assetId];
+  if (asset?.kind !== "video") return null;
+  if (!freeze) return setClipSettings(doc, frameId, { freezeAtMs: null });
+  const current = clipSettings(doc, frameId);
+  const atMs = Math.round(clipTimeFor({ ...current, freezeAtMs: null }, localMs, asset.durationMs) * 1000);
+  return setClipSettings(doc, frameId, { freezeAtMs: atMs });
 }

@@ -904,7 +904,10 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
         designId={local ? undefined : design.id}
         pageId={current.pageId}
         presence={<AlsoHere here={here} pageIds={pageIds} />}
-        onPresent={(state?.doc ?? design.doc).video ? undefined : () => setPresenting(true)}
+        onPresent={() => {
+          playerHandle.current?.pause();
+          setPresenting(true);
+        }}
         compact={compact}
       />
 
@@ -1035,7 +1038,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
                 </div>
                 {state && editor && actions && panel === "properties" && (
                   <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-                    <PropertiesPanel state={state} core={editor.core} actions={actions} mac={mac} image={media?.image} />
+                    <PropertiesPanel state={state} core={editor.core} actions={actions} mac={mac} image={media?.image} getPlayheadMs={() => playerHandle.current?.timeMs() ?? 0} />
                   </div>
                 )}
                 {state && editor && panel === "layers" && <LayersPanel state={state} core={editor.core} />}
@@ -1136,7 +1139,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       )}
       {actions && <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} actions={actions} mac={mac} />}
       <PreferencesDialog open={prefsOpen} onClose={() => setPrefsOpen(false)} />
-      {presenting && <PresentView doc={state?.doc ?? design.doc} designId={local ? undefined : design.id} pageId={current.pageId} onClose={() => setPresenting(false)} />}
+      {presenting && <PresentView doc={state?.doc ?? design.doc} designId={local ? undefined : design.id} pageId={current.pageId} editor={editor} onClose={() => setPresenting(false)} />}
       <DesignInfoDialog open={infoOpen} onClose={() => setInfoOpen(false)} doc={state?.doc ?? design.doc} savedAt={savedAt} />
       <ResizeDialog
         open={resizeOpen}

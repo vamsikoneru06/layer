@@ -299,3 +299,40 @@ export function addCaptionCue(doc: Doc, cue: CaptionCue): Command | null {
   const endMs = Math.max(cue.startMs + 100, Math.min(cue.endMs, next?.startMs ?? cue.endMs));
   return withCaptions(doc, { ...captions, cues: sorted([...captions.cues, { ...cue, endMs }]) });
 }
+
+/** `HH:MM:SS,mmm` (a dot also works) to milliseconds, or null if it isn't a SubRip time. */
+function srtTime(stamp: string): number | null {
+  const m = stamp.trim().match(/^(\d{1,3}):(\d{2}):(\d{2})[,.](\d{1,3})$/);
+  if (!m || Number(m[2]) > 59 || Number(m[3]) > 59) return null;
+  return ((Number(m[1]) * 60 + Number(m[2])) * 60 + Number(m[3])) * 1000 + Number(m[4]!.padEnd(3, "0"));
+}
+
+const pad = (n: number, width: number) => String(n).padStart(width, "0");
+const formatSrtTime = (ms: number) =>
+  `${pad(Math.floor(ms / 3_600_000), 2)}:${pad(Math.floor(ms / 60_000) % 60, 2)}:${pad(Math.floor(ms / 1000) % 60, 2)},${pad(ms % 1000, 3)}`;
+
+/**
+ * Reads a SubRip (.srt) file into captions. Blocks without a valid time line or text are skipped, styling
+ * tags such as <i> are dropped, and times and lengths are kept within the document's limits.
+ */
+export function parseSrt(srt: string, newId: () => string): CaptionCue[] {
+  const cues: CaptionCue[] = [];
+  for (const block of srt.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").split(/\n\s*\n/)) {
+    const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
+    const at = lines.findIndex((l) => l.includes("-->"));
+    if (at < 0) continue;
+    const [from = "", to = ""] = lines[at]!.split("-->");
+    const start = srtTime(from);
+    const end = srtTime(to.trim().split(/\s+/)[0] ?? "");
+    const text = lines.slice(at + 1).join(" ").replace(/<[^>]*>|\{\\[^}]*\}/g, "").replace(/\s+/g, " ").trim().slice(0, LIMITS.captionChars);
+    if (start === null || end === null || !text || start >= LIMITS.videoMsMax) continue;
+    const endMs = Math.min(LIMITS.videoMsMax, end);
+    if (endMs <= start) continue;
+    cues.push({ id: newId(), startMs: start, endMs, text });
+  }
+  return sorted(cues).slice(0, LIMITS.captionCuesMax);
+}
+
+/** Writes captions as a SubRip (.srt) file. */
+export const formatSrt = (cues: readonly CaptionCue[]): string =>
+  sorted([...cues]).map((c, i) => `${i + 1}\n${formatSrtTime(c.startMs)} --> ${formatSrtTime(c.endMs)}\n${c.text}\n`).join("\n");

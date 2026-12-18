@@ -1,12 +1,14 @@
-import { createEmptyDoc, defaultCaptionStyle, validateDoc, type CaptionCue, type Captions, type CaptionWord, type Doc } from "@vash/schema";
+import { createEmptyDoc, defaultCaptionStyle, LIMITS, validateDoc, type CaptionCue, type Captions, type CaptionWord, type Doc } from "@vash/schema";
 import { describe, expect, it } from "vitest";
 import {
   activeWord,
   addCaptionCue,
   captionAt,
   drawCaptions,
+  formatSrt,
   groupWords,
   layoutCaption,
+  parseSrt,
   regroup,
   removeCaptionCue,
   setCaptions,
@@ -207,5 +209,41 @@ describe("editing commands", () => {
     const still = createEmptyDoc({ id: "s", kind: "design", title: "Post", format: "ig-story" });
     expect(setCaptions(still, null)).toBeNull();
     expect(updateCaptionCue(base(), "nope", { text: "x" })).toBeNull();
+  });
+});
+
+describe("SubRip files", () => {
+  const ids = () => {
+    let n = 0;
+    return () => `c${++n}`;
+  };
+
+  it("reads cues, dropping styling tags and blocks it can't use", () => {
+    const srt = "\uFEFF1\r\n00:00:01,000 --> 00:00:02,500\r\n<i>Hello</i>\r\nthere\r\n\r\n2\r\n00:00:00,200 --> 00:00:00,900 X1:0\r\nFirst\r\n\r\n3\r\nnot a time\r\nSkipped\r\n\r\n4\r\n00:00:05,000 --> 00:00:04,000\r\nBackwards\r\n";
+    expect(parseSrt(srt, ids())).toEqual([
+      { id: "c2", startMs: 200, endMs: 900, text: "First" },
+      { id: "c1", startMs: 1000, endMs: 2500, text: "Hello there" },
+    ]);
+  });
+
+  it("keeps times and text within the document's limits", () => {
+    const long = "a".repeat(LIMITS.captionChars + 50);
+    const [cue] = parseSrt(`1\n00:02:59,000 --> 00:05:00,000\n${long}`, ids());
+    expect(cue).toMatchObject({ startMs: 179_000, endMs: LIMITS.videoMsMax });
+    expect(cue!.text).toHaveLength(LIMITS.captionChars);
+    expect(parseSrt("1\n03:00:00,000 --> 03:00:01,000\nToo late", ids())).toEqual([]);
+  });
+
+  it("writes cues that read back the same", () => {
+    const cues = [
+      { id: "b", startMs: 61_004, endMs: 62_000, text: "Later" },
+      { id: "a", startMs: 0, endMs: 1500, text: "Start" },
+    ];
+    const srt = formatSrt(cues);
+    expect(srt).toBe("1\n00:00:00,000 --> 00:00:01,500\nStart\n\n2\n00:01:01,004 --> 00:01:02,000\nLater\n");
+    expect(parseSrt(srt, ids()).map(({ startMs, endMs, text }) => ({ startMs, endMs, text }))).toEqual([
+      { startMs: 0, endMs: 1500, text: "Start" },
+      { startMs: 61_004, endMs: 62_000, text: "Later" },
+    ]);
   });
 });

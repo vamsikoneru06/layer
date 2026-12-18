@@ -1,24 +1,63 @@
 "use client";
 
-import { addScene, duplicateScene, goToScene, locate, moveScene, newNodeId, removeScene, sceneStarts, splitScene, timelineDuration, trimSceneAt, timelineMedia, updateScene, type Command, type Editor } from "@vash/engine";
+import {
+  addScene,
+  audioTrackSpan,
+  duplicateScene,
+  goToScene,
+  layerWindow,
+  locate,
+  moveScene,
+  newNodeId,
+  removeScene,
+  sceneStarts,
+  splitLayerAt,
+  splitScene,
+  timelineDuration,
+  timelineMedia,
+  trimLayerAt,
+  trimSceneAt,
+  updateScene,
+  type Command,
+  type Editor,
+} from "@vash/engine";
 import { LIMITS, type Doc, type Scene } from "@vash/schema";
-import { ArrowLeftToLine, ArrowRightToLine, ChevronLeft, ChevronRight, Copy, Music, Pause, Play, Plus, Repeat, Scissors, Trash2, Volume2 } from "lucide-react";
+import {
+  ArrowLeftToLine,
+  ArrowRightToLine,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Layers,
+  Music,
+  Pause,
+  Play,
+  Plus,
+  Repeat,
+  Scissors,
+  Subtitles,
+  Trash2,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 import { useEffect, useImperativeHandle, useRef, useState, type Ref, type RefObject } from "react";
 import { GlassSurface } from "@/frontend/components/ui/glass-surface";
 import { getSharedAudioContext, playSfxPreset } from "@/frontend/lib/sfx-synth";
 import { cn } from "@/frontend/lib/utils";
+import { setPreviewMuted } from "@/frontend/lib/clip-audio";
 import { formatTime, pauseClips, syncClips, type ClipSource } from "@/frontend/lib/video-playback";
 import { IconButton } from "./icon-button";
 import { SceneThumb, thumbMoment } from "./scene-thumb";
 
-/** What the timeline needs from the image loader: the clips, and a way to wait until media has loaded. */
+/** What the timeline needs from the image loader: the clips and audio tracks, and a way to wait until media has loaded. */
 export interface MediaSource extends ClipSource {
   ready(ids: string[]): Promise<void>;
 }
 
-/** Lets other parts of the editor (the export and panels) stop playback or read the playhead time. */
+/** Lets other parts of the editor (the export and panels) stop playback, seek, or read the playhead time. */
 export interface PlayerHandle {
   pause(): void;
+  seek(ms: number): void;
   timeMs(): number;
   /** Moves the playhead; stopped, the scene there becomes the one being edited. */
   seek(ms: number): void;
@@ -193,7 +232,12 @@ export function TimelineBar({
   const [active, setActive] = useState(false);
   // Loop playback: when on, playing restarts from the beginning at the end. The ref is what the frame loop reads.
   const [looping, setLooping] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [speed, setSpeed] = useState<number>(1);
+  const [tracksOpen, setTracksOpen] = useState(false);
   const loopOn = useRef(false);
+  const mutedRef = useRef(false);
+  const speedRef = useRef(1);
   const [drag, setDrag] = useState<Drag | null>(null);
   const time = useRef(0);
   const mode = useRef<"idle" | "playing" | "scrubbing">("idle");
@@ -203,6 +247,7 @@ export function TimelineBar({
   const lastSfxTick = useRef(0);
 
   const triggerSfxWindow = (fromMs: number, toMs: number, currentDoc: Doc) => {
+    if (mutedRef.current) return;
     const cues = currentDoc.video?.sfx;
     if (!cues?.length) return;
     const ctx = getSharedAudioContext();
@@ -239,7 +284,7 @@ export function TimelineBar({
     const end = timelineDuration(doc.video);
     if (mode.current === "playing") {
       const prev = lastSfxTick.current;
-      const nextTime = Math.min(end, clock.current.from + (now - clock.current.at));
+      const nextTime = Math.min(end, clock.current.from + (now - clock.current.at) * speedRef.current);
       if (nextTime >= end && loopOn.current) {
         time.current = 0;
         clock.current = { from: 0, at: now };
@@ -250,7 +295,7 @@ export function TimelineBar({
         triggerSfxWindow(prev, nextTime, doc);
         lastSfxTick.current = nextTime;
       }
-      syncClips(doc, time.current, media, true);
+      syncClips(doc, time.current, media, true, speedRef.current);
     }
     paint();
     setT(time.current);
@@ -310,16 +355,33 @@ export function TimelineBar({
     setLooping(loopOn.current);
   };
 
+  const toggleMute = () => {
+    mutedRef.current = !mutedRef.current;
+    setMuted(mutedRef.current);
+    setPreviewMuted(mutedRef.current);
+  };
+
+  const cycleSpeed = () => {
+    const speeds = [0.5, 1, 1.5, 2];
+    const next = speeds[(speeds.indexOf(speedRef.current) + 1) % speeds.length] ?? 1;
+    speedRef.current = next;
+    setSpeed(next);
+    if (mode.current === "playing") clock.current = { from: time.current, at: performance.now() };
+  };
+
   useImperativeHandle(handle, () => ({
     pause: () => mode.current !== "idle" && settle(),
-    timeMs: () => time.current,
     seek: (ms: number) => seek(ms),
+    timeMs: () => time.current,
   }));
 
   useEffect(
     () => () => {
       cancelAnimationFrame(frame.current);
-      if (editor.core.doc.video) pauseClips(editor.core.doc, media);
+      if (editor.core.doc.video) {
+        pauseClips(editor.core.doc, media);
+      }
+      setPreviewMuted(false);
     },
     [editor, media],
   );
@@ -351,7 +413,7 @@ export function TimelineBar({
       time.current = next;
       lastSfxTick.current = next;
       clock.current = { from: next, at: performance.now() };
-      syncClips(editor.core.doc, next, media, true);
+      syncClips(editor.core.doc, next, media, true, speedRef.current);
       return;
     }
     time.current = next;
@@ -466,6 +528,35 @@ export function TimelineBar({
         </div>
         <button
           type="button"
+          aria-label={`Playback speed ${speed}x`}
+          title="Cycle preview speed"
+          onClick={cycleSpeed}
+          className="flex h-8 flex-none items-center justify-center rounded-lg px-2 text-[12px] font-medium text-text tabular-nums hover:bg-field"
+        >
+          {speed}x
+        </button>
+        <button
+          type="button"
+          aria-label={muted ? "Unmute preview" : "Mute preview"}
+          aria-pressed={muted}
+          title={muted ? "Unmute preview" : "Mute preview"}
+          onClick={toggleMute}
+          className={cn("flex size-8 flex-none items-center justify-center rounded-lg text-text hover:bg-field [&_svg]:size-[18px]", muted && "bg-field text-muted")}
+        >
+          {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
+        </button>
+        <button
+          type="button"
+          aria-label="Toggle multi-track view"
+          aria-pressed={tracksOpen}
+          title="Layer, audio and caption tracks"
+          onClick={() => setTracksOpen((v) => !v)}
+          className={cn("flex size-8 flex-none items-center justify-center rounded-lg text-text hover:bg-field [&_svg]:size-[18px]", tracksOpen && "bg-field shadow-[inset_0_0_0_1px_var(--text)]")}
+        >
+          <Layers aria-hidden />
+        </button>
+        <button
+          type="button"
           aria-label="Loop playback"
           aria-pressed={looping}
           title="Loop playback"
@@ -496,6 +587,107 @@ export function TimelineBar({
           <ArrowRightToLine aria-hidden />
         </IconButton>
       </div>
+
+      {tracksOpen && (
+        <div className="flex max-h-[136px] flex-col gap-1 overflow-y-auto rounded-xl bg-field/70 p-2 text-[11px]">
+          {doc.root.map((id) => {
+            const node = doc.nodes[id];
+            if (!node) return null;
+            const scene = video.scenes[current]!;
+            const win = layerWindow(video.layers[id]?.timing, scene.durationMs);
+            const leftPct = (win.startMs / scene.durationMs) * 100;
+            const widthPct = Math.max(4, (win.durationMs / scene.durationMs) * 100);
+            const selected = editor.getState().selection.includes(id);
+            const localMs = atScene.index === current ? Math.round(atScene.local) : 0;
+            return (
+              <div key={id} className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => editor.core.select([id])}
+                  className={cn("w-24 flex-none truncate text-left font-medium", selected ? "text-text" : "text-muted hover:text-text")}
+                >
+                  {node.name}
+                </button>
+                <div className="relative h-5 min-w-0 flex-1 rounded-md bg-bg/70">
+                  <button
+                    type="button"
+                    onClick={() => editor.core.select([id])}
+                    title={`${node.name}: ${(win.startMs / 1000).toFixed(1)}s - ${(win.endMs / 1000).toFixed(1)}s`}
+                    className={cn("absolute inset-y-0.5 rounded-sm transition", selected ? "bg-text text-bg" : "bg-text/25 hover:bg-text/40")}
+                    style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
+                  />
+                </div>
+                <div className="flex flex-none items-center gap-0.5">
+                  <button
+                    type="button"
+                    title="Trim layer start to playhead"
+                    onClick={() => dispatch(trimLayerAt(editor.core.doc, id, localMs, "start"))}
+                    className="rounded px-1.5 py-0.5 text-[10px] text-muted hover:bg-line hover:text-text"
+                  >
+                    In
+                  </button>
+                  <button
+                    type="button"
+                    title="Split layer at playhead"
+                    onClick={() => dispatch(splitLayerAt(editor.core.doc, id, localMs))}
+                    className="rounded px-1.5 py-0.5 text-[10px] text-muted hover:bg-line hover:text-text"
+                  >
+                    Split
+                  </button>
+                  <button
+                    type="button"
+                    title="Trim layer end to playhead"
+                    onClick={() => dispatch(trimLayerAt(editor.core.doc, id, localMs, "end"))}
+                    className="rounded px-1.5 py-0.5 text-[10px] text-muted hover:bg-line hover:text-text"
+                  >
+                    Out
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+          {(video.audio ?? []).map((track) => {
+            const span = audioTrackSpan(editor.core.doc, track);
+            return (
+              <div key={track.id} className="flex items-center gap-2">
+                <span className="flex w-24 flex-none items-center gap-1 truncate text-muted">
+                  <Music aria-hidden className="size-3 flex-none" />
+                  <span className="truncate">{track.name || "Music"}</span>
+                </span>
+                <div className="relative h-4 min-w-0 flex-1 rounded-md bg-bg/70">
+                  <button
+                    type="button"
+                    onClick={() => seek(span.startMs)}
+                    title={`${track.name || "Music"}: ${formatTime(span.startMs)} to ${formatTime(span.endMs)}`}
+                    className="absolute inset-y-0.5 rounded-sm bg-text/35 hover:bg-text/55"
+                    style={{ left: `${(span.startMs / duration) * 100}%`, width: `${Math.max(2, ((span.endMs - span.startMs) / duration) * 100)}%` }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+          {(video.captions?.cues.length ?? 0) > 0 && (
+            <div className="flex items-center gap-2">
+              <span className="flex w-24 flex-none items-center gap-1 truncate text-muted">
+                <Subtitles aria-hidden className="size-3 flex-none" />
+                <span>Captions</span>
+              </span>
+              <div className="relative h-4 min-w-0 flex-1 rounded-md bg-bg/70">
+                {video.captions!.cues.map((cap) => (
+                  <button
+                    key={cap.id}
+                    type="button"
+                    onClick={() => seek(cap.startMs)}
+                    title={cap.text}
+                    className="absolute inset-y-0.5 rounded-sm bg-text/30 hover:bg-text/55"
+                    style={{ left: `${(cap.startMs / duration) * 100}%`, width: `${Math.max(1.5, ((cap.endMs - cap.startMs) / duration) * 100)}%` }}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {(video.sfx?.length ?? 0) > 0 && (
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-[11px]">

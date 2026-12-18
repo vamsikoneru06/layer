@@ -1,9 +1,11 @@
-import { FORMATS, type Doc } from "@vash/schema";
+import { FORMATS, VIDEO_FORMATS, type Doc } from "@vash/schema";
 import type { Metadata } from "next";
 import { TemplateDetail } from "@/frontend/components/templates/template-detail";
 import { server } from "@/backend/context";
 
 type Props = { params: Promise<{ id: string }> };
+
+const ALL_FORMATS = { ...FORMATS, ...VIDEO_FORMATS };
 
 const load = async (id: string) => server().publicTemplate(id);
 
@@ -11,8 +13,8 @@ const load = async (id: string) => server().publicTemplate(id);
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = await load((await params).id);
   if (!t) return { title: "Template · VASH" };
-  const format = t.format in FORMATS ? FORMATS[t.format as keyof typeof FORMATS].label : "Custom size";
-  const description = t.description || `${format} template, ${t.width} × ${t.height}. Edit the text and colours in your browser and export a PNG. Free.`;
+  const format = t.format in ALL_FORMATS ? ALL_FORMATS[t.format as keyof typeof ALL_FORMATS].label : "Custom size";
+  const description = t.description || `${format} template, ${t.width} × ${t.height}. Edit the text and colours in your browser and export ${t.format in VIDEO_FORMATS ? "a video" : "a PNG"}. Free.`;
   const title = `${t.title}: ${format} template · VASH`;
   return {
     title,

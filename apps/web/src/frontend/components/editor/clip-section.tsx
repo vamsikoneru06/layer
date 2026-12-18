@@ -1,6 +1,6 @@
 "use client";
 
-import { clipSettings, clipVolume, DEFAULT_CLIP, setClipSettings, updateScene, type ClipPatch, type EditorCore, type EditorState } from "@vash/engine";
+import { clipSettings, clipVolume, DEFAULT_CLIP, freezeFrameAt, locate, setClipSettings, updateScene, type ClipPatch, type EditorCore, type EditorState } from "@vash/engine";
 import { LIMITS } from "@vash/schema";
 import { GlassSurface } from "@/frontend/components/ui/glass-surface";
 import { NumberField, Row, Section, Segmented, Switch } from "./fields";
@@ -13,7 +13,7 @@ const SPEEDS = [
 ] as const;
 
 /** Trim, speed and loop of the video clip in the selected frame. */
-export function ClipSection({ state, core }: { state: EditorState; core: EditorCore }) {
+export function ClipSection({ state, core, getPlayheadMs }: { state: EditorState; core: EditorCore; getPlayheadMs?: () => number }) {
   const { doc, selection } = state;
   if (!doc.video || selection.length !== 1) return null;
   const id = selection[0]!;
@@ -87,6 +87,21 @@ export function ClipSection({ state, core }: { state: EditorState; core: EditorC
       <Row label="Loop">
         <Switch checked={clip.loop} label="Loop the clip" onChange={(loop) => set({ loop })} />
       </Row>
+      <Row label="Reverse">
+        <Switch checked={Boolean(clip.reversed)} label="Play clip backwards" onChange={(reversed) => set({ reversed })} />
+      </Row>
+      <Row label="Freeze frame">
+        <Switch
+          checked={clip.freezeAtMs !== undefined && clip.freezeAtMs !== null}
+          label="Freeze frame at playhead"
+          onChange={(on) => {
+            const at = getPlayheadMs ? locate(doc.video!, getPlayheadMs()) : null;
+            const localMs = at && at.index === doc.video!.current ? at.local : 0;
+            const cmd = freezeFrameAt(core.doc, id, localMs, on);
+            if (cmd) core.dispatch(cmd);
+          }}
+        />
+      </Row>
       <Row label="Sound">
         <Switch checked={clipVolume(clip) > 0} label="Play the clip's sound" onChange={(on) => set({ volume: on ? 1 : 0 })} />
       </Row>
@@ -120,7 +135,7 @@ export function ClipSection({ state, core }: { state: EditorState; core: EditorC
         </p>
         <button
           type="button"
-          onClick={() => set({ ...DEFAULT_CLIP, volume: 1 })}
+          onClick={() => set({ ...DEFAULT_CLIP, volume: 1, reversed: false, freezeAtMs: null })}
           className="flex-none text-[12px] text-muted underline-offset-2 hover:text-text hover:underline"
         >
           Reset

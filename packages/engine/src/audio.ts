@@ -38,6 +38,14 @@ export function audioTimeFor(track: AudioTrack, t: number, fileMs: number): numb
   return track.loop ? (start + (played % length)) / 1000 : null;
 }
 
+/** When a track is heard, in video milliseconds: from its start until its trimmed part ends, or the video ends if it loops. */
+export function audioTrackSpan(doc: Doc, track: AudioTrack): { startMs: number; endMs: number } {
+  const total = doc.video ? timelineDuration(doc.video) : 0;
+  const { length } = audioWindow(track, fileMsOf(doc, track.assetId));
+  const endMs = track.loop ? total : Math.min(total, track.startMs + length);
+  return { startMs: track.startMs, endMs: Math.max(track.startMs, endMs) };
+}
+
 /** The sound files the video's tracks play, for loading before playback or export. */
 export function timelineAudio(doc: Doc): string[] {
   return [...new Set((doc.video?.audio ?? []).map((t) => t.assetId))];

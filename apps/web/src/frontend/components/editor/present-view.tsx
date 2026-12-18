@@ -1,12 +1,17 @@
 "use client";
 
+import { renderFrame, sceneStarts, timelineAudio, timelineDuration, timelineMedia, type Editor, type Measure } from "@vash/engine";
 import type { Doc } from "@vash/schema";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pause, Play, Repeat, Volume2, VolumeX, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { listPages } from "@/frontend/lib/api";
 import { designPhotoLookup } from "@/frontend/lib/collab";
 import { editorJpegRenderer, type PageJpegRenderer } from "@/frontend/lib/export-pages";
+import { createImageLoader } from "@/frontend/lib/images";
 import { presentScale, slideForKey } from "@/frontend/lib/present";
+import { getSharedAudioContext, playSfxPreset } from "@/frontend/lib/sfx-synth";
+import { isPreviewMuted, setPreviewMuted } from "@/frontend/lib/clip-audio";
+import { formatTime, pauseClips, syncClips } from "@/frontend/lib/video-playback";
 import { IconButton } from "./icon-button";
 
 /** The id the API gives a design's first page (its own document). */
@@ -14,13 +19,283 @@ const MAIN_PAGE = "main";
 
 type Slide = { url: string } | { error: string };
 
+let presentMeasureCtx: CanvasRenderingContext2D | null = null;
+const presentMeasure: Measure = (text, font, size) => {
+  presentMeasureCtx ??= document.createElement("canvas").getContext("2d")!;
+  presentMeasureCtx.font = `${font.style} ${font.weight} ${size}px "${font.family}", system-ui, sans-serif`;
+  return presentMeasureCtx.measureText(text).width;
+};
+
+/** Fullscreen interactive video player for video designs (playback, scrubbing, audio, SFX, captions, scene jumps). */
+function VideoPresentView({ doc, designId, editor, onClose }: { doc: Doc; designId?: string; editor?: Editor | null; onClose: () => void }) {
+  const root = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  const video = doc.video!;
+  const duration = timelineDuration(video);
+  const starts = sceneStarts(video);
+
+  const [playing, setPlaying] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [looping, setLooping] = useState(true);
+  const [muted, setMuted] = useState(false);
+  const [t, setT] = useState(0);
+  const [chrome, setChrome] = useState(true);
+
+  const timeRef = useRef(0);
+  const playingRef = useRef(true);
+  const loopingRef = useRef(true);
+  const mutedRef = useRef(false);
+  const clockRef = useRef({ from: 0, at: 0 });
+  const lastSfxRef = useRef(-1);
+  const mediaRef = useRef<ReturnType<typeof createImageLoader> | null>(null);
+
+  // The player starts with sound on; the editor's own mute setting comes back when it closes.
+  useEffect(() => {
+    const before = isPreviewMuted();
+    setPreviewMuted(false);
+    return () => setPreviewMuted(before);
+  }, []);
+
+  useEffect(() => {
+    const el = root.current;
+    let entered = false;
+    if (el && document.fullscreenEnabled && !document.fullscreenElement) {
+      el.requestFullscreen().then(
+        () => {
+          entered = true;
+        },
+        () => {},
+      );
+    }
+    const onChange = () => {
+      if (entered && !document.fullscreenElement) closeRef.current();
+    };
+    document.addEventListener("fullscreenchange", onChange);
+    return () => {
+      document.removeEventListener("fullscreenchange", onChange);
+      if (entered && document.fullscreenElement === el) void document.exitFullscreen().catch(() => {});
+    };
+  }, []);
+
+  useEffect(() => {
+    let raf = 0;
+    let dead = false;
+    const loader = createImageLoader(
+      () => {},
+      undefined,
+      designId ? designPhotoLookup(designId) : undefined,
+    );
+    mediaRef.current = loader;
+
+    const paint = (ms: number) => {
+      const c = canvas.current;
+      const ctx = c?.getContext("2d");
+      if (!c || !ctx) return;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = c.getBoundingClientRect();
+      const pw = Math.max(2, Math.round(rect.width * dpr));
+      const ph = Math.max(2, Math.round(rect.height * dpr));
+      if (c.width !== pw || c.height !== ph) Object.assign(c, { width: pw, height: ph });
+      const s = Math.min(pw / doc.artboard.width, ph / doc.artboard.height);
+      const ox = (pw - doc.artboard.width * s) / 2;
+      const oy = (ph - doc.artboard.height * s) / 2;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, pw, ph);
+      if (editor) {
+        editor.renderFrame(ctx, ms, [s, 0, 0, s, ox, oy], s);
+      } else {
+        renderFrame(ctx, doc, ms, [s, 0, 0, s, ox, oy], { measure: presentMeasure, image: loader.image, dpr: s });
+      }
+    };
+
+    const tick = (now: number) => {
+      if (dead) return;
+      if (playingRef.current) {
+        const prev = lastSfxRef.current;
+        const next = Math.min(duration, clockRef.current.from + (now - clockRef.current.at));
+        if (next >= duration && loopingRef.current) {
+          timeRef.current = 0;
+          clockRef.current = { from: 0, at: now };
+          lastSfxRef.current = -1;
+        } else {
+          timeRef.current = next;
+          if (!mutedRef.current && video.sfx?.length) {
+            const audioCtx = getSharedAudioContext();
+            if (audioCtx) {
+              for (const cue of video.sfx) {
+                if (cue.timeMs > prev && cue.timeMs <= next) playSfxPreset(audioCtx, cue.preset, cue.volume);
+              }
+            }
+          }
+          lastSfxRef.current = next;
+          if (next >= duration) {
+            playingRef.current = false;
+            setPlaying(false);
+            pauseClips(doc, loader);
+          }
+        }
+        syncClips(doc, timeRef.current, loader, playingRef.current);
+        setT(timeRef.current);
+      }
+      paint(timeRef.current);
+      raf = requestAnimationFrame(tick);
+    };
+
+    void loader.ready([...timelineMedia(doc), ...timelineAudio(doc)]).then(() => {
+      if (dead) return;
+      setLoading(false);
+      clockRef.current = { from: 0, at: performance.now() };
+      raf = requestAnimationFrame(tick);
+    });
+
+    return () => {
+      dead = true;
+      cancelAnimationFrame(raf);
+      pauseClips(doc, loader);
+      loader.dispose();
+    };
+  }, [doc, designId, duration, editor, video.sfx]);
+
+  const togglePlay = () => {
+    if (loading) return;
+    getSharedAudioContext();
+    if (playingRef.current) {
+      playingRef.current = false;
+      setPlaying(false);
+      if (mediaRef.current) {
+        pauseClips(doc, mediaRef.current);
+      }
+    } else {
+      if (timeRef.current >= duration - 1) timeRef.current = 0;
+      clockRef.current = { from: timeRef.current, at: performance.now() };
+      lastSfxRef.current = timeRef.current - 1;
+      playingRef.current = true;
+      setPlaying(true);
+    }
+  };
+
+  const seekTo = (ms: number) => {
+    const next = Math.max(0, Math.min(duration, ms));
+    timeRef.current = next;
+    lastSfxRef.current = next;
+    clockRef.current = { from: next, at: performance.now() };
+    setT(next);
+    if (mediaRef.current) {
+      syncClips(doc, next, mediaRef.current, playingRef.current);
+    }
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        closeRef.current();
+      } else if (e.key === " " || e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        e.stopPropagation();
+        togglePlay();
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        e.stopPropagation();
+        const idx = starts.findLastIndex((s) => s < timeRef.current - 200);
+        seekTo(idx >= 0 ? starts[idx]! : 0);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        e.stopPropagation();
+        const idx = starts.findIndex((s) => s > timeRef.current + 50);
+        if (idx >= 0) seekTo(starts[idx]!);
+      }
+    };
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  });
+
+  useEffect(() => {
+    if (!chrome) return;
+    const timer = setTimeout(() => setChrome(false), 2600);
+    return () => clearTimeout(timer);
+  }, [chrome, playing]);
+
+  useEffect(() => {
+    root.current?.focus();
+  }, []);
+
+  return (
+    <div
+      ref={root}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Presenting video"
+      tabIndex={-1}
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black outline-none"
+      onPointerMove={() => setChrome(true)}
+      onClick={togglePlay}
+    >
+      <canvas ref={canvas} className="size-full" />
+      {loading && <p className="absolute text-sm text-white/60">Preparing video…</p>}
+
+      <div
+        className={`glass-panel absolute bottom-6 left-1/2 flex w-[min(540px,92vw)] -translate-x-1/2 items-center gap-2 rounded-xl px-3 py-1.5 transition-opacity duration-300 ${chrome ? "opacity-100" : "pointer-events-none opacity-0"}`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <IconButton label={playing ? "Pause (Space)" : "Play (Space)"} onClick={togglePlay} disabled={loading}>
+          {playing ? <Pause aria-hidden /> : <Play aria-hidden />}
+        </IconButton>
+        <span className="w-24 flex-none text-[12px] text-muted tabular-nums">
+          <span className="text-text">{formatTime(t)}</span> / {formatTime(duration)}
+        </span>
+        <input
+          type="range"
+          aria-label="Video position"
+          min={0}
+          max={duration}
+          step={10}
+          value={t}
+          onChange={(e) => seekTo(Number(e.target.value))}
+          className="h-3 min-w-0 flex-1 cursor-pointer accent-(--text)"
+        />
+        <IconButton
+          label={muted ? "Unmute" : "Mute"}
+          onClick={() => {
+            mutedRef.current = !mutedRef.current;
+            setMuted(mutedRef.current);
+            setPreviewMuted(mutedRef.current);
+          }}
+        >
+          {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
+        </IconButton>
+        <IconButton
+          label={looping ? "Loop on" : "Loop off"}
+          onClick={() => {
+            loopingRef.current = !loopingRef.current;
+            setLooping(loopingRef.current);
+          }}
+        >
+          <Repeat aria-hidden className={looping ? "text-text" : "text-muted"} />
+        </IconButton>
+        <IconButton label="Stop presenting (Esc)" onClick={() => closeRef.current()}>
+          <X aria-hidden />
+        </IconButton>
+      </div>
+    </div>
+  );
+}
+
 /**
- * The design's pages as a slideshow, one page at a time on black, full screen where the browser allows it.
+ * The design's pages as a slideshow (or full-screen video player for video designs), full screen where the browser allows it.
  * Arrow keys, Space, Page Up and Page Down, Home and End move between slides; clicking the left third goes back
  * and anywhere else goes forward. Escape closes it. Each slide is drawn by the export path, so it looks exactly
  * like the downloaded file; the next and previous slides are drawn ahead so moving is instant.
  */
-export function PresentView({ doc, designId, pageId, onClose }: { doc: Doc; designId?: string; pageId: string; onClose: () => void }) {
+export function PresentView({ doc, designId, pageId, editor, onClose }: { doc: Doc; designId?: string; pageId: string; editor?: Editor | null; onClose: () => void }) {
+  if (doc.video) return <VideoPresentView doc={doc} designId={designId} editor={editor} onClose={onClose} />;
+  return <SlidePresentView doc={doc} designId={designId} pageId={pageId} onClose={onClose} />;
+}
+
+function SlidePresentView({ doc, designId, pageId, onClose }: { doc: Doc; designId?: string; pageId: string; onClose: () => void }) {
   const root = useRef<HTMLDivElement>(null);
   const [docs, setDocs] = useState<Doc[] | null>(null);
   const [index, setIndex] = useState(0);

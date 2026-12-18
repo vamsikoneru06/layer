@@ -5,17 +5,22 @@
  * `pnpm --filter @vash/web templates:build` writes them to templates/seed/*.json.
  */
 import {
+  defaultCaptionStyle,
   defaultLayerFx,
   FORMATS,
   VIDEO_FORMATS,
   type AssetRef,
   type CameraKind,
+  type CaptionCue,
+  type CaptionStyle,
   type Doc,
   type Fill,
   type FrameNode,
   type LayerAnimation,
   type LayerFx,
+  type LayerKeyframe,
   type LayerSettings,
+  type LayerTiming,
   type Lock,
   type Node,
   type Scene,
@@ -96,9 +101,11 @@ interface VideoDefinition {
   category: string;
   tags: string[];
   scenes: SceneDef[];
-  layers?: Record<string, { animation?: LayerAnimation | null; camera?: { kind: CameraKind; amount: number } | null }>;
+  layers?: Record<string, { animation?: LayerAnimation | null; camera?: { kind: CameraKind; amount: number } | null; timing?: LayerTiming | null; keyframes?: LayerKeyframe[] }>;
   fx?: Record<string, LayerFx>;
   sfx?: SfxCue[];
+  captions?: CaptionCue[];
+  captionStyle?: CaptionStyle;
 }
 
 function fx(kind: LayerFx["kind"], intensity: number, secondary = 0.45, color = "#FFFFFF"): LayerFx {
@@ -146,7 +153,13 @@ function videoTemplate(d: VideoDefinition): Doc {
 
   const layers: Record<string, LayerSettings> = {};
   for (const [id, cfg] of Object.entries(d.layers ?? {})) {
-    layers[id] = { animation: cfg.animation ?? null, clip: null, ...(cfg.camera ? { camera: cfg.camera } : {}) };
+    layers[id] = {
+      animation: cfg.animation ?? null,
+      clip: null,
+      ...(cfg.camera ? { camera: cfg.camera } : {}),
+      ...(cfg.timing ? { timing: cfg.timing } : {}),
+      ...(cfg.keyframes ? { keyframes: cfg.keyframes } : {}),
+    };
   }
 
   return {
@@ -158,7 +171,14 @@ function videoTemplate(d: VideoDefinition): Doc {
     root: d.scenes[0]!.nodes.map((n) => n.id),
     nodes: allNodes,
     assets,
-    video: { scenes, current: 0, layers, fx: timelineFx, sfx: d.sfx ?? [] },
+    video: {
+      scenes,
+      current: 0,
+      layers,
+      fx: timelineFx,
+      sfx: d.sfx ?? [],
+      ...(d.captions ? { captions: { style: d.captionStyle ?? defaultCaptionStyle(size.width), cues: d.captions } } : {}),
+    },
   };
 }
 const RUST = "#BC361B";
@@ -2035,5 +2055,372 @@ export function seedTemplates(): Doc[] {
     }),
     ...collageLibrary(),
     ...studioLibrary(),
+
+    template({
+      id: "domain-real-estate",
+      title: "Sunlit Residence Listing",
+      format: "ig-post",
+      category: "real-estate",
+      tags: ["property", "home", "architecture", "listing"],
+      background: solid("#F6F4EF"),
+      photos: ["modern-building"],
+      nodes: [
+        photo("p1", "Property exterior", { x: 64, y: 64, w: 952, h: 620 }, "rect", 24),
+        text("tag", "Label", "NEW LISTING", { x: 64, y: 724, w: 320, h: 42 }, { family: "Inter", weight: 700, size: 22, letterSpacing: 4, color: "#6B655D", maxChars: 20 }),
+        text("h1", "Headline", "42 Cedar Courtyards", { x: 64, y: 774, w: 952, h: 86 }, { family: "DM Serif Display", size: 64, color: "#1C1B18", maxChars: 34 }),
+        text("meta", "Details", "3 Bed · 2.5 Bath · 1,980 sq ft · Open Saturday 11 AM", { x: 64, y: 882, w: 952, h: 64 }, { family: "Inter", weight: 500, size: 26, color: "#4D4841", maxChars: 64 }),
+      ],
+    }),
+
+    template({
+      id: "domain-hospitality",
+      title: "Coastal Escape Stay",
+      format: "ig-story",
+      category: "hospitality",
+      tags: ["hotel", "resort", "travel", "stay"],
+      background: solid("#111D24"),
+      photos: ["ocean-waves"],
+      nodes: [
+        photo("p1", "Ocean view", { x: 0, y: 0, w: 1080, h: 1920 }),
+        rect("scrim", "Shade", { x: 0, y: 1080, w: 1080, h: 840 }, linear(180, "#0D171D00", "#0D171DE6")),
+        text("eyebrow", "Eyebrow", "SEASIDE SUITES", { x: 88, y: 1320, w: 904, h: 44 }, { family: "Inter", weight: 600, size: 24, letterSpacing: 5, color: "#C6DCE6", maxChars: 28 }),
+        text("h1", "Headline", "Wake up beside the tide", { x: 88, y: 1380, w: 904, h: 210 }, { family: "Playfair Display", weight: 700, size: 84, lineHeight: 1.08, color: "#FFFFFF", maxChars: 42 }),
+        text("cta", "Callout", "Late autumn stays open for booking", { x: 88, y: 1640, w: 904, h: 64 }, { family: "Inter", size: 30, color: "#DCE9EE", maxChars: 48 }),
+      ],
+    }),
+
+    template({
+      id: "domain-ecommerce",
+      title: "New Drop Sneakers",
+      format: "ig-post",
+      category: "ecommerce",
+      tags: ["store", "product", "shop", "drop"],
+      background: solid("#EFEFEF"),
+      photos: ["sneakers"],
+      nodes: [
+        photo("p1", "Product photo", { x: 100, y: 100, w: 880, h: 620 }, "rect", 28),
+        text("h1", "Product", "COURT LOW 04", { x: 100, y: 760, w: 880, h: 90 }, { family: "Archivo Black", size: 68, color: "#141414", maxChars: 28 }),
+        text("sub", "Offer", "In stock now · Free local delivery this weekend", { x: 100, y: 868, w: 880, h: 72 }, { family: "Inter", weight: 500, size: 28, color: "#525252", maxChars: 56 }),
+      ],
+    }),
+
+    template({
+      id: "domain-local-services",
+      title: "Botanical Care & Studio",
+      format: "poster",
+      category: "local-services",
+      tags: ["studio", "service", "plants", "local"],
+      background: solid("#EEF2EB"),
+      photos: ["plants"],
+      nodes: [
+        photo("p1", "Plant shelf", { x: 110, y: 120, w: 1020, h: 960 }, "arch"),
+        text("h1", "Title", "Greenhouse Care & Repotting", { x: 110, y: 1140, w: 1020, h: 190 }, { family: "DM Serif Display", size: 78, lineHeight: 1.08, color: "#1E3024", align: "center", maxChars: 40 }),
+        text("sub", "Schedule", "Home visits every Wednesday and Saturday · Book a slot", { x: 110, y: 1380, w: 1020, h: 90 }, { family: "Inter", weight: 500, size: 32, color: "#435949", align: "center", maxChars: 64 }),
+      ],
+    }),
+
+    videoTemplate({
+      id: "domain-automotive",
+      title: "Touring & Service Reel",
+      format: "video-landscape",
+      category: "automotive",
+      tags: ["auto", "garage", "car", "touring"],
+      captions: [
+        { id: "cap-1", startMs: 200, endMs: 2600, text: "Full 40-point inspection before every trip." },
+        { id: "cap-2", startMs: 2800, endMs: 5600, text: "Book your weekend service bay online." },
+      ],
+      layers: {
+        "s1-photo": { camera: { kind: "pan-right", amount: 0.14 } },
+        "s1-title": { animation: { in: { kind: "slide-left", durationMs: 500, delayMs: 150, easing: "ease-out" }, out: { kind: "none", durationMs: 0, delayMs: 0 } } },
+        "s2-title": { timing: { startMs: 200, endMs: null }, animation: { in: { kind: "zoom-in", durationMs: 450, delayMs: 0, easing: "spring" }, out: { kind: "none", durationMs: 0, delayMs: 0 } } },
+      },
+      scenes: [
+        {
+          id: "s1",
+          name: "Road check",
+          durationMs: 2800,
+          enter: { kind: "wipe", direction: "left", durationMs: 400 },
+          background: solid("#141619"),
+          photos: { "s1-photo": "road-trip" },
+          nodes: [
+            photo("s1-photo", "Road trip", { x: 0, y: 0, w: 1920, h: 1080 }),
+            rect("s1-shade", "Shade", { x: 0, y: 0, w: 1920, h: 1080 }, linear(90, "#0E1014CC", "#0E101422")),
+            text("s1-title", "Headline", "READY FOR THE OPEN ROAD", { x: 120, y: 260, w: 1120, h: 240 }, { family: "Bebas Neue", size: 132, lineHeight: 1.02, color: "#FFFFFF", maxChars: 34 }),
+          ],
+        },
+        {
+          id: "s2",
+          name: "Workshop",
+          durationMs: 3000,
+          enter: { kind: "zoom", direction: "in", durationMs: 400 },
+          background: solid("#1B1E23"),
+          nodes: [
+            text("s2-title", "Offer", "NORTHSIDE AUTO CARE", { x: 200, y: 360, w: 1520, h: 160 }, { family: "Archivo Black", size: 96, color: "#FFFFFF", align: "center", maxChars: 30 }),
+            text("s2-sub", "Hours", "Diagnostics · Brakes · Alignment · Mon to Sat", { x: 200, y: 540, w: 1520, h: 72 }, { family: "Inter", size: 36, color: "#B8C0CC", align: "center", maxChars: 56 }),
+          ],
+        },
+      ],
+    }),
+
+    videoTemplate({
+      id: "domain-fitness",
+      title: "Morning Strength Session",
+      format: "video-vertical",
+      category: "fitness",
+      tags: ["gym", "fitness", "strength", "training"],
+      captions: [
+        { id: "cap-1", startMs: 100, endMs: 2800, text: "Three compound lifts. Forty-five minutes." },
+      ],
+      layers: {
+        "s1-photo": { camera: { kind: "zoom-in", amount: 0.16 } },
+        "s1-title": { animation: { in: { kind: "bounce", durationMs: 550, delayMs: 100 }, out: { kind: "none", durationMs: 0, delayMs: 0 } } },
+      },
+      scenes: [
+        {
+          id: "s1",
+          name: "Workout",
+          durationMs: 3000,
+          enter: { kind: "blur", durationMs: 400 },
+          background: solid("#111315"),
+          photos: { "s1-photo": "workout" },
+          nodes: [
+            photo("s1-photo", "Gym session", { x: 0, y: 0, w: 1080, h: 1920 }),
+            rect("s1-shade", "Shade", { x: 0, y: 0, w: 1080, h: 1920 }, linear(180, "#00000099", "#00000033", "#000000CC")),
+            text("s1-title", "Title", "6 AM STRENGTH CLUB", { x: 84, y: 260, w: 912, h: 240 }, { family: "Bebas Neue", size: 128, lineHeight: 1, color: "#FFFFFF", maxChars: 28 }),
+            text("s1-sub", "Schedule", "Small-group coaching · Trial week open", { x: 84, y: 520, w: 912, h: 72 }, { family: "Inter", weight: 600, size: 32, color: "#E5E7EB", maxChars: 48 }),
+          ],
+        },
+      ],
+    }),
+
+    template({
+      id: "domain-beauty-salon",
+      title: "Botanical Spa Ritual",
+      format: "ig-story",
+      category: "beauty-salon",
+      tags: ["salon", "beauty", "spa", "skincare"],
+      background: solid("#F6EFEA"),
+      photos: ["flowers-vase"],
+      nodes: [
+        photo("p1", "Botanicals", { x: 120, y: 220, w: 840, h: 980 }, "arch"),
+        text("h1", "Headline", "Calm Skin & Hair Studio", { x: 100, y: 1270, w: 880, h: 180 }, { family: "Playfair Display", weight: 700, size: 72, lineHeight: 1.1, color: "#332924", align: "center", maxChars: 36 }),
+        text("sub", "Details", "Facial rituals · Botanical colour · Book online", { x: 100, y: 1490, w: 880, h: 80 }, { family: "Inter", size: 30, color: "#6E5E55", align: "center", maxChars: 54 }),
+      ],
+    }),
+
+    template({
+      id: "domain-healthcare",
+      title: "Fresh Nutrition Guide",
+      format: "ig-post",
+      category: "healthcare",
+      tags: ["clinic", "wellness", "health", "nutrition"],
+      background: solid("#F3F7F4"),
+      photos: ["vegetables"],
+      nodes: [
+        photo("p1", "Fresh produce", { x: 80, y: 80, w: 920, h: 560 }, "rect", 24),
+        text("h1", "Title", "Five seasonal habits for steady energy", { x: 80, y: 688, w: 920, h: 150 }, { family: "Poppins", weight: 700, size: 52, lineHeight: 1.15, color: "#1B3328", maxChars: 48 }),
+        text("sub", "Clinic", "Oakridge Preventive Clinic · Weekly note", { x: 80, y: 882, w: 920, h: 64 }, { family: "Inter", weight: 500, size: 26, color: "#4D6B5C", maxChars: 52 }),
+      ],
+    }),
+
+    template({
+      id: "domain-fashion-retail",
+      title: "Autumn Rack Edit",
+      format: "ig-story",
+      category: "fashion-retail",
+      tags: ["fashion", "boutique", "lookbook", "apparel"],
+      background: solid("#FAF8F5"),
+      photos: ["clothes-rack", "fashion-model"],
+      nodes: [
+        photo("p1", "Boutique rack", { x: 80, y: 120, w: 920, h: 680 }, "rect", 16),
+        photo("p2", "Street look", { x: 80, y: 836, w: 460, h: 620 }, "rect", 16),
+        text("h1", "Title", "THE LINEN EDIT", { x: 580, y: 900, w: 420, h: 220 }, { family: "Playfair Display", weight: 700, size: 68, lineHeight: 1.05, color: "#1D1B19", maxChars: 24 }),
+        text("sub", "Copy", "Tailored layers in sand, slate and espresso. Sizes XS to XXL.", { x: 580, y: 1140, w: 420, h: 180 }, { family: "Inter", size: 28, lineHeight: 1.35, color: "#57524C", maxChars: 72 }),
+      ],
+    }),
+
+    template({
+      id: "domain-pets",
+      title: "Trail Companions Day",
+      format: "ig-post",
+      category: "pets",
+      tags: ["pets", "dogs", "vet", "outdoors"],
+      background: solid("#F4F1EA"),
+      photos: ["forest-trail"],
+      nodes: [
+        photo("p1", "Trail walk", { x: 90, y: 90, w: 900, h: 580 }, "rect", 24),
+        text("h1", "Headline", "Weekend Pack Walk & Checkup", { x: 90, y: 710, w: 900, h: 140 }, { family: "Bricolage Grotesque", weight: 700, size: 56, lineHeight: 1.12, color: "#26231E", maxChars: 42 }),
+        text("sub", "Info", "Sunday 8:30 AM · Pinecrest Gate · All breeds welcome", { x: 90, y: 880, w: 900, h: 64 }, { family: "Inter", weight: 500, size: 26, color: "#5D574C", maxChars: 58 }),
+      ],
+    }),
+
+    template({
+      id: "domain-saas-tech",
+      title: "Product Launch Roadmap",
+      format: "presentation",
+      category: "saas-tech",
+      tags: ["saas", "startup", "software", "product"],
+      background: solid("#0F1218"),
+      photos: ["team-office"],
+      nodes: [
+        photo("p1", "Engineering team", { x: 1020, y: 140, w: 760, h: 800 }, "rect", 24),
+        text("tag", "Eyebrow", "Q4 RELEASE BRIEF", { x: 140, y: 220, w: 760, h: 48 }, { family: "Space Grotesk", weight: 600, size: 26, letterSpacing: 4, color: "#94A3B8", maxChars: 28 }),
+        text("h1", "Headline", "Ship faster with shared workflows", { x: 140, y: 300, w: 780, h: 280 }, { family: "Space Grotesk", weight: 700, size: 84, lineHeight: 1.06, color: "#F8FAFC", maxChars: 44 }),
+        text("sub", "Summary", "Automated checks, live team reviews, and zero-downtime rollouts.", { x: 140, y: 630, w: 760, h: 140 }, { family: "Inter", size: 32, lineHeight: 1.35, color: "#CBD5E1", maxChars: 80 }),
+      ],
+    }),
+
+    template({
+      id: "domain-education",
+      title: "Study Cohort Thumbnail",
+      format: "yt-thumbnail",
+      category: "education",
+      tags: ["course", "school", "study", "lecture"],
+      background: solid("#FAF6EE"),
+      photos: ["books", "graduate"],
+      nodes: [
+        photo("p1", "Books", { x: 640, y: 60, w: 580, h: 600 }, "rect", 20),
+        photo("p2", "Student", { x: 64, y: 420, w: 220, h: 220 }, "ellipse"),
+        text("h1", "Title", "SYSTEM DESIGN IN 6 LESSONS", { x: 64, y: 90, w: 530, h: 260 }, { family: "Poppins", weight: 800, size: 62, lineHeight: 1.08, color: "#1C1A17", maxChars: 36 }),
+        text("sub", "Subhead", "Cohort starts Monday · Open syllabus", { x: 310, y: 490, w: 300, h: 90 }, { family: "Inter", weight: 600, size: 24, lineHeight: 1.25, color: "#4D463D", maxChars: 44 }),
+      ],
+    }),
+
+    template({
+      id: "domain-legal-finance",
+      title: "Advisory & Wealth Brief",
+      format: "linkedin-banner",
+      category: "legal-finance",
+      tags: ["finance", "legal", "advisory", "corporate"],
+      background: solid("#16202A"),
+      photos: ["speaker"],
+      nodes: [
+        photo("p1", "Advisor portrait", { x: 64, y: 58, w: 280, h: 280 }, "ellipse"),
+        text("h1", "Firm", "KAVYA RAO · TAX & CORPORATE COUNSEL", { x: 400, y: 112, w: 1100, h: 86 }, { family: "Inter", weight: 700, size: 42, letterSpacing: 1.5, color: "#FFFFFF", maxChars: 48 }),
+        text("sub", "Tagline", "Clear compliance, cross-border filings, and quarterly reviews.", { x: 400, y: 210, w: 1100, h: 64 }, { family: "Inter", size: 28, color: "#B8C7D4", maxChars: 68 }),
+      ],
+    }),
+
+    template({
+      id: "domain-newsletters",
+      title: "Sunday Morning Dispatch",
+      format: "ig-post",
+      category: "newsletters",
+      tags: ["newsletter", "digest", "writing", "issue"],
+      background: solid("#FCFBF7"),
+      photos: ["coffee-cup"],
+      nodes: [
+        photo("p1", "Coffee cup", { x: 100, y: 90, w: 880, h: 480 }, "rect", 16),
+        text("eyebrow", "Issue", "ISSUE 48 · SUNDAY DISPATCH", { x: 100, y: 616, w: 880, h: 44 }, { family: "Inter", weight: 700, size: 22, letterSpacing: 4, color: "#6E675F", maxChars: 36 }),
+        text("h1", "Headline", "Five essays worth reading with coffee", { x: 100, y: 676, w: 880, h: 160 }, { family: "Lora", weight: 700, size: 58, lineHeight: 1.15, color: "#1F1D1A", maxChars: 48 }),
+        text("sub", "Byline", "Notes on craft, architecture and quiet tools.", { x: 100, y: 868, w: 880, h: 64 }, { family: "Inter", size: 26, color: "#5C564E", maxChars: 58 }),
+      ],
+    }),
+
+    template({
+      id: "domain-weddings",
+      title: "Evening Garden Vows",
+      format: "invitation",
+      category: "weddings",
+      tags: ["wedding", "vows", "ceremony", "invitation"],
+      background: solid("#F8F4EC"),
+      photos: ["wedding-couple"],
+      nodes: [
+        photo("p1", "Couple", { x: 240, y: 160, w: 1020, h: 1120 }, "arch"),
+        text("h1", "Names", "Meera & Rohan", { x: 160, y: 1360, w: 1180, h: 160 }, { family: "Dancing Script", weight: 700, size: 120, color: "#2F2721", align: "center", maxChars: 28 }),
+        text("sub", "Details", "Invite you to celebrate their wedding\nSaturday, 22 November · 5:30 PM · Jaipur", { x: 160, y: 1560, w: 1180, h: 180 }, { family: "Lora", size: 40, lineHeight: 1.4, color: "#5B4E44", align: "center", maxChars: 96 }),
+      ],
+    }),
+
+    template({
+      id: "domain-sports-clubs",
+      title: "Alpine Trail Club Run",
+      format: "poster",
+      category: "sports-clubs",
+      tags: ["running", "club", "sports", "trail"],
+      background: solid("#151C24"),
+      photos: ["sunrise-mountains"],
+      nodes: [
+        photo("p1", "Mountain sunrise", { x: 80, y: 80, w: 1080, h: 1020 }, "rect", 24),
+        text("h1", "Club", "DAWN RIDGE 12K", { x: 80, y: 1160, w: 1080, h: 150 }, { family: "Bebas Neue", size: 124, color: "#FFFFFF", maxChars: 24 }),
+        text("sub", "Details", "Sunday 6:00 AM · Basecamp Trailhead · Pace groups 5:00 to 6:30", { x: 80, y: 1350, w: 1080, h: 120 }, { family: "Inter", weight: 500, size: 32, lineHeight: 1.3, color: "#C5D2DF", maxChars: 72 }),
+      ],
+    }),
+
+    videoTemplate({
+      id: "domain-music-audio",
+      title: "Studio Podcast Teaser",
+      format: "video-vertical",
+      category: "music-audio",
+      tags: ["podcast", "music", "audio", "episode"],
+      captions: [
+        { id: "cap-1", startMs: 200, endMs: 2600, text: "How independent studios record live sessions." },
+      ],
+      layers: {
+        "s1-photo": { camera: { kind: "zoom-out", amount: 0.14 } },
+        "s1-title": { animation: { in: { kind: "pop", durationMs: 500, delayMs: 120 }, out: { kind: "none", durationMs: 0, delayMs: 0 } } },
+      },
+      scenes: [
+        {
+          id: "s1",
+          name: "Podcast clip",
+          durationMs: 3000,
+          enter: { kind: "dissolve", durationMs: 400 },
+          background: solid("#16131A"),
+          photos: { "s1-photo": "podcast-mic" },
+          nodes: [
+            photo("s1-photo", "Studio mic", { x: 90, y: 160, w: 900, h: 1040 }, "rect", 28),
+            text("s1-title", "Title", "SOUNDCHECK PODCAST", { x: 90, y: 1260, w: 900, h: 180 }, { family: "Space Grotesk", weight: 700, size: 78, lineHeight: 1.06, color: "#FFFFFF", align: "center", maxChars: 30 }),
+            text("s1-sub", "Episode", "Episode 19 · Out now everywhere", { x: 90, y: 1470, w: 900, h: 64 }, { family: "Inter", size: 30, color: "#C7C2CE", align: "center", maxChars: 42 }),
+          ],
+        },
+      ],
+    }),
+
+    template({
+      id: "domain-gaming-streams",
+      title: "Late Night Live Stream",
+      format: "yt-thumbnail",
+      category: "gaming-streams",
+      tags: ["gaming", "stream", "live", "esports"],
+      background: solid("#12131A"),
+      photos: ["concert"],
+      nodes: [
+        photo("p1", "Stage glow", { x: 0, y: 0, w: 1280, h: 720 }),
+        rect("shade", "Shade", { x: 0, y: 0, w: 1280, h: 720 }, linear(90, "#0B0C12E0", "#0B0C1240")),
+        text("h1", "Headline", "FINALS NIGHT LIVE", { x: 80, y: 190, w: 860, h: 220 }, { family: "Archivo Black", size: 92, lineHeight: 1.04, color: "#FFFFFF", maxChars: 24 }),
+        text("sub", "Subhead", "8 PM IST · Co-op run + viewer matches", { x: 80, y: 430, w: 820, h: 64 }, { family: "Inter", weight: 600, size: 30, color: "#E2E8F0", maxChars: 46 }),
+      ],
+    }),
+
+    template({
+      id: "domain-photography",
+      title: "Monochrome Portrait Series",
+      format: "ig-post",
+      category: "photography",
+      tags: ["photography", "portfolio", "portrait", "gallery"],
+      background: solid("#181818"),
+      photos: ["portrait-bw"],
+      nodes: [
+        photo("p1", "Portrait", { x: 140, y: 100, w: 800, h: 660 }, "rect", 4),
+        text("h1", "Series", "STUDIES IN LIGHT · 2026", { x: 140, y: 808, w: 800, h: 68 }, { family: "Inter", weight: 600, size: 32, letterSpacing: 4, color: "#F5F5F5", align: "center", maxChars: 34 }),
+        text("sub", "Credit", "35mm Silver Gelatin · Exhibition Print Series", { x: 140, y: 888, w: 800, h: 52 }, { family: "Inter", size: 22, color: "#A3A3A3", align: "center", maxChars: 56 }),
+      ],
+    }),
+
+    template({
+      id: "domain-nonprofit",
+      title: "Clean Coast Community Drive",
+      format: "poster",
+      category: "nonprofit",
+      tags: ["nonprofit", "volunteer", "community", "cause"],
+      background: solid("#F2F6F7"),
+      photos: ["sea-swim"],
+      nodes: [
+        photo("p1", "Coastline", { x: 90, y: 90, w: 1060, h: 920 }, "rect", 24),
+        text("h1", "Headline", "Clean Coast Saturday", { x: 90, y: 1080, w: 1060, h: 150 }, { family: "Poppins", weight: 700, size: 84, color: "#122C34", maxChars: 30 }),
+        text("sub", "Details", "Bring reusable gloves · 7:00 AM at North Pier · Bags and water provided", { x: 90, y: 1260, w: 1060, h: 120 }, { family: "Inter", weight: 500, size: 32, lineHeight: 1.35, color: "#3A5A64", maxChars: 80 }),
+      ],
+    }),
   ];
 }

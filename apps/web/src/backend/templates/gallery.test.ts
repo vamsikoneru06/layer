@@ -75,7 +75,7 @@ describe("GET /api/templates", () => {
   it.each([
     "?q=" + "x".repeat(101),
     "?q=a%00b",
-    "?category=weddings",
+    "?category=unknown-category",
     "?format=a4",
     "?sort=random",
     "?cursor=abc",
