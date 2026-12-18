@@ -229,6 +229,7 @@ describe("SubRip files", () => {
   it("leaves no angle brackets behind, even from nested tags", () => {
     const [cue] = parseSrt("1\n00:00:01,000 --> 00:00:02,000\n<<b>script>alert(1)<</b>/script> 2 < 3", ids());
     expect(cue!.text).not.toMatch(/[<>]/);
+    expect(parseSrt("1\n00:00:01,000 --> 00:00:02,000\n<i>Hi</i> 2 < 3", ids())[0]!.text).toBe("Hi 2 3");
   });
 
   it("keeps times and text within the document's limits", () => {

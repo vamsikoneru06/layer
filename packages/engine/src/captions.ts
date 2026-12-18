@@ -311,6 +311,21 @@ const pad = (n: number, width: number) => String(n).padStart(width, "0");
 const formatSrtTime = (ms: number) =>
   `${pad(Math.floor(ms / 3_600_000), 2)}:${pad(Math.floor(ms / 60_000) % 60, 2)}:${pad(Math.floor(ms / 1000) % 60, 2)},${pad(ms % 1000, 3)}`;
 
+/** Drops styling tags such as <i>, and every angle bracket, keeping the text after a < that never closes. */
+function stripTags(text: string): string {
+  let out = "";
+  let pending = "";
+  let depth = 0;
+  for (const ch of text) {
+    if (ch === "<") depth++;
+    else if (ch === ">") {
+      if (depth > 0 && --depth === 0) pending = "";
+    } else if (depth > 0) pending += ch;
+    else out += ch;
+  }
+  return out + pending;
+}
+
 /**
  * Reads a SubRip (.srt) file into captions. Blocks without a valid time line or text are skipped, styling
  * tags such as <i> are dropped, and times and lengths are kept within the document's limits.
@@ -324,7 +339,7 @@ export function parseSrt(srt: string, newId: () => string): CaptionCue[] {
     const [from = "", to = ""] = lines[at]!.split("-->");
     const start = srtTime(from);
     const end = srtTime(to.trim().split(/\s+/)[0] ?? "");
-    const text = lines.slice(at + 1).join(" ").replace(/<[^>]*>|\{\\[^}]*\}/g, "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, LIMITS.captionChars);
+    const text = stripTags(lines.slice(at + 1).join(" ")).replace(/\{\\[^}]*\}/g, "").replace(/\s+/g, " ").trim().slice(0, LIMITS.captionChars);
     if (start === null || end === null || !text || start >= LIMITS.videoMsMax) continue;
     const endMs = Math.min(LIMITS.videoMsMax, end);
     if (endMs <= start) continue;
