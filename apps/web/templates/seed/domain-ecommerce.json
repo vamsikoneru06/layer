@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 3,
+  "id": "domain-ecommerce",
+  "kind": "template",
+  "meta": {
+    "title": "New Drop Sneakers",
+    "category": "ecommerce",
+    "tags": [
+      "store",
+      "product",
+      "shop",
+      "drop"
+    ],
+    "format": "ig-post"
+  },
+  "artboard": {
+    "width": 1080,
+    "height": 1080,
+    "background": {
+      "type": "solid",
+      "color": "#EFEFEF"
+    }
+  },
+  "root": [
+    "p1",
+    "h1",
+    "sub"
+  ],
+  "nodes": {
+    "p1": {
+      "id": "p1",
+      "name": "Product photo",
+      "transform": {
+        "x": 540,
+        "y": 410,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 880,
+      "height": 620,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 28
+      },
+      "content": {
+        "assetId": "df02f526-6d93-81c5-8e3b-8bfb798ffab9",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "h1": {
+      "id": "h1",
+      "name": "Product",
+      "transform": {
+        "x": 540,
+        "y": 805,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 880,
+      "height": 90,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "COURT LOW 04",
+      "font": {
+        "family": "Archivo Black",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 68,
+      "color": "#141414",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 28
+    },
+    "sub": {
+      "id": "sub",
+      "name": "Offer",
+      "transform": {
+        "x": 540,
+        "y": 904,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 880,
+      "height": 72,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "In stock now · Free local delivery this weekend",
+      "font": {
+        "family": "Inter",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 28,
+      "color": "#525252",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 56
+    }
+  },
+  "assets": {
+    "df02f526-6d93-81c5-8e3b-8bfb798ffab9": {
+      "id": "df02f526-6d93-81c5-8e3b-8bfb798ffab9",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 933,
+      "height": 1400
+    }
+  },
+  "video": null
+}

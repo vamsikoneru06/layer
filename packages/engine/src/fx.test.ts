@@ -24,6 +24,14 @@ const EXPECTED_ACTIVE_FX: readonly FxKind[] = [
   "snow",
   "rain",
   "confetti",
+  "chromakey",
+  "pixelate",
+  "sepia",
+  "invert",
+  "posterize",
+  "letterbox",
+  "rgb-split",
+  "vignette-pulse",
 ];
 
 describe("fx presets & deterministic shake math", () => {

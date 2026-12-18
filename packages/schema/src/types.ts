@@ -244,13 +244,18 @@ export type AssetRef = ImageAssetRef | VideoAssetRef | AudioAssetRef | FontAsset
 export type VisualAssetRef = ImageAssetRef | VideoAssetRef;
 
 /**
- * How a scene comes in or goes out. Transitions play against black: "fade" fades from or to black,
- * "slide" moves the scene in from (or out towards) one edge.
+ * How a scene comes in or goes out. Transitions play against black (or dissolve/wipe/zoom/blur):
+ * "fade" fades from or to black, "slide" moves the scene in/out, "dissolve" cross-blends opacity,
+ * "wipe" reveals/hides with an edge sweep, "zoom" scales from/to a focal point, "blur" fades with blur.
  */
 export type Transition =
   | { kind: "none" }
   | { kind: "fade"; durationMs: number }
-  | { kind: "slide"; direction: "left" | "right" | "up" | "down"; durationMs: number };
+  | { kind: "dissolve"; durationMs: number }
+  | { kind: "blur"; durationMs: number }
+  | { kind: "slide"; direction: "left" | "right" | "up" | "down"; durationMs: number }
+  | { kind: "wipe"; direction: "left" | "right" | "up" | "down"; durationMs: number }
+  | { kind: "zoom"; direction: "in" | "out"; durationMs: number };
 
 /**
  * One scene of a video: a page-like canvas shown for `durationMs`.
@@ -291,11 +296,15 @@ export type MotionKind =
 /** A motion that repeats for the whole scene, on top of the in and out motions. */
 export type LoopKind = "pulse" | "float" | "spin" | "wiggle" | "swing" | "heartbeat";
 
+export type EasingKind = "linear" | "ease-in" | "ease-out" | "ease-in-out" | "spring";
+
 export interface LayerMotion {
   kind: MotionKind;
   durationMs: number;
-  /** "in": wait this long after the scene starts. "out": finish this long before the scene ends. */
+  /** "in": wait this long after the layer appears. "out": finish this long before the layer ends. */
   delayMs: number;
+  /** Easing curve for the motion. Absent defaults to ease-out. */
+  easing?: EasingKind;
 }
 
 export interface LayerAnimation {
@@ -303,6 +312,26 @@ export interface LayerAnimation {
   out: LayerMotion;
   /** Absent means no loop. */
   loop?: LoopKind;
+}
+
+/** When a layer is visible inside its scene, in scene-local milliseconds. */
+export interface LayerTiming {
+  startMs: number;
+  /** Null means visible until the end of the scene. */
+  endMs: number | null;
+}
+
+/** A keyframed property snapshot at `timeMs` inside the layer's scene. */
+export interface LayerKeyframe {
+  id: string;
+  timeMs: number;
+  x?: number;
+  y?: number;
+  scaleX?: number;
+  scaleY?: number;
+  rotation?: number;
+  opacity?: number;
+  easing?: EasingKind;
 }
 
 /** How a video clip in a frame plays. */
@@ -317,6 +346,10 @@ export interface ClipSettings {
   loop: boolean;
   /** The clip's own sound, 0 (muted) to 1. Absent means 1. */
   volume?: number;
+  /** Play the trimmed window backwards from end to start. */
+  reversed?: boolean;
+  /** When set, hold this frame timestamp (in source media ms) for the scene. */
+  freezeAtMs?: number | null;
 }
 
 /** A slow move across a frame's photo or clip over its whole scene (the "Ken Burns" look). */
@@ -334,6 +367,10 @@ export interface LayerSettings {
   clip: ClipSettings | null;
   /** For frames with a photo or clip. Absent means none. */
   camera?: CameraMove | null;
+  /** When the layer enters/exits inside its scene. Absent means the full scene. */
+  timing?: LayerTiming | null;
+  /** Keyframe animation points in scene-local ms. */
+  keyframes?: LayerKeyframe[];
 }
 
 /** Optical, lens, glitch and stylize effects (keyed by node id or scene id). */
@@ -359,7 +396,15 @@ export type FxKind =
   | "neon"
   | "snow"
   | "rain"
-  | "confetti";
+  | "confetti"
+  | "chromakey"
+  | "pixelate"
+  | "sepia"
+  | "invert"
+  | "posterize"
+  | "letterbox"
+  | "rgb-split"
+  | "vignette-pulse";
 
 export interface LayerFx {
   kind: FxKind;

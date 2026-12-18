@@ -163,17 +163,19 @@ export function PropertiesPanel({
   actions,
   mac = false,
   image,
+  getPlayheadMs,
 }: {
   state: EditorState;
   core: EditorCore;
   actions?: Actions;
   mac?: boolean;
   image?: (assetId: string) => ImageState;
+  getPlayheadMs?: () => number;
 }) {
   const colors = useMemo(() => designColors(state.doc, 16), [state.doc]);
   return (
     <DocColorsContext value={colors}>
-      <PanelBody state={state} core={core} actions={actions} mac={mac} image={image} />
+      <PanelBody state={state} core={core} actions={actions} mac={mac} image={image} getPlayheadMs={getPlayheadMs} />
     </DocColorsContext>
   );
 }
@@ -184,12 +186,14 @@ function PanelBody({
   actions,
   mac,
   image,
+  getPlayheadMs,
 }: {
   state: EditorState;
   core: EditorCore;
   actions?: Actions;
   mac: boolean;
   image?: (assetId: string) => ImageState;
+  getPlayheadMs?: () => number;
 }) {
   const { doc, selection, mode } = state;
   const change = changer(core);
@@ -342,9 +346,9 @@ function PanelBody({
           <Switch label="Lock layer" checked={node.lock !== "free"} onChange={(on) => update({ lock: on ? "locked" : "free" })} />
         </Row>
       )}
-      <ClipSection state={state} core={core} />
+      <ClipSection state={state} core={core} getPlayheadMs={getPlayheadMs} />
       <CameraSection state={state} core={core} />
-      <AnimationSection state={state} core={core} />
+      <AnimationSection state={state} core={core} getPlayheadMs={getPlayheadMs} layoutLocked={layoutLocked} />
       {doc.video && <OpticalFxSection doc={doc} targetId={node.id} label="Layer effect" core={core} disabled={locked} />}
     </div>
   );

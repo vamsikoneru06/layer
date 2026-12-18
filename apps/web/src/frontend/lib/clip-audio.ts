@@ -7,14 +7,27 @@ import { getSharedAudioContext } from "./sfx-synth";
  */
 const gains = new WeakMap<HTMLMediaElement, GainNode>();
 let bus: GainNode | null = null;
+/** Between the bus and the speakers, so muting the preview leaves an export's recording untouched. */
+let speakers: GainNode | null = null;
+let muted = false;
 
 function clipBus(ctx: AudioContext): GainNode {
   if (!bus || bus.context !== ctx) {
     bus = ctx.createGain();
-    bus.connect(ctx.destination);
+    speakers = ctx.createGain();
+    speakers.gain.value = muted ? 0 : 1;
+    bus.connect(speakers).connect(ctx.destination);
   }
   return bus;
 }
+
+/** Silences (or restores) clip sound and music in the speakers. Exports still record it. */
+export function setPreviewMuted(value: boolean): void {
+  muted = value;
+  if (speakers) speakers.gain.value = value ? 0 : 1;
+}
+
+export const isPreviewMuted = (): boolean => muted;
 
 /** Sets how loud a playing clip or sound file is (0 to 1). Does nothing where Web Audio isn't available. */
 export function setClipVolume(el: HTMLMediaElement, volume: number): void {

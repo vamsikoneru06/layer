@@ -255,6 +255,22 @@ describe("renderFrame", () => {
     expect(alphas.some((a) => Math.abs(a - 0.5) < 1e-9)).toBe(true);
   });
 
+  it("blends a dissolve with the neighbouring scene instead of black", () => {
+    let doc = threeScenes();
+    const fadeRec = recordingContext();
+    const faded = run(doc, updateScene(doc, 2, { enter: { kind: "fade", durationMs: 1000 } }));
+    renderFrame(fadeRec.ctx, faded, 6000 + 500, [1, 0, 0, 1, 0, 0], opts);
+    expect(fadeRec.calls.filter((c) => c.op === "set:fillStyle").map((c) => c.args[0])).not.toContain("#FFFFFF");
+
+    doc = run(doc, updateScene(doc, 2, { enter: { kind: "dissolve", durationMs: 1000 } }));
+    const rec = recordingContext();
+    renderFrame(rec.ctx, doc, 6000 + 500, [1, 0, 0, 1, 0, 0], opts);
+    const fills = rec.calls.filter((c) => c.op === "set:fillStyle").map((c) => c.args[0]);
+    // Scene "b" (white) is drawn first, then scene "c" (blue) on top of it.
+    expect(fills.indexOf("#FFFFFF")).toBeGreaterThan(0);
+    expect(fills.indexOf("#0000FF")).toBeGreaterThan(fills.indexOf("#FFFFFF"));
+  });
+
   it("offsets a sliding scene by its share of the artboard", () => {
     let doc = threeScenes();
     doc = run(doc, updateScene(doc, 0, { enter: { kind: "slide", direction: "up", durationMs: 1000 } }));

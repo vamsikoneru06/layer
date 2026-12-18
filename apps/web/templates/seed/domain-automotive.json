@@ -1,0 +1,333 @@
+{
+  "schemaVersion": 3,
+  "id": "domain-automotive",
+  "kind": "template",
+  "meta": {
+    "title": "Touring & Service Reel",
+    "category": "automotive",
+    "tags": [
+      "auto",
+      "garage",
+      "car",
+      "touring"
+    ],
+    "format": "video-landscape"
+  },
+  "artboard": {
+    "width": 1920,
+    "height": 1080,
+    "background": {
+      "type": "solid",
+      "color": "#141619"
+    }
+  },
+  "root": [
+    "s1-photo",
+    "s1-shade",
+    "s1-title"
+  ],
+  "nodes": {
+    "s1-photo": {
+      "id": "s1-photo",
+      "name": "Road trip",
+      "transform": {
+        "x": 960,
+        "y": 540,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1920,
+      "height": 1080,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "63bcfe1b-03ba-8a04-bc05-4b73096670b6",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "s1-shade": {
+      "id": "s1-shade",
+      "name": "Shade",
+      "transform": {
+        "x": 960,
+        "y": 540,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1920,
+      "height": 1080,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "linear",
+        "angle": 90,
+        "stops": [
+          {
+            "offset": 0,
+            "color": "#0E1014CC"
+          },
+          {
+            "offset": 1,
+            "color": "#0E101422"
+          }
+        ]
+      },
+      "stroke": null
+    },
+    "s1-title": {
+      "id": "s1-title",
+      "name": "Headline",
+      "transform": {
+        "x": 680,
+        "y": 380,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1120,
+      "height": 240,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "READY FOR THE OPEN ROAD",
+      "font": {
+        "family": "Bebas Neue",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 132,
+      "color": "#FFFFFF",
+      "align": "left",
+      "lineHeight": 1.02,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 34
+    },
+    "s2-title": {
+      "id": "s2-title",
+      "name": "Offer",
+      "transform": {
+        "x": 960,
+        "y": 440,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1520,
+      "height": 160,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "NORTHSIDE AUTO CARE",
+      "font": {
+        "family": "Archivo Black",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 96,
+      "color": "#FFFFFF",
+      "align": "center",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 30
+    },
+    "s2-sub": {
+      "id": "s2-sub",
+      "name": "Hours",
+      "transform": {
+        "x": 960,
+        "y": 576,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1520,
+      "height": 72,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Diagnostics · Brakes · Alignment · Mon to Sat",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 36,
+      "color": "#B8C0CC",
+      "align": "center",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 56
+    }
+  },
+  "assets": {
+    "63bcfe1b-03ba-8a04-bc05-4b73096670b6": {
+      "id": "63bcfe1b-03ba-8a04-bc05-4b73096670b6",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 933
+    }
+  },
+  "video": {
+    "scenes": [
+      {
+        "id": "s1",
+        "name": "Road check",
+        "durationMs": 2800,
+        "root": [],
+        "background": null,
+        "enter": {
+          "kind": "wipe",
+          "direction": "left",
+          "durationMs": 400
+        },
+        "exit": {
+          "kind": "none"
+        }
+      },
+      {
+        "id": "s2",
+        "name": "Workshop",
+        "durationMs": 3000,
+        "root": [
+          "s2-title",
+          "s2-sub"
+        ],
+        "background": {
+          "type": "solid",
+          "color": "#1B1E23"
+        },
+        "enter": {
+          "kind": "zoom",
+          "direction": "in",
+          "durationMs": 400
+        },
+        "exit": {
+          "kind": "none"
+        }
+      }
+    ],
+    "current": 0,
+    "layers": {
+      "s1-photo": {
+        "animation": null,
+        "clip": null,
+        "camera": {
+          "kind": "pan-right",
+          "amount": 0.14
+        }
+      },
+      "s1-title": {
+        "animation": {
+          "in": {
+            "kind": "slide-left",
+            "durationMs": 500,
+            "delayMs": 150,
+            "easing": "ease-out"
+          },
+          "out": {
+            "kind": "none",
+            "durationMs": 0,
+            "delayMs": 0
+          }
+        },
+        "clip": null
+      },
+      "s2-title": {
+        "animation": {
+          "in": {
+            "kind": "zoom-in",
+            "durationMs": 450,
+            "delayMs": 0,
+            "easing": "spring"
+          },
+          "out": {
+            "kind": "none",
+            "durationMs": 0,
+            "delayMs": 0
+          }
+        },
+        "clip": null,
+        "timing": {
+          "startMs": 200,
+          "endMs": null
+        }
+      }
+    },
+    "fx": {},
+    "sfx": [],
+    "captions": {
+      "style": {
+        "font": {
+          "family": "Montserrat",
+          "weight": 800,
+          "style": "normal"
+        },
+        "size": 115,
+        "color": "#FFFFFF",
+        "highlight": "#FFD60A",
+        "background": null,
+        "outline": {
+          "color": "#000000",
+          "width": 6
+        },
+        "shadow": true,
+        "uppercase": false,
+        "position": "bottom",
+        "margin": 0.14,
+        "maxWords": 4
+      },
+      "cues": [
+        {
+          "id": "cap-1",
+          "startMs": 200,
+          "endMs": 2600,
+          "text": "Full 40-point inspection before every trip."
+        },
+        {
+          "id": "cap-2",
+          "startMs": 2800,
+          "endMs": 5600,
+          "text": "Book your weekend service bay online."
+        }
+      ]
+    }
+  }
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createEmptyDoc, defaultFilters, emptyScene, migrateDoc, parseDoc, validateDoc } from "./index";
+import { CATEGORIES, createEmptyDoc, defaultFilters, emptyScene, migrateDoc, parseDoc, validateDoc } from "./index";
 import { sampleTemplate } from "./fixtures";
 import type { Doc, FrameNode, TextNode } from "./types";
 
@@ -193,5 +193,36 @@ describe("video designs", () => {
     const migrated = migrateDoc(v2);
     expect(migrated).toEqual({ ok: true, doc: { ...v2, schemaVersion: 3, video: null }, migrated: true });
     expect(parseDoc(v2).ok).toBe(true);
+  });
+
+  it("lists 33 template categories, each once", () => {
+    expect(CATEGORIES).toHaveLength(33);
+    expect(new Set(CATEGORIES).size).toBe(33);
+  });
+
+  it("validates layer timing, keyframes, easing, reversed and frozen clips, and the new transitions and effects", () => {
+    const doc = mutate((d) => {
+      d.video.scenes[0].enter = { kind: "wipe", direction: "left", durationMs: 400 };
+      d.video.scenes[0].exit = { kind: "zoom", direction: "in", durationMs: 400 };
+      d.video.scenes[1].enter = { kind: "dissolve", durationMs: 500 };
+      d.video.scenes[1].exit = { kind: "blur", durationMs: 400 };
+      d.video.layers.t1.animation.in.easing = "spring";
+      d.video.layers.t1.timing = { startMs: 200, endMs: 2500 };
+      d.video.layers.t1.keyframes = [
+        { id: "kf1", timeMs: 200, x: 540, opacity: 0.5, easing: "ease-in-out" },
+        { id: "kf2", timeMs: 1200, x: 640, opacity: 1 },
+      ];
+      d.video.layers.f1.clip.reversed = true;
+      d.video.layers.f1.clip.freezeAtMs = 1000;
+      d.video.fx = { t1: { kind: "chromakey", intensity: 0.6, secondary: 0.2, color: "#00FF00" } };
+    });
+    expect(issuesOf(doc)).toEqual([]);
+
+    expect(issuesOf(mutate((d) => {
+      d.video.layers.t1.timing = { startMs: 2000, endMs: 1000 };
+    }))).toContainEqual({ path: "video.layers.t1.timing.endMs", message: "must be after startMs" });
+    expect(issuesOf(mutate((d) => {
+      d.video.scenes[0].enter = { kind: "zoom", direction: "left", durationMs: 400 };
+    }))).toContainEqual(expect.objectContaining({ path: "video.scenes.0.enter.direction" }));
   });
 });

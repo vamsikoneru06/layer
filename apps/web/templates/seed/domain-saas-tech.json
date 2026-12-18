@@ -1,0 +1,174 @@
+{
+  "schemaVersion": 3,
+  "id": "domain-saas-tech",
+  "kind": "template",
+  "meta": {
+    "title": "Product Launch Roadmap",
+    "category": "saas-tech",
+    "tags": [
+      "saas",
+      "startup",
+      "software",
+      "product"
+    ],
+    "format": "presentation"
+  },
+  "artboard": {
+    "width": 1920,
+    "height": 1080,
+    "background": {
+      "type": "solid",
+      "color": "#0F1218"
+    }
+  },
+  "root": [
+    "p1",
+    "tag",
+    "h1",
+    "sub"
+  ],
+  "nodes": {
+    "p1": {
+      "id": "p1",
+      "name": "Engineering team",
+      "transform": {
+        "x": 1400,
+        "y": 540,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 760,
+      "height": 800,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 24
+      },
+      "content": {
+        "assetId": "d8bfc7ba-e181-865c-87f4-cd3c2096556a",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "tag": {
+      "id": "tag",
+      "name": "Eyebrow",
+      "transform": {
+        "x": 520,
+        "y": 244,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 760,
+      "height": 48,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Q4 RELEASE BRIEF",
+      "font": {
+        "family": "Space Grotesk",
+        "weight": 600,
+        "style": "normal"
+      },
+      "size": 26,
+      "color": "#94A3B8",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 4,
+      "fit": "shrink",
+      "maxChars": 28
+    },
+    "h1": {
+      "id": "h1",
+      "name": "Headline",
+      "transform": {
+        "x": 530,
+        "y": 440,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 780,
+      "height": 280,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Ship faster with shared workflows",
+      "font": {
+        "family": "Space Grotesk",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 84,
+      "color": "#F8FAFC",
+      "align": "left",
+      "lineHeight": 1.06,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 44
+    },
+    "sub": {
+      "id": "sub",
+      "name": "Summary",
+      "transform": {
+        "x": 520,
+        "y": 700,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 760,
+      "height": 140,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Automated checks, live team reviews, and zero-downtime rollouts.",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 32,
+      "color": "#CBD5E1",
+      "align": "left",
+      "lineHeight": 1.35,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 80
+    }
+  },
+  "assets": {
+    "d8bfc7ba-e181-865c-87f4-cd3c2096556a": {
+      "id": "d8bfc7ba-e181-865c-87f4-cd3c2096556a",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1400
+    }
+  },
+  "video": null
+}

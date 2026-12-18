@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 3,
+  "id": "domain-sports-clubs",
+  "kind": "template",
+  "meta": {
+    "title": "Alpine Trail Club Run",
+    "category": "sports-clubs",
+    "tags": [
+      "running",
+      "club",
+      "sports",
+      "trail"
+    ],
+    "format": "poster"
+  },
+  "artboard": {
+    "width": 1240,
+    "height": 1754,
+    "background": {
+      "type": "solid",
+      "color": "#151C24"
+    }
+  },
+  "root": [
+    "p1",
+    "h1",
+    "sub"
+  ],
+  "nodes": {
+    "p1": {
+      "id": "p1",
+      "name": "Mountain sunrise",
+      "transform": {
+        "x": 620,
+        "y": 590,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1080,
+      "height": 1020,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 24
+      },
+      "content": {
+        "assetId": "c1fadef2-bdc5-801c-9289-13554ed8dd71",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "h1": {
+      "id": "h1",
+      "name": "Club",
+      "transform": {
+        "x": 620,
+        "y": 1235,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1080,
+      "height": 150,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "DAWN RIDGE 12K",
+      "font": {
+        "family": "Bebas Neue",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 124,
+      "color": "#FFFFFF",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "sub": {
+      "id": "sub",
+      "name": "Details",
+      "transform": {
+        "x": 620,
+        "y": 1410,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1080,
+      "height": 120,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Sunday 6:00 AM · Basecamp Trailhead · Pace groups 5:00 to 6:30",
+      "font": {
+        "family": "Inter",
+        "weight": 500,
+        "style": "normal"
+      },
+      "size": 32,
+      "color": "#C5D2DF",
+      "align": "left",
+      "lineHeight": 1.3,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 72
+    }
+  },
+  "assets": {
+    "c1fadef2-bdc5-801c-9289-13554ed8dd71": {
+      "id": "c1fadef2-bdc5-801c-9289-13554ed8dd71",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 875,
+      "height": 1400
+    }
+  },
+  "video": null
+}

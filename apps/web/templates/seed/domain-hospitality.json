@@ -1,0 +1,211 @@
+{
+  "schemaVersion": 3,
+  "id": "domain-hospitality",
+  "kind": "template",
+  "meta": {
+    "title": "Coastal Escape Stay",
+    "category": "hospitality",
+    "tags": [
+      "hotel",
+      "resort",
+      "travel",
+      "stay"
+    ],
+    "format": "ig-story"
+  },
+  "artboard": {
+    "width": 1080,
+    "height": 1920,
+    "background": {
+      "type": "solid",
+      "color": "#111D24"
+    }
+  },
+  "root": [
+    "p1",
+    "scrim",
+    "eyebrow",
+    "h1",
+    "cta"
+  ],
+  "nodes": {
+    "p1": {
+      "id": "p1",
+      "name": "Ocean view",
+      "transform": {
+        "x": 540,
+        "y": 960,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1080,
+      "height": 1920,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "eefd0050-2f81-82aa-add1-cc33d5b146ca",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0,
+        "saturation": 0,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "scrim": {
+      "id": "scrim",
+      "name": "Shade",
+      "transform": {
+        "x": 540,
+        "y": 1500,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1080,
+      "height": 840,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "linear",
+        "angle": 180,
+        "stops": [
+          {
+            "offset": 0,
+            "color": "#0D171D00"
+          },
+          {
+            "offset": 1,
+            "color": "#0D171DE6"
+          }
+        ]
+      },
+      "stroke": null
+    },
+    "eyebrow": {
+      "id": "eyebrow",
+      "name": "Eyebrow",
+      "transform": {
+        "x": 540,
+        "y": 1342,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 904,
+      "height": 44,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "SEASIDE SUITES",
+      "font": {
+        "family": "Inter",
+        "weight": 600,
+        "style": "normal"
+      },
+      "size": 24,
+      "color": "#C6DCE6",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 5,
+      "fit": "shrink",
+      "maxChars": 28
+    },
+    "h1": {
+      "id": "h1",
+      "name": "Headline",
+      "transform": {
+        "x": 540,
+        "y": 1485,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 904,
+      "height": 210,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Wake up beside the tide",
+      "font": {
+        "family": "Playfair Display",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 84,
+      "color": "#FFFFFF",
+      "align": "left",
+      "lineHeight": 1.08,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 42
+    },
+    "cta": {
+      "id": "cta",
+      "name": "Callout",
+      "transform": {
+        "x": 540,
+        "y": 1672,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 904,
+      "height": 64,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Late autumn stays open for booking",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 30,
+      "color": "#DCE9EE",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 48
+    }
+  },
+  "assets": {
+    "eefd0050-2f81-82aa-add1-cc33d5b146ca": {
+      "id": "eefd0050-2f81-82aa-add1-cc33d5b146ca",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1400
+    }
+  },
+  "video": null
+}

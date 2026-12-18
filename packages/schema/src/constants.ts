@@ -50,6 +50,7 @@ export const LIMITS = {
   audioTracksMax: 4,
   /** The longest sound file that can be uploaded (10 minutes). */
   audioMsMax: 600_000,
+  keyframesMax: 20,
   altChars: 250,
   shadowBlurMax: 200,
   shadowOffsetMax: 500,
@@ -126,6 +127,30 @@ export const CATEGORY_GROUPS: readonly { label: string; categories: readonly { i
       { id: "menus", label: "Menus and specials" },
       { id: "sales", label: "Sales and new stock" },
       { id: "announcements", label: "Announcements" },
+      { id: "real-estate", label: "Real estate" },
+      { id: "hospitality", label: "Hotels and travel" },
+      { id: "ecommerce", label: "Online stores" },
+      { id: "local-services", label: "Home and local services" },
+      { id: "automotive", label: "Auto and workshops" },
+    ],
+  },
+  {
+    label: "Health and lifestyle",
+    categories: [
+      { id: "fitness", label: "Fitness and gyms" },
+      { id: "beauty-salon", label: "Beauty and salons" },
+      { id: "healthcare", label: "Clinics and wellness" },
+      { id: "fashion-retail", label: "Fashion and boutiques" },
+      { id: "pets", label: "Pets and vets" },
+    ],
+  },
+  {
+    label: "Tech and knowledge",
+    categories: [
+      { id: "saas-tech", label: "Software and startups" },
+      { id: "education", label: "Courses and schools" },
+      { id: "legal-finance", label: "Finance and legal" },
+      { id: "newsletters", label: "Newsletters and digests" },
     ],
   },
   {
@@ -133,6 +158,8 @@ export const CATEGORY_GROUPS: readonly { label: string; categories: readonly { i
     categories: [
       { id: "events", label: "Event posters" },
       { id: "invitations", label: "Invitations" },
+      { id: "weddings", label: "Weddings and milestones" },
+      { id: "sports-clubs", label: "Sports and clubs" },
     ],
   },
   {
@@ -141,6 +168,9 @@ export const CATEGORY_GROUPS: readonly { label: string; categories: readonly { i
       { id: "thumbnails", label: "Video thumbnails" },
       { id: "quotes-tips", label: "Quotes and tips" },
       { id: "covers", label: "Magazine covers" },
+      { id: "music-audio", label: "Music and podcasts" },
+      { id: "gaming-streams", label: "Gaming and streams" },
+      { id: "photography", label: "Photography portfolios" },
     ],
   },
   {
@@ -151,18 +181,16 @@ export const CATEGORY_GROUPS: readonly { label: string; categories: readonly { i
     ],
   },
   {
-    label: "Personal",
+    label: "Personal and community",
     categories: [
       { id: "celebrations", label: "Celebrations" },
       { id: "photo-posts", label: "Photo posts and recaps" },
+      { id: "nonprofit", label: "Nonprofits and causes" },
     ],
   },
   {
     label: "Work and profiles",
-    categories: [
-      { id: "presentations", label: "Presentations" },
-      { id: "banners", label: "Banners and covers" },
-    ],
+    categories: [{ id: "banners", label: "Banners and covers" }],
   },
 ];
 

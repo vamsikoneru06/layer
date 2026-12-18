@@ -2,7 +2,9 @@
 
 import {
   addCaptionCue,
+  formatSrt,
   newNodeId,
+  parseSrt,
   regroup,
   removeCaptionCue,
   sceneClipFrames,
@@ -14,7 +16,7 @@ import {
   type Editor,
 } from "@vash/engine";
 import { defaultCaptionStyle, FONT_FAMILIES, LIMITS, type CaptionCue, type CaptionStyle, type Doc } from "@vash/schema";
-import { Captions as CaptionsIcon, Loader2, Plus, Trash2, X } from "lucide-react";
+import { Captions as CaptionsIcon, Download, Loader2, Plus, Trash2, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { DOWNLOAD_MB } from "@/frontend/lib/captions/model";
 import { CAPTION_LANGUAGES, decodeClipAudio, scriptFamily, transcribe, videoSoundtrack, whisperWorker, type TranscribeProgress } from "@/frontend/lib/captions/transcribe";
@@ -27,6 +29,9 @@ import { changer } from "./properties-panel";
 import type { PlayerHandle } from "./timeline-bar";
 
 type Media = ReturnType<typeof createImageLoader>;
+
+/** A caption file is text; anything this big isn't one. */
+const SRT_MAX_BYTES = 1_000_000;
 
 const WEIGHT_NAMES: Record<number, string> = { 100: "Thin", 200: "Extra light", 300: "Light", 400: "Regular", 500: "Medium", 600: "Semibold", 700: "Bold", 800: "Extra bold", 900: "Black" };
 
@@ -71,6 +76,7 @@ export function CaptionsPanel({ editor, media, player }: { editor: Editor | null
   const [run, setRun] = useState<Run | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const abort = useRef<AbortController | null>(null);
+  const srtInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!editor) return;
@@ -153,6 +159,31 @@ export function CaptionsPanel({ editor, media, player }: { editor: Editor | null
     }
   }
 
+  /** Replaces the captions with a SubRip file's, keeping their look. */
+  async function importSrt(file: File) {
+    if (file.size > SRT_MAX_BYTES) {
+      setMessage("That file is too big for captions. Pick an .srt file under 1 MB.");
+      return;
+    }
+    const cues = parseSrt(await file.text(), newNodeId);
+    if (cues.length === 0) {
+      setMessage("No captions were found in that file. Check that it's a SubRip (.srt) file.");
+      return;
+    }
+    const now = editor!.core.doc;
+    const cmd = setCaptions(now, { style: now.video?.captions?.style ?? defaultCaptionStyle(now.artboard.width), cues });
+    if (cmd) editor!.core.dispatch(cmd);
+    setMessage(`Imported ${cues.length} ${cues.length === 1 ? "caption" : "captions"}.`);
+  }
+
+  const exportSrt = () => {
+    if (!captions) return;
+    const url = URL.createObjectURL(new Blob([formatSrt(captions.cues)], { type: "application/x-subrip" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: "captions.srt" });
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   const addAtPlayhead = () => {
     const startMs = Math.min(playhead(), Math.max(0, timelineDuration(video) - 100));
     const cue: CaptionCue = { id: newNodeId(), startMs, endMs: startMs + 2000, text: "New caption" };
@@ -200,6 +231,38 @@ export function CaptionsPanel({ editor, media, player }: { editor: Editor | null
               </p>
             </>
           )}
+          <div className="grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={() => srtInput.current?.click()}
+              className="flex h-8 items-center justify-center gap-1.5 rounded-lg bg-field text-[12px] font-medium hover:bg-line"
+            >
+              <Upload aria-hidden className="size-3.5" />
+              Import .srt
+            </button>
+            <button
+              type="button"
+              onClick={exportSrt}
+              disabled={!captions}
+              className="flex h-8 items-center justify-center gap-1.5 rounded-lg bg-field text-[12px] font-medium hover:bg-line disabled:opacity-40"
+            >
+              <Download aria-hidden className="size-3.5" />
+              Export .srt
+            </button>
+          </div>
+          <input
+            ref={srtInput}
+            type="file"
+            accept=".srt,application/x-subrip"
+            aria-label="Import a SubRip caption file"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) void importSrt(file);
+            }}
+          />
+          {captions && <p className="text-[11px] text-muted">Importing replaces the captions below and keeps their look.</p>}
           {message && (
             <p role="status" className="rounded-lg bg-field px-2.5 py-2 text-[12px]">
               {message}

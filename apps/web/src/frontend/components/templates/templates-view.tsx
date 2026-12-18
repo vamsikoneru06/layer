@@ -201,7 +201,7 @@ export function TemplatesView() {
         </button>
         {/* Each job under who does it: one scrolling row on phones, wrapping by group on wider screens. */}
         {CATEGORY_GROUPS.map((g) => (
-          <div key={g.label} role="group" aria-label={g.label} className="flex flex-none items-center gap-2">
+          <div key={g.label} role="group" aria-label={g.label} className="flex flex-none items-center gap-2 md:max-w-full md:flex-initial md:flex-wrap">
             <span className="ml-2 flex-none text-[12px] text-muted">{g.label}</span>
             {g.categories.map((c) => (
               <button key={c.id} type="button" aria-pressed={category === c.id} onClick={() => setCategory(c.id)} className={chip(category === c.id)}>

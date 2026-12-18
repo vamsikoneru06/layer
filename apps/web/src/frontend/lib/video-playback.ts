@@ -17,9 +17,10 @@ const DRIFT = 0.25;
  * Puts every clip where it belongs at time `t` (ms): the clips of the scene on screen at their place
  * in it, trimmed, sped up and looped by their frame's settings, playing or paused; every other clip
  * paused. A clip that runs out without loop holds its last frame and stops. Music and other sound
- * files play the same way, by their audio tracks (see `syncSounds`).
+ * files play the same way, by their audio tracks (see `syncSounds`). `rate` is the preview speed
+ * (2 plays everything twice as fast), so the media keeps up with the clock instead of being re-seeked.
  */
-export function syncClips(doc: Doc, t: number, clips: ClipSource, playing: boolean): void {
+export function syncClips(doc: Doc, t: number, clips: ClipSource, playing: boolean, rate = 1): void {
   if (!doc.video) return;
   const { index, local } = locate(doc.video, t);
   // A clip shown by two frames plays with the settings of the first one (the first frame in drawing order).
@@ -37,8 +38,9 @@ export function syncClips(doc: Doc, t: number, clips: ClipSource, playing: boole
     const settings = clipSettings(doc, frameId);
     const length = Number.isFinite(el.duration) && el.duration > 0 ? el.duration * 1000 : asset.durationMs;
     const target = clipTimeFor(settings, local, length);
-    if (playing && !clipHeld(settings, local, length)) {
-      el.playbackRate = settings.speed;
+    // A reversed clip cannot play backwards natively, so it is moved frame by frame instead.
+    if (playing && !settings.reversed && !clipHeld(settings, local, length)) {
+      el.playbackRate = settings.speed * rate;
       setClipVolume(el, clipVolume(settings));
       if (el.paused || el.ended) {
         el.currentTime = target;
@@ -51,14 +53,14 @@ export function syncClips(doc: Doc, t: number, clips: ClipSource, playing: boole
       if (Math.abs(el.currentTime - target) > 0.01) el.currentTime = target;
     }
   }
-  syncSounds(doc, t, clips, playing);
+  syncSounds(doc, t, clips, playing, rate);
 }
 
 /**
  * Puts every sound file where its track wants it at `t`. A file has one element, so when two tracks
  * playing the same file overlap, the first in the list is heard.
  */
-function syncSounds(doc: Doc, t: number, clips: ClipSource, playing: boolean): void {
+function syncSounds(doc: Doc, t: number, clips: ClipSource, playing: boolean, rate: number): void {
   if (!doc.video || !clips.audio) return;
   const heard = new Map<string, { time: number; volume: number }>();
   for (const track of doc.video.audio ?? []) {
@@ -80,6 +82,7 @@ function syncSounds(doc: Doc, t: number, clips: ClipSource, playing: boolean): v
       continue;
     }
     setClipVolume(el, at.volume);
+    el.playbackRate = rate;
     if (el.paused || el.ended) {
       el.currentTime = at.time;
       void el.play().catch(() => {});
