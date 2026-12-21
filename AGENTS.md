@@ -139,8 +139,8 @@ never log or report tokens, signed URLs or emails (`src/shared/monitoring/scrub.
    `docs/superpowers/plans/2026-09-26-storage-and-uploads.md`). In development uploads work without setup: with no `STORAGE_*` keys, photos are
    stored in the database (`src/backend/storage/database.ts`, 50 MB per user). Production requires the Supabase keys
    (Vercel caps request bodies near 4.5 MB and the free database is 0.5 GB in total).
-2. **Missing pages** linked from the side bar: `/media`, `/templates`, `/settings`. Account export and deletion
-   already exist as API endpoints (`apps/web/src/backend/me`); Settings needs the UI.
+2. **Pages**: `/media`, `/templates` and `/settings` exist (Settings has account export, deletion and AI assistant
+   connections).
 3. **Later phases** (spec §2.3): Author Mode, publishing, share links, creator profiles, moderation.
 4. **Owner decisions pending:** the public `CONTACT_EMAIL` for the legal pages, and a custom domain (costs money
    unless a free source is found; the free fallback is a `vercel.app` address).

@@ -135,10 +135,18 @@ describe("loadConfig", () => {
     CRON_SECRET: "c".repeat(32),
     GMAIL_USER: "vash.app@gmail.com",
     GMAIL_APP_PASSWORD: "x".repeat(16),
+    CONTACT_EMAIL: "help@example.com",
+    GRIEVANCE_OFFICER_NAME: "A. Person",
   };
 
   it("accepts a complete production environment", () => {
     expect(loadConfig(production).isProduction).toBe(true);
+  });
+
+  it("requires the legal contact details in production", () => {
+    const message = errorOf({ ...production, CONTACT_EMAIL: "", GRIEVANCE_OFFICER_NAME: undefined });
+    expect(message).toContain("CONTACT_EMAIL");
+    expect(message).toContain("GRIEVANCE_OFFICER_NAME");
   });
 
   it("refuses the example database login in production", () => {

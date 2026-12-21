@@ -56,8 +56,27 @@ const unauthorized = (origin: string) =>
 async function readBounded(req: Request, max: number): Promise<string | null> {
   const declared = Number(req.headers.get("content-length") ?? 0);
   if (declared > max) return null;
-  const text = await req.text();
-  return new TextEncoder().encode(text).byteLength > max ? null : text;
+  const reader = req.body?.getReader();
+  if (!reader) return "";
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > max) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const c of chunks) {
+    out.set(c, at);
+    at += c.byteLength;
+  }
+  return new TextDecoder().decode(out);
 }
 
 /** What the server needs beyond the database: where photo files live, and where the bundled fonts come from. */
