@@ -59,6 +59,9 @@ const EnvSchema = z
     // Free: a Google account plus an App Password (myaccount.google.com/apppasswords).
     GMAIL_USER: optional,
     GMAIL_APP_PASSWORD: optional,
+    // Shown on the legal pages and in security.txt (read there from process.env).
+    CONTACT_EMAIL: optional,
+    GRIEVANCE_OFFICER_NAME: optional,
     // Supabase Storage (S3 protocol): Project settings → Storage → S3 Connection / S3 Access Keys.
     STORAGE_ENDPOINT: optionalUrl,
     STORAGE_REGION: optional,
@@ -105,6 +108,10 @@ const EnvSchema = z
       if (!env.CRON_SECRET) ctx.addIssue({ code: "custom", path: ["CRON_SECRET"], message: "required in production (scheduled cleanup)" });
       if (!env.RESEND_API_KEY && !env.GMAIL_USER) {
         ctx.addIssue({ code: "custom", path: ["RESEND_API_KEY"], message: "required in production unless GMAIL_USER is set" });
+      }
+      // The IT Rules 2021 require a named grievance officer and a contact address on the legal pages.
+      for (const k of ["CONTACT_EMAIL", "GRIEVANCE_OFFICER_NAME"] as const) {
+        if (!env[k]) ctx.addIssue({ code: "custom", path: [k], message: "required in production (legal pages)" });
       }
       if (!env.APP_ORIGIN.startsWith("https://")) ctx.addIssue({ code: "custom", path: ["APP_ORIGIN"], message: "must use https in production" });
       if (env.TRUST_PROXY !== "true") {

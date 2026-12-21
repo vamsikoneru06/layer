@@ -10,6 +10,12 @@ export const metadata = {
   metadataBase: process.env.APP_ORIGIN ? new URL(process.env.APP_ORIGIN) : undefined,
   title: "VASH",
   description: "Pick a template, edit the text, colours and shapes, export a PNG. Free. Start designing without an account, sign in to download.",
+  openGraph: {
+    type: "website",
+    siteName: "VASH",
+    title: "VASH",
+    description: "Pick a template, edit the text, colours and shapes, export a PNG. Free. Start designing without an account, sign in to download.",
+  },
 };
 
 // Fallback for the SF Pro system stack on non-Apple devices. Self-hosted (font-src 'self'); OFL in fonts/.

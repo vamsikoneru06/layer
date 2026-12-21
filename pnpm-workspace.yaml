@@ -19,3 +19,5 @@ overrides:
   vite: "^8.3.7"
   # cross-spawn Windows command and argument injection (fixed in 7.1.1), pulled in by eslint.
   cross-spawn: "^7.1.2"
+  # GHSA-rfgr-cjwv-66j6 semver ReDoS in range parsing (fixed in 7.8.6), pulled in by sharp and onnxruntime-node.
+  semver: "^7.8.6"

@@ -5,7 +5,7 @@ import { Button } from "@/frontend/components/ui/button";
 import { getMe } from "@/frontend/lib/api";
 
 /** The request an AI assistant sends the user to, after it registered with VASH. Values come from the URL. */
-type Request = { client_id: string; redirect_uri: string; code_challenge: string; state?: string; wantsWrite: boolean };
+type Request = { client_id: string; redirect_uri: string; code_challenge: string; state?: string };
 type Client = { client_id: string; client_name: string; redirect_uris: string[] };
 type View = { kind: "loading" } | { kind: "invalid"; message: string } | { kind: "ready"; request: Request; client: Client };
 
@@ -25,7 +25,6 @@ export function ConsentView() {
       redirect_uri: q.get("redirect_uri") ?? "",
       code_challenge: q.get("code_challenge") ?? "",
       state: q.get("state") ?? undefined,
-      wantsWrite: (q.get("scope") ?? "").split(" ").includes("write"),
     };
     if (q.get("response_type") !== "code" || q.get("code_challenge_method") !== "S256" || !request.client_id || !request.redirect_uri || !request.code_challenge) {
       setView(invalid("This connection request is incomplete. Start again from your assistant."));
@@ -45,7 +44,8 @@ export function ConsentView() {
         return !cancelled && setView(invalid("The return address doesn't match the one this assistant registered."));
       }
       if (cancelled) return;
-      setAccess(request.wantsWrite ? "write" : "read");
+      // Read by default even when the assistant asks for write: changing designs is a choice the person makes here.
+      setAccess("read");
       setView({ kind: "ready", request, client });
     })().catch(() => !cancelled && setView(invalid("Couldn't load this request. Try again.")));
     return () => {
@@ -98,7 +98,10 @@ export function ConsentView() {
           {access === "write" ? ", add and change text, shapes and photos, and make new designs." : "."} It works with your account; you can disconnect it at any
           time in Settings.
         </p>
-        <p className="text-sm text-muted">After you allow it, you&apos;ll be sent back to {host}.</p>
+        <p className="text-sm text-muted">
+          After you allow it, you&apos;ll be sent back to {host}. The assistant chose its own name; only allow it if you started this from an
+          assistant you trust at that address.
+        </p>
       </div>
 
       <fieldset className="flex flex-col gap-2 text-sm">
