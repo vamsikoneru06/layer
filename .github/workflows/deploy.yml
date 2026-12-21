@@ -129,13 +129,28 @@ jobs:
           echo "::error title=Deploy stopped::The new deployment never reported healthy. Production still serves the previous one."
           exit 1
 
+      # Through the REST API: `vercel promote` first loads the token's user account, which this team token doesn't have
+      # ("User not found"). Waits until the production address serves the new deployment.
       - name: Promote to production
         if: steps.latest.outputs.go == 'true'
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           URL: ${{ steps.deploy.outputs.url }}
-        # The token is scoped to the team; without --scope the CLI looks the deployment up under a personal account ("User not found").
-        run: vercel promote "$URL" --yes --timeout=5m --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN"
+          APP_ORIGIN: ${{ vars.APP_ORIGIN }}
+        run: |
+          api() { curl -fsS -H "Authorization: Bearer $VERCEL_TOKEN" "$@"; }
+          id=$(api "https://api.vercel.com/v13/deployments/${URL#https://}?teamId=$VERCEL_ORG_ID" | jq -r .id)
+          api -X POST "https://api.vercel.com/v10/projects/$VERCEL_PROJECT_ID/promote/$id?teamId=$VERCEL_ORG_ID" > /dev/null
+          for attempt in $(seq 1 30); do
+            live=$(api "https://api.vercel.com/v13/deployments/${APP_ORIGIN#https://}?teamId=$VERCEL_ORG_ID" | jq -r .id || true)
+            if [ "$live" = "$id" ]; then
+              echo "Promoted $id."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error title=Promote stopped::$APP_ORIGIN still serves $live, not $id."
+          exit 1
 
       - name: Check production
         if: steps.latest.outputs.go == 'true'
