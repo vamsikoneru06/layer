@@ -1,5 +1,5 @@
 import { FORMATS, VIDEO_FORMATS, type Doc } from "@vash/schema";
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
 import { TemplateDetail } from "@/frontend/components/templates/template-detail";
 import { server } from "@/backend/context";
 
@@ -10,7 +10,7 @@ const ALL_FORMATS = { ...FORMATS, ...VIDEO_FORMATS };
 const load = async (id: string) => server().publicTemplate(id);
 
 /** Real titles and descriptions, so a shared or searched-for template says what it is. */
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params }: Props, parent: ResolvingMetadata): Promise<Metadata> {
   const t = await load((await params).id);
   if (!t) return { title: "Template · VASH" };
   const format = t.format in ALL_FORMATS ? ALL_FORMATS[t.format as keyof typeof ALL_FORMATS].label : "Custom size";
@@ -20,7 +20,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: `/templates/${t.id}` },
-    openGraph: { title, description, type: "website", url: `/templates/${t.id}`, siteName: "VASH" },
+    // Setting openGraph drops the site's link picture, so carry it over.
+    openGraph: { title, description, type: "website", url: `/templates/${t.id}`, siteName: "VASH", images: (await parent).openGraph?.images },
   };
 }
 

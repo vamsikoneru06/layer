@@ -26,14 +26,14 @@ export default function Landing() {
         </nav>
       </header>
 
-      <section className="relative z-10 mx-auto mt-12 flex max-w-[980px] flex-col items-center gap-[26px] px-4 text-center sm:mt-[84px] sm:px-6">
+      <section className="relative z-10 mx-auto mt-12 flex max-w-[980px] flex-col items-center gap-[26px] px-4 pb-24 text-center sm:mt-[84px] sm:px-6">
         <h1 className="text-[clamp(44px,8vw,96px)] leading-[.96] font-bold tracking-[-0.035em] text-balance">
           Templates for posts, stories, posters and invitations.
         </h1>
         <p className="relative before:absolute before:-inset-x-16 before:-inset-y-8 before:-z-10 before:bg-[radial-gradient(closest-side,var(--bg)_55%,transparent)] max-w-[440px] text-[19px] leading-normal text-text/80">
           Pick a template, change its text and colours, then export a PNG. Free, and you can start designing without an account. Sign in with an email address to download and keep your designs.
         </p>
-        <div className="flex flex-wrap justify-center gap-3">
+        <div className="relative flex flex-wrap justify-center gap-3 before:absolute before:-inset-x-16 before:-inset-y-8 before:-z-10 before:bg-[radial-gradient(closest-side,var(--bg)_55%,transparent)]">
           <TryTemplate />
           <ButtonLink href="/templates" variant="secondary" size="lg" className="px-[26px]">
             Browse templates
