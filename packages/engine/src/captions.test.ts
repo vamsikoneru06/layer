@@ -232,6 +232,14 @@ describe("SubRip files", () => {
     expect(parseSrt("1\n00:00:01,000 --> 00:00:02,000\n<i>Hi</i> 2 < 3", ids())[0]!.text).toBe("Hi 2 3");
   });
 
+  it("reads a WebVTT file, with its header, settings and times without an hour", () => {
+    const vtt = "WEBVTT - Trip\n\nNOTE made by hand\n\n00:01.000 --> 00:02.500 align:start\nHello <c.loud>there</c>\n\n00:00:03.000 --> 00:00:04.000\nBye";
+    expect(parseSrt(vtt, ids()).map(({ startMs, endMs, text }) => ({ startMs, endMs, text }))).toEqual([
+      { startMs: 1000, endMs: 2500, text: "Hello there" },
+      { startMs: 3000, endMs: 4000, text: "Bye" },
+    ]);
+  });
+
   it("keeps times and text within the document's limits", () => {
     const long = "a".repeat(LIMITS.captionChars + 50);
     const [cue] = parseSrt(`1\n00:02:59,000 --> 00:05:00,000\n${long}`, ids());

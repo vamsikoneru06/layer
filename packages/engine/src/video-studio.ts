@@ -323,35 +323,6 @@ export function applyAutoAnimateMatch(doc: Doc): Command | null {
   return { type: "timeline", video: { ...video, layers }, root: doc.root, background: doc.artboard.background };
 }
 
-function parseTimestampMs(raw: string): number | null {
-  const m = /(?:(\d+):)?(\d{1,2}):(\d{2})[,.](\d{1,3})/.exec(raw.trim());
-  if (!m) return null;
-  const h = Number(m[1] ?? 0), min = Number(m[2]), sec = Number(m[3]), ms = Number((m[4] ?? "0").padEnd(3, "0"));
-  return ((h * 60 + min) * 60 + sec) * 1000 + ms;
-}
-
-/** Parses `.srt` or `.vtt` subtitle text into clean timestamped `CaptionCue[]` cues. */
-export function parseSrtOrVtt(raw: string): CaptionCue[] {
-  const clean = raw.replace(/^WEBVTT[^\n]*\n+/i, "").trim();
-  if (!clean) return [];
-  const blocks = clean.split(/\r?\n\r?\n+/);
-  const cues: CaptionCue[] = [];
-  for (const block of blocks) {
-    const lines = block.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-    const arrowIdx = lines.findIndex((l) => l.includes("-->"));
-    if (arrowIdx < 0) continue;
-    const [a, b] = lines[arrowIdx]!.split("-->");
-    const startMs = a ? parseTimestampMs(a.trim()) : null;
-    const endMs = b ? parseTimestampMs(b.trim().split(/\s+/)[0] ?? "") : null;
-    if (startMs === null || endMs === null || endMs <= startMs) continue;
-    const text = lines.slice(arrowIdx + 1).join(" ").replace(/<[^>]+>/g, "").trim().slice(0, LIMITS.captionChars);
-    if (!text) continue;
-    cues.push({ id: newNodeId(), text, startMs, endMs });
-    if (cues.length >= LIMITS.captionCuesMax) break;
-  }
-  return cues;
-}
-
 function fmtSrtTime(ms: number, sep: "," | "."): string {
   const clamped = Math.max(0, Math.round(ms));
   const h = Math.floor(clamped / 3_600_000);

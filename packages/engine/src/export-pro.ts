@@ -157,7 +157,7 @@ export function exportCssDesignTokens(colors: readonly Color[], fonts: readonly 
 /** Rounds long floating point numbers inside serialized SVG markup for smaller downloadable files. */
 export function optimizeSvgMarkup(svg: string): string {
   return svg
-    .replace(/(\d+\.\d{2})\d+/g, "$1")
+    .replace(/(\.\d{2})\d+/g, "$1")
     .replace(/>\s+</g, "><")
     .trim();
 }

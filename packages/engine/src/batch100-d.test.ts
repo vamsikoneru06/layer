@@ -12,7 +12,8 @@ import {
   insertLowerThird,
   insertProgressBar,
   insertSplitScreen,
-  parseSrtOrVtt,
+  newNodeId,
+  parseSrt,
   planKineticPreset,
   planRippleDeleteScene,
   retimeVideo,
@@ -83,7 +84,7 @@ describe("Batch D: Video studio, motion, beat markers, SRT/VTT & audio splitting
 
   it("imports/exports SRT & VTT captions, kinetic presets, auto-animate & ripple delete", () => {
     const srt = "1\n00:00:00,200 --> 00:00:01,500\nHello world!\n\n2\n00:00:01,600 --> 00:00:03,000\nSecond caption line\n";
-    const cues = parseSrtOrVtt(srt);
+    const cues = parseSrt(srt, newNodeId);
     expect(cues.length).toBe(2);
     expect(exportCaptionsSrt(cues)).toContain("00:00:00,200 --> 00:00:01,500");
     expect(exportCaptionsVtt(cues)).toContain("WEBVTT");

@@ -10,7 +10,6 @@ import {
   mergeAdjacentCaptions,
   newNodeId,
   parseSrt,
-  parseSrtOrVtt,
   planFixCaptionTimingAndMinDur,
   planTransformCaptionCase,
   regroup,
@@ -177,7 +176,7 @@ export function CaptionsPanel({ editor, media, player }: { editor: Editor | null
       setMessage("That file is too big for captions. Pick a .srt or .vtt file under 1 MB.");
       return;
     }
-    const cues = /\.vtt$/i.test(file.name) ? parseSrtOrVtt(await file.text()) : parseSrt(await file.text(), newNodeId);
+    const cues = parseSrt(await file.text(), newNodeId);
     if (cues.length === 0) {
       setMessage("No captions were found in that file. Check that it's a .srt or .vtt file.");
       return;

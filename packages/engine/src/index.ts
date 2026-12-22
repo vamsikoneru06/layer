@@ -334,7 +334,6 @@ export {
   insertLowerThird,
   insertProgressBar,
   insertSplitScreen,
-  parseSrtOrVtt,
   planKineticPreset,
   planRippleDeleteScene,
   retimeVideo,
