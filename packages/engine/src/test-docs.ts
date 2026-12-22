@@ -1,4 +1,4 @@
-import { createEmptyDoc, defaultFilters, type Doc, type FrameNode, type GroupNode, type ShapeNode, type TextNode, type Transform } from "@vash/schema";
+import { createEmptyDoc, defaultFilters, type ChartNode, type Doc, type FrameNode, type GroupNode, type ShapeNode, type TextNode, type Transform } from "@vash/schema";
 
 /** Small builders for engine tests. Not exported from the package. */
 
@@ -24,6 +24,22 @@ export const rect = (id: string, t: Partial<Transform>, width = 100, height = 10
 export const ellipse = (id: string, t: Partial<Transform>, width = 100, height = 100): ShapeNode => ({
   ...rect(id, t, width, height),
   geometry: { kind: "ellipse" },
+});
+
+export const chart = (id: string, t: Partial<Transform>, width = 400, height = 300): ChartNode => ({
+  ...base(id, t, width, height),
+  type: "chart",
+  chart: "bar",
+  data: [
+    { label: "Mon", value: 3 },
+    { label: "Tue", value: 5 },
+    { label: "Wed", value: 2 },
+  ],
+  colors: ["#1D1D1F", "#8E8E93"],
+  textColor: "#1D1D1F",
+  font: { family: "Inter", weight: 500, style: "normal" },
+  labels: true,
+  values: true,
 });
 
 export const frame = (id: string, t: Partial<Transform>, width = 100, height = 100): FrameNode => ({

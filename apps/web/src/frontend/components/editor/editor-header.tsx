@@ -2,7 +2,7 @@
 
 import type { Editor } from "@vash/engine";
 import type { Doc } from "@vash/schema";
-import { Play, Redo2, Undo2 } from "lucide-react";
+import { HelpCircle, Play, Redo2, Undo2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -37,6 +37,7 @@ export function EditorHeader({
   pageId,
   presence,
   onPresent,
+  onBeginnerGuide,
   compact = false,
 }: {
   editor: Editor | null;
@@ -66,6 +67,8 @@ export function EditorHeader({
   presence?: ReactNode;
   /** Starts the slideshow. Omitted where presenting does not apply (videos play in the editor). */
   onPresent?: () => void;
+  /** Opens the plain-English Beginner Guide ("What, Why & How"). */
+  onBeginnerGuide?: () => void;
   /** A phone or small tablet: one menu button, and Present and the co-editors move out of the header. */
   compact?: boolean;
 }) {
@@ -76,15 +79,17 @@ export function EditorHeader({
     // Three floating groups: the design on the left, history in the middle, sharing on the right.
     // Each glass group is its own stacking context (backdrop-filter), so the header is raised as a whole:
     // otherwise the panels below paint over its menus and the Export popover.
-    <header className={cn("relative z-30 h-12 flex-none items-center gap-2", compact ? "flex" : "grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]")}>
-      <div className={cn("glass-panel flex h-12 min-w-0 items-center gap-2 justify-self-start rounded-2xl pr-3 pl-2", compact && "flex-1 gap-1 pr-2")}>
+    <header className="relative z-30 flex h-12 flex-none items-center justify-between gap-2">
+      <div className={cn("glass-panel flex h-12 min-w-0 items-center gap-2 rounded-2xl pr-3 pl-2", compact ? "flex-1 gap-1 pr-2" : "max-w-full shrink")}>
         <Link href="/designs" aria-label="Back to your designs" className="flex-none rounded-lg transition-opacity hover:opacity-75">
           <Image src="/vash-logo.png" alt="" width={28} height={28} className="size-7 rounded-lg" priority />
         </Link>
         {actions && (compact ? <PhoneMenu actions={actions} mac={mac} /> : <MenuBar actions={actions} mac={mac} />)}
         {showTitle && <span aria-hidden className="h-5 w-px flex-none bg-line" />}
         {showTitle && <TitleField title={doc.meta.title} editing={renaming} onEditingChange={onRenamingChange} onCommit={(title) => editor?.core.dispatch({ type: "meta", patch: { title } })} />}
-        <SaveIndicator status={status} local={local} onRetry={onRetry} onResolve={onResolve} compact={compact} />
+        <div className="min-w-0 shrink overflow-hidden text-ellipsis whitespace-nowrap">
+          <SaveIndicator status={status} local={local} onRetry={onRetry} onResolve={onResolve} compact={compact} />
+        </div>
       </div>
       {showGroups && (
         <div className="glass-panel flex h-12 flex-none items-center gap-0.5 rounded-2xl px-1.5">
@@ -98,6 +103,19 @@ export function EditorHeader({
       )}
       <div className={cn("glass-panel flex h-12 flex-none items-center gap-2 justify-self-end rounded-2xl px-2", compact && "gap-1.5", !showGroups && "hidden")}>
         {!compact && presence}
+        {onBeginnerGuide && (
+          compact ? (
+            <IconButton label="Beginner guide: What, why and how" onClick={onBeginnerGuide}>
+              <HelpCircle aria-hidden />
+            </IconButton>
+          ) : (
+            <button type="button" onClick={onBeginnerGuide} className="glass-btn glass-secondary flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-[13px] font-medium">
+              <GlassSurface variant="secondary" />
+              <HelpCircle aria-hidden className="glass-label size-3.5" />
+              <span className="glass-label">Guide</span>
+            </button>
+          )
+        )}
         {saveToAccount}
         {onPresent && !compact && (
           <button type="button" onClick={onPresent} className="glass-btn glass-secondary flex h-8 items-center gap-1.5 rounded-xl px-3 text-[13px] font-medium">

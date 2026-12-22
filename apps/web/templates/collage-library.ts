@@ -474,7 +474,18 @@ function card(x: Ctx, id: string, cx: number, cy: number, w: number, rotation: n
 
 /** The texture layer every design ends with: multiplied on light grounds, screened in the ink colour on dark ones. */
 function grit(x: Ctx): ShapeNode {
-  const strength: Record<TextureKind, number> = { grain: 0.16, halftone: 0.1, paper: 0.18, scanlines: 0.08 };
+  const strength: Record<TextureKind, number> = {
+    grain: 0.16,
+    halftone: 0.1,
+    paper: 0.18,
+    scanlines: 0.08,
+    linen: 0.14,
+    stipple: 0.14,
+    contour: 0.12,
+    wood: 0.14,
+    terrazzo: 0.12,
+    "noise-heavy": 0.2,
+  };
   const opacity = round(strength[x.texture] * (x.p.dark ? 0.6 : 1));
   return textureLayer("texture", x.texture, x.p.ink, opacity, { w: x.W, h: x.H }, x.p.dark ? "screen" : "multiply");
 }

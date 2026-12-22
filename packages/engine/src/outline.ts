@@ -25,8 +25,9 @@ const ARGS: Record<string, number> = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4,
 /**
  * Flattens SVG path data (already checked by @vash/schema's validatePathData) into closed rings in its own
  * coordinates. Curves and arcs become short line segments: plenty for picking a layer under the pointer.
+ * `minPoints` drops shorter subpaths: 3 for areas (the default); 2 keeps open lines, as drawn strokes need.
  */
-export function flattenPath(d: string): Ring[] {
+export function flattenPath(d: string, minPoints = 3): Ring[] {
   const rings: Ring[] = [];
   let ring: Ring = [];
   let cur = { x: 0, y: 0 };
@@ -34,7 +35,7 @@ export function flattenPath(d: string): Ring[] {
   let ctrl: Point | null = null; // last cubic (C/S) or quadratic (Q/T) control point, for reflection
   let lastCmd = "";
   const close = () => {
-    if (ring.length > 2) rings.push(ring);
+    if (ring.length >= minPoints) rings.push(ring);
     ring = [];
   };
   const lineTo = (p: Point) => {
@@ -197,7 +198,18 @@ export function nearRings(rings: readonly Ring[], p: Point, pad: number): boolea
   return false;
 }
 
-function distanceToSegment(p: Point, a: Point, b: Point): number {
+/** Is p within `pad` of an open line (no edge back from the last point to the first)? */
+export function nearLines(lines: readonly Ring[], p: Point, pad: number): boolean {
+  for (const line of lines) {
+    if (line.length === 1 && Math.hypot(p.x - line[0]!.x, p.y - line[0]!.y) <= pad) return true;
+    for (let i = 0; i + 1 < line.length; i++) {
+      if (distanceToSegment(p, line[i]!, line[i + 1]!) <= pad) return true;
+    }
+  }
+  return false;
+}
+
+export function distanceToSegment(p: Point, a: Point, b: Point): number {
   const vx = b.x - a.x, vy = b.y - a.y;
   const len2 = vx * vx + vy * vy;
   const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * vx + (p.y - a.y) * vy) / len2));
@@ -206,24 +218,33 @@ function distanceToSegment(p: Point, a: Point, b: Point): number {
 
 const unitPaths = new Map<string, Ring[]>();
 
-/** A unit-box path flattened once, then scaled to w×h and centred, as render.ts draws it. */
-export function pathRings(d: string, w: number, h: number): Ring[] {
-  let unit = unitPaths.get(d);
+/** A unit-box path flattened once, then scaled to w×h and centred, as render.ts draws it. `open` keeps 2-point lines. */
+export function pathRings(d: string, w: number, h: number, open = false): Ring[] {
+  const key = open ? `open:${d}` : d;
+  let unit = unitPaths.get(key);
   if (!unit) {
-    unit = flattenPath(d);
+    unit = flattenPath(d, open ? 2 : 3);
     if (unitPaths.size > 500) unitPaths.clear();
-    unitPaths.set(d, unit);
+    unitPaths.set(key, unit);
   }
   return unit.map((ring) => ring.map((q) => ({ x: q.x * w - w / 2, y: q.y * h - h / 2 })));
 }
 
-/** Rounded rectangle centred on the origin; the radius is clamped as render.ts clamps it. */
-export function insideRoundRect(p: Point, w: number, h: number, radius: number, pad: number): boolean {
+/** Rounded rectangle centred on the origin; each corner radius (or [tl,tr,br,bl]) is clamped as render.ts clamps it. */
+export function insideRoundRect(
+  p: Point,
+  w: number,
+  h: number,
+  radius: number | readonly [number, number, number, number],
+  pad: number,
+): boolean {
   const hw = w / 2, hh = h / 2;
-  const r = Math.min(radius, hw, hh);
+  if (Math.abs(p.x) > hw + pad || Math.abs(p.y) > hh + pad) return false;
+  const radii = typeof radius === "number" ? [radius, radius, radius, radius] : radius;
+  const cornerIdx = p.y < 0 ? (p.x < 0 ? 0 : 1) : p.x >= 0 ? 2 : 3;
+  const r = Math.min(radii[cornerIdx] ?? 0, hw, hh);
   const qx = Math.abs(p.x) - (hw - r);
   const qy = Math.abs(p.y) - (hh - r);
-  if (qx > r + pad || qy > r + pad) return false;
   if (qx <= 0 || qy <= 0) return true;
   return Math.hypot(qx, qy) <= r + pad;
 }

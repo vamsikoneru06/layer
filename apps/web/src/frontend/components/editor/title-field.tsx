@@ -9,8 +9,8 @@ import { cn } from "@/frontend/lib/utils";
 export function TitleField({ title, editing, onEditingChange, onCommit }: { title: string; editing: boolean; onEditingChange: (editing: boolean) => void; onCommit: (title: string) => void }) {
   if (!editing) {
     return (
-      <h1 className="min-w-0">
-        <button type="button" onClick={() => onEditingChange(true)} title="Rename" className="max-w-[240px] truncate rounded-lg px-2 py-1 text-sm font-semibold hover:bg-field">
+      <h1 className="min-w-[64px] max-w-[260px] flex-1">
+        <button type="button" onClick={() => onEditingChange(true)} title={title} className="block w-full truncate rounded-lg px-2 py-1 text-left text-sm font-semibold hover:bg-field">
           {title}
         </button>
       </h1>

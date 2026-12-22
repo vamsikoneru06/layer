@@ -2,13 +2,25 @@
 
 import {
   addCaptionCue,
+  auditCaptionsTiming,
+  CAPTION_STYLE_PRESETS,
+  exportCaptionsTranscript,
+  exportCaptionsVtt,
   formatSrt,
+  mergeAdjacentCaptions,
   newNodeId,
   parseSrt,
+  parseSrtOrVtt,
+  planFixCaptionTimingAndMinDur,
+  planTransformCaptionCase,
   regroup,
   removeCaptionCue,
+  runPlan,
   sceneClipFrames,
   setCaptions,
+  shiftAllCaptionsMs,
+  splitLongCaptions,
+  stripCaptionFillerWords,
   timelineDuration,
   updateCaptionCue,
   updateCaptionStyle,
@@ -159,15 +171,15 @@ export function CaptionsPanel({ editor, media, player }: { editor: Editor | null
     }
   }
 
-  /** Replaces the captions with a SubRip file's, keeping their look. */
+  /** Replaces the captions with a .srt or .vtt file's, keeping their look. */
   async function importSrt(file: File) {
     if (file.size > SRT_MAX_BYTES) {
-      setMessage("That file is too big for captions. Pick an .srt file under 1 MB.");
+      setMessage("That file is too big for captions. Pick a .srt or .vtt file under 1 MB.");
       return;
     }
-    const cues = parseSrt(await file.text(), newNodeId);
+    const cues = /\.vtt$/i.test(file.name) ? parseSrtOrVtt(await file.text()) : parseSrt(await file.text(), newNodeId);
     if (cues.length === 0) {
-      setMessage("No captions were found in that file. Check that it's a SubRip (.srt) file.");
+      setMessage("No captions were found in that file. Check that it's a .srt or .vtt file.");
       return;
     }
     const now = editor!.core.doc;
@@ -176,10 +188,11 @@ export function CaptionsPanel({ editor, media, player }: { editor: Editor | null
     setMessage(`Imported ${cues.length} ${cues.length === 1 ? "caption" : "captions"}.`);
   }
 
-  const exportSrt = () => {
+  const exportFile = (kind: "srt" | "vtt") => {
     if (!captions) return;
-    const url = URL.createObjectURL(new Blob([formatSrt(captions.cues)], { type: "application/x-subrip" }));
-    const a = Object.assign(document.createElement("a"), { href: url, download: "captions.srt" });
+    const blob = kind === "srt" ? new Blob([formatSrt(captions.cues)], { type: "application/x-subrip" }) : new Blob([exportCaptionsVtt(captions.cues)], { type: "text/vtt" });
+    const url = URL.createObjectURL(blob);
+    const a = Object.assign(document.createElement("a"), { href: url, download: `captions.${kind}` });
     a.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
@@ -231,30 +244,41 @@ export function CaptionsPanel({ editor, media, player }: { editor: Editor | null
               </p>
             </>
           )}
-          <div className="grid grid-cols-2 gap-1.5">
+          <div className="grid grid-cols-3 gap-1.5">
             <button
               type="button"
               onClick={() => srtInput.current?.click()}
               className="flex h-8 items-center justify-center gap-1.5 rounded-lg bg-field text-[12px] font-medium hover:bg-line"
             >
               <Upload aria-hidden className="size-3.5" />
-              Import .srt
+              Import
             </button>
             <button
               type="button"
-              onClick={exportSrt}
+              onClick={() => exportFile("srt")}
+              aria-label="Export captions as .srt"
               disabled={!captions}
               className="flex h-8 items-center justify-center gap-1.5 rounded-lg bg-field text-[12px] font-medium hover:bg-line disabled:opacity-40"
             >
               <Download aria-hidden className="size-3.5" />
-              Export .srt
+              .srt
+            </button>
+            <button
+              type="button"
+              onClick={() => exportFile("vtt")}
+              aria-label="Export captions as .vtt"
+              disabled={!captions}
+              className="flex h-8 items-center justify-center gap-1.5 rounded-lg bg-field text-[12px] font-medium hover:bg-line disabled:opacity-40"
+            >
+              <Download aria-hidden className="size-3.5" />
+              .vtt
             </button>
           </div>
           <input
             ref={srtInput}
             type="file"
-            accept=".srt,application/x-subrip"
-            aria-label="Import a SubRip caption file"
+            accept=".srt,.vtt,application/x-subrip,text/vtt"
+            aria-label="Import a .srt or .vtt caption file"
             className="hidden"
             onChange={(e) => {
               const file = e.target.files?.[0];
@@ -383,18 +407,144 @@ export function CaptionsPanel({ editor, media, player }: { editor: Editor | null
 
       {(captions || !hasClips) && (
         <section className="flex flex-col gap-2 border-t-[.5px] border-line pt-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
             <h3 className="text-[12px] font-medium text-muted">{captions ? `Captions (${captions.cues.length})` : "Captions"}</h3>
-            <button
-              type="button"
-              onClick={addAtPlayhead}
-              disabled={!!captions && captions.cues.length >= LIMITS.captionCuesMax}
-              className="flex h-7 items-center gap-1 rounded-lg bg-field px-2 text-[11px] font-medium hover:bg-line disabled:opacity-40"
-            >
-              <Plus aria-hidden className="size-3" />
-              Add at playhead
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={addAtPlayhead}
+                disabled={!!captions && captions.cues.length >= LIMITS.captionCuesMax}
+                className="flex h-7 items-center gap-1 rounded-lg bg-field px-2 text-[11px] font-medium hover:bg-line disabled:opacity-40"
+              >
+                <Plus aria-hidden className="size-3" />
+                Add at playhead
+              </button>
+            </div>
           </div>
+          {captions && captions.cues.length > 0 && (() => {
+            const stats = auditCaptionsTiming(captions.cues);
+            return (
+              <div className="flex flex-col gap-1.5">
+                <p className="text-[11px] tabular-nums text-muted">
+                  {stats.words} words · ~{stats.avgWpm} wpm{stats.longCues > 0 ? ` · ${stats.longCues} long` : ""}
+                </p>
+                <div className="flex flex-wrap gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = splitLongCaptions(captions.cues, 42);
+                      const cmd = setCaptions(editor.core.doc, { ...captions, cues: next });
+                      if (cmd) editor.core.dispatch(cmd);
+                    }}
+                    className="h-6 rounded-md bg-field px-2 text-[11px] font-medium hover:bg-line"
+                  >
+                    Split long
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = mergeAdjacentCaptions(captions.cues, 250);
+                      const cmd = setCaptions(editor.core.doc, { ...captions, cues: next });
+                      if (cmd) editor.core.dispatch(cmd);
+                    }}
+                    className="h-6 rounded-md bg-field px-2 text-[11px] font-medium hover:bg-line"
+                  >
+                    Merge close
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = shiftAllCaptionsMs(captions.cues, -250);
+                      const cmd = setCaptions(editor.core.doc, { ...captions, cues: next });
+                      if (cmd) editor.core.dispatch(cmd);
+                    }}
+                    className="h-6 rounded-md bg-field px-2 text-[11px] font-medium hover:bg-line"
+                  >
+                    -0.25s
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = shiftAllCaptionsMs(captions.cues, 250);
+                      const cmd = setCaptions(editor.core.doc, { ...captions, cues: next });
+                      if (cmd) editor.core.dispatch(cmd);
+                    }}
+                    className="h-6 rounded-md bg-field px-2 text-[11px] font-medium hover:bg-line"
+                  >
+                    +0.25s
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-1">
+                  {CAPTION_STYLE_PRESETS.map((cp) => (
+                    <button
+                      key={cp.id}
+                      type="button"
+                      onClick={() => setStyle(cp.patch)}
+                      className="h-6 rounded-md bg-field px-2 text-left text-[11px] font-medium hover:bg-line"
+                    >
+                      {cp.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
+          {captions && captions.cues.length > 0 && (
+            <div className="flex flex-col gap-1.5 rounded-xl bg-bg2 p-2">
+              <span className="text-[11px] font-medium text-muted">Clean & export transcript</span>
+              <div className="grid grid-cols-2 gap-1">
+                <button
+                  type="button"
+                  onClick={() => runPlan(editor.core, stripCaptionFillerWords(editor.core.doc, editor.core.mode))}
+                  className="h-6 rounded-md bg-field px-2 text-[11px] font-medium hover:bg-line"
+                >
+                  Strip fillers
+                </button>
+                <button
+                  type="button"
+                  onClick={() => runPlan(editor.core, planFixCaptionTimingAndMinDur(editor.core.doc, 900, editor.core.mode))}
+                  className="h-6 rounded-md bg-field px-2 text-[11px] font-medium hover:bg-line"
+                >
+                  Fix min timing
+                </button>
+                <button
+                  type="button"
+                  onClick={() => runPlan(editor.core, planTransformCaptionCase(editor.core.doc, "sentence", editor.core.mode))}
+                  className="h-6 rounded-md bg-field px-2 text-[11px] font-medium hover:bg-line"
+                >
+                  Sentence case
+                </button>
+                <button
+                  type="button"
+                  onClick={() => runPlan(editor.core, planTransformCaptionCase(editor.core.doc, "title", editor.core.mode))}
+                  className="h-6 rounded-md bg-field px-2 text-[11px] font-medium hover:bg-line"
+                >
+                  Title case
+                </button>
+                {(["markdown", "txt"] as const).map((fmt) => (
+                  <button
+                    key={fmt}
+                    type="button"
+                    onClick={() => {
+                      const out = exportCaptionsTranscript(editor.core.doc, fmt);
+                      if (!out) return;
+                      const blob = new Blob([out], { type: "text/plain" });
+                      const url = URL.createObjectURL(blob);
+                      const a = Object.assign(document.createElement("a"), {
+                        href: url,
+                        download: `${(doc.meta.title || "transcript").replace(/\s+/g, "-")}.${fmt === "markdown" ? "md" : "txt"}`,
+                      });
+                      a.click();
+                      setTimeout(() => URL.revokeObjectURL(url), 5000);
+                    }}
+                    className="h-6 rounded-md bg-field px-2 text-[11px] font-medium hover:bg-line"
+                  >
+                    .{fmt === "markdown" ? "md" : "txt"} notes
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           {captions?.cues.map((cue) => (
             <CueRow key={cue.id} cue={cue} uppercase={style?.uppercase ?? false} editor={editor} onSeek={() => seek(cue.startMs)} />
           ))}

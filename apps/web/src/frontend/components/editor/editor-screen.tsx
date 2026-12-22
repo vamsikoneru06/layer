@@ -8,6 +8,7 @@ import { EmptyState } from "@/frontend/components/ui/empty-state";
 import { ToastProvider } from "@/frontend/components/ui/toast";
 import { ApiError, getDesign, type Design } from "@/frontend/lib/api";
 import { localDesigns } from "@/frontend/lib/local-designs";
+import { useWheelScrollStrips } from "./use-wheel-scroll-x";
 import { Workspace } from "./workspace";
 
 type Load = { status: "loading" } | { status: "ready"; design: Design; local: boolean } | { status: "missing" } | { status: "signed-out" } | { status: "error"; message: string };
@@ -18,6 +19,7 @@ function Centered({ children }: { children: React.ReactNode }) {
 
 export function EditorScreen({ id }: { id: string }) {
   const [load, setLoad] = useState<Load>({ status: "loading" });
+  useWheelScrollStrips();
 
   useEffect(() => {
     let live = true;

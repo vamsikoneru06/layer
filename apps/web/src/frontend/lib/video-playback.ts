@@ -1,4 +1,4 @@
-import { audioTimeFor, clipHeld, clipSettings, clipTimeFor, clipVolume, locate, sceneClipFrames } from "@vash/engine";
+import { audioTimeFor, clipHeld, clipSettings, clipTimeFor, clipVolume, locate, sceneClipFrames, trackVolumeAt } from "@vash/engine";
 import type { Doc, SfxCue } from "@vash/schema";
 import { setClipVolume, tapClipAudio } from "./clip-audio";
 import { getSharedAudioContext, playSfxPreset } from "./sfx-synth";
@@ -62,7 +62,7 @@ export function syncClips(doc: Doc, t: number, clips: ClipSource, playing: boole
  */
 function syncSounds(doc: Doc, t: number, clips: ClipSource, playing: boolean, rate: number): void {
   if (!doc.video || !clips.audio) return;
-  const heard = new Map<string, { time: number; volume: number }>();
+  const heard = new Map<string, { time: number; volume: number; speed: number }>();
   for (const track of doc.video.audio ?? []) {
     const asset = doc.assets[track.assetId];
     if (asset?.kind !== "audio" || heard.has(track.assetId)) continue;
@@ -70,7 +70,7 @@ function syncSounds(doc: Doc, t: number, clips: ClipSource, playing: boolean, ra
     if (!el) continue;
     const length = Number.isFinite(el.duration) && el.duration > 0 ? el.duration * 1000 : asset.durationMs;
     const time = audioTimeFor(track, t, length);
-    if (time !== null) heard.set(track.assetId, { time, volume: track.volume });
+    if (time !== null) heard.set(track.assetId, { time, volume: trackVolumeAt(doc, track, t), speed: track.speed ?? 1 });
   }
   for (const asset of Object.values(doc.assets)) {
     if (asset.kind !== "audio") continue;
@@ -82,7 +82,7 @@ function syncSounds(doc: Doc, t: number, clips: ClipSource, playing: boolean, ra
       continue;
     }
     setClipVolume(el, at.volume);
-    el.playbackRate = rate;
+    el.playbackRate = rate * at.speed;
     if (el.paused || el.ended) {
       el.currentTime = at.time;
       void el.play().catch(() => {});

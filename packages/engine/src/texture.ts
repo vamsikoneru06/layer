@@ -28,7 +28,18 @@ export function seeded(seed: number): () => number {
   };
 }
 
-const SEEDS: Record<TextureKind, number> = { grain: 0x9e3779b9, halftone: 0x85ebca6b, paper: 0xc2b2ae35, scanlines: 0x27d4eb2f };
+const SEEDS: Record<TextureKind, number> = {
+  grain: 0x9e3779b9,
+  halftone: 0x85ebca6b,
+  paper: 0xc2b2ae35,
+  scanlines: 0x27d4eb2f,
+  linen: 0x165667b1,
+  stipple: 0x94d049bb,
+  contour: 0xbf58476d,
+  wood: 0x517cc1b7,
+  terrazzo: 0xd6e8feb8,
+  "noise-heavy": 0x9e3779b1,
+};
 
 /** Smooth tonal variation that repeats exactly every tile (whole periods only), from 0 to 1. */
 function tone(x: number, y: number): number {
@@ -82,6 +93,50 @@ export function textureMarks(kind: TextureKind): Mark[] {
       for (let y = 0; y < TILE_PX; y += step) marks.push({ kind: "band", y, height: 3, alpha: 0.55 + rand() * 0.45 });
       break;
     }
+    case "linen": {
+      const step = 12;
+      for (let y = 0; y < TILE_PX; y += step) {
+        marks.push({ kind: "band", y, height: 2, alpha: 0.28 + rand() * 0.25 });
+      }
+      for (let i = 0; i < 600; i++) {
+        const x = rand() * TILE_PX, y = rand() * TILE_PX;
+        marks.push({ kind: "fibre", x, y, cx: x + 2, cy: y + 18, ex: x, ey: y + 36, width: 1.2, alpha: 0.35 + rand() * 0.35 });
+      }
+      break;
+    }
+    case "stipple":
+      for (let i = 0; i < 5_200; i++) {
+        marks.push({ kind: "dot", x: rand() * TILE_PX, y: rand() * TILE_PX, r: 0.8 + rand() * 2.2, alpha: 0.3 + rand() * 0.65 });
+      }
+      break;
+    case "contour":
+      for (let row = 1; row < 27; row++) {
+        const y0 = (row / 28) * TILE_PX;
+        for (let seg = 0; seg < 16; seg++) {
+          const x0 = (seg / 16) * TILE_PX;
+          const x1 = ((seg + 1) / 16) * TILE_PX;
+          const wave = Math.sin((seg / 16) * Math.PI * 2 + row * 0.5) * 14;
+          marks.push({ kind: "fibre", x: x0, y: y0 + wave, cx: (x0 + x1) / 2, cy: y0 - wave, ex: x1, ey: y0 + Math.sin(((seg + 1) / 16) * Math.PI * 2 + row * 0.5) * 14, width: 1.4, alpha: 0.45 + rand() * 0.35 });
+        }
+      }
+      break;
+    case "wood":
+      for (let i = 0; i < 240; i++) {
+        const y = rand() * TILE_PX;
+        marks.push({ kind: "fibre", x: 0, y, cx: TILE_PX * 0.5, cy: y + (rand() - 0.5) * 28, ex: TILE_PX, ey: y, width: 1 + rand() * 2.5, alpha: 0.25 + rand() * 0.4 });
+      }
+      break;
+    case "terrazzo":
+      for (let i = 0; i < 180; i++) {
+        const x = rand() * TILE_PX, y = rand() * TILE_PX, s = 4 + rand() * 14;
+        marks.push({ kind: "square", x, y, size: s, alpha: 0.4 + rand() * 0.5 });
+      }
+      break;
+    case "noise-heavy":
+      for (let i = 0; i < 18_000; i++) {
+        marks.push({ kind: "square", x: rand() * TILE_PX, y: rand() * TILE_PX, size: 1.5 + rand() * 3, alpha: 0.4 + rand() * 0.6 });
+      }
+      break;
   }
   return marks;
 }

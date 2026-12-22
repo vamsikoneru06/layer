@@ -1,5 +1,6 @@
 "use client";
 
+import { OCCASION_DOMAINS, OCCASION_THEMES } from "@vash/engine";
 import { categoryLabel, FORMATS, LIMITS, VIDEO_FORMATS, type Doc, type StaticFormatKey, type VideoFormatKey } from "@vash/schema";
 import { Search, Sparkles } from "lucide-react";
 import Link from "next/link";
@@ -255,6 +256,8 @@ export function Dashboard() {
   const [customOpen, setCustomOpen] = useState(false);
   const [hello, setHello] = useState<string | null>(null);
   const [shortcut, setShortcut] = useState<string | null>(null);
+  const [selectedTheme, setSelectedTheme] = useState<string>(OCCASION_THEMES[0]!.id);
+  const [domainKind, setDomainKind] = useState<"all" | "Occasion" | "Domain">("all");
   const search = useRef<HTMLInputElement>(null);
 
   // Local time decides the greeting, and the platform the shortcut, so both are only known in the browser.
@@ -330,6 +333,78 @@ export function Dashboard() {
       <section className="flex flex-col gap-3.5">
         <SectionHead title="Continue editing" link={session.status === "user" ? { href: "/designs", label: "All designs" } : undefined} />
         <RecentDesigns />
+      </section>
+
+      <section className="flex flex-col gap-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-semibold tracking-[-0.02em]">Templates by occasion & domain</h2>
+            <p className="text-xs text-muted">Pick a mood theme, then open any occasion or domain ready to customize.</p>
+          </div>
+          <div role="group" aria-label="Filter occasions and domains" className="flex gap-1">
+            {(
+              [
+                ["all", "All (15)"],
+                ["Occasion", "Occasions"],
+                ["Domain", "Domains"],
+              ] as const
+            ).map(([k, lbl]) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setDomainKind(k)}
+                className={cn("h-7 rounded-lg px-2.5 text-xs font-medium", domainKind === k ? "bg-text text-bg" : "bg-bg2 text-muted hover:text-text")}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div role="group" aria-label="Choose a theme" className="flex flex-wrap gap-2">
+          {OCCASION_THEMES.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setSelectedTheme(t.id)}
+              aria-pressed={selectedTheme === t.id}
+              className={cn(
+                "flex h-8 items-center gap-2 rounded-lg px-3 text-xs font-medium transition",
+                selectedTheme === t.id ? "bg-text text-bg" : "bg-bg2 text-text hover:bg-field",
+              )}
+            >
+              <span className="flex items-center gap-1">
+                <span className="size-3 rounded-sm border border-black/15" style={{ backgroundColor: t.background }} />
+                <span className="size-3 rounded-sm border border-black/15" style={{ backgroundColor: t.accent }} />
+              </span>
+              {t.name}
+            </button>
+          ))}
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {OCCASION_DOMAINS.filter((d) => domainKind === "all" || d.kind === domainKind).map((d) => {
+            const th = OCCASION_THEMES.find((x) => x.id === selectedTheme) ?? OCCASION_THEMES[0]!;
+            return (
+              <button
+                key={d.id}
+                type="button"
+                disabled={busy === `occ-${d.id}`}
+                onClick={() => create(`occ-${d.id}`, "ig-post", undefined, { occasionId: d.id, themeId: th.id })}
+                className="flex flex-col justify-between gap-2 rounded-2xl bg-bg2 p-3.5 text-left transition-[transform,box-shadow] duration-200 ease-(--ease) hover:-translate-y-[2px] hover:shadow-[0_12px_24px_rgba(0,0,0,.1),inset_0_0_0_.5px_var(--line)]"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold" style={{ backgroundColor: th.accent, color: th.id === "botanical-ivory" ? "#18181B" : "#111216" }}>
+                    {d.kind}
+                  </span>
+                  <span className="size-3.5 rounded border border-black/15" style={{ backgroundColor: th.background }} />
+                </div>
+                <div>
+                  <div className="text-sm font-semibold text-text">{d.title}</div>
+                  <div className="mt-0.5 line-clamp-2 text-xs text-muted">{d.shortNote}</div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
       </section>
 
       <FeaturedTemplates />

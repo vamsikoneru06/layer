@@ -1,13 +1,25 @@
 import type { Doc, Node, NodeId, ShapeGeometry } from "@vash/schema";
 import { aabb, apply, boxCorners, invert, type Box, type Point } from "./math";
-import { insideRings, insideRoundRect, nearRings, pathRings, polygonRing } from "./outline";
+import { insideRings, insideRoundRect, nearLines, nearRings, pathRings, polygonRing } from "./outline";
 import { drawOrder, topLevelOf, worldMatrix } from "./scene";
 
 const outlineOf = (node: Node): ShapeGeometry | null => (node.type === "shape" ? node.geometry : node.type === "frame" ? node.shape : null);
 
-/** Is a point in the node's own (centred) coordinates inside it? Shapes and frames are tested by their exact outline. */
+/** Screen-independent slack around a drawn line, in design px, so thin strokes can still be picked. */
+const LINE_SLACK = 4;
+
+/**
+ * Is a point in the node's own (centred) coordinates inside it? Shapes and frames are tested by their exact outline.
+ * An unfilled path shape (a line or a drawn stroke) is only "inside" near its stroke, not across the area it encloses.
+ */
 function containsLocal(node: Node, p: Point, pad: number): boolean {
   const { width: w, height: h } = node;
+  if (node.type === "shape" && node.geometry.kind === "path" && !node.fill && node.stroke) {
+    const reach = pad + node.stroke.width / 2 + LINE_SLACK;
+    if (Math.abs(p.x) > w / 2 + reach || Math.abs(p.y) > h / 2 + reach) return false;
+    const d = node.geometry.d;
+    return /[zZ]/.test(d) ? nearRings(pathRings(d, w, h), p, reach) : nearLines(pathRings(d, w, h, true), p, reach);
+  }
   const hw = w / 2 + pad;
   const hh = h / 2 + pad;
   if (Math.abs(p.x) > hw || Math.abs(p.y) > hh) return false;
@@ -16,7 +28,7 @@ function containsLocal(node: Node, p: Point, pad: number): boolean {
     case "ellipse":
       return hw > 0 && hh > 0 && (p.x / hw) ** 2 + (p.y / hh) ** 2 <= 1;
     case "rect":
-      return insideRoundRect(p, w, h, outline.cornerRadius, pad);
+      return insideRoundRect(p, w, h, outline.corners ?? outline.cornerRadius, pad);
     case "polygon": {
       const rings = [polygonRing(outline.sides, w, h)];
       return insideRings(rings, p) || nearRings(rings, p, pad);

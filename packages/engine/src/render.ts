@@ -1,9 +1,12 @@
-import type { BlendMode, Doc, Fill, FrameNode, LayerFx, Node, Shadow, ShapeNode, StickerNode, TextNode } from "@vash/schema";
+import type { BlendMode, DieCut, Doc, EraseStroke, Fill, FrameNode, LayerFx, Node, PatternKind, RetouchStroke, Shadow, ShapeNode, StickerNode, TextNode } from "@vash/schema";
+import { drawChart } from "./chart";
 import { isNeutral, type FilterFn } from "./filters";
 import { customFontFamily } from "./font-assets";
 import { applyCanvasFx, fxShakeOffset } from "./fx";
 import { multiply, type Mat } from "./math";
+import { drawArrowCanvas, pathEndpoints, strokeDashArray } from "./path-endpoints";
 import { drawOrder, parentOf, worldMatrix } from "./scene";
+import { drawTable } from "./table";
 import { texturePattern } from "./texture";
 import { graphemeCount, graphemes, LIST_INDENT, layoutText, type Measure, type TextLayout } from "./text";
 import type { Viewport } from "./viewport";
@@ -58,6 +61,12 @@ export interface RenderOptions {
   /** Optional per-layer optical/stylize FX at `fxTimeMs`. */
   layerFx?: (nodeId: string) => LayerFx | null;
   fxTimeMs?: number;
+  /** Wireframe / outline mode: draws every layer as a 1px hairline outline. */
+  wireframe?: boolean;
+  /** Draws a subtle transparency checkerboard underneath the artboard. */
+  transparencyGrid?: boolean;
+  /** Solo isolation mode: keeps only `soloLayerId` (and its descendants) full-opacity, dimming siblings. */
+  soloLayerId?: string | null;
 }
 
 const PLACEHOLDER_FILL = "#ECECEE";
@@ -65,18 +74,165 @@ const PLACEHOLDER_INK = "#8E8E93";
 
 export const fontString = (n: TextNode, size: number) => {
   const family = n.font.assetId ? customFontFamily(n.font.assetId) : n.font.family;
-  return `${n.font.style} ${n.font.weight} ${size}px "${family}", system-ui, sans-serif`;
+  const variant = n.smallCaps ? "small-caps " : "";
+  return `${n.font.style} ${variant}${n.font.weight} ${size}px "${family}", system-ui, sans-serif`;
 };
 
-function paint(ctx: Ctx, fill: Fill, w: number, h: number): string | CanvasGradient {
+/** Size of one pattern repeat at scale 1, in document pixels. */
+export const PATTERN_TILE = 24;
+
+const tileCache = new Map<string, CanvasImageSource>();
+
+/** One repeat of a pattern, `px` device pixels square, drawn in vectors. */
+function patternTile(kind: PatternKind, color: string, background: string, px: number): CanvasImageSource | null {
+  const key = `${kind}|${color}|${background}|${px}`;
+  const cached = tileCache.get(key);
+  if (cached) return cached;
+  const scratch = makeScratch(px, px);
+  if (!scratch) return null;
+  const t = scratch.ctx;
+  const s = px;
+  t.fillStyle = background;
+  t.fillRect(0, 0, s, s);
+  t.fillStyle = color;
+  t.strokeStyle = color;
+  switch (kind) {
+    case "stripes":
+      t.fillRect(0, 0, s / 2, s);
+      break;
+    case "dots":
+      t.beginPath();
+      t.arc(s / 2, s / 2, s * 0.22, 0, Math.PI * 2);
+      t.fill();
+      break;
+    case "checks":
+      t.fillRect(0, 0, s / 2, s / 2);
+      t.fillRect(s / 2, s / 2, s / 2, s / 2);
+      break;
+    case "grid":
+      t.fillRect(0, 0, s, s * 0.08);
+      t.fillRect(0, 0, s * 0.08, s);
+      break;
+    case "waves":
+      t.lineWidth = s * 0.12;
+      t.beginPath();
+      for (let i = 0; i <= 32; i++) {
+        const x = (i / 32) * s;
+        const y = s / 2 + Math.sin((i / 32) * Math.PI * 2) * s * 0.2;
+        if (i === 0) t.moveTo(x, y);
+        else t.lineTo(x, y);
+      }
+      t.stroke();
+      break;
+    case "chevron":
+      t.lineWidth = s * 0.12;
+      t.beginPath();
+      t.moveTo(0, s * 0.72);
+      t.lineTo(s / 2, s * 0.28);
+      t.lineTo(s, s * 0.72);
+      t.stroke();
+      break;
+    case "crosshatch":
+      t.lineWidth = Math.max(1, s * 0.08);
+      t.beginPath();
+      t.moveTo(0, 0);
+      t.lineTo(s, s);
+      t.moveTo(s, 0);
+      t.lineTo(0, s);
+      t.stroke();
+      break;
+    case "polka":
+      t.beginPath();
+      t.arc(s * 0.25, s * 0.25, s * 0.14, 0, Math.PI * 2);
+      t.arc(s * 0.75, s * 0.75, s * 0.14, 0, Math.PI * 2);
+      t.fill();
+      break;
+    case "bricks":
+      t.lineWidth = Math.max(1, s * 0.08);
+      t.beginPath();
+      t.moveTo(0, s / 2);
+      t.lineTo(s, s / 2);
+      t.moveTo(0, s);
+      t.lineTo(s, s);
+      t.moveTo(s / 2, 0);
+      t.lineTo(s / 2, s / 2);
+      t.moveTo(s, s / 2);
+      t.lineTo(s, s);
+      t.stroke();
+      break;
+    case "diagonal":
+      t.lineWidth = Math.max(1, s * 0.18);
+      t.beginPath();
+      t.moveTo(-s * 0.2, s * 1.2);
+      t.lineTo(s * 1.2, -s * 0.2);
+      t.stroke();
+      break;
+  }
+  if (tileCache.size > 64) tileCache.clear();
+  tileCache.set(key, scratch.canvas);
+  return scratch.canvas;
+}
+
+/** Where a glyph of curved text sits in its layer's box: a fill painted there stays lined up with the whole layer. */
+export interface PaintFrame {
+  x: number;
+  y: number;
+  /** Radians. */
+  rotation: number;
+}
+
+/**
+ * The fill style for a fill across a w×h box centred on the origin. `at` is the frame being drawn in when it isn't
+ * the box itself (a turned glyph of curved text): the gradient or pattern is mapped into it, so it lines up across
+ * the whole layer instead of restarting in every glyph.
+ */
+export function paint(ctx: Ctx, fill: Fill, w: number, h: number, at?: PaintFrame): string | CanvasGradient | CanvasPattern {
   if (fill.type === "solid") return fill.color;
   // An image fill is drawn over this white base (see drawBackgroundImage). Only the artboard background holds one.
   if (fill.type === "image") return "#FFFFFF";
+  const cos = Math.cos(-(at?.rotation ?? 0));
+  const sin = Math.sin(-(at?.rotation ?? 0));
+  const local = (x: number, y: number): [number, number] => {
+    if (!at) return [x, y];
+    const dx = x - at.x;
+    const dy = y - at.y;
+    return [dx * cos - dy * sin, dx * sin + dy * cos];
+  };
+  if (fill.type === "pattern") {
+    const m = "getTransform" in ctx ? ctx.getTransform() : null;
+    // The tile is drawn at the device resolution it will show at (at most 4x), so it stays sharp when zoomed in.
+    const res = Math.max(1, Math.min(4, m ? Math.hypot(m.a, m.b) : 1));
+    const px = Math.max(2, Math.min(512, Math.round(PATTERN_TILE * fill.scale * res)));
+    const tile = patternTile(fill.pattern, fill.color, fill.background, px);
+    const pattern = tile && "createPattern" in ctx ? ctx.createPattern(tile, "repeat") : null;
+    if (!pattern) return fill.background;
+    if (typeof DOMMatrix !== "undefined" && "setTransform" in pattern) {
+      let matrix = new DOMMatrix();
+      if (at) matrix = matrix.rotate((-at.rotation * 180) / Math.PI).translate(-at.x, -at.y);
+      pattern.setTransform(matrix.rotate(fill.angle).scale((PATTERN_TILE * fill.scale) / px));
+    }
+    return pattern;
+  }
+  if (fill.type === "radial") {
+    const [cx, cy] = local(0, 0);
+    if (!("createRadialGradient" in ctx)) return fill.stops[0]!.color;
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.hypot(w, h) / 2);
+    for (const stop of fill.stops) g.addColorStop(stop.offset, stop.color);
+    return g;
+  }
+  if (fill.type === "conic") {
+    const [cx, cy] = local(0, 0);
+    if (!("createConicGradient" in ctx)) return fill.stops[0]!.color;
+    // Ours start at 12 o'clock like CSS; canvas starts at 3 o'clock.
+    const g = ctx.createConicGradient(((fill.angle - 90) * Math.PI) / 180 - (at?.rotation ?? 0), cx, cy);
+    for (const stop of fill.stops) g.addColorStop(stop.offset, stop.color);
+    return g;
+  }
   // CSS convention: 0° points up, 90° right, across the node's box.
   const a = ((fill.angle - 90) * Math.PI) / 180;
   const dx = (Math.cos(a) * w) / 2;
   const dy = (Math.sin(a) * h) / 2;
-  const g = ctx.createLinearGradient(-dx, -dy, dx, dy);
+  const g = ctx.createLinearGradient(...local(-dx, -dy), ...local(dx, dy));
   for (const stop of fill.stops) g.addColorStop(stop.offset, stop.color);
   return g;
 }
@@ -97,16 +253,25 @@ function unitPath(d: string, w: number, h: number): Path2D | null {
   return p;
 }
 
-type Outline = { kind: "rect"; cornerRadius: number } | { kind: "ellipse" } | { kind: "polygon"; sides: number } | { kind: "path"; d: string };
+type Outline =
+  | { kind: "rect"; cornerRadius: number; corners?: readonly [number, number, number, number] }
+  | { kind: "ellipse" }
+  | { kind: "polygon"; sides: number }
+  | { kind: "path"; d: string };
 
 /** Traces the outline on the current path; returns a Path2D instead for SVG paths. */
 function trace(ctx: Ctx, shape: Outline, w: number, h: number): Path2D | null {
   ctx.beginPath();
   switch (shape.kind) {
     case "rect": {
-      const r = Math.min(shape.cornerRadius, w / 2, h / 2);
-      if (r > 0) ctx.roundRect(-w / 2, -h / 2, w, h, r);
-      else ctx.rect(-w / 2, -h / 2, w, h);
+      if (shape.corners) {
+        const radii = shape.corners.map((v) => Math.min(v, w / 2, h / 2)) as [number, number, number, number];
+        ctx.roundRect(-w / 2, -h / 2, w, h, radii);
+      } else {
+        const r = Math.min(shape.cornerRadius, w / 2, h / 2);
+        if (r > 0) ctx.roundRect(-w / 2, -h / 2, w, h, r);
+        else ctx.rect(-w / 2, -h / 2, w, h);
+      }
       return null;
     }
     case "ellipse":
@@ -127,9 +292,56 @@ function trace(ctx: Ctx, shape: Outline, w: number, h: number): Path2D | null {
   }
 }
 
+function extrudeSteps(extrude: { depth: number; angle: number; color: string }): Array<{ dx: number; dy: number }> {
+  const depth = Math.max(0, extrude.depth);
+  if (depth <= 0) return [];
+  const count = Math.min(48, Math.max(2, Math.ceil(depth)));
+  const rad = (extrude.angle * Math.PI) / 180;
+  const ux = Math.cos(rad);
+  const uy = Math.sin(rad);
+  const out: Array<{ dx: number; dy: number }> = [];
+  for (let i = count; i >= 1; i--) {
+    const d = (i / count) * depth;
+    out.push({ dx: ux * d, dy: uy * d });
+  }
+  return out;
+}
+
 function drawShape(ctx: Ctx, n: ShapeNode): void {
   const path = trace(ctx, n.geometry, n.width, n.height);
   if (n.geometry.kind === "path" && !path) return;
+  if (n.extrude && n.extrude.depth > 0) {
+    const steps = extrudeSteps(n.extrude);
+    ctx.save();
+    ctx.fillStyle = n.extrude.color;
+    ctx.strokeStyle = n.extrude.color;
+    if (n.stroke && n.stroke.width > 0) ctx.lineWidth = n.stroke.width;
+    if (n.stroke?.cap === "round") {
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+    }
+    for (const s of steps) {
+      ctx.save();
+      ctx.translate(s.dx, s.dy);
+      if (n.fill) {
+        if (path) ctx.fill(path);
+        else {
+          trace(ctx, n.geometry, n.width, n.height);
+          ctx.fill();
+        }
+      }
+      if (n.stroke && n.stroke.width > 0) {
+        if (path) ctx.stroke(path);
+        else {
+          trace(ctx, n.geometry, n.width, n.height);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+    trace(ctx, n.geometry, n.width, n.height);
+  }
   if (n.fill) {
     ctx.fillStyle = paint(ctx, n.fill, n.width, n.height);
     if (path) ctx.fill(path);
@@ -143,19 +355,36 @@ function drawShape(ctx: Ctx, n: ShapeNode): void {
     else ctx.fill();
   }
   if (n.stroke && n.stroke.width > 0) {
-    const { color, width, dash = "solid" } = n.stroke;
+    const { color, width, dash = "solid", cap = "butt", join, dashOffset, startArrow = "none", endArrow = "none" } = n.stroke;
     ctx.strokeStyle = color;
     ctx.lineWidth = width;
+    if (cap === "round") {
+      ctx.lineCap = "round";
+      ctx.lineJoin = join ?? "round";
+    } else if (join && join !== "miter") {
+      ctx.lineJoin = join;
+    }
+    const dashArr = strokeDashArray(dash, width);
     // Dash lengths are in node units, like the stroke width, so they scale with the node.
-    if (dash !== "solid") {
-      ctx.setLineDash(dash === "dashed" ? [3 * width, 2 * width] : [0, 2 * width]);
+    if (dashArr.length > 0) {
+      ctx.setLineDash(dashArr);
+      if (dashOffset) ctx.lineDashOffset = dashOffset;
       if (dash === "dotted") ctx.lineCap = "round";
     }
     if (path) ctx.stroke(path);
     else ctx.stroke();
-    if (dash !== "solid") {
+    if (dashArr.length > 0) {
       ctx.setLineDash([]);
-      ctx.lineCap = "butt";
+      if (dashOffset) ctx.lineDashOffset = 0;
+    }
+    if (dash === "dotted" || cap === "round") ctx.lineCap = "butt";
+    if (cap === "round" || (join && join !== "miter")) ctx.lineJoin = "miter";
+    if (n.geometry.kind === "path" && (startArrow !== "none" || endArrow !== "none")) {
+      const eps = pathEndpoints(n.geometry.d, n.width, n.height);
+      if (eps) {
+        if (startArrow !== "none") drawArrowCanvas(ctx, startArrow, eps.start, width, color);
+        if (endArrow !== "none") drawArrowCanvas(ctx, endArrow, eps.end, width, color);
+      }
     }
   }
 }
@@ -238,6 +467,142 @@ function frameSource(ctx: Ctx, n: FrameNode, img: LoadedImage, drawn: { x: numbe
   return o.filter(img.source, width, height, n.filters, visible) ?? img.source;
 }
 
+const erasedCache = new WeakMap<object, WeakMap<readonly EraseStroke[], { width: number; canvas: CanvasImageSource }>>();
+const retouchCache = new WeakMap<object, WeakMap<readonly RetouchStroke[], { width: number; canvas: CanvasImageSource }>>();
+
+/** Traces one normalised brush stroke onto `mc` using the active composite mode. */
+function paintStrokeMask(mc: Ctx, width: number, height: number, sizeFrac: number, pts: readonly number[]): void {
+  const size = sizeFrac * width;
+  if (pts.length === 2) {
+    mc.beginPath();
+    mc.arc(pts[0]! * width, pts[1]! * height, size / 2, 0, Math.PI * 2);
+    mc.fill();
+    return;
+  }
+  mc.lineWidth = size;
+  mc.beginPath();
+  for (let i = 0; i < pts.length; i += 2) {
+    if (i === 0) mc.moveTo(pts[i]! * width, pts[i + 1]! * height);
+    else mc.lineTo(pts[i]! * width, pts[i + 1]! * height);
+  }
+  mc.stroke();
+}
+
+/**
+ * The photo with the eraser strokes applied, at the size it covers on this canvas (never above its own resolution).
+ * Erase strokes cut through and restore strokes paint the photo back, in order. Cached per photo and stroke list,
+ * which only change when the photo or the strokes do.
+ */
+function erased(ctx: Ctx, source: CanvasImageSource, img: LoadedImage, drawnW: number, strokes: readonly EraseStroke[]): CanvasImageSource {
+  const m = "getTransform" in ctx ? ctx.getTransform() : null;
+  const device = m ? Math.hypot(m.a, m.b) : 1;
+  const width = Math.max(1, Math.min(img.width, Math.ceil((drawnW * device) / FILTER_STEP) * FILTER_STEP));
+  const height = Math.max(1, Math.round((width * img.height) / img.width));
+  const bySource = erasedCache.get(source as object);
+  const hit = bySource?.get(strokes);
+  if (hit && hit.width === width) return hit.canvas;
+  const mask = makeScratch(width, height);
+  const out = makeScratch(width, height);
+  if (!mask || !out) return source;
+  const mc = mask.ctx;
+  mc.fillStyle = "#FFFFFF";
+  mc.fillRect(0, 0, width, height);
+  mc.lineCap = "round";
+  mc.lineJoin = "round";
+  for (const stroke of strokes) {
+    mc.globalCompositeOperation = stroke.restore ? "source-over" : "destination-out";
+    mc.strokeStyle = mc.fillStyle = "#FFFFFF";
+    paintStrokeMask(mc, width, height, stroke.size, stroke.points);
+  }
+  out.ctx.drawImage(source, 0, 0, width, height);
+  out.ctx.globalCompositeOperation = "destination-in";
+  out.ctx.drawImage(mask.canvas, 0, 0);
+  const map = bySource ?? new WeakMap();
+  map.set(strokes, { width, canvas: out.canvas });
+  if (!bySource) erasedCache.set(source as object, map);
+  return out.canvas;
+}
+
+/** Applies blur and pixelate brush strokes over `source` using fast downsampled offscreen buffers. */
+function retouched(ctx: Ctx, source: CanvasImageSource, img: LoadedImage, drawnW: number, strokes: readonly RetouchStroke[]): CanvasImageSource {
+  const m = "getTransform" in ctx ? ctx.getTransform() : null;
+  const device = m ? Math.hypot(m.a, m.b) : 1;
+  const width = Math.max(1, Math.min(img.width, Math.ceil((drawnW * device) / FILTER_STEP) * FILTER_STEP));
+  const height = Math.max(1, Math.round((width * img.height) / img.width));
+  const bySource = retouchCache.get(source as object);
+  const hit = bySource?.get(strokes);
+  if (hit && hit.width === width) return hit.canvas;
+
+  const out = makeScratch(width, height);
+  const blurMask = makeScratch(width, height);
+  const pixMask = makeScratch(width, height);
+  if (!out || !blurMask || !pixMask) return source;
+
+  for (const mc of [blurMask.ctx, pixMask.ctx]) {
+    mc.lineCap = "round";
+    mc.lineJoin = "round";
+    mc.strokeStyle = mc.fillStyle = "#FFFFFF";
+  }
+  let hasBlur = false;
+  let hasPix = false;
+  for (const stroke of strokes) {
+    if (stroke.kind === "blur") {
+      hasBlur = true;
+      blurMask.ctx.globalCompositeOperation = "source-over";
+      paintStrokeMask(blurMask.ctx, width, height, stroke.size, stroke.points);
+      pixMask.ctx.globalCompositeOperation = "destination-out";
+      paintStrokeMask(pixMask.ctx, width, height, stroke.size, stroke.points);
+    } else if (stroke.kind === "pixelate") {
+      hasPix = true;
+      pixMask.ctx.globalCompositeOperation = "source-over";
+      paintStrokeMask(pixMask.ctx, width, height, stroke.size, stroke.points);
+      blurMask.ctx.globalCompositeOperation = "destination-out";
+      paintStrokeMask(blurMask.ctx, width, height, stroke.size, stroke.points);
+    } else {
+      for (const mc of [blurMask.ctx, pixMask.ctx]) {
+        mc.globalCompositeOperation = "destination-out";
+        paintStrokeMask(mc, width, height, stroke.size, stroke.points);
+      }
+    }
+  }
+
+  out.ctx.drawImage(source, 0, 0, width, height);
+  if (hasBlur) {
+    const bw = Math.max(4, Math.round(width / 14));
+    const bh = Math.max(4, Math.round(height / 14));
+    const tiny = makeScratch(bw, bh);
+    const layer = makeScratch(width, height);
+    if (tiny && layer) {
+      tiny.ctx.imageSmoothingEnabled = true;
+      tiny.ctx.drawImage(source, 0, 0, bw, bh);
+      layer.ctx.imageSmoothingEnabled = true;
+      layer.ctx.drawImage(tiny.canvas, 0, 0, width, height);
+      layer.ctx.globalCompositeOperation = "destination-in";
+      layer.ctx.drawImage(blurMask.canvas, 0, 0);
+      out.ctx.drawImage(layer.canvas, 0, 0);
+    }
+  }
+  if (hasPix) {
+    const pw = Math.max(4, Math.round(width / 22));
+    const ph = Math.max(4, Math.round(height / 22));
+    const tiny = makeScratch(pw, ph);
+    const layer = makeScratch(width, height);
+    if (tiny && layer) {
+      tiny.ctx.drawImage(source, 0, 0, pw, ph);
+      layer.ctx.imageSmoothingEnabled = false;
+      layer.ctx.drawImage(tiny.canvas, 0, 0, width, height);
+      layer.ctx.globalCompositeOperation = "destination-in";
+      layer.ctx.drawImage(pixMask.canvas, 0, 0);
+      out.ctx.drawImage(layer.canvas, 0, 0);
+    }
+  }
+
+  const map = bySource ?? new WeakMap();
+  map.set(strokes, { width, canvas: out.canvas });
+  if (!bySource) retouchCache.set(source as object, map);
+  return out.canvas;
+}
+
 function drawFrame(ctx: Ctx, n: FrameNode, o: RenderOptions, assets?: Doc["assets"]): void {
   const w = n.width;
   const h = n.height;
@@ -252,7 +617,10 @@ function drawFrame(ctx: Ctx, n: FrameNode, o: RenderOptions, assets?: Doc["asset
     const dw = state.width * scale;
     const dh = state.height * scale;
     const drawn = { x: n.content.offsetX - dw / 2, y: n.content.offsetY - dh / 2, w: dw, h: dh };
-    ctx.drawImage(frameSource(ctx, n, state, drawn, o), drawn.x, drawn.y, dw, dh);
+    let source = frameSource(ctx, n, state, drawn, o);
+    if (n.retouch?.length) source = retouched(ctx, source, state, drawn.w, n.retouch);
+    if (n.erase?.length) source = erased(ctx, source, state, drawn.w, n.erase);
+    ctx.drawImage(source, drawn.x, drawn.y, dw, dh);
   } else if (state === "missing") {
     drawPlaceholder(ctx, w, h, assets?.[n.content!.assetId]?.kind === "video" ? "Clip unavailable" : "Photo unavailable");
   } else if (state === "loading") {
@@ -262,6 +630,16 @@ function drawFrame(ctx: Ctx, n: FrameNode, o: RenderOptions, assets?: Doc["asset
     drawPlaceholder(ctx, w, h, "Drop a photo");
   }
   ctx.restore();
+  if (n.border && n.border.width > 0) {
+    ctx.save();
+    ctx.strokeStyle = n.border.color;
+    ctx.lineWidth = n.border.width;
+    ctx.lineJoin = "round";
+    const borderPath = trace(ctx, n.shape, w, h);
+    if (borderPath) ctx.stroke(borderPath);
+    else ctx.stroke();
+    ctx.restore();
+  }
 }
 
 /** Highlight padding and corner radius, as fractions of the font size. */
@@ -334,7 +712,7 @@ function drawCurvedText(ctx: Ctx, n: TextNode, layout: TextLayout, o: RenderOpti
   ctx.font = fontString(n, size);
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  const paint = (method: "strokeText" | "fillText") => {
+  const paintGlyphs = (method: "strokeText" | "fillText") => {
     for (const g of glyphs) {
       ctx.save();
       ctx.translate(g.x, g.y);
@@ -343,14 +721,34 @@ function drawCurvedText(ctx: Ctx, n: TextNode, layout: TextLayout, o: RenderOpti
       ctx.restore();
     }
   };
+  if (n.extrude && n.extrude.depth > 0) {
+    ctx.fillStyle = n.extrude.color;
+    for (const s of extrudeSteps(n.extrude)) {
+      ctx.save();
+      ctx.translate(s.dx, s.dy);
+      paintGlyphs("fillText");
+      ctx.restore();
+    }
+  }
   if (n.outline && n.outline.width > 0) {
     ctx.lineWidth = n.outline.width * 2;
     ctx.lineJoin = "round";
     ctx.strokeStyle = n.outline.color;
-    paint("strokeText");
+    paintGlyphs("strokeText");
   }
-  ctx.fillStyle = n.color;
-  paint("fillText");
+  if (n.fill) {
+    for (const g of glyphs) {
+      ctx.save();
+      ctx.translate(g.x, g.y);
+      ctx.rotate(g.rotation);
+      ctx.fillStyle = paint(ctx, n.fill, n.width, n.height, g);
+      ctx.fillText(g.text, -g.ink / 2, 0);
+      ctx.restore();
+    }
+  } else {
+    ctx.fillStyle = n.color;
+    paintGlyphs("fillText");
+  }
   ctx.restore();
 }
 
@@ -403,7 +801,8 @@ function drawText(ctx: Ctx, n: TextNode, o: RenderOptions): void {
   if ("letterSpacing" in ctx) ctx.letterSpacing = `${n.letterSpacing}px`;
 
   if (n.highlight) {
-    const pad = HIGHLIGHT_PAD * size;
+    const pad = n.highlight.padding ?? HIGHLIGHT_PAD * size;
+    const radius = n.highlight.radius ?? HIGHLIGHT_RADIUS * size;
     const h = size + 2 * pad;
     ctx.fillStyle = n.highlight.color;
     for (const line of layout.lines) {
@@ -412,8 +811,15 @@ function drawText(ctx: Ctx, n: TextNode, o: RenderOptions): void {
       const w = line.width + line.wordSpacing * (line.text.split(" ").length - 1);
       const y = top + line.y + layout.lineHeight / 2;
       ctx.beginPath();
-      ctx.roundRect(left + line.x - pad, y - h / 2, w + 2 * pad, h, HIGHLIGHT_RADIUS * size);
+      ctx.roundRect(left + line.x - pad, y - h / 2, w + 2 * pad, h, radius);
       ctx.fill();
+    }
+  }
+
+  if (n.extrude && n.extrude.depth > 0) {
+    ctx.fillStyle = n.extrude.color;
+    for (const s of extrudeSteps(n.extrude)) {
+      for (const r of runs) ctx.fillText(r.text, r.x + s.dx, r.y + s.dy);
     }
   }
 
@@ -425,8 +831,24 @@ function drawText(ctx: Ctx, n: TextNode, o: RenderOptions): void {
     for (const r of runs) ctx.strokeText(r.text, r.x, r.y);
   }
 
-  ctx.fillStyle = n.color;
+  const textPaint = n.fill ? paint(ctx, n.fill, n.width, n.height) : n.color;
+  ctx.fillStyle = textPaint;
   for (const r of runs) ctx.fillText(r.text, r.x, r.y);
+
+  if (n.decoration && n.decoration !== "none") {
+    ctx.strokeStyle = textPaint;
+    ctx.lineWidth = Math.max(1, size * 0.075);
+    const dy = n.decoration === "underline" ? size * 0.44 : 0;
+    for (const line of layout.lines) {
+      if (line.text.trim() === "") continue;
+      const lw = line.width + line.wordSpacing * (line.text.split(" ").length - 1);
+      const y = top + line.y + layout.lineHeight / 2 + dy;
+      ctx.beginPath();
+      ctx.moveTo(left + line.x, y);
+      ctx.lineTo(left + line.x + lw, y);
+      ctx.stroke();
+    }
+  }
   ctx.restore();
 }
 
@@ -456,9 +878,97 @@ export function drawNode(ctx: Ctx, n: Node, o: RenderOptions, assets?: Doc["asse
       return drawText(ctx, n, o);
     case "sticker":
       return drawSticker(ctx, n, o);
+    case "chart":
+      return drawChart(ctx, n);
+    case "table":
+      return drawTable(ctx, n, o);
     case "group":
       return;
   }
+}
+
+/** Points around a circle that die-cut copies are stamped at: enough that thick outlines show no gaps. */
+const DIE_CUT_STEPS = 24;
+
+/**
+ * A die-cut outline: the layer's silhouette in the outline colour, stamped in a ring around it, then the layer is
+ * drawn on top. The silhouette follows see-through edges (a cut-out photo, a sticker, erased parts).
+ */
+function drawDieCut(ctx: Ctx, node: FrameNode | StickerNode, cut: DieCut, o: RenderOptions, assets?: Doc["assets"]): void {
+  const m = "getTransform" in ctx ? ctx.getTransform() : null;
+  const s = Math.max(1, Math.min(4, m ? Math.hypot(m.a, m.b) : 1));
+  const lw = node.width + cut.width * 2;
+  const lh = node.height + cut.width * 2;
+  const scratch = makeScratch(lw * s, lh * s);
+  if (!scratch) return;
+  const sc = scratch.ctx;
+  sc.scale(s, s);
+  sc.translate(lw / 2, lh / 2);
+  drawNode(sc, node, o, assets);
+  sc.setTransform(1, 0, 0, 1, 0, 0);
+  sc.globalCompositeOperation = "source-in";
+  sc.fillStyle = cut.color;
+  sc.fillRect(0, 0, scratch.canvas.width, scratch.canvas.height);
+  for (const ring of cut.width > 6 ? [1, 0.5] : [1]) {
+    for (let k = 0; k < DIE_CUT_STEPS; k++) {
+      const a = (k / DIE_CUT_STEPS) * Math.PI * 2;
+      ctx.drawImage(scratch.canvas, -lw / 2 + Math.cos(a) * cut.width * ring, -lh / 2 + Math.sin(a) * cut.width * ring, lw, lh);
+    }
+  }
+}
+
+/**
+ * A shadow cast inside the outline of a shape or photo frame: the outline is the clip, and a band around it (a big
+ * rectangle with the outline as its hole) casts its shadow inwards. The band itself lies outside the clip.
+ */
+function drawInnerShadow(ctx: Ctx, node: ShapeNode | FrameNode, sh: Shadow, scale: number): void {
+  const outline = node.type === "shape" ? node.geometry : node.shape;
+  const w = node.width;
+  const h = node.height;
+  const big = Math.max(w, h) * 4 + sh.blur * 4 + Math.abs(sh.offsetX) + Math.abs(sh.offsetY);
+  ctx.save();
+  const path = trace(ctx, outline, w, h);
+  if (outline.kind === "path" && !path) {
+    ctx.restore();
+    return;
+  }
+  if (path) ctx.clip(path);
+  else ctx.clip();
+  ctx.shadowColor = sh.color;
+  ctx.shadowBlur = sh.blur * scale;
+  ctx.shadowOffsetX = sh.offsetX * scale;
+  ctx.shadowOffsetY = sh.offsetY * scale;
+  ctx.fillStyle = "#000000";
+  if (path) {
+    const band = new Path2D();
+    band.rect(-big, -big, big * 2, big * 2);
+    band.addPath(path);
+    ctx.fill(band, "evenodd");
+  } else {
+    trace(ctx, outline, w, h);
+    ctx.rect(-big, -big, big * 2, big * 2);
+    ctx.fill("evenodd");
+  }
+  ctx.restore();
+}
+
+/**
+ * A glow: the layer is drawn far outside the canvas with a zero-offset shadow pointed back at where it really is,
+ * so only the soft light shows and a see-through layer isn't drawn twice. `m` is the layer's device matrix.
+ */
+function castGlow(ctx: Ctx, node: Node, glow: { color: string; blur: number }, m: Mat, o: RenderOptions, assets?: Doc["assets"]): void {
+  const scale = Math.hypot(m[0], m[1]) || 1;
+  const far = 100_000 / scale;
+  ctx.save();
+  ctx.shadowColor = glow.color;
+  ctx.shadowBlur = glow.blur * scale;
+  ctx.shadowOffsetX = -m[0] * far;
+  ctx.shadowOffsetY = -m[1] * far;
+  ctx.translate(far, 0);
+  // Twice for a stronger light: one canvas shadow is faint at large blurs.
+  drawNode(ctx, node, o, assets);
+  drawNode(ctx, node, o, assets);
+  ctx.restore();
 }
 
 /** Opacity of a node times every enclosing group's. */
@@ -567,6 +1077,18 @@ export function renderDoc(ctx: Ctx, doc: Doc, base: Mat, o: RenderOptions, opts:
       ctx.shadowBlur = 24 * o.dpr;
       ctx.shadowOffsetY = 6 * o.dpr;
     }
+    if (o.transparencyGrid) {
+      const cell = Math.max(12, Math.min(32, Math.round(Math.min(width, height) / 40)));
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, width, height);
+      ctx.fillStyle = "#E5E5EA";
+      for (let y = 0; y < height; y += cell) {
+        for (let x = ((Math.floor(y / cell) % 2) * cell); x < width; x += cell * 2) {
+          ctx.fillRect(x, y, Math.min(cell, width - x), Math.min(cell, height - y));
+        }
+      }
+      clearShadow(ctx);
+    }
     ctx.fillStyle = paint(ctx, background, width, height);
     // Gradients are built around the origin; draw the background centred, then move back.
     ctx.translate(width / 2, height / 2);
@@ -583,56 +1105,172 @@ export function renderDoc(ctx: Ctx, doc: Doc, base: Mat, o: RenderOptions, opts:
   ctx.beginPath();
   ctx.rect(0, 0, width, height);
   ctx.clip();
-  for (const id of drawOrder(doc)) {
-    const node = doc.nodes[id];
-    if (!node || id === o.hidden) continue;
-    const fx = o.layerFx?.(id) ?? null;
-    const shake = fx ? fxShakeOffset(fx, o.fxTimeMs ?? 0, "width" in node ? node.width : width) : null;
-    let mat = worldMatrix(doc, id);
-    if (shake && (shake.dx !== 0 || shake.dy !== 0 || shake.scale !== 1 || shake.rotationDeg !== 0)) {
-      const shifted = shake.dx !== 0 || shake.dy !== 0 ? multiply([1, 0, 0, 1, shake.dx, shake.dy], mat) : mat;
-      if (shake.scale !== 1 || shake.rotationDeg !== 0) {
-        const r = (shake.rotationDeg * Math.PI) / 180;
-        const c = Math.cos(r) * shake.scale;
-        const s = Math.sin(r) * shake.scale;
-        mat = multiply(shifted, [c, s, -s, c, 0, 0]);
-      } else {
-        mat = shifted;
-      }
-    }
-    const full = multiply(base, mat);
-    ctx.setTransform(...full);
-    ctx.globalAlpha = effectiveOpacity(doc, id) * alpha;
-    const blend = effectiveBlend(doc, id);
-    if (blend !== "normal") ctx.globalCompositeOperation = blend;
-    // A group paints nothing, so its shadow reaches its children. A frame clips its photo, which would hide its
-    // own shadow, so the frame's outline casts the shadow first (castShadow) and the photo is drawn without one.
-    const shadow = node.type === "group" ? null : effectiveShadow(doc, id);
-    const paint = () => {
-      if (shadow && node.type === "frame") castShadow(ctx, node, shadow, full);
-      else if (shadow) setShadow(ctx, shadow, Math.hypot(full[0], full[1]));
-      drawNodeWithFx(ctx, node, o, fx, doc.assets);
-      if (shadow && node.type !== "frame") clearShadow(ctx);
-    };
-    const look = o.looks?.[id];
-    if (look) {
-      ctx.save();
-      if (look.wipe < 1 && "width" in node) {
-        ctx.beginPath();
-        ctx.rect(-node.width / 2, -node.height / 2, node.width * Math.max(0, look.wipe), node.height);
-        ctx.clip();
-      }
-      // Canvas blur is in device pixels, so it's scaled by how big an artboard pixel is drawn.
-      if (look.blur > 0 && "filter" in ctx) ctx.filter = `blur(${(look.blur * (o.blurMax ?? 36) * Math.hypot(full[0], full[1])).toFixed(1)}px)`;
-      paint();
-      ctx.restore();
-    } else {
-      paint();
-    }
-    if (blend !== "normal") ctx.globalCompositeOperation = "source-over";
-  }
+  paintLayers(ctx, doc, base, o, drawOrder(doc), null);
   ctx.restore();
   ctx.globalAlpha = 1;
+}
+
+/** The glow of the node, or of the nearest enclosing group (which paints nothing itself), like `effectiveShadow`. */
+function effectiveGlow(doc: Doc, id: string): { color: string; blur: number } | null {
+  for (let at: string | null = id; at; at = parentOf(doc, at)) {
+    const glow = doc.nodes[at]?.glow;
+    if (glow) return glow;
+  }
+  return null;
+}
+
+/** The outermost mask group that holds `id`, below `within` (the mask group being painted, or null for the artboard). */
+function maskGroupOf(doc: Doc, id: string, within: string | null): string | null {
+  let found: string | null = null;
+  for (let at = parentOf(doc, id); at && at !== within; at = parentOf(doc, at)) {
+    const node = doc.nodes[at];
+    if (node?.type === "group" && node.mask && node.children.length > 1) found = at;
+  }
+  return found;
+}
+
+const isUnder = (doc: Doc, id: string, ancestor: string): boolean => {
+  for (let at: string | null = id; at; at = parentOf(doc, at)) if (at === ancestor) return true;
+  return false;
+};
+
+/** Paints `leaves` (visible leaf layers, bottom to top). The layers of a mask group are painted together, through their mask. */
+function paintLayers(ctx: Ctx, doc: Doc, base: Mat, o: RenderOptions, leaves: readonly string[], within: string | null): void {
+  const done = new Set<string>();
+  for (const id of leaves) {
+    if (done.has(id)) continue;
+    const mask = maskGroupOf(doc, id, within);
+    if (!mask) {
+      paintLayer(ctx, doc, base, o, id);
+      continue;
+    }
+    const inside = leaves.filter((leaf) => isUnder(doc, leaf, mask));
+    for (const leaf of inside) done.add(leaf);
+    paintMasked(ctx, doc, base, o, mask, inside);
+  }
+}
+
+/**
+ * A mask group: its other layers are painted on a canvas of their own, then cut to the mask layer (the group's first,
+ * bottom child) by keeping only what lies under the mask's paint, and the result is drawn in one go. Where no extra
+ * canvas can be made (tests), the layers are painted unmasked.
+ */
+function paintMasked(ctx: Ctx, doc: Doc, base: Mat, o: RenderOptions, maskId: string, leaves: readonly string[]): void {
+  const group = doc.nodes[maskId];
+  if (group?.type !== "group") return;
+  const maskRoot = group.children[0]!;
+  const maskLeaves = leaves.filter((id) => isUnder(doc, id, maskRoot));
+  const contentLeaves = leaves.filter((id) => !isUnder(doc, id, maskRoot));
+  const canvas = (ctx as { canvas?: { width: number; height: number } }).canvas;
+  const content = canvas ? makeScratch(canvas.width, canvas.height) : null;
+  const shape = canvas ? makeScratch(canvas.width, canvas.height) : null;
+  if (!content || !shape) {
+    paintLayers(ctx, doc, base, o, contentLeaves, maskId);
+    return;
+  }
+  paintLayers(content.ctx, doc, base, o, contentLeaves, maskId);
+  paintLayers(shape.ctx, doc, base, o, maskLeaves, maskId);
+  content.ctx.setTransform(1, 0, 0, 1, 0, 0);
+  content.ctx.globalAlpha = 1;
+  content.ctx.globalCompositeOperation = "destination-in";
+  content.ctx.drawImage(shape.canvas, 0, 0);
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = "source-over";
+  ctx.drawImage(content.canvas, 0, 0);
+  ctx.restore();
+}
+
+/**
+ * Draws one layer at the current transform, centred on the origin: its die-cut outline, the layer and its inner
+ * shadow, without opacity, blend, shadow or glow. For exporting a layer as a picture on its own (SVG export).
+ */
+export function drawLayerAlone(ctx: Ctx, doc: Doc, id: string, o: RenderOptions): void {
+  const node = doc.nodes[id];
+  if (!node) return;
+  const cut = (node.type === "frame" || node.type === "sticker") && node.dieCut && node.dieCut.width > 0 ? node.dieCut : null;
+  if (cut) drawDieCut(ctx, node as FrameNode | StickerNode, cut, o, doc.assets);
+  drawNode(ctx, node, o, doc.assets);
+  const m = "getTransform" in ctx ? ctx.getTransform() : null;
+  if (node.innerShadow && (node.type === "shape" || node.type === "frame")) drawInnerShadow(ctx, node, node.innerShadow, m ? Math.hypot(m.a, m.b) : 1);
+}
+
+/** Paints one leaf layer at its place: opacity, blend, shadow, glow, die-cut, effects and inner shadow. */
+function paintLayer(ctx: Ctx, doc: Doc, base: Mat, o: RenderOptions, id: string): void {
+  const { width } = doc.artboard;
+  const alpha = o.alpha ?? 1;
+  const node = doc.nodes[id];
+  if (!node || id === o.hidden) return;
+  const fx = o.layerFx?.(id) ?? null;
+  const shake = fx ? fxShakeOffset(fx, o.fxTimeMs ?? 0, "width" in node ? node.width : width) : null;
+  let mat = worldMatrix(doc, id);
+  if (shake && (shake.dx !== 0 || shake.dy !== 0 || shake.scale !== 1 || shake.rotationDeg !== 0)) {
+    const shifted = shake.dx !== 0 || shake.dy !== 0 ? multiply([1, 0, 0, 1, shake.dx, shake.dy], mat) : mat;
+    if (shake.scale !== 1 || shake.rotationDeg !== 0) {
+      const r = (shake.rotationDeg * Math.PI) / 180;
+      const c = Math.cos(r) * shake.scale;
+      const s = Math.sin(r) * shake.scale;
+      mat = multiply(shifted, [c, s, -s, c, 0, 0]);
+    } else {
+      mat = shifted;
+    }
+  }
+  const full = multiply(base, mat);
+  const scale = Math.hypot(full[0], full[1]);
+  ctx.setTransform(...full);
+  if (o.wireframe) {
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = "#1D1D1F";
+    ctx.lineWidth = 1 / Math.max(0.01, scale);
+    if (node.type === "shape" || node.type === "frame") {
+      const outline = node.type === "shape" ? node.geometry : node.shape;
+      const path = trace(ctx, outline, node.width, node.height);
+      if (path) ctx.stroke(path);
+      else ctx.stroke();
+    } else if ("width" in node) {
+      ctx.strokeRect(-node.width / 2, -node.height / 2, node.width, node.height);
+    }
+    return;
+  }
+  const soloFade = o.soloLayerId && !isUnder(doc, id, o.soloLayerId) ? 0.12 : 1;
+  ctx.globalAlpha = effectiveOpacity(doc, id) * alpha * soloFade;
+  const blend = effectiveBlend(doc, id);
+  if (blend !== "normal") ctx.globalCompositeOperation = blend;
+  // A group paints nothing, so its shadow and glow reach its children. A frame clips its photo, which would hide its
+  // own shadow, so the frame's outline casts the shadow first (castShadow) and the photo is drawn without one.
+  const shadow = node.type === "group" ? null : effectiveShadow(doc, id);
+  const glow = node.type === "group" ? null : effectiveGlow(doc, id);
+  const cut = (node.type === "frame" || node.type === "sticker") && node.dieCut && node.dieCut.width > 0 ? node.dieCut : null;
+  const draw = () => {
+    if (glow && glow.blur > 0) castGlow(ctx, node, glow, full, o, doc.assets);
+    if (shadow && node.type === "frame" && !cut) castShadow(ctx, node, shadow, full);
+    else if (shadow) setShadow(ctx, shadow, scale);
+    // The die-cut outline carries the shadow, so the sticker inside it doesn't cast a second one.
+    if (cut) {
+      drawDieCut(ctx, node as FrameNode | StickerNode, cut, o, doc.assets);
+      if (shadow) clearShadow(ctx);
+    }
+    drawNodeWithFx(ctx, node, o, fx, doc.assets);
+    if (shadow && node.type !== "frame" && !cut) clearShadow(ctx);
+    if (node.innerShadow && (node.type === "shape" || node.type === "frame")) drawInnerShadow(ctx, node, node.innerShadow, scale);
+  };
+  const look = o.looks?.[id];
+  if (look) {
+    ctx.save();
+    if (look.wipe < 1 && "width" in node) {
+      ctx.beginPath();
+      ctx.rect(-node.width / 2, -node.height / 2, node.width * Math.max(0, look.wipe), node.height);
+      ctx.clip();
+    }
+    // Canvas blur is in device pixels, so it's scaled by how big an artboard pixel is drawn.
+    if (look.blur > 0 && "filter" in ctx) ctx.filter = `blur(${(look.blur * (o.blurMax ?? 36) * scale).toFixed(1)}px)`;
+    draw();
+    ctx.restore();
+  } else {
+    draw();
+  }
+  if (blend !== "normal") ctx.globalCompositeOperation = "source-over";
 }
 
 /** Clears the canvas and paints the document through the viewport. */

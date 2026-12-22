@@ -1,4 +1,18 @@
-import type { FontSpec, TextNode } from "@vash/schema";
+import type { FontSpec, TextCase, TextNode } from "@vash/schema";
+
+/** Applies non-destructive display case (`uppercase`, `lowercase`, `capitalize`) without changing stored `node.content`. */
+export function formatTextContent(text: string, transformCase?: TextCase): string {
+  switch (transformCase) {
+    case "uppercase":
+      return text.toLocaleUpperCase();
+    case "lowercase":
+      return text.toLocaleLowerCase();
+    case "capitalize":
+      return text.replace(/(^|\s)\S/g, (m) => m.toLocaleUpperCase());
+    default:
+      return text;
+  }
+}
 
 /** Width in px of `text` set in `font` at `size`, without letter spacing. The browser passes canvas measureText. */
 export type Measure = (text: string, font: FontSpec, size: number) => number;
@@ -29,6 +43,7 @@ interface RawLine {
   width: number;
   last: boolean;
   broken: boolean;
+  para: number;
   marker?: string;
 }
 
@@ -72,11 +87,12 @@ function wrap(node: TextNode, size: number, measure: Measure, maxWidth: number):
   const list = node.list ?? "none";
   const lines: RawLine[] = [];
   let number = 0;
-  for (const paragraph of node.content.split("\n")) {
+  let paraIndex = 0;
+  for (const paragraph of formatTextContent(node.content, node.transformCase).split("\n")) {
     const first = lines.length;
     const words = paragraph.split(" ").filter((w, i, all) => w !== "" || all.length === 1);
     let current = "";
-    const push = (text: string, last: boolean, broken = false) => lines.push({ text, width: width(text), last, broken });
+    const push = (text: string, last: boolean, broken = false) => lines.push({ text, width: width(text), last, broken, para: paraIndex });
     for (const word of words) {
       const candidate = current ? `${current} ${word}` : word;
       if (width(candidate) <= maxWidth) {
@@ -107,8 +123,9 @@ function wrap(node: TextNode, size: number, measure: Measure, maxWidth: number):
     push(current, true);
     if (list !== "none" && paragraph.trim() !== "") {
       number++;
-      lines[first]!.marker = list === "bullet" ? "•" : `${number}.`;
+      lines[first]!.marker = list === "bullet" ? "•" : list === "check" ? "☐" : `${number}.`;
     }
+    paraIndex++;
   }
   return lines;
 }
@@ -119,7 +136,9 @@ function wrap(node: TextNode, size: number, measure: Measure, maxWidth: number):
  */
 function place(node: TextNode, size: number, raw: RawLine[], indent: number): TextLayout {
   const lineHeight = size * node.lineHeight;
-  const height = raw.length * lineHeight;
+  const paraGap = Math.max(0, node.paraGap ?? 0);
+  const lastPara = raw.length > 0 ? raw[raw.length - 1]!.para : 0;
+  const height = raw.length * lineHeight + lastPara * paraGap;
   const top = (node.height - height) / 2;
   const column = node.width - indent;
   const lines = raw.map((l, i): TextLine => {
@@ -127,7 +146,7 @@ function place(node: TextNode, size: number, raw: RawLine[], indent: number): Te
     const justify = node.align === "justify" && !l.last && gaps > 0;
     const free = column - l.width;
     const x = node.align === "center" ? free / 2 : node.align === "right" ? free : 0;
-    const line: TextLine = { text: l.text, x: indent + (justify ? 0 : x), y: top + i * lineHeight, width: l.width, wordSpacing: justify ? free / gaps : 0 };
+    const line: TextLine = { text: l.text, x: indent + (justify ? 0 : x), y: top + i * lineHeight + l.para * paraGap, width: l.width, wordSpacing: justify ? free / gaps : 0 };
     if (l.marker) line.marker = l.marker;
     return line;
   });

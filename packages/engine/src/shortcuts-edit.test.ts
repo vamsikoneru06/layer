@@ -14,6 +14,14 @@ describe("editing shortcuts", () => {
     expect(c.doc.root).toHaveLength(3);
   });
 
+  it("Ctrl+Alt+M masks the selection with its bottom layer", () => {
+    const c = setup();
+    c.select(["a", "b"]);
+    expect(handleKey(c, key("m", { mod: true, alt: true }))).toBe(true);
+    const group = c.doc.nodes[c.doc.root[0]!]!;
+    expect(group.type === "group" && group.mask).toBe(true);
+  });
+
   it("Ctrl+G groups and Ctrl+Shift+G ungroups", () => {
     const c = setup();
     c.select(["a", "b"]);

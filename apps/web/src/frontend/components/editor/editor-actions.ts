@@ -1,5 +1,8 @@
 import {
   alignSelection,
+  arrangeCircleSelection,
+  booleanBlocker,
+  combineSelection,
   checkPolicy,
   copiedStyleOf,
   copyStyleOfSelection,
@@ -8,7 +11,76 @@ import {
   flipSelection,
   groupSelection,
   handleKey,
+  insertBentoGrid,
+  insertCalendarGrid,
+  insertChart,
+  insertEditorialStack,
+  insertIsometricCube,
+  insertSparklineCard,
+  planAutoNameLayers,
+  planConsolidateSimilarColors,
+  planIsolateSelection,
+  planPixelPerfectSnap,
+  planPushOverlaps,
+  planRevealAllLayers,
+  planSortRootLayers,
+  planSwapFillStroke,
+  planUnlockAllLayers,
+  insertDiagramWidget,
+  insertFlowchartNode,
+  insertMeshBackground,
+  insertMoodboardSwatches,
+  insertPatternBackdrop,
+  insertPosterComposition,
+  insertSplitCollage,
+  insertStatCard,
+  insertStructuredTable,
+  insertTable,
+  insertTypographyScale,
   lockLabel,
+  maskSelection,
+  matchSizeSelection,
+  offsetPathBlocker,
+  outlineStrokeBlocker,
+  planArrangeCircle,
+  planConcentricRings,
+  planConnector,
+  planDistributeCenters,
+  planDropCapStyle,
+  planFitTextBox,
+  planFitToArtboard,
+  planFixAllContrastIssues,
+  planFlipLightDarkTheme,
+  planMask,
+  planMasonryArrange,
+  planMatchSize,
+  planMirrorAcrossCanvas,
+  planOutlineStroke,
+  planPathToCalligraphyRibbon,
+  planPurgeUnusedAssets,
+  planRecognizeShape,
+  planReleaseMask,
+  planResetTransform,
+  planReversePath,
+  planRoughenPath,
+  planRoundCorners,
+  planSimplifyAnchors,
+  planSimplifyPath,
+  planSmoothAllAnchors,
+  planSnapTypographyScale,
+  planSplitText,
+  planSplitTextColumns,
+  planSubdividePath,
+  planSuggestMissingAltText,
+  planSwapContents,
+  planSwapPositions,
+  planSwapSizes,
+  planSyncTextStyle,
+  punchSelectionOut,
+  planTidyGrid,
+  releaseMaskSelection,
+  shapeToSvgMarkup,
+  splitTextSelection,
   pasteStyleToSelection,
   planAlign,
   planDistribute,
@@ -20,17 +92,30 @@ import {
   planToggleLock,
   planUngroup,
   reorderSelection,
+  runPlan,
+  selectByCondition,
+  selectInvert,
+  selectSame,
+  selectSameIds,
+  tidyGridSelection,
   toggleLockSelection,
   ungroupSelection,
   ZOOM_MAX,
   ZOOM_MIN,
   type AlignEdge,
   type Axis,
+  type BooleanOp,
+  type ColorVisionMode,
   type Command,
   type EditorCore,
   type EditorState,
+  type GuideOverlayMode,
+  type Measure,
   type Plan,
   type ReorderTarget,
+  type RulerUnit,
+  type SafeAreaPreset,
+  type SplitBy,
 } from "@vash/engine";
 import type { MenuItem } from "@/frontend/components/ui/menu";
 import type { ViewSettings } from "@/frontend/lib/guides";
@@ -44,6 +129,10 @@ export const ACTION_IDS = [
   "duplicate",
   "delete",
   "selectAll",
+  "selectInvert",
+  "selectLocked",
+  "selectHidden",
+  "selectOverlapping",
   "group",
   "ungroup",
   "copyStyle",
@@ -62,7 +151,99 @@ export const ACTION_IDS = [
   "distributeVertical",
   "flipHorizontal",
   "flipVertical",
+  "union",
+  "subtract",
+  "intersect",
+  "exclude",
   "toggleLock",
+  "mask",
+  "releaseMask",
+  "splitLetters",
+  "splitWords",
+  "splitLines",
+  "stepRepeat",
+  "findReplace",
+  "replaceColor",
+  "replaceFont",
+  "auditDesign",
+  "selectSameFill",
+  "selectSameStroke",
+  "selectSameFont",
+  "selectSameType",
+  "arrangeCircle",
+  "tidyGrid",
+  "matchWidth",
+  "matchHeight",
+  "matchBoth",
+  "outlineStroke",
+  "offsetPath",
+  "roundCorners",
+  "simplifyPath",
+  "reversePath",
+  "recognizeShape",
+  "roughenPath",
+  "concentricRings",
+  "smoothAnchors",
+  "simplifyAnchors",
+  "swapPositions",
+  "swapSizes",
+  "connectLayers",
+  "resetTransform",
+  "copyShapeSvg",
+  "toggleLayoutGrid",
+  "toggleWireframe",
+  "toggleSplitCompare",
+  "togglePixelGrid",
+  "toggleTransparencyGrid",
+  "cycleGuideOverlay",
+  "cycleRulerUnit",
+  "cycleColorVision",
+  "safeAreaReels",
+  "safeAreaShorts",
+  "safeAreaBleed",
+  "insertBackdropIso",
+  "insertBackdropRadar",
+  "insertBackdropHalftone",
+  "insertBackdropStripes",
+  "insertBackdropConfetti",
+  "insertStatCard",
+  "insertFlowchart",
+  "insertProgressRing",
+  "insertCalendar",
+  "insertTypographyScale",
+  "insertInvoiceTable",
+  "insertWordCloud",
+  "importSvg",
+  "insertCollageSplit",
+  "insertMeshBg",
+  "insertMoodboard",
+  "insertPosterSwiss",
+  "purgeUnusedAssets",
+  "flipThemeLightDark",
+  "fixAllContrast",
+  "fillMissingAltText",
+  "distributeCentersX",
+  "distributeCentersY",
+  "swapLayerContents",
+  "masonryArrange",
+  "fitToArtboardContain",
+  "mirrorAcrossX",
+  "subdividePath",
+  "calligraphyRibbon",
+  "punchOut",
+  "dropCap",
+  "splitText2Cols",
+  "fitTextBox",
+  "syncTextStyle",
+  "snapTypeScale",
+  "dataMerge",
+  "insertChart",
+  "insertTable",
+  "insertBlob",
+  "insertVector",
+  "insertQr",
+  "insertBarcode",
+  "commandPalette",
   "newDesign",
   "open",
   "makeCopy",
@@ -74,6 +255,8 @@ export const ACTION_IDS = [
   "resizeDesign",
   "save",
   "download",
+  "exportJson",
+  "importJson",
   "zoomIn",
   "zoomOut",
   "fit",
@@ -92,9 +275,38 @@ export const ACTION_IDS = [
   "toggleSafeArea",
   "toggleMargins",
   "clearGuides",
+  "openStudioHub",
+  "insertBentoGrid",
+  "insertIsoCube",
+  "insertEditorialStack",
+  "insertSparklineCard",
+  "autoNameLayers",
+  "sortLayersY",
+  "revealAllLayers",
+  "unlockAllLayers",
+  "isolateSelection",
+  "pixelPerfectSnap",
+  "pushOverlaps",
+  "consolidateColors",
+  "swapFillStroke",
+  "flipLightDark",
+  "openBeginnerGuide",
 ] as const;
 
 export type ActionId = (typeof ACTION_IDS)[number];
+
+export type ActionCategory = "All" | "Edit" | "Insert" | "Vector" | "Type" | "Color" | "Layout" | "View" | "File";
+
+export function categoryOfAction(id: ActionId): Exclude<ActionCategory, "All"> {
+  if (/^(newDesign|open|makeCopy|rename|moveToFolder|designInfo|versionHistory|share|resizeDesign|save|download|exportJson|importJson|auditDesign|purgeUnusedAssets|openStudioHub|openBeginnerGuide)$/.test(id)) return "File";
+  if (/^(insert|importSvg)/.test(id)) return "Insert";
+  if (/^(union|subtract|intersect|exclude|outlineStroke|offsetPath|roundCorners|simplifyPath|reversePath|roughenPath|subdividePath|calligraphyRibbon|punchOut|recognizeShape|smoothCorner|blob)$/.test(id)) return "Vector";
+  if (/^(split|dropCap|fitText|syncText|snapType|dataMerge|findReplace|replaceFont|text)/.test(id)) return "Type";
+  if (/^(replaceColor|copyStyle|pasteStyle|consolidateColors|swapFillStroke|flipLightDark)/.test(id)) return "Color";
+  if (/^(zoom|fit|actualSize|fullscreen|present|togglePanels|shortcuts|preferences|toggleRulers|toggleGuides|toggleGrid|toggleSnap|toggleSafe|toggleMargins|clearGuides|toggleWireframe|togglePixelGrid|toggleTransparencyGrid|toggleLayoutGrid|toggleSplitCompare|rulerUnit|cvd|safeArea)/.test(id)) return "View";
+  if (/^(align|distribute|bring|send|flip|group|ungroup|arrange|tidy|masonry|match|mirror|swap|connect|resetTransform|pixelPerfectSnap|pushOverlaps|autoNameLayers|sortLayersY|revealAllLayers|unlockAllLayers|isolateSelection)/.test(id)) return "Layout";
+  return "Edit";
+}
 
 export interface Action {
   id: ActionId;
@@ -114,6 +326,8 @@ export interface Action {
 export interface ActionHost {
   panelsHidden: boolean;
   canFullscreen: boolean;
+  /** Text widths as the canvas measures them, for splitting text. */
+  measure: Measure;
   /** A guest design kept in this browser: folders need an account. */
   local: boolean;
   /** Someone else's design this person was let in to edit: folders and share links stay the owner's. */
@@ -131,8 +345,24 @@ export interface ActionHost {
   versionHistory(): void;
   share(): void;
   resizeDesign(): void;
+  /** Opens the step and repeat dialog for the selected layer. */
+  stepRepeat(): void;
+  findReplace(): void;
+  replaceColor(): void;
+  replaceFont(): void;
+  auditDesign(): void;
+  offsetPath(): void;
+  roundCorners(): void;
+  insertBlob(): void;
+  insertVector(): void;
+  /** Asks for the link or text, then adds a QR code. */
+  insertQr(): void;
+  insertBarcode(): void;
+  commandPalette(): void;
   save(): void;
   download(): void;
+  exportJson(): void;
+  importJson(): void;
   zoomIn(): void;
   zoomOut(): void;
   fit(): void;
@@ -157,6 +387,14 @@ export interface ActionHost {
   toggleSafeArea(): void;
   toggleMargins(): void;
   clearGuides(): void;
+  applyGuidePreset?: (preset: SafeAreaPreset) => void;
+  importSvg?: () => void;
+  wordCloud?: () => void;
+  dataMerge?: () => void;
+  splitCompare?: boolean;
+  toggleSplitCompare?: () => void;
+  openStudioHub?: () => void;
+  openBeginnerGuide?: () => void;
 }
 
 const DELETE_KEY = { key: "Delete", mod: false, shift: false, alt: false } as const;
@@ -180,13 +418,32 @@ const DISTRIBUTE = [
   ["distributeHorizontal", "Distribute horizontally", "horizontal"],
   ["distributeVertical", "Distribute vertically", "vertical"],
 ] as const satisfies readonly (readonly [ActionId, string, Axis])[];
+const COMBINE = [
+  ["union", "Union", "union", "mod+alt+u"],
+  ["subtract", "Subtract", "subtract", "mod+alt+s"],
+  ["intersect", "Intersect", "intersect", "mod+alt+i"],
+  ["exclude", "Exclude", "exclude", "mod+alt+e"],
+] as const satisfies readonly (readonly [ActionId, string, BooleanOp, string])[];
+const SPLIT = [
+  ["splitLetters", "Split into letters", "letters"],
+  ["splitWords", "Split into words", "words"],
+  ["splitLines", "Split into lines", "lines"],
+] as const satisfies readonly (readonly [ActionId, string, SplitBy])[];
 const FLIP = [
   ["flipHorizontal", "Flip horizontal", "horizontal"],
   ["flipVertical", "Flip vertical", "vertical"],
 ] as const satisfies readonly (readonly [ActionId, string, Axis])[];
 
 /** The parts of the editor state that decide what the actions offer. */
-export type ActionState = Pick<EditorState, "doc" | "selection" | "mode" | "canUndo" | "canRedo"> & { viewport: Pick<EditorState["viewport"], "zoom"> };
+export type ActionState = Pick<EditorState, "doc" | "selection" | "mode" | "canUndo" | "canRedo"> & {
+  viewport: Pick<EditorState["viewport"], "zoom">;
+  wireframe?: boolean;
+  pixelGrid?: boolean;
+  transparencyGrid?: boolean;
+  guideOverlay?: GuideOverlayMode;
+  rulerUnit?: RulerUnit;
+  colorVision?: ColorVisionMode;
+};
 
 /** Every editor action with its current enabled state. Rebuilt when `state` or the clipboard style changes. */
 export function buildActions(state: ActionState, core: EditorCore, host: ActionHost): Record<ActionId, Action> {
@@ -208,6 +465,10 @@ export function buildActions(state: ActionState, core: EditorCore, host: ActionH
     { id: "duplicate", label: "Duplicate", shortcut: "mod+d", disabled: reasonOf(planDuplicate(doc, selection, state.mode)), run: () => void duplicateSelection(core) },
     { id: "delete", label: "Delete", shortcut: "delete", disabled: deleteRefusal(), run: () => void handleKey(core, DELETE_KEY) },
     { id: "selectAll", label: "Select all", shortcut: "mod+a", disabled: doc.root.length === 0 ? "Nothing to select." : undefined, run: () => core.select(core.doc.root) },
+    { id: "selectInvert", label: "Invert selection", shortcut: "mod+shift+i", disabled: doc.root.length === 0 ? "Nothing on this page." : undefined, run: () => selectInvert(core) },
+    { id: "selectLocked", label: "Select locked layers", disabled: doc.root.length === 0 ? "Nothing on this page." : undefined, run: () => selectByCondition(core, "locked") },
+    { id: "selectHidden", label: "Select hidden layers", disabled: doc.root.length === 0 ? "Nothing on this page." : undefined, run: () => selectByCondition(core, "hidden") },
+    { id: "selectOverlapping", label: "Select overlapping layers", disabled: selection.length > 0 ? undefined : "Select a layer first.", run: () => selectByCondition(core, "overlapping") },
     { id: "group", label: "Group", shortcut: "mod+g", disabled: reasonOf(planGroup(doc, selection, state.mode)), run: () => void groupSelection(core) },
     { id: "ungroup", label: "Ungroup", shortcut: "mod+shift+g", disabled: reasonOf(planUngroup(doc, selection, state.mode)), run: () => void ungroupSelection(core) },
     { id: "copyStyle", label: "Copy style", shortcut: "mod+alt+c", disabled: selection.length === 1 ? undefined : "Select one layer to copy its style.", run: () => void copyStyleOfSelection(core) },
@@ -216,7 +477,143 @@ export function buildActions(state: ActionState, core: EditorCore, host: ActionH
     ...ALIGN.map(([id, label, edge]): Action => ({ id, label, disabled: reasonOf(planAlign(doc, selection, state.mode, edge)), run: () => void alignSelection(core, edge) })),
     ...DISTRIBUTE.map(([id, label, axis]): Action => ({ id, label, disabled: reasonOf(planDistribute(doc, selection, state.mode, axis)), run: () => void distributeSelection(core, axis) })),
     ...FLIP.map(([id, label, axis]): Action => ({ id, label, disabled: reasonOf(planFlip(doc, selection, state.mode, axis)), run: () => void flipSelection(core, axis) })),
+    ...COMBINE.map(([id, label, op, shortcut]): Action => ({ id, label, shortcut, disabled: booleanBlocker(doc, selection) ?? undefined, run: () => void combineSelection(core, op) })),
     { id: "toggleLock", label: lockLabel(doc, selection), shortcut: "alt+shift+l", disabled: reasonOf(planToggleLock(doc, selection, state.mode)), run: () => void toggleLockSelection(core) },
+    { id: "mask", label: "Mask with bottom layer", shortcut: "mod+alt+m", disabled: reasonOf(planMask(doc, selection, state.mode)), run: () => void maskSelection(core) },
+    { id: "releaseMask", label: "Release mask", disabled: reasonOf(planReleaseMask(doc, selection, state.mode)), run: () => void releaseMaskSelection(core) },
+    ...SPLIT.map(([id, label, by]): Action => ({ id, label, disabled: reasonOf(planSplitText(doc, selection, state.mode, by, host.measure)), run: () => void splitTextSelection(core, by, host.measure) })),
+    { id: "stepRepeat", label: "Step and repeat…", disabled: selection.length === 1 ? undefined : "Select one layer to repeat.", run: host.stepRepeat },
+    { id: "findReplace", label: "Find and replace…", shortcut: "mod+shift+f", run: host.findReplace },
+    { id: "replaceColor", label: "Replace colour…", run: host.replaceColor },
+    { id: "replaceFont", label: "Replace font…", run: host.replaceFont },
+    { id: "auditDesign", label: "Design audit…", run: host.auditDesign },
+    { id: "selectSameFill", label: "Select same fill", disabled: (() => { const r = selectSameIds(doc, selection, "fill"); return r.ok ? undefined : r.reason; })(), run: () => void selectSame(core, "fill") },
+    { id: "selectSameStroke", label: "Select same stroke", disabled: (() => { const r = selectSameIds(doc, selection, "stroke"); return r.ok ? undefined : r.reason; })(), run: () => void selectSame(core, "stroke") },
+    { id: "selectSameFont", label: "Select same font", disabled: (() => { const r = selectSameIds(doc, selection, "font"); return r.ok ? undefined : r.reason; })(), run: () => void selectSame(core, "font") },
+    { id: "selectSameType", label: "Select same layer type", disabled: (() => { const r = selectSameIds(doc, selection, "type"); return r.ok ? undefined : r.reason; })(), run: () => void selectSame(core, "type") },
+    { id: "arrangeCircle", label: "Arrange in a circle", disabled: reasonOf(planArrangeCircle(doc, selection, state.mode)), run: () => void arrangeCircleSelection(core) },
+    { id: "tidyGrid", label: "Tidy up into a grid", disabled: reasonOf(planTidyGrid(doc, selection, state.mode)), run: () => void tidyGridSelection(core) },
+    { id: "matchWidth", label: "Match width to key", disabled: reasonOf(planMatchSize(doc, selection, state.mode, "width")), run: () => void matchSizeSelection(core, "width") },
+    { id: "matchHeight", label: "Match height to key", disabled: reasonOf(planMatchSize(doc, selection, state.mode, "height")), run: () => void matchSizeSelection(core, "height") },
+    { id: "matchBoth", label: "Match size to key", disabled: reasonOf(planMatchSize(doc, selection, state.mode, "both")), run: () => void matchSizeSelection(core, "both") },
+    { id: "outlineStroke", label: "Outline stroke", disabled: outlineStrokeBlocker(doc, selection) ?? undefined, run: () => void runPlan(core, planOutlineStroke(doc, selection, state.mode)) },
+    { id: "offsetPath", label: "Offset path…", disabled: offsetPathBlocker(doc, selection) ?? undefined, run: host.offsetPath },
+    { id: "roundCorners", label: "Round path corners…", disabled: reasonOf(planRoundCorners(doc, selection, state.mode, 12)), run: host.roundCorners },
+    { id: "simplifyPath", label: "Simplify path", disabled: reasonOf(planSimplifyPath(doc, selection, state.mode)), run: () => void runPlan(core, planSimplifyPath(doc, selection, state.mode)) },
+    { id: "reversePath", label: "Reverse path direction", disabled: reasonOf(planReversePath(doc, selection, state.mode)), run: () => void runPlan(core, planReversePath(doc, selection, state.mode)) },
+    { id: "recognizeShape", label: "Recognise doodle shape", disabled: reasonOf(planRecognizeShape(doc, selection, state.mode)), run: () => void runPlan(core, planRecognizeShape(doc, selection, state.mode)) },
+    { id: "roughenPath", label: "Roughen shape edges", disabled: reasonOf(planRoughenPath(doc, selection, state.mode)), run: () => void runPlan(core, planRoughenPath(doc, selection, state.mode)) },
+    { id: "concentricRings", label: "Add concentric rings", disabled: reasonOf(planConcentricRings(doc, selection, state.mode)), run: () => void runPlan(core, planConcentricRings(doc, selection, state.mode)) },
+    { id: "smoothAnchors", label: "Smooth path curves", disabled: reasonOf(planSmoothAllAnchors(doc, selection.length === 1 ? selection[0] : null, state.mode)), run: () => void runPlan(core, planSmoothAllAnchors(doc, selection.length === 1 ? selection[0] : null, state.mode)) },
+    { id: "simplifyAnchors", label: "Simplify path anchors", disabled: reasonOf(planSimplifyAnchors(doc, selection.length === 1 ? selection[0] : null, state.mode)), run: () => void runPlan(core, planSimplifyAnchors(doc, selection.length === 1 ? selection[0] : null, state.mode)) },
+    { id: "swapPositions", label: "Swap positions", disabled: reasonOf(planSwapPositions(doc, selection, state.mode)), run: () => void runPlan(core, planSwapPositions(doc, selection, state.mode)) },
+    { id: "swapSizes", label: "Swap sizes", disabled: reasonOf(planSwapSizes(doc, selection, state.mode)), run: () => void runPlan(core, planSwapSizes(doc, selection, state.mode)) },
+    { id: "connectLayers", label: "Connect with curved arrow", disabled: reasonOf(planConnector(doc, selection, "curved", state.mode)), run: () => void runPlan(core, planConnector(doc, selection, "curved", state.mode)) },
+    { id: "resetTransform", label: "Reset rotation, scale and skew", disabled: reasonOf(planResetTransform(doc, selection, state.mode)), run: () => void runPlan(core, planResetTransform(doc, selection, state.mode)) },
+    {
+      id: "copyShapeSvg",
+      label: "Copy shape as SVG",
+      disabled: selection.length === 1 && doc.nodes[selection[0]!]?.type === "shape" ? undefined : "Select one shape first.",
+      run: () => {
+        const node = core.doc.nodes[core.getState().selection[0]!];
+        if (node?.type !== "shape") return;
+        const markup = shapeToSvgMarkup(node);
+        if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) void navigator.clipboard.writeText(markup).catch(() => {});
+        core.setChrome({ notice: "Copied SVG markup to clipboard." });
+      },
+    },
+    { id: "toggleWireframe", label: "Wireframe outlines", shortcut: "mod+shift+y", checked: Boolean(state.wireframe), run: () => core.setChrome({ wireframe: !core.getState().wireframe }) },
+    { id: "togglePixelGrid", label: "Pixel grid (400%+ zoom)", checked: Boolean(state.pixelGrid), run: () => core.setChrome({ pixelGrid: !core.getState().pixelGrid }) },
+    { id: "toggleTransparencyGrid", label: "Transparency checkerboard", checked: Boolean(state.transparencyGrid), run: () => core.setChrome({ transparencyGrid: !core.getState().transparencyGrid }) },
+    {
+      id: "cycleGuideOverlay",
+      label: `Composition overlay (${state.guideOverlay ?? "none"})`,
+      run: () => {
+        const modes: GuideOverlayMode[] = ["none", "thirds", "golden", "diagonal", "crosshair", "spiral", "polar", "isometric", "print-trim"];
+        const cur = core.getState().guideOverlay;
+        const next = modes[(modes.indexOf(cur) + 1) % modes.length]!;
+        core.setChrome({ guideOverlay: next, notice: next === "none" ? "Composition overlay off." : `Composition overlay: ${next}.` });
+      },
+    },
+    {
+      id: "cycleRulerUnit",
+      label: `Ruler unit (${state.rulerUnit ?? "px"})`,
+      run: () => {
+        const units: RulerUnit[] = ["px", "in", "cm", "mm"];
+        const cur = core.getState().rulerUnit;
+        const next = units[(units.indexOf(cur) + 1) % units.length]!;
+        core.setChrome({ rulerUnit: next, notice: `Ruler unit: ${next}` });
+      },
+    },
+    {
+      id: "cycleColorVision",
+      label: `Colour vision preview (${state.colorVision ?? "none"})`,
+      run: () => {
+        const modes: ColorVisionMode[] = ["none", "protanopia", "deuteranopia", "tritanopia", "achromatopsia"];
+        const cur = core.getState().colorVision;
+        const next = modes[(modes.indexOf(cur) + 1) % modes.length]!;
+        core.setChrome({ colorVision: next, notice: next === "none" ? "Normal colour vision restored." : `Simulating ${next}.` });
+      },
+    },
+    { id: "safeAreaReels", label: "Add Reels / TikTok safe guides", run: () => host.applyGuidePreset?.("reels") },
+    { id: "safeAreaShorts", label: "Add YouTube Shorts safe guides", run: () => host.applyGuidePreset?.("shorts") },
+    { id: "safeAreaBleed", label: "Add 3 mm print bleed guides", run: () => host.applyGuidePreset?.("bleed-3mm") },
+    { id: "insertBackdropIso", label: "Isometric mesh backdrop", run: () => void insertPatternBackdrop(core, "isometric") },
+    { id: "insertBackdropRadar", label: "Polar radar backdrop", run: () => void insertPatternBackdrop(core, "radar") },
+    { id: "insertBackdropHalftone", label: "Halftone dots backdrop", run: () => void insertPatternBackdrop(core, "halftone-dots") },
+    { id: "insertBackdropStripes", label: "Bauhaus stripes backdrop", run: () => void insertPatternBackdrop(core, "bauhaus-stripes") },
+    { id: "insertBackdropConfetti", label: "Vector confetti backdrop", run: () => void insertPatternBackdrop(core, "confetti") },
+    { id: "insertStatCard", label: "KPI stat card", run: () => void insertStatCard(core) },
+    { id: "insertFlowchart", label: "Flowchart step card", run: () => void insertFlowchartNode(core, "process") },
+    { id: "insertProgressRing", label: "Progress ring widget", run: () => void insertDiagramWidget(core, "progress-ring", 72) },
+    { id: "insertCalendar", label: "Calendar month table", run: () => { const d = new Date(); void insertCalendarGrid(core, d.getFullYear(), d.getMonth() + 1); } },
+    { id: "insertTypographyScale", label: "Typography scale stack", run: () => void insertTypographyScale(core, 1.333, 24) },
+    { id: "insertInvoiceTable", label: "Invoice preset table", run: () => void insertStructuredTable(core, "invoice") },
+    { id: "insertWordCloud", label: "Word cloud…", run: () => host.wordCloud?.() },
+    { id: "importSvg", label: "Import SVG path…", run: () => host.importSvg?.() },
+    { id: "insertCollageSplit", label: "5-panel collage grid", run: () => void insertSplitCollage(core, "5-mosaic") },
+    { id: "insertMeshBg", label: "Radial mesh backdrop", run: () => void insertMeshBackground(core) },
+    { id: "insertMoodboard", label: "Moodboard swatch strip", run: () => void insertMoodboardSwatches(core, ["#1D1D1F", "#12A594", "#F59E0B", "#E5484D", "#0071E3"]) },
+    { id: "insertPosterSwiss", label: "Insert Swiss poster starter", run: () => void insertPosterComposition(core, "swiss-grid") },
+    { id: "purgeUnusedAssets", label: "Purge unused assets", disabled: reasonOf(planPurgeUnusedAssets(doc, state.mode)), run: () => void runPlan(core, planPurgeUnusedAssets(core.doc, core.mode)) },
+    { id: "flipThemeLightDark", label: "Flip light / dark palette", disabled: reasonOf(planFlipLightDarkTheme(doc, state.mode)), run: () => void runPlan(core, planFlipLightDarkTheme(core.doc, core.mode)) },
+    { id: "fixAllContrast", label: "Fix all text contrast", disabled: reasonOf(planFixAllContrastIssues(doc, state.mode)), run: () => void runPlan(core, planFixAllContrastIssues(core.doc, core.mode)) },
+    { id: "fillMissingAltText", label: "Suggest missing alt text", disabled: reasonOf(planSuggestMissingAltText(doc, state.mode)), run: () => void runPlan(core, planSuggestMissingAltText(core.doc, core.mode)) },
+    { id: "distributeCentersX", label: "Distribute centers horizontally", disabled: reasonOf(planDistributeCenters(doc, selection, "x", state.mode)), run: () => void runPlan(core, planDistributeCenters(core.doc, core.getState().selection, "x", core.mode)) },
+    { id: "distributeCentersY", label: "Distribute centers vertically", disabled: reasonOf(planDistributeCenters(doc, selection, "y", state.mode)), run: () => void runPlan(core, planDistributeCenters(core.doc, core.getState().selection, "y", core.mode)) },
+    { id: "swapLayerContents", label: "Swap layer contents", disabled: reasonOf(planSwapContents(doc, selection, state.mode)), run: () => void runPlan(core, planSwapContents(core.doc, core.getState().selection, core.mode)) },
+    { id: "masonryArrange", label: "Arrange into masonry columns", disabled: reasonOf(planMasonryArrange(doc, selection, 2, 16, state.mode)), run: () => void runPlan(core, planMasonryArrange(core.doc, core.getState().selection, 2, 16, core.mode)) },
+    { id: "fitToArtboardContain", label: "Fit selection to page", disabled: reasonOf(planFitToArtboard(doc, selection, "contain", state.mode)), run: () => void runPlan(core, planFitToArtboard(core.doc, core.getState().selection, "contain", core.mode)) },
+    { id: "mirrorAcrossX", label: "Mirror across canvas center", disabled: reasonOf(planMirrorAcrossCanvas(doc, selection, "x", state.mode)), run: () => void runPlan(core, planMirrorAcrossCanvas(core.doc, core.getState().selection, "x", core.mode)) },
+    { id: "subdividePath", label: "Subdivide vector path segments", disabled: reasonOf(planSubdividePath(doc, selection, state.mode)), run: () => void runPlan(core, planSubdividePath(core.doc, core.getState().selection, core.mode)) },
+    { id: "calligraphyRibbon", label: "Convert path to calligraphy ribbon", disabled: reasonOf(planPathToCalligraphyRibbon(doc, selection, state.mode, 12)), run: () => void runPlan(core, planPathToCalligraphyRibbon(core.doc, core.getState().selection, core.mode, 12)) },
+    { id: "punchOut", label: "Punch shape out of stack", disabled: selection.length >= 2 ? undefined : "Select at least 2 shapes.", run: () => void punchSelectionOut(core) },
+    { id: "dropCap", label: "Create editorial drop cap", disabled: reasonOf(planDropCapStyle(doc, selection, state.mode)), run: () => void runPlan(core, planDropCapStyle(core.doc, core.getState().selection, core.mode)) },
+    { id: "splitText2Cols", label: "Split text into 2 columns", disabled: reasonOf(planSplitTextColumns(doc, selection, 2, 24, state.mode)), run: () => void runPlan(core, planSplitTextColumns(core.doc, core.getState().selection, 2, 24, core.mode)) },
+    { id: "toggleSplitCompare", label: "Split compare (Before / After)", checked: Boolean(host.splitCompare), run: () => host.toggleSplitCompare?.() },
+    { id: "fitTextBox", label: "Fit box to text", disabled: reasonOf(planFitTextBox(doc, selection.length === 1 ? selection[0] : undefined, host.measure, state.mode)), run: () => void runPlan(core, planFitTextBox(core.doc, core.getState().selection[0], host.measure, core.mode)) },
+    { id: "syncTextStyle", label: "Sync text role across page", disabled: reasonOf(planSyncTextStyle(doc, selection.length === 1 ? selection[0] : undefined, "role", state.mode)), run: () => void runPlan(core, planSyncTextStyle(core.doc, core.getState().selection[0], "role", core.mode)) },
+    { id: "snapTypeScale", label: "Snap fonts to modular scale", disabled: reasonOf(planSnapTypographyScale(doc, 16, 1.25, state.mode)), run: () => void runPlan(core, planSnapTypographyScale(core.doc, 16, 1.25, core.mode)) },
+    { id: "dataMerge", label: "Data merge ({{tokens}})…", run: () => host.dataMerge?.() },
+    {
+      id: "toggleLayoutGrid",
+      label: "Layout grid",
+      checked: Boolean(doc.artboard.layoutGrid?.visible),
+      run: () => {
+        const g = core.doc.artboard.layoutGrid;
+        core.dispatch({
+          type: "artboard",
+          patch: { layoutGrid: g ? { ...g, visible: !g.visible } : { columns: 12, gutter: 20, margin: 40, rows: 0, rowGutter: 20, color: "#FF3EA5", opacity: 0.12, visible: true } },
+        });
+      },
+    },
+    { id: "insertChart", label: "Chart", run: () => void insertChart(core) },
+    { id: "insertTable", label: "Table", run: () => void insertTable(core) },
+    { id: "insertBlob", label: "Blob generator…", run: host.insertBlob },
+    { id: "insertVector", label: "Star, spiral or wave…", run: host.insertVector },
+    { id: "insertQr", label: "QR code…", run: host.insertQr },
+    { id: "insertBarcode", label: "Barcode…", run: host.insertBarcode },
+    { id: "commandPalette", label: "Search actions…", shortcut: "mod+k", run: host.commandPalette },
     { id: "newDesign", label: "New design", run: host.newDesign },
     { id: "open", label: "Open", run: host.open },
     { id: "makeCopy", label: "Make a copy", run: host.makeCopy },
@@ -233,6 +630,8 @@ export function buildActions(state: ActionState, core: EditorCore, host: ActionH
     { id: "resizeDesign", label: "Resize design", run: host.resizeDesign },
     { id: "save", label: "Save", shortcut: "mod+s", run: host.save },
     { id: "download", label: "Download", run: host.download },
+    { id: "exportJson", label: "Export JSON backup", run: host.exportJson },
+    { id: "importJson", label: "Import JSON backup…", run: host.importJson },
     { id: "zoomIn", label: "Zoom in", shortcut: "mod+=", disabled: state.viewport.zoom >= ZOOM_MAX - 1e-9 ? "Already at the largest zoom." : undefined, run: host.zoomIn },
     { id: "zoomOut", label: "Zoom out", shortcut: "mod+-", disabled: state.viewport.zoom <= ZOOM_MIN + 1e-9 ? "Already at the smallest zoom." : undefined, run: host.zoomOut },
     { id: "fit", label: "Fit to screen", shortcut: "mod+0", run: host.fit },
@@ -251,6 +650,22 @@ export function buildActions(state: ActionState, core: EditorCore, host: ActionH
     { id: "toggleSafeArea", label: "Safe area", checked: host.view.safeArea, run: host.toggleSafeArea },
     { id: "toggleMargins", label: "Margins", checked: host.view.margins, run: host.toggleMargins },
     { id: "clearGuides", label: "Clear guides", disabled: host.guideCount === 0 ? "No guides to clear." : undefined, run: host.clearGuides },
+    { id: "openStudioHub", label: "Studio Hub and 25 Starter Kits…", run: () => host.openStudioHub?.() },
+    { id: "insertBentoGrid", label: "Bento grid layout", run: () => void insertBentoGrid(core, "editorial") },
+    { id: "insertIsoCube", label: "Isometric vector cube", run: () => void insertIsometricCube(core) },
+    { id: "insertEditorialStack", label: "Editorial headline stack", run: () => void insertEditorialStack(core) },
+    { id: "insertSparklineCard", label: "KPI sparkline card", run: () => void insertSparklineCard(core) },
+    { id: "autoNameLayers", label: "Auto-name generic layers", disabled: reasonOf(planAutoNameLayers(doc, state.mode)), run: () => void runPlan(core, planAutoNameLayers(core.doc, core.mode)) },
+    { id: "sortLayersY", label: "Sort layers top to bottom", disabled: reasonOf(planSortRootLayers(doc, "y", state.mode)), run: () => void runPlan(core, planSortRootLayers(core.doc, "y", core.mode)) },
+    { id: "revealAllLayers", label: "Reveal all hidden layers", disabled: reasonOf(planRevealAllLayers(doc, state.mode)), run: () => void runPlan(core, planRevealAllLayers(core.doc, core.mode)) },
+    { id: "unlockAllLayers", label: "Unlock all layers", disabled: reasonOf(planUnlockAllLayers(doc, state.mode)), run: () => void runPlan(core, planUnlockAllLayers(core.doc, core.mode)) },
+    { id: "isolateSelection", label: "Isolate selected layers", disabled: reasonOf(planIsolateSelection(doc, selection, state.mode)), run: () => void runPlan(core, planIsolateSelection(core.doc, core.getState().selection, core.mode)) },
+    { id: "pixelPerfectSnap", label: "Snap selection to whole pixels", disabled: reasonOf(planPixelPerfectSnap(doc, selection, state.mode)), run: () => void runPlan(core, planPixelPerfectSnap(core.doc, core.getState().selection, core.mode)) },
+    { id: "pushOverlaps", label: "Push overlapping layers apart", disabled: reasonOf(planPushOverlaps(doc, selection, 16, state.mode)), run: () => void runPlan(core, planPushOverlaps(core.doc, core.getState().selection, 16, core.mode)) },
+    { id: "consolidateColors", label: "Consolidate near-identical colours", disabled: reasonOf(planConsolidateSimilarColors(doc, 10, state.mode)), run: () => void runPlan(core, planConsolidateSimilarColors(core.doc, 10, core.mode)) },
+    { id: "swapFillStroke", label: "Swap fill and stroke colours", disabled: reasonOf(planSwapFillStroke(doc, selection, state.mode)), run: () => void runPlan(core, planSwapFillStroke(core.doc, core.getState().selection, core.mode)) },
+    { id: "flipLightDark", label: "Flip canvas light / dark palette", disabled: reasonOf(planFlipLightDarkTheme(doc, state.mode)), run: () => void runPlan(core, planFlipLightDarkTheme(core.doc, core.mode)) },
+    { id: "openBeginnerGuide", label: "Beginner guide: What, why & how…", run: () => host.openBeginnerGuide?.() },
   ];
   return Object.fromEntries(list.map((a) => [a.id, a])) as Record<ActionId, Action>;
 }
@@ -258,8 +673,10 @@ export function buildActions(state: ActionState, core: EditorCore, host: ActionH
 type Layout = readonly (ActionId | "separator")[];
 
 export const MENUS = {
-  file: ["newDesign", "open", "makeCopy", "separator", "rename", "moveToFolder", "designInfo", "versionHistory", "share", "resizeDesign", "separator", "save", "download"],
-  edit: ["undo", "redo", "separator", "cut", "copy", "paste", "copyStyle", "pasteStyle", "duplicate", "delete", "separator", "selectAll", "group", "ungroup"],
+  file: ["newDesign", "open", "makeCopy", "separator", "rename", "moveToFolder", "designInfo", "versionHistory", "share", "resizeDesign", "separator", "save", "download", "exportJson", "importJson", "separator", "auditDesign", "purgeUnusedAssets"],
+  edit: ["undo", "redo", "separator", "cut", "copy", "paste", "copyStyle", "pasteStyle", "duplicate", "stepRepeat", "delete", "separator", "selectAll", "selectInvert", "selectLocked", "selectHidden", "selectOverlapping", "selectSameFill", "selectSameStroke", "selectSameFont", "selectSameType", "group", "ungroup", "separator", "findReplace", "replaceColor", "replaceFont", "auditDesign", "commandPalette"],
+  insert: ["openStudioHub", "separator", "insertChart", "insertTable", "insertInvoiceTable", "insertBlob", "insertVector", "insertIsoCube", "insertQr", "insertBarcode", "importSvg", "separator", "insertBentoGrid", "insertSparklineCard", "insertEditorialStack", "insertStatCard", "insertFlowchart", "insertProgressRing", "insertCalendar", "insertTypographyScale", "insertWordCloud", "separator", "insertCollageSplit", "insertMeshBg", "insertMoodboard", "insertBackdropIso", "insertBackdropRadar", "insertBackdropHalftone", "insertBackdropStripes", "insertBackdropConfetti"],
+  text: ["insertEditorialStack", "separator", "splitLetters", "splitWords", "splitLines", "separator", "dropCap", "splitText2Cols", "fitTextBox", "syncTextStyle", "snapTypeScale", "dataMerge"],
   arrange: [
     "bringForward",
     "bringToFront",
@@ -275,9 +692,46 @@ export const MENUS = {
     "separator",
     "distributeHorizontal",
     "distributeVertical",
+    "distributeCentersX",
+    "distributeCentersY",
+    "arrangeCircle",
+    "tidyGrid",
+    "masonryArrange",
+    "matchWidth",
+    "matchHeight",
+    "matchBoth",
     "separator",
     "flipHorizontal",
     "flipVertical",
+    "mirrorAcrossX",
+    "fitToArtboardContain",
+    "swapPositions",
+    "swapSizes",
+    "swapLayerContents",
+    "connectLayers",
+    "resetTransform",
+    "separator",
+    "union",
+    "subtract",
+    "punchOut",
+    "intersect",
+    "exclude",
+    "outlineStroke",
+    "offsetPath",
+    "roundCorners",
+    "simplifyPath",
+    "reversePath",
+    "roughenPath",
+    "subdividePath",
+    "calligraphyRibbon",
+    "concentricRings",
+    "smoothAnchors",
+    "simplifyAnchors",
+    "copyShapeSvg",
+    "recognizeShape",
+    "separator",
+    "mask",
+    "releaseMask",
     "separator",
     "toggleLock",
   ],
@@ -289,13 +743,24 @@ export const MENUS = {
     "actualSize",
     "separator",
     "toggleRulers",
+    "cycleRulerUnit",
     "toggleGuides",
     "toggleGrid",
+    "togglePixelGrid",
+    "toggleTransparencyGrid",
+    "toggleLayoutGrid",
+    "cycleGuideOverlay",
+    "cycleColorVision",
+    "toggleWireframe",
+    "toggleSplitCompare",
     "separator",
     "toggleSnapObjects",
     "toggleSnapGuides",
     "toggleSafeArea",
     "toggleMargins",
+    "safeAreaReels",
+    "safeAreaShorts",
+    "safeAreaBleed",
     "clearGuides",
     "separator",
     "fullscreen",
@@ -304,7 +769,7 @@ export const MENUS = {
     "separator",
     "preferences",
   ],
-  help: ["shortcuts"],
+  help: ["openBeginnerGuide", "shortcuts", "openStudioHub"],
 } as const satisfies Record<string, Layout>;
 
 export const CONTEXT_LAYOUTS = {
@@ -329,8 +794,32 @@ export const CONTEXT_LAYOUTS = {
     "flipHorizontal",
     "flipVertical",
     "toggleLock",
+    "separator",
+    "union",
+    "subtract",
+    "intersect",
+    "exclude",
+    "outlineStroke",
+    "offsetPath",
+    "roundCorners",
+    "simplifyPath",
+    "reversePath",
+    "recognizeShape",
+    "separator",
+    "arrangeCircle",
+    "tidyGrid",
+    "matchWidth",
+    "matchHeight",
+    "matchBoth",
+    "selectSameFill",
+    "separator",
+    "mask",
+    "releaseMask",
+    "splitLetters",
+    "splitWords",
+    "stepRepeat",
   ],
-  canvas: ["paste", "selectAll"],
+  canvas: ["paste", "selectAll", "separator", "insertChart", "insertTable", "insertBlob", "insertVector", "insertQr", "insertBarcode", "separator", "insertPosterSwiss"],
 } as const satisfies Record<string, Layout>;
 
 const KEY_NAMES: Record<string, string> = { arrows: "Arrow keys", escape: "Esc" };
@@ -374,7 +863,7 @@ export function toMenuItems(actions: Record<ActionId, Action>, layout: Layout, m
 }
 
 /** Actions listed in the shortcuts dialog, in order. */
-export const SHORTCUT_ACTIONS: readonly ActionId[] = ["undo", "redo", "cut", "copy", "paste", "duplicate", "delete", "selectAll", "group", "ungroup", "copyStyle", "pasteStyle", "bringForward", "bringToFront", "sendBackward", "sendToBack", "toggleLock", "save", "toggleRulers", "zoomIn", "zoomOut", "fit", "actualSize"];
+export const SHORTCUT_ACTIONS: readonly ActionId[] = ["undo", "redo", "cut", "copy", "paste", "duplicate", "delete", "selectAll", "selectInvert", "group", "ungroup", "copyStyle", "pasteStyle", "bringForward", "bringToFront", "sendBackward", "sendToBack", "union", "subtract", "intersect", "exclude", "mask", "toggleLock", "findReplace", "commandPalette", "save", "toggleRulers", "toggleWireframe", "zoomIn", "zoomOut", "fit", "actualSize"];
 
 /** Names for the shortcuts dialog where an action's own label changes with the selection and would mislead there. */
 export const SHORTCUT_NAMES: Partial<Record<ActionId, string>> = { toggleLock: "Lock or unlock" };
@@ -384,6 +873,9 @@ export const OTHER_SHORTCUTS: readonly { spec: string; does: string }[] = [
   { spec: "arrows", does: "Move the selection 1 px" },
   { spec: "v", does: "Select tool" },
   { spec: "h", does: "Hand tool (drag to move around)" },
+  { spec: "b", does: "Draw tool (pen, marker, highlighter, eraser, photo eraser)" },
+  { spec: "p", does: "Pen tool (click for corners, drag for curves, Enter to finish)" },
+  { spec: "i", does: "Eyedropper tool (pick colour from canvas)" },
   { spec: "shift+arrows", does: "Move the selection 10 px" },
   { spec: "enter", does: "Edit the selected text" },
   { spec: "escape", does: "Deselect, or show the panels again" },

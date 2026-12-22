@@ -25,6 +25,9 @@ const PAGE = 60;
 
 const BY_ID = new Map(BUNDLED_STICKERS.map((s) => [s.id, s]));
 const FAVOURITES = "Favourites";
+const ILLUSTRATED = "Illustrated";
+const isHandIllustrated = (s: BundledSticker) => s.id.startsWith("a571c4e0-0000-4000-8000-");
+const isPastelFeatured = (s: BundledSticker) => s.slug.startsWith("pastel-") || s.slug.startsWith("occ-");
 
 /** What a star or a recent entry is about: an overlay in any page shape, or one sticker. */
 const keyOf = (s: BundledSticker) => s.group ?? s.id;
@@ -51,8 +54,12 @@ export function StickersPanel({ editor }: { editor: Editor | null }) {
     return overlayAspectFor(w, h);
   }, [artboard]);
 
-  // One entry per overlay: the file for this page's shape.
-  const ofKind = useMemo(() => BUNDLED_STICKERS.filter((s) => s.kind === kind && (kind !== "overlay" || s.aspect === aspect)), [kind, aspect]);
+  // One entry per overlay: the file for this page's shape, showcasing pastel/illustrated stickers near the top.
+  const ofKind = useMemo(() => {
+    const base = BUNDLED_STICKERS.filter((s) => s.kind === kind && (kind !== "overlay" || s.aspect === aspect));
+    if (kind !== "static") return base;
+    return [...base].sort((a, b) => Number(isPastelFeatured(b)) - Number(isPastelFeatured(a)));
+  }, [kind, aspect]);
   // Saved ids of this kind as stickers on show; an overlay saved on another page shape shows as the file for this shape.
   const recentIds = useRecentStickers();
   const favouriteIds = useFavouriteStickers();
@@ -79,12 +86,17 @@ export function StickersPanel({ editor }: { editor: Editor | null }) {
     const counts = new Map<string, number>();
     for (const s of ofKind) counts.set(s.category, (counts.get(s.category) ?? 0) + 1);
     const rank = (c: string) => (ORDER.includes(c) ? ORDER.indexOf(c) : ORDER.length);
-    return ["All", ...(favourites.length ? [FAVOURITES] : []), ...[...counts.keys()].sort((a, b) => rank(a) - rank(b) || counts.get(b)! - counts.get(a)!)];
-  }, [ofKind, favourites.length]);
+    return [
+      "All",
+      ...(kind === "static" ? [ILLUSTRATED] : []),
+      ...(favourites.length ? [FAVOURITES] : []),
+      ...[...counts.keys()].sort((a, b) => rank(a) - rank(b) || counts.get(b)! - counts.get(a)!),
+    ];
+  }, [ofKind, favourites.length, kind]);
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const pool = category === FAVOURITES ? favourites : ofKind;
-    return pool.filter((s) => (category === "All" || category === FAVOURITES || s.category === category) && (!q || s.name.toLowerCase().includes(q) || s.category.toLowerCase().includes(q)));
+    const pool = category === FAVOURITES ? favourites : category === ILLUSTRATED ? ofKind.filter(isHandIllustrated) : ofKind;
+    return pool.filter((s) => (category === "All" || category === FAVOURITES || category === ILLUSTRATED || s.category === category) && (!q || s.name.toLowerCase().includes(q) || s.category.toLowerCase().includes(q)));
   }, [ofKind, favourites, category, query]);
 
   const reset = () => setShown(PAGE);

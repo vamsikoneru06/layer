@@ -2,9 +2,10 @@
  * The VASH document format (schemaVersion 3).
  *
  * Rules that keep the format safe and predictable:
- * - Every key is required; "absent" is expressed as `null`. The optional keys (`shadow`, `alt`, `blend`, `stroke.dash`,
- *   the shape `texture`, the filter `duotone` and `pixelate`, and the text `outline`, `highlight`, `list`, `curve`) may be
- *   omitted; designs and templates written before they existed stay valid.
+ * - Every key is required; "absent" is expressed as `null`. The optional keys (`shadow`, `alt`, `blend`, `glow`, `innerShadow`,
+ *   `stroke.dash`, `stroke.cap`, the shape `texture`, the filter `duotone` and `pixelate`, the text `outline`, `highlight`,
+ *   `list`, `curve` and `fill`, the group `mask`, the frame and sticker `dieCut`, and the frame `erase`) may be omitted;
+ *   designs and templates written before they existed stay valid.
  * - Layers live in a flat `nodes` map; `root` and `group.children` hold IDs.
  * - Assets are referenced by ID only. The document never contains a URL.
  * - Filters are parameters; pixels are never baked into the document.
@@ -38,9 +39,31 @@ export type Lock = "free" | "content-only" | "locked";
  * A fill. `image` is a photo covering the artboard (cover fit, centred); only the artboard background may hold one.
  * It refers to a photo in `Doc.assets`, like a frame does.
  */
+export type GradientStop = { offset: number; color: Color };
+
+/** A repeating pattern drawn in vectors, so it stays sharp at every size. */
+export type PatternKind =
+  | "stripes"
+  | "dots"
+  | "checks"
+  | "grid"
+  | "waves"
+  | "chevron"
+  | "crosshatch"
+  | "polka"
+  | "bricks"
+  | "diagonal";
+
+/**
+ * `radial` spreads from the centre to the farthest corner; `conic` sweeps round the centre starting at `angle`
+ * (0° up, clockwise). A pattern repeats `color` marks every `scale` × 24 px over `background`, turned by `angle`.
+ */
 export type Fill =
   | { type: "solid"; color: Color }
-  | { type: "linear"; angle: number; stops: Array<{ offset: number; color: Color }> }
+  | { type: "linear"; angle: number; stops: GradientStop[] }
+  | { type: "radial"; stops: GradientStop[] }
+  | { type: "conic"; angle: number; stops: GradientStop[] }
+  | { type: "pattern"; pattern: PatternKind; color: Color; background: Color; scale: number; angle: number }
   | { type: "image"; assetId: AssetId; fit: "cover" };
 
 export interface Transform {
@@ -50,6 +73,9 @@ export interface Transform {
   rotation: number;
   scaleX: number;
   scaleY: number;
+  /** Optional: skew angles in degrees (-75 to 75). Omit or 0 for none. */
+  skewX?: number;
+  skewY?: number;
 }
 
 export interface Shadow {
@@ -61,7 +87,23 @@ export interface Shadow {
 }
 
 /** How a layer mixes with what is under it (Canvas2D composite operations). Omit for `normal`. */
-export type BlendMode = "normal" | "multiply" | "screen" | "overlay" | "darken" | "lighten";
+export type BlendMode =
+  | "normal"
+  | "multiply"
+  | "screen"
+  | "overlay"
+  | "darken"
+  | "lighten"
+  | "color-dodge"
+  | "color-burn"
+  | "hard-light"
+  | "soft-light"
+  | "difference"
+  | "exclusion"
+  | "hue"
+  | "saturation"
+  | "color"
+  | "luminosity";
 
 interface BaseNode {
   id: NodeId;
@@ -78,13 +120,69 @@ interface BaseNode {
   alt?: string;
   /** Optional: blend mode. Omit for `normal`. */
   blend?: BlendMode;
+  /** Optional: a soft coloured light around the layer. Omit or `null` for none. */
+  glow?: { color: Color; blur: number } | null;
+  /** Optional: a shadow cast inside the layer's outline (shapes and photo frames). Omit or `null` for none. */
+  innerShadow?: Shadow | null;
+}
+
+/** An outline that follows a sticker's or photo's see-through edge, like a die-cut sticker. */
+export interface DieCut {
+  color: Color;
+  /** Width in document pixels. */
+  width: number;
+}
+
+/**
+ * One brush stroke of the photo eraser. `points` are x, y pairs as fractions of the photo's own size (so the stroke
+ * stays on the photo when it is moved or zoomed in its frame); `size` is the brush width as a fraction of the photo's
+ * width. A `restore` stroke paints back what earlier strokes erased.
+ */
+export interface EraseStroke {
+  restore: boolean;
+  size: number;
+  points: number[];
+}
+
+export type RetouchKind = "blur" | "pixelate" | "restore";
+
+/**
+ * One brush stroke painting blur or pixelate over a photo (`restore` clears both back to sharp).
+ * `points` are x, y pairs as fractions of the photo's own size; `size` is brush width as a fraction of photo width.
+ */
+export interface RetouchStroke {
+  kind: RetouchKind;
+  size: number;
+  points: number[];
 }
 
 /** Path data is in unit-box coordinates (0..1 on both axes) and scaled to the node size. */
 export type FrameShape =
-  | { kind: "rect"; cornerRadius: number }
+  | { kind: "rect"; cornerRadius: number; corners?: [number, number, number, number] }
   | { kind: "ellipse" }
   | { kind: "path"; d: string };
+
+export type SelectiveRange = "reds" | "yellows" | "greens" | "cyans" | "blues" | "magentas";
+
+export interface SelectiveAdjust {
+  hue: number;
+  saturation: number;
+  lightness: number;
+}
+
+/** Removes a solid screen colour (green/blue screen) from a photo or video clip. */
+export interface ChromaKey {
+  color: Color;
+  tolerance: number;
+  softness: number;
+}
+
+/** Optional split toning: independent shadow and highlight colour tints with balance (`-1..1`). */
+export interface SplitTone {
+  highlights: Color;
+  shadows: Color;
+  balance: number;
+}
 
 export interface Filters {
   preset: string | null;
@@ -103,6 +201,44 @@ export interface Filters {
   duotone?: { light: Color; dark: Color } | null;
   /** Optional: block size slider from 0 (off) to 100. Omit for off. */
   pixelate?: number;
+  /** Optional: per-colour-range hue/saturation/lightness tweaks (-1..1). */
+  selective?: Partial<Record<SelectiveRange, SelectiveAdjust>> | null;
+  /** Optional: chroma key colour removal. */
+  chromaKey?: ChromaKey | null;
+  /** Optional: split toning for highlights and shadows. */
+  splitTone?: SplitTone | null;
+  /** Optional: chromatic aberration RGB shift (0..1). */
+  chromatic?: number;
+  /** Optional: posterize colour levels (0 = off, or 2..16). */
+  posterize?: number;
+  /** Optional: black/white ink threshold cutoff (0..1) or null for off. */
+  threshold?: number | null;
+  /** Optional: invert photo colours. */
+  invert?: boolean;
+  /** Optional: sepia tone strength (0..1). */
+  sepia?: number;
+  /** Optional: input levels (black point 0..0.9, gamma 0.2..3, white point 0.1..1). */
+  levels?: { black: number; gamma: number; white: number } | null;
+  /** Optional: horizontal miniature tilt-shift blur strip (`y` 0..1, `band` 0.05..0.8, `blur` 0..1). */
+  tiltShift?: { y: number; band: number; blur: number } | null;
+  /** Optional: Risograph halftone dot density (`0` off, `4..64`). */
+  halftone?: number;
+  /** Optional: horizontal RGB glitch slice displacement (`0..1`). */
+  glitch?: number;
+  /** Optional: hue rotation in degrees (`-180..180`). */
+  hueRotate?: number;
+  /** Optional: soft vignette edge transparency fade (`0..1`). */
+  edgeFade?: number;
+  /** Optional: custom colour for vignette darkening/tinting. */
+  vignetteColor?: Color | null;
+  /** Optional: fade film black point lift (0..1). */
+  matteLift?: number;
+  /** Optional: skin-safe saturation boost (-1..1). */
+  vibrance?: number;
+  /** Optional: monochrome colour wash overlay or null for off. */
+  tintWash?: Color | null;
+  /** Optional: radial zoom/spotlight focus vignette (0..1). */
+  radialFocus?: number;
 }
 
 export interface FrameContent {
@@ -120,6 +256,14 @@ export interface FrameNode extends BaseNode {
   content: FrameContent | null;
   filters: Filters;
   placeholder: boolean;
+  /** Optional: stroke border around the frame edge. Omit or `null` for none. */
+  border?: { color: Color; width: number } | null;
+  /** Optional: die-cut outline around the photo's see-through edge. Omit or `null` for none. */
+  dieCut?: DieCut | null;
+  /** Optional: eraser and restore strokes over the photo, in order. Omit for none. */
+  erase?: EraseStroke[];
+  /** Optional: blur and pixelate brush strokes over the photo, in order. Omit for none. */
+  retouch?: RetouchStroke[];
 }
 
 export interface FontSpec {
@@ -130,7 +274,23 @@ export interface FontSpec {
   assetId?: AssetId;
 }
 
-export type TextList = "none" | "bullet" | "number";
+export type TextList = "none" | "bullet" | "number" | "check";
+export type TextCase = "none" | "uppercase" | "lowercase" | "capitalize";
+export type TextDecoration = "none" | "underline" | "strike";
+
+export interface AutoLayout {
+  direction: "row" | "column";
+  gap: number;
+  padding: number;
+  align: "start" | "center" | "end";
+}
+
+/** 3D block extrusion behind a shape or text layer. */
+export interface Extrude {
+  depth: number;
+  angle: number;
+  color: Color;
+}
 
 export interface TextNode extends BaseNode {
   type: "text";
@@ -146,22 +306,43 @@ export interface TextNode extends BaseNode {
   /** Optional: text outline, or omit / `null` for none. */
   outline?: { color: Color; width: number } | null;
   /** Optional: background highlight behind the text, or omit / `null` for none. */
-  highlight?: { color: Color } | null;
+  highlight?: { color: Color; padding?: number; radius?: number } | null;
   /** Optional: list markers per line. Omit for none. */
   list?: TextList;
+  /** Optional: non-destructive case transform applied at render time. */
+  transformCase?: TextCase;
+  /** Optional: underline or strikethrough text decoration. */
+  decoration?: TextDecoration;
   /** Optional: arch (positive) or smile (negative) curve, -100 to 100. Omit for straight text. */
   curve?: number;
+  /** Optional: a gradient or pattern for the letters, used instead of `color`. Omit or `null` for the plain colour. */
+  fill?: Fill | null;
+  /** Optional: 3D extrusion behind letters. Omit or `null` for none. */
+  extrude?: Extrude | null;
+  /** Optional: extra vertical spacing (px) between paragraphs separated by newlines. */
+  paraGap?: number;
+  /** Optional: renders lowercase letters in small capitals. */
+  smallCaps?: boolean;
 }
 
 export type ShapeGeometry =
-  | { kind: "rect"; cornerRadius: number }
+  | { kind: "rect"; cornerRadius: number; corners?: [number, number, number, number] }
   | { kind: "ellipse" }
   | { kind: "polygon"; sides: number }
   | { kind: "path"; d: string };
 
-export type StrokeDash = "solid" | "dashed" | "dotted";
+export type StrokeDash = "solid" | "dashed" | "dotted" | "long-dash" | "dash-dot" | "morse";
 
-export type TextureKind = "grain" | "halftone" | "paper" | "scanlines";
+/** Arrowhead or marker rendered at the start or end of a shape path stroke. */
+export type StrokeArrow = "none" | "arrow" | "triangle" | "dot" | "diamond";
+
+/** How corners look where two stroke segments meet. */
+export type StrokeJoin = "miter" | "round" | "bevel";
+
+/** How a stroke's ends and corners look: square-cut (`butt`, the default) or rounded, as a pen draws. */
+export type StrokeCap = "butt" | "round";
+
+export type TextureKind = "grain" | "halftone" | "paper" | "scanlines" | "linen" | "stipple" | "contour" | "wood" | "terrazzo" | "noise-heavy";
 
 /**
  * A printed-matter texture painted inside the shape's outline, over its fill. Generated from a fixed seed, so it looks
@@ -177,23 +358,65 @@ export interface ShapeNode extends BaseNode {
   type: "shape";
   geometry: ShapeGeometry;
   fill: Fill | null;
-  /** `dash` is optional and defaults to solid. */
-  stroke: { color: Color; width: number; dash?: StrokeDash } | null;
+  /** `dash` is optional and defaults to solid; `cap` to butt; `startArrow`/`endArrow` to none. */
+  stroke: { color: Color; width: number; dash?: StrokeDash; cap?: StrokeCap; join?: StrokeJoin; dashOffset?: number; startArrow?: StrokeArrow; endArrow?: StrokeArrow } | null;
   /** Optional: a texture over the fill. Omit or `null` for none. */
   texture?: Texture | null;
+  /** Optional: 3D extrusion behind the shape. Omit or `null` for none. */
+  extrude?: Extrude | null;
 }
 
 export interface StickerNode extends BaseNode {
   type: "sticker";
   assetId: AssetId;
+  /** Optional: die-cut outline around the sticker. Omit or `null` for none. */
+  dieCut?: DieCut | null;
 }
 
 export interface GroupNode extends BaseNode {
   type: "group";
   children: NodeId[];
+  /** Optional: the bottom child is a mask, and the other children show only inside it. Omit for a plain group. */
+  mask?: boolean;
+  /** Optional: stacks children along a row or column automatically. */
+  layout?: AutoLayout | null;
 }
 
-export type Node = FrameNode | TextNode | ShapeNode | StickerNode | GroupNode;
+export type ChartKind = "bar" | "line" | "pie" | "donut";
+
+/** A chart drawn from its data, so it stays editable. Colours repeat when there are more values than colours. */
+export interface ChartNode extends BaseNode {
+  type: "chart";
+  chart: ChartKind;
+  data: Array<{ label: string; value: number }>;
+  colors: Color[];
+  /** Colour of the labels, values and axis. */
+  textColor: Color;
+  font: FontSpec;
+  /** Show each value's label (under a bar or point, beside a slice). */
+  labels: boolean;
+  /** Show each value as a number. */
+  values: boolean;
+}
+
+/** An editable grid of text cells with optional header styling and alternating row fills. */
+export interface TableNode extends BaseNode {
+  type: "table";
+  rows: string[][];
+  headerRow: boolean;
+  headerFill: Color;
+  headerTextColor: Color;
+  cellFill: Color;
+  altRowFill: Color | null;
+  textColor: Color;
+  borderColor: Color;
+  borderWidth: number;
+  font: FontSpec;
+  fontSize: number;
+  align: "left" | "center" | "right";
+}
+
+export type Node = FrameNode | TextNode | ShapeNode | StickerNode | GroupNode | ChartNode | TableNode;
 export type NodeType = Node["type"];
 
 export type ImageMime = "image/jpeg" | "image/png" | "image/webp" | "image/gif" | "image/svg+xml";
@@ -255,7 +478,9 @@ export type Transition =
   | { kind: "blur"; durationMs: number }
   | { kind: "slide"; direction: "left" | "right" | "up" | "down"; durationMs: number }
   | { kind: "wipe"; direction: "left" | "right" | "up" | "down"; durationMs: number }
-  | { kind: "zoom"; direction: "in" | "out"; durationMs: number };
+  | { kind: "zoom"; direction: "in" | "out"; durationMs: number }
+  | { kind: "iris"; durationMs: number }
+  | { kind: "flip"; direction: "horizontal" | "vertical"; durationMs: number };
 
 /**
  * One scene of a video: a page-like canvas shown for `durationMs`.
@@ -271,6 +496,8 @@ export interface Scene {
   background: Fill | null;
   enter: Transition;
   exit: Transition;
+  /** Optional director script or stage notes for the scene. */
+  notes?: string;
 }
 
 /**
@@ -361,6 +588,15 @@ export interface CameraMove {
   amount: number;
 }
 
+/** A smooth path in artboard pixel offsets that a layer travels along during its scene. */
+export interface MotionPath {
+  points: Array<{ x: number; y: number }>;
+  durationMs: number;
+  delayMs: number;
+  orient: boolean;
+  ease: EasingKind;
+}
+
 /** Video-only settings of one layer (keyed by node id in `VideoTimeline.layers`). */
 export interface LayerSettings {
   animation: LayerAnimation | null;
@@ -371,6 +607,8 @@ export interface LayerSettings {
   timing?: LayerTiming | null;
   /** Keyframe animation points in scene-local ms. */
   keyframes?: LayerKeyframe[];
+  /** Optional motion path the layer follows. */
+  motionPath?: MotionPath | null;
 }
 
 /** Optical, lens, glitch and stylize effects (keyed by node id or scene id). */
@@ -509,6 +747,25 @@ export interface AudioTrack {
   /** 0 (silent) to 1. */
   volume: number;
   loop: boolean;
+  /** Optional: automatically lower this track's volume when a clip or caption speaks. */
+  duck?: boolean;
+  /** Optional fade-in duration in ms. */
+  fadeInMs?: number;
+  /** Optional fade-out duration in ms. */
+  fadeOutMs?: number;
+  /** Optional mute toggle. */
+  muted?: boolean;
+  /** Optional playback speed multiplier (`0.5` to `2`). */
+  speed?: number;
+  /** Optional parametric EQ tone preset during playback. */
+  eqPreset?: "flat" | "voice-clarity" | "warm-podcast" | "radio-cut" | "bass-boost";
+}
+
+export interface TimelineMarker {
+  id: string;
+  timeMs: number;
+  label: string;
+  color?: Color;
 }
 
 export interface VideoTimeline {
@@ -524,6 +781,8 @@ export interface VideoTimeline {
   fx?: Record<string, LayerFx>;
   /** Synthesized sound-effect cues placed on the timeline. */
   sfx?: SfxCue[];
+  /** Named timeline chapter markers / cue flags. */
+  markers?: TimelineMarker[];
   /** Captions shown over every scene, made from the clips' speech or typed. Absent means none. */
   captions?: Captions;
   /** Music and other sound files playing under the video. */
@@ -537,12 +796,24 @@ export interface DocMeta {
   format: FormatKey;
 }
 
+/** Optional column/row layout grid drawn over the artboard as a design guide. */
+export interface LayoutGrid {
+  columns: number;
+  gutter: number;
+  margin: number;
+  rows?: number;
+  rowGutter?: number;
+  color?: Color;
+  opacity?: number;
+  visible: boolean;
+}
+
 export interface Doc {
   schemaVersion: 3;
   id: string;
   kind: "design" | "template";
   meta: DocMeta;
-  artboard: { width: number; height: number; background: Fill };
+  artboard: { width: number; height: number; background: Fill; layoutGrid?: LayoutGrid | null };
   root: NodeId[];
   nodes: Record<NodeId, Node>;
   assets: Record<AssetId, AssetRef>;

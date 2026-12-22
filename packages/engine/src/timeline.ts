@@ -14,6 +14,7 @@ import {
   type Scene,
   type SfxCue,
   type StickerNode,
+  type TimelineMarker,
   type Transition,
   type VideoTimeline,
   type VisualAssetRef,
@@ -61,14 +62,17 @@ export function locate(video: VideoTimeline, t: number): { index: number; local:
   return { index: 0, local: 0 };
 }
 
-/** How a scene is drawn at a moment: its opacity, offset as a fraction of the artboard, and optional scale/blur/wipe. */
+/** How a scene is drawn at a moment: its opacity, offset as a fraction of the artboard, and optional scale/flip/blur/wipe/iris. */
 export interface TransitionState {
   alpha: number;
   dx: number;
   dy: number;
   scale?: number;
+  scaleX?: number;
+  scaleY?: number;
   blur?: number;
   wipe?: { direction: "left" | "right" | "up" | "down"; progress: number };
+  iris?: number;
 }
 
 const ease = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2);
@@ -114,6 +118,18 @@ function apply(t: Transition, progress: number, entering: boolean): TransitionSt
     const sign = entering ? -1 : 1;
     // `|| 0` keeps -0 out of the result.
     return { alpha: 1, dx: sign * d.x * away || 0, dy: sign * d.y * away || 0 };
+  }
+  const vis = entering ? ease(p) : 1 - ease(p);
+  if (t.kind === "iris") return { alpha: 1, dx: 0, dy: 0, iris: vis };
+  if (t.kind === "flip") {
+    const s = Math.max(0.02, vis);
+    return {
+      alpha: Math.min(1, vis * 3),
+      dx: 0,
+      dy: 0,
+      scaleX: t.direction === "horizontal" ? s : 1,
+      scaleY: t.direction === "vertical" ? s : 1,
+    };
   }
   return { alpha: 1, dx: 0, dy: 0 };
 }
@@ -311,10 +327,12 @@ export function renderFrame(ctx: Ctx, doc: Doc, t: number, base: Mat, o: RenderO
               ]);
             })()
           : [1, 0, 0, 1, 0, 0];
-      const scale = state.scale ?? 1;
+      const zoom = state.scale ?? 1;
+      const sceneX = zoom * (state.scaleX ?? 1);
+      const sceneY = zoom * (state.scaleY ?? 1);
       const scaleMat: Mat =
-        scale !== 1
-          ? multiply(multiply([1, 0, 0, 1, width / 2, height / 2], [scale, 0, 0, scale, 0, 0]), [1, 0, 0, 1, -width / 2, -height / 2])
+        sceneX !== 1 || sceneY !== 1
+          ? multiply(multiply([1, 0, 0, 1, width / 2, height / 2], [sceneX, 0, 0, sceneY, 0, 0]), [1, 0, 0, 1, -width / 2, -height / 2])
           : [1, 0, 0, 1, 0, 0];
       const shifted = multiply(multiply(multiply(base, [1, 0, 0, 1, state.dx * width, state.dy * height]), scaleMat), shakeMat);
       // The wipe's clip and the blur filter apply to this scene only: restored before the captions.
@@ -338,6 +356,14 @@ export function renderFrame(ctx: Ctx, doc: Doc, t: number, base: Mat, o: RenderO
         }
         ctx.clip();
       }
+      if (state.iris !== undefined) {
+        const r = Math.hypot(width / 2, height / 2) * Math.max(0, Math.min(1, state.iris));
+        ctx.beginPath();
+        ctx.arc(width / 2, height / 2, r, 0, Math.PI * 2);
+        ctx.clip();
+      }
+      // Browsers without canvas filters (Safari) get the softer scaled-down blur below instead.
+      const softBlur = (state.blur ?? 0) > 0 && !("filter" in ctx);
       const transBlur = state.blur && state.blur > 0 ? Math.round(state.blur * 24 * o.dpr) : 0;
       if (transBlur > 0 && "filter" in ctx) (ctx as CanvasRenderingContext2D).filter = `blur(${transBlur}px)`;
       const sceneMs = scene.durationMs;
@@ -348,7 +374,7 @@ export function renderFrame(ctx: Ctx, doc: Doc, t: number, base: Mat, o: RenderO
       const layerFx = fxMap && Object.keys(fxMap).length > 0 ? (nodeId: string) => fxMap[nodeId] ?? null : undefined;
       const renderOpts: RenderOptions = { ...o, alpha: state.alpha, reveal, looks, blurMax: BLUR_MAX, layerFx, fxTimeMs: local };
 
-      if (sceneFx && sceneFx.kind !== "none" && sceneFx.kind !== "shake" && sceneFx.intensity > 0) {
+      if ((sceneFx && sceneFx.kind !== "none" && sceneFx.kind !== "shake" && sceneFx.intensity > 0) || softBlur) {
         const sx = Math.max(0.1, Math.hypot(base[0], base[1]));
         const sy = Math.max(0.1, Math.hypot(base[2], base[3]));
         const pw = Math.max(1, Math.round(width * sx));
@@ -357,10 +383,25 @@ export function renderFrame(ctx: Ctx, doc: Doc, t: number, base: Mat, o: RenderO
         if (scratch) {
           const localBase = multiply(multiply([sx, 0, 0, sy, 0, 0], scaleMat), shakeMat);
           renderDoc(scratch.ctx, view, localBase, { ...renderOpts, alpha: 1 });
+          if (softBlur) {
+            const down = Math.max(2, Math.round(1 + state.blur! * 18));
+            const tiny = makeTimelineScratch(Math.max(2, pw / down), Math.max(2, ph / down));
+            if (tiny) {
+              tiny.ctx.imageSmoothingEnabled = true;
+              tiny.ctx.drawImage(scratch.canvas, 0, 0, tiny.canvas.width, tiny.canvas.height);
+              scratch.ctx.clearRect(0, 0, pw, ph);
+              scratch.ctx.imageSmoothingEnabled = true;
+              scratch.ctx.drawImage(tiny.canvas, 0, 0, pw, ph);
+            }
+          }
           ctx.save();
           ctx.setTransform(base[0] / sx, base[1] / sx, base[2] / sy, base[3] / sy, base[4] + state.dx * width * base[0], base[5] + state.dy * height * base[3]);
           ctx.globalAlpha = state.alpha;
-          applyCanvasFx(ctx, scratch.canvas, pw, ph, sceneFx, local);
+          if (sceneFx && sceneFx.kind !== "none" && sceneFx.kind !== "shake" && sceneFx.intensity > 0) {
+            applyCanvasFx(ctx, scratch.canvas, pw, ph, sceneFx, local);
+          } else {
+            ctx.drawImage(scratch.canvas, 0, 0);
+          }
           ctx.restore();
         } else {
           renderDoc(ctx, view, shifted, renderOpts);
@@ -641,7 +682,7 @@ export function moveScene(doc: Doc, from: number, to: number): Command | null {
   return timeline({ ...video, scenes, current: scenes.findIndex((s) => s.id === currentId) }, doc.root, doc.artboard.background);
 }
 
-export type ScenePatch = Partial<Pick<Scene, "name" | "durationMs" | "enter" | "exit">>;
+export type ScenePatch = Partial<Pick<Scene, "name" | "durationMs" | "enter" | "exit" | "notes">>;
 
 const clampMs = (v: number, min: number, max: number) => Math.round(Math.max(min, Math.min(max, v)));
 
@@ -907,4 +948,30 @@ export function freezeFrameAt(doc: Doc, frameId: NodeId, localMs: number, freeze
   const current = clipSettings(doc, frameId);
   const atMs = Math.round(clipTimeFor({ ...current, freezeAtMs: null }, localMs, asset.durationMs) * 1000);
   return setClipSettings(doc, frameId, { freezeAtMs: atMs });
+}
+
+/** Adds a named timeline marker / chapter flag at `timeMs`. */
+export function addMarker(doc: Doc, timeMs: number, label: string, color?: string): Command | null {
+  const video = doc.video;
+  const existing = video?.markers ?? [];
+  if (!video || existing.length >= LIMITS.markersMax) return null;
+  const cleanLabel = label.trim().slice(0, LIMITS.nameChars) || `Marker ${existing.length + 1}`;
+  const marker: TimelineMarker = {
+    id: newNodeId(),
+    timeMs: clampMs(timeMs, 0, Math.max(0, timelineDuration(video))),
+    label: cleanLabel,
+    ...(color ? { color } : {}),
+  };
+  const markers = [...existing, marker].sort((a, b) => a.timeMs - b.timeMs);
+  return timeline({ ...video, markers }, doc.root, doc.artboard.background);
+}
+
+/** Removes a timeline marker by ID. */
+export function removeMarker(doc: Doc, markerId: string): Command | null {
+  const video = doc.video;
+  const existing = video?.markers ?? [];
+  if (!video) return null;
+  const markers = existing.filter((m) => m.id !== markerId);
+  if (markers.length === existing.length) return null;
+  return timeline({ ...video, markers }, doc.root, doc.artboard.background);
 }

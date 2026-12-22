@@ -5,19 +5,34 @@ import {
   ANIMATION_PRESETS,
   clearKeyframes,
   locate,
+  LOOP_MOTION_PRESETS,
+  MOTION_PATH_PRESETS,
   newNodeId,
+  planBounceKeyframes,
+  planKineticPreset,
+  planPingPongKeyframes,
+  planPresetMotionPath,
+  planReverseKeyframes,
+  planSnapDelaysToMarkers,
+  planThinKeyframes,
+  quantizeKeyframesToMs,
   removeKeyframe,
+  runPlan,
+  scaleLayerKeyframes,
   setAnimation,
+  setKeyframes,
   setLayerTiming,
+  setMotionPath,
   splitLayerAt,
   trimLayerAt,
   type EditorCore,
   type EditorState,
+  type KineticPresetKind,
 } from "@vash/engine";
-import { LIMITS, type EasingKind, type LayerAnimation, type LayerMotion, type LoopKind, type MotionKind } from "@vash/schema";
+import { LIMITS, type EasingKind, type LayerAnimation, type LayerKeyframe, type LayerMotion, type LoopKind, type MotionKind, type MotionPath, type Node } from "@vash/schema";
 import { Plus, Scissors, Trash2 } from "lucide-react";
 import { GlassSurface } from "@/frontend/components/ui/glass-surface";
-import { NumberField, Row, Section, SelectField } from "./fields";
+import { NumberField, Row, Section, SelectField, Switch } from "./fields";
 
 const KINDS: MotionKind[] = ["none", "fade", "slide-up", "slide-down", "slide-left", "slide-right", "zoom-in", "zoom-out", "pop", "blur", "flip", "bounce", "wipe"];
 
@@ -159,7 +174,7 @@ export function AnimationSection({ state, core, getPlayheadMs, layoutLocked = fa
   const loop = current?.loop;
   // Both motions set to None and no loop means no animation at all.
   const update = (next: { in: LayerMotion; out: LayerMotion; loop?: LoopKind }) =>
-    apply(next.in.kind === "none" && next.out.kind === "none" && !next.loop ? null : next.loop ? next : { in: next.in, out: next.out });
+    apply(next.in.kind === "none" && next.out.kind === "none" && !next.loop ? null : { in: next.in, out: next.out, ...(next.loop ? { loop: next.loop } : {}) });
 
   const startMs = timing?.startMs ?? 0;
   const endMs = timing?.endMs ?? sceneMs;
@@ -326,29 +341,205 @@ export function AnimationSection({ state, core, getPlayheadMs, layoutLocked = fa
             </p>
           ) : (
             <div className="flex flex-col gap-1">
-              {keyframes.map((kf) => (
-                <div key={kf.id} className="flex items-center justify-between gap-2 rounded-lg bg-field px-2.5 py-1.5 text-[11px]">
-                  <span className="font-medium tabular-nums">{(kf.timeMs / 1000).toFixed(2)} s</span>
-                  <span className="truncate text-muted tabular-nums">
-                    {Math.round(kf.x ?? node.transform.x)},{Math.round(kf.y ?? node.transform.y)} · {Math.round((kf.opacity ?? node.opacity) * 100)}%
-                  </span>
-                  <button
-                    type="button"
-                    aria-label={`Remove keyframe at ${(kf.timeMs / 1000).toFixed(2)} s`}
-                    onClick={() => {
-                      const cmd = removeKeyframe(core.doc, id, kf.id);
-                      if (cmd) core.dispatch(cmd);
-                    }}
-                    className="flex size-5 items-center justify-center rounded text-muted hover:bg-line hover:text-text"
-                  >
-                    <Trash2 aria-hidden className="size-3" />
-                  </button>
-                </div>
+              {keyframes.map((kf, i) => (
+                <KeyframeRow key={kf.id} kf={kf} index={i} rest={node} sceneMs={sceneMs} core={core} id={id} />
               ))}
             </div>
           )}
+          {!layoutLocked && <KeyframeTools id={id} count={keyframes.length} sceneMs={sceneMs} core={core} />}
         </div>
       </Section>
+
+      {!layoutLocked && <MotionPathSection doc={doc} id={id} core={core} />}
     </>
+  );
+}
+
+const TOOL = "h-7 rounded-lg bg-field px-2 text-[11px] font-medium text-text hover:bg-line";
+
+/** One keyframe: its time, easing, and the place, size, turn and opacity it holds. */
+function KeyframeRow({ kf, index, rest, sceneMs, core, id }: { kf: LayerKeyframe; index: number; rest: Node; sceneMs: number; core: EditorCore; id: string }) {
+  const name = `Keyframe ${index + 1}`;
+  const patch = (p: Partial<LayerKeyframe>) => {
+    const cmd = addKeyframe(core.doc, id, { ...kf, ...p });
+    if (cmd) core.dispatch(cmd);
+  };
+  // Size is shown against the layer's own, so 100% is how it rests.
+  const scale = (kf.scaleX ?? rest.transform.scaleX) / rest.transform.scaleX;
+  return (
+    <div className="flex flex-col gap-1.5 rounded-lg bg-field p-2">
+      <div className="flex items-center gap-1.5">
+        <div className="w-[88px]">
+          <NumberField label="" suffix="s" name={`${name} time in seconds`} value={kf.timeMs / 1000} min={0} max={sceneMs / 1000} step={0.1} digits={2} onCommit={(s) => patch({ timeMs: Math.round(s * 1000) })} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <SelectField name={`${name} easing`} value={kf.easing ?? "ease-in-out"} onChange={(e) => patch({ easing: e as EasingKind })}>
+            {EASINGS.map((e) => (
+              <option key={e.value} value={e.value}>
+                {e.label}
+              </option>
+            ))}
+          </SelectField>
+        </div>
+        <button
+          type="button"
+          aria-label={`Remove keyframe at ${(kf.timeMs / 1000).toFixed(2)} s`}
+          onClick={() => {
+            const cmd = removeKeyframe(core.doc, id, kf.id);
+            if (cmd) core.dispatch(cmd);
+          }}
+          className="flex size-6 flex-none items-center justify-center rounded text-muted hover:bg-line hover:text-text"
+        >
+          <Trash2 aria-hidden className="size-3" />
+        </button>
+      </div>
+      <div className="grid grid-cols-2 gap-1.5">
+        <NumberField label="X" name={`${name} X`} value={kf.x ?? rest.transform.x} min={-LIMITS.coordinate} max={LIMITS.coordinate} onCommit={(x) => patch({ x })} />
+        <NumberField label="Y" name={`${name} Y`} value={kf.y ?? rest.transform.y} min={-LIMITS.coordinate} max={LIMITS.coordinate} onCommit={(y) => patch({ y })} />
+        <NumberField label="Size" suffix="%" name={`${name} size`} value={scale * 100} min={10} max={400} onCommit={(s) => patch({ scaleX: (rest.transform.scaleX * s) / 100, scaleY: (rest.transform.scaleY * s) / 100 })} />
+        <NumberField label="Turn" suffix="°" name={`${name} rotation`} value={kf.rotation ?? rest.transform.rotation} min={-LIMITS.rotation} max={LIMITS.rotation} onCommit={(rotation) => patch({ rotation })} />
+        <NumberField label="Opacity" suffix="%" name={`${name} opacity`} value={(kf.opacity ?? rest.opacity) * 100} min={0} max={100} onCommit={(o) => patch({ opacity: o / 100 })} />
+      </div>
+    </div>
+  );
+}
+
+/** Ready-made keyframes, and changes to all of a layer's keyframes at once. */
+function KeyframeTools({ id, count, sceneMs, core }: { id: string; count: number; sceneMs: number; core: EditorCore }) {
+  const run = (cmd: ReturnType<typeof planReverseKeyframes>) => {
+    if (cmd) core.dispatch(cmd);
+  };
+  return (
+    <div className="flex flex-wrap gap-1">
+      {LOOP_MOTION_PRESETS.map((lp) => (
+        <button key={lp.id} type="button" onClick={() => run(setKeyframes(core.doc, id, lp.keyframes.filter((k) => k.timeMs <= sceneMs)))} className={TOOL}>
+          {lp.label}
+        </button>
+      ))}
+      <button type="button" onClick={() => runPlan(core, planBounceKeyframes(core.doc, [id], 44, Math.min(sceneMs, 900), core.mode))} className={TOOL}>
+        Drop and bounce
+      </button>
+      {count >= 2 && (
+        <>
+          <button type="button" onClick={() => run(planReverseKeyframes(core.doc, id))} className={TOOL}>
+            Reverse
+          </button>
+          <button type="button" onClick={() => run(scaleLayerKeyframes(core.doc, id, 0.75))} className={TOOL}>
+            Faster
+          </button>
+          <button type="button" onClick={() => run(scaleLayerKeyframes(core.doc, id, 1.25))} className={TOOL}>
+            Slower
+          </button>
+          <button type="button" onClick={() => run(quantizeKeyframesToMs(core.doc, id, 250))} className={TOOL}>
+            Snap to 0.25 s
+          </button>
+          <button type="button" onClick={() => runPlan(core, planPingPongKeyframes(core.doc, id, core.mode))} className={TOOL}>
+            There and back
+          </button>
+        </>
+      )}
+      {count > 2 && (
+        <button type="button" onClick={() => runPlan(core, planThinKeyframes(core.doc, id, 150, core.mode))} className={TOOL}>
+          Simplify
+        </button>
+      )}
+    </div>
+  );
+}
+
+function MotionPathSection({ doc, id, core }: { doc: NonNullable<EditorState["doc"]>; id: string; core: EditorCore }) {
+  const mp = doc.video?.layers[id]?.motionPath ?? null;
+  const sceneMs = doc.video?.scenes[doc.video.current]?.durationMs ?? 3000;
+
+  const save = (next: MotionPath | null) => {
+    const cmd = setMotionPath(core.doc, id, next);
+    if (cmd) core.dispatch(cmd);
+  };
+
+  return (
+    <Section title="Motion path">
+      <div className="grid grid-cols-3 gap-1.5">
+        <button type="button" onClick={() => save(null)} className={`h-7 rounded-md px-2 text-[11px] font-medium ${!mp ? "bg-text text-bg" : "bg-field text-text hover:bg-line"}`}>
+          None
+        </button>
+        {MOTION_PATH_PRESETS.map((p) => (
+          <button
+            key={p.name}
+            type="button"
+            onClick={() => save({ points: p.points, durationMs: Math.min(sceneMs, 2000), delayMs: 0, orient: mp?.orient ?? false, ease: mp?.ease ?? "ease-in-out" })}
+            className="h-7 rounded-md bg-field px-2 text-[11px] font-medium text-text hover:bg-line"
+          >
+            {p.name}
+          </button>
+        ))}
+      </div>
+      {mp && (
+        <>
+          <div className="grid grid-cols-2 gap-2">
+            <NumberField label="Len" suffix="s" name="Path duration" value={mp.durationMs / 1000} min={0.1} max={sceneMs / 1000} step={0.1} digits={1} onCommit={(s) => save({ ...mp, durationMs: Math.round(s * 1000) })} />
+            <NumberField label="Wait" suffix="s" name="Path delay" value={mp.delayMs / 1000} min={0} max={sceneMs / 1000} step={0.1} digits={1} onCommit={(s) => save({ ...mp, delayMs: Math.round(s * 1000) })} />
+          </div>
+          <Row label="Ease">
+            <div className="w-[132px]">
+              <SelectField name="Motion path ease" value={mp.ease} onChange={(ease) => save({ ...mp, ease: ease as EasingKind })}>
+                {EASINGS.map((e) => (
+                  <option key={e.value} value={e.value}>
+                    {e.label}
+                  </option>
+                ))}
+              </SelectField>
+            </div>
+          </Row>
+          <Row label="Orient to path">
+            <Switch label="Orient along path" checked={mp.orient} onChange={(orient) => save({ ...mp, orient })} />
+          </Row>
+        </>
+      )}
+      <div className="flex flex-col gap-1.5 border-t border-line pt-2.5">
+        <span className="text-[12px] font-medium text-muted">Looping paths</span>
+        <div className="grid grid-cols-3 gap-1.5">
+          {(["orbit", "figure8", "wave"] as const).map((kind) => (
+            <button
+              key={kind}
+              type="button"
+              onClick={() => runPlan(core, planPresetMotionPath(core.doc, [id], kind, 90, Math.min(sceneMs, 2400), core.mode))}
+              className="h-7 rounded-md bg-field px-2 text-[11px] font-medium capitalize text-text hover:bg-line"
+            >
+              {kind}
+            </button>
+          ))}
+        </div>
+        <div className="grid grid-cols-2 gap-1.5">
+          <button type="button" onClick={() => runPlan(core, planSnapDelaysToMarkers(core.doc, [id], core.mode))} className="h-7 rounded-md bg-field px-2 text-[11px] font-medium text-text hover:bg-line">
+            Start on a marker
+          </button>
+        </div>
+      </div>
+      <div className="flex flex-col gap-1.5 border-t border-line pt-2.5">
+        <span className="text-[12px] font-medium text-muted">Kinetic presets</span>
+        <div className="grid grid-cols-2 gap-1.5">
+          {(
+            [
+              { id: "word-pop", label: "Word pop" },
+              { id: "bounce-in", label: "Bounce drop" },
+              { id: "wipe-reveal", label: "Wipe reveal" },
+              { id: "typewriter-fast", label: "Typewriter" },
+            ] as const satisfies readonly { id: KineticPresetKind; label: string }[]
+          ).map((kp) => (
+            <button
+              key={kp.id}
+              type="button"
+              onClick={() => {
+                const cmd = planKineticPreset(core.doc, id, kp.id);
+                if (cmd) core.dispatch(cmd);
+              }}
+              className="h-7 rounded-md bg-field px-2 text-[11px] font-medium text-text hover:bg-line"
+            >
+              {kp.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </Section>
   );
 }

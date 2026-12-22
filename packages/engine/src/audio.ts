@@ -1,7 +1,7 @@
 import { LIMITS, type AudioAssetRef, type AudioTrack, type Doc, type VideoTimeline } from "@vash/schema";
 import type { Command } from "./commands";
 import { newNodeId } from "./insert";
-import { timelineDuration } from "./timeline";
+import { clipHeld, clipSettings, clipVolume, locate, sceneClipFrames, timelineDuration } from "./timeline";
 
 /** How loud a new track starts: a little under full, so voices and clip sound stay clear. */
 export const DEFAULT_TRACK_VOLUME = 0.8;
@@ -9,7 +9,7 @@ export const DEFAULT_TRACK_VOLUME = 0.8;
 /** The shortest trimmed part of a sound file a track can play. */
 const MIN_AUDIO_WINDOW_MS = 100;
 
-export type AudioTrackPatch = Partial<Pick<AudioTrack, "name" | "startMs" | "trimStartMs" | "trimEndMs" | "volume" | "loop">>;
+export type AudioTrackPatch = Partial<Pick<AudioTrack, "name" | "startMs" | "trimStartMs" | "trimEndMs" | "volume" | "loop" | "duck" | "fadeInMs" | "fadeOutMs" | "muted" | "speed" | "eqPreset">>;
 
 const withAudio = (doc: Doc, video: VideoTimeline, audio: AudioTrack[]): Command => ({
   type: "timeline",
@@ -30,7 +30,9 @@ function audioWindow(track: AudioTrack, fileMs: number): { start: number; length
  * before its start, and after its trimmed part has played once unless it loops.
  */
 export function audioTimeFor(track: AudioTrack, t: number, fileMs: number): number | null {
-  const played = t - track.startMs;
+  if (track.muted) return null;
+  const speed = track.speed ?? 1;
+  const played = (t - track.startMs) * speed;
   if (played < 0) return null;
   const { start, length } = audioWindow(track, fileMs);
   if (length <= 0) return null;
@@ -42,8 +44,44 @@ export function audioTimeFor(track: AudioTrack, t: number, fileMs: number): numb
 export function audioTrackSpan(doc: Doc, track: AudioTrack): { startMs: number; endMs: number } {
   const total = doc.video ? timelineDuration(doc.video) : 0;
   const { length } = audioWindow(track, fileMsOf(doc, track.assetId));
-  const endMs = track.loop ? total : Math.min(total, track.startMs + length);
+  const endMs = track.loop ? total : Math.min(total, track.startMs + length / (track.speed ?? 1));
   return { startMs: track.startMs, endMs: Math.max(track.startMs, endMs) };
+}
+
+/** True at `t` (ms) when captions speak or an active unmuted video clip plays in the current scene. */
+export function isSpeechActiveAt(doc: Doc, t: number): boolean {
+  const video = doc.video;
+  if (!video) return false;
+  if (video.captions?.cues.some((c) => t >= c.startMs && t <= c.endMs)) return true;
+  const { index, local } = locate(video, t);
+  for (const { frameId, assetId } of sceneClipFrames(doc, index)) {
+    const asset = doc.assets[assetId];
+    if (asset?.kind !== "video") continue;
+    const settings = clipSettings(doc, frameId);
+    if (clipVolume(settings) > 0 && !clipHeld(settings, local, asset.durationMs)) return true;
+  }
+  return false;
+}
+
+/** Effective volume of `track` at video time `t` (ms), applying mute, fade-in/out envelopes and ducking. */
+export function trackVolumeAt(doc: Doc, track: AudioTrack, t: number): number {
+  if (track.muted) return 0;
+  const speed = track.speed ?? 1;
+  const fileMs = fileMsOf(doc, track.assetId);
+  const { length } = audioWindow(track, fileMs);
+  const timelinePlayMs = length / speed;
+  const elapsed = t - track.startMs;
+  if (elapsed < 0) return 0;
+  let env = 1;
+  if (track.fadeInMs && track.fadeInMs > 0 && elapsed < track.fadeInMs) {
+    env = Math.min(env, Math.max(0, elapsed / track.fadeInMs));
+  }
+  if (track.fadeOutMs && track.fadeOutMs > 0 && !track.loop) {
+    const remaining = timelinePlayMs - elapsed;
+    if (remaining < track.fadeOutMs) env = Math.min(env, Math.max(0, remaining / track.fadeOutMs));
+  }
+  const base = track.volume * env;
+  return Math.round((track.duck && isSpeechActiveAt(doc, t) ? base * 0.25 : base) * 100) / 100;
 }
 
 /** The sound files the video's tracks play, for loading before playback or export. */
@@ -70,6 +108,10 @@ function clean(doc: Doc, video: VideoTimeline, track: AudioTrack): AudioTrack {
     trimStartMs,
     trimEndMs: end === null || end >= fileMs ? null : end,
     volume: Math.min(1, Math.max(0, Number.isFinite(track.volume) ? Math.round(track.volume * 100) / 100 : DEFAULT_TRACK_VOLUME)),
+    ...(track.fadeInMs !== undefined ? { fadeInMs: Math.min(LIMITS.audioFadeMsMax, Math.max(0, round(track.fadeInMs))) } : {}),
+    ...(track.fadeOutMs !== undefined ? { fadeOutMs: Math.min(LIMITS.audioFadeMsMax, Math.max(0, round(track.fadeOutMs))) } : {}),
+    ...(track.muted !== undefined ? { muted: Boolean(track.muted) } : {}),
+    ...(track.speed !== undefined ? { speed: Math.min(LIMITS.audioSpeedMax, Math.max(LIMITS.audioSpeedMin, Math.round(track.speed * 100) / 100)) } : {}),
   };
 }
 
