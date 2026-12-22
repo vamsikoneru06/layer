@@ -33,7 +33,7 @@ export function CrowdCanvas({ src, rows, cols, className }: { src: string; rows:
     if (!canvas || !ctx) return;
 
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const stage = { width: 0, height: 0 };
+    const stage = { width: 0, height: 0, scale: 1 };
     const all: Peep[] = [];
     const available: Peep[] = [];
     const crowd: Peep[] = [];
@@ -57,7 +57,7 @@ export function CrowdCanvas({ src, rows, cols, className }: { src: string; rows:
 
     const walk = (p: Peep) => {
       const direction = Math.random() > 0.5 ? 1 : -1;
-      const startY = stage.height - p.height + 100 - 250 * gsap.parseEase("power2.in")(Math.random());
+      const startY = stage.height - p.height + 100 - 250 * stage.scale * gsap.parseEase("power2.in")(Math.random());
       const endX = direction === 1 ? stage.width : 0;
       p.x = direction === 1 ? -p.width : stage.width + p.width;
       p.scaleX = direction;
@@ -89,7 +89,7 @@ export function CrowdCanvas({ src, rows, cols, className }: { src: string; rows:
       canvas.width = stage.width * dpr;
       canvas.height = stage.height * dpr;
       // Sprite cells are ~240 px wide; at full size on a phone they would bury the hero's buttons.
-      const scale = Math.min(1, Math.max(0.45, stage.width / 1200));
+      const scale = (stage.scale = Math.min(1, Math.max(0.45, stage.width / 1200)));
       for (const p of all) {
         p.width = p.rect[2] * scale;
         p.height = p.rect[3] * scale;
