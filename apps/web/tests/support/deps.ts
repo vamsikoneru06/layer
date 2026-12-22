@@ -27,7 +27,7 @@ export function testDeps(db: Db, overrides: Partial<Deps> = {}): Deps {
       const { twoFactorEnabled, ...rest } = row;
       const at = req.headers.get("x-test-two-factor-at");
       const verifiedAt = !twoFactorEnabled || at === "never" ? null : at ? new Date(at) : now();
-      return { ...rest, twoFactor: { enabled: twoFactorEnabled, verifiedAt } };
+      return { ...rest, sessionId: req.headers.get("x-test-session-id"), twoFactor: { enabled: twoFactorEnabled, verifiedAt } };
     },
     ...overrides,
   };

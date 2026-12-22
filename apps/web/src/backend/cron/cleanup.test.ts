@@ -69,6 +69,7 @@ describe("GET /api/cron/cleanup", () => {
       verificationsDeleted: 1,
       sessionsDeleted: 1,
       bugReportsDeleted: 1,
+      trashedDesignsDeleted: 0,
       storageDeleted: 1,
       storageFailed: 0,
     });

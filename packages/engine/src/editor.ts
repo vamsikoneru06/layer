@@ -1,16 +1,20 @@
 import type { Doc, NodeId } from "@vash/schema";
+import type { Command } from "./commands";
 import { drawCaptions } from "./captions";
 import { EditorCore, type EditorPrefs, type EditorState } from "./editor-core";
-import { exportImage, exportPng, type ImageFormat } from "./export";
+import { exportImage, exportPng, exportSvg, type ImageFormat } from "./export";
 import { createFilterRenderer, type FilterFn } from "./filters";
 import { fontRequests } from "./fonts";
+import type { DrawSettings } from "./draw";
 import { createInteraction, type PointerInput, type Tool } from "./interaction";
 import { renderOverlay } from "./overlay";
 import type { EditMode } from "./policy";
-import type { Mat } from "./math";
+import { apply, invert, type Mat } from "./math";
 import { renderScene, type Ctx, type ImageState } from "./render";
 import { hitTest } from "./hit-test";
 import { frameAt } from "./photos";
+import { anchorsInWorld, anchorsOf } from "./pen";
+import { topLevelOf, worldMatrix } from "./scene";
 import { handleKey, type KeyInput } from "./shortcuts";
 import type { Measure } from "./text";
 import { textEditBox, type TextEditBox } from "./text-edit";
@@ -43,6 +47,9 @@ export interface Editor {
   /** The pointer tool: `select` (default) or `hand` (drag to pan). Not part of the document or the undo history. */
   tool(): Tool;
   setTool(tool: Tool): void;
+  /** The draw tool's brush and eraser (see draw.ts). Not part of the document. */
+  draw(): DrawSettings;
+  setDraw(settings: DrawSettings): void;
   /** Redraw on the next frame (e.g. after fonts or images load). Changed options are read from `getState().prefs`. */
   invalidate(): void;
   /** Changes display and editing options (snapping, nudge step, grid, safe area); only the keys given change. */
@@ -51,6 +58,10 @@ export interface Editor {
   exportPng(o: { scale: number; transparent: boolean; bleed?: number; cropMarks?: boolean }): Promise<Blob>;
   /** The current document as a PNG or JPEG. JPEG ignores `transparent` and always paints the background. */
   exportImage(o: { scale: number; transparent: boolean; format: ImageFormat; quality?: number; bleed?: number; cropMarks?: boolean }): Promise<Blob>;
+  /** The current document as an SVG file (see exportSvg). */
+  exportSvg(): Promise<Blob>;
+  /** Text widths as the canvas measures them. */
+  measure: Measure;
   /**
    * Paints a video design at time `t` (ms) with the editor's fonts, photos, clips and filters, for
    * playback and video export. `base` maps artboard units to device pixels.
@@ -146,12 +157,35 @@ export const pointerFocusAfterFocusIn = (p: PointerFocus | null, target: unknown
  */
 export function createEditor(o: EditorOptions): Editor {
   const core = new EditorCore(o.doc, { mode: o.mode ?? "design", prefs: o.prefs });
-  const ui = createInteraction(core);
   const sceneCtx = o.scene.getContext("2d")!;
   const overlayCtx = o.overlay.getContext("2d")!;
+  let dpr = window.devicePixelRatio || 1;
+  const onEyedrop = (pt: { x: number; y: number }) => {
+    const px = Math.max(0, Math.min(o.scene.width - 1, Math.round(pt.x * dpr)));
+    const py = Math.max(0, Math.min(o.scene.height - 1, Math.round(pt.y * dpr)));
+    const data = sceneCtx.getImageData(px, py, 1, 1).data;
+    const hex = `#${[data[0] ?? 0, data[1] ?? 0, data[2] ?? 0].map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase()}`;
+    const s = core.getState();
+    const sel = s.selection;
+    const cmds: Command[] = sel.flatMap((id): Command[] => {
+      const n = s.doc.nodes[id];
+      if (!n) return [];
+      if (n.type === "shape") return [{ type: "update", id, patch: { fill: { type: "solid", color: hex } } }];
+      if (n.type === "text") return [{ type: "update", id, patch: { color: hex } }];
+      return [];
+    });
+    if (cmds.length > 0 && core.dispatch({ type: "batch", commands: cmds })) {
+      core.setChrome({ pickedColor: hex, notice: `Applied ${hex}` });
+    } else {
+      core.setChrome({ pickedColor: hex, notice: `Picked ${hex}` });
+    }
+    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(hex).catch(() => {});
+    }
+  };
+  const ui = createInteraction(core, { onEyedrop });
   const image = o.image ?? (() => "loading" as const);
   let measure = canvasMeasure();
-  let dpr = window.devicePixelRatio || 1;
   let size = { width: 0, height: 0 };
   let frame = 0;
   let fitted = false;
@@ -176,9 +210,12 @@ export function createEditor(o: EditorOptions): Editor {
     renderScene(sceneCtx, s.doc, s.viewport, {
       measure,
       image,
-      filter,
+      filter: s.compareOriginal ? undefined : filter,
       dpr,
       hidden: s.editing,
+      wireframe: s.wireframe,
+      transparencyGrid: s.transparencyGrid,
+      soloLayerId: s.soloLayerId,
       layerFx: s.doc.video?.fx ? (id) => s.doc.video?.fx?.[id] ?? null : undefined,
       fxTimeMs: 600,
     });
@@ -196,7 +233,11 @@ export function createEditor(o: EditorOptions): Editor {
     }
     // While typing, the text box is the chrome: outline only, no handles.
     const grid = s.prefs.showGrid ? s.prefs.gridSize : null;
-    renderOverlay(overlayCtx, s.doc, s.viewport, dpr, { ...s, dragging: s.dragging || s.editing !== null, grid, safeArea: s.prefs.showSafeArea });
+    // Point editing shows the anchors of the selected path; the pen shows the path it is drawing.
+    const editingPoints = s.pointEditing && s.selection.length === 1 && s.selection[0] === s.pointEditing ? s.pointEditing : null;
+    const points = editingPoints && anchorsOf(s.doc, editingPoints);
+    const anchors = s.penPath ?? (points ? anchorsInWorld(points, worldMatrix(s.doc, editingPoints!)) : null);
+    renderOverlay(overlayCtx, s.doc, s.viewport, dpr, { ...s, dragging: s.dragging || s.editing !== null, grid, safeArea: s.prefs.showSafeArea, anchors });
     o.overlay.style.cursor = ui.cursor();
   };
   const invalidate = () => {
@@ -335,11 +376,29 @@ export function createEditor(o: EditorOptions): Editor {
   // Double-clicking text (even inside a group) starts typing into it.
   const openAt = (at: PointerInput) => {
     if (ui.tool() === "hand") return; // With the hand, clicks do not reach layers.
-    const hit = hitTest(core.doc, toWorld(core.getState().viewport, at));
+    const s = core.getState();
+    const p = toWorld(s.viewport, at);
+    // An unfilled line or drawn shape is only hit on its stroke, so a double-click inside its box also opens it.
+    const hit = hitTest(core.doc, p) ?? [...s.doc.root].reverse().find((id) => insidePath(id, p)) ?? null;
     const type = hit ? core.doc.nodes[hit]?.type : undefined;
     if (type === "text") core.startTextEdit(hit!);
+    // Double-clicking a line or drawn shape shows its points, to drag them and their curve handles.
+    else if (type === "shape" && anchorsOf(core.doc, hit!)) {
+      const top = topLevelOf(core.doc, hit!);
+      if (top === hit) {
+        core.select([hit!]);
+        core.setChrome({ pointEditing: hit! });
+      }
+    }
     // Double-clicking a photo lets you move and zoom it inside its frame.
     else if (type === "frame") core.startCrop(hit!);
+  };
+  const insidePath = (id: NodeId, p: { x: number; y: number }): boolean => {
+    const node = core.doc.nodes[id];
+    const toLocal = anchorsOf(core.doc, id) && invert(worldMatrix(core.doc, id));
+    if (!node || !node.visible || !toLocal) return false;
+    const q = apply(toLocal, p);
+    return Math.abs(q.x) <= node.width / 2 && Math.abs(q.y) <= node.height / 2;
   };
   const onDoubleClick = (e: MouseEvent) => {
     // Taps are handled in onUp; some browsers also send a dblclick for a double tap.
@@ -370,8 +429,26 @@ export function createEditor(o: EditorOptions): Editor {
       e.preventDefault();
       return;
     }
+    if (e.key === "Alt") {
+      ui.setAlt(true);
+      invalidate();
+    }
     if (core.getState().cropping && (e.key === "Enter" || e.key === "Escape")) {
       core.endCrop();
+      e.preventDefault();
+      return;
+    }
+    if ((e.key === "Enter" || e.key === "Escape") && ui.tool() === "pen" && ui.finishPen()) {
+      e.preventDefault();
+      return;
+    }
+    if (e.key === "Escape" && core.getState().pointEditing) {
+      core.setChrome({ pointEditing: null, penPath: null });
+      e.preventDefault();
+      return;
+    }
+    if (e.key === "Escape" && (ui.tool() === "draw" || ui.tool() === "pen" || ui.tool() === "eyedropper")) {
+      ui.setTool("select");
       e.preventDefault();
       return;
     }
@@ -381,6 +458,9 @@ export function createEditor(o: EditorOptions): Editor {
   const onKeyUp = (e: KeyboardEvent) => {
     if (e.key === " ") {
       ui.setSpace(false);
+      invalidate();
+    } else if (e.key === "Alt") {
+      ui.setAlt(false);
       invalidate();
     }
   };
@@ -416,6 +496,8 @@ export function createEditor(o: EditorOptions): Editor {
     zoomTo: (zoom) => core.setChrome({ viewport: zoomAt(core.getState().viewport, { x: size.width / 2, y: size.height / 2 }, zoom) }),
     tool: () => ui.tool(),
     setTool: (tool) => ui.setTool(tool),
+    draw: () => ui.draw(),
+    setDraw: (settings) => ui.setDraw(settings),
     invalidate,
     exportPng: (e) => exportPng(core.doc, { ...e, measure, image, imagesReady: o.imagesReady, filter }),
     renderFrame: (ctx, t, base, frameDpr) => renderFrame(ctx, core.doc, t, base, { measure, image, filter, dpr: frameDpr }),
@@ -425,6 +507,8 @@ export function createEditor(o: EditorOptions): Editor {
       invalidate();
     },
     exportImage: (e) => exportImage(core.doc, { ...e, measure, image, imagesReady: o.imagesReady, filter }),
+    exportSvg: () => exportSvg(core.doc, { measure, image, imagesReady: o.imagesReady, filter }),
+    measure: (text, font, size) => measure(text, font, size),
     dropTarget: (at) => {
       let id: NodeId | null = null;
       if (at) {

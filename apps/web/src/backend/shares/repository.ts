@@ -50,7 +50,7 @@ export async function findShareByTokenHash(
   const [row] = await db
     .select({ link: shareLinks, design: designs, ownerName: user.name, ownerHandle: user.handle })
     .from(shareLinks)
-    .innerJoin(designs, eq(designs.id, shareLinks.designId))
+    .innerJoin(designs, and(eq(designs.id, shareLinks.designId), isNull(designs.deletedAt)))
     .innerJoin(user, eq(user.id, designs.ownerId))
     .where(eq(shareLinks.tokenHash, tokenHash));
   return row;

@@ -6,6 +6,7 @@ import { testDeps } from "../../../tests/support/deps";
 import { docWithPhoto, emptyDoc } from "../../../tests/support/docs";
 import { createAsset, createUser } from "../../../tests/support/factories";
 import { call } from "../../../tests/support/invoke";
+import { memoryStorage } from "../../../tests/support/storage";
 import { assets, designVersions, designs } from "../../database/schema";
 import { runAsUser } from "../../database/user-scope";
 import { deleteAccount } from "../me/service";
@@ -209,6 +210,8 @@ describe("removal", () => {
     await save(alice.id, design.id, "v2", 1, true);
     expect(await versionCount(design.id)).toBe(1);
     expect((await call(handlers().remove, { method: "DELETE", as: alice, params: { id: design.id } })).status).toBe(204);
+    expect(await versionCount(design.id)).toBe(1);
+    await call(designHandlers(testDeps(t.db), memoryStorage()).deleteForGood, { method: "DELETE", as: alice, params: { id: design.id } });
     expect(await versionCount(design.id)).toBe(0);
   });
 

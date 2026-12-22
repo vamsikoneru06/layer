@@ -210,6 +210,8 @@ function describeLayers(doc: Doc, ids: string[] = doc.root, depth = 0): unknown[
     if (node.type === "frame") return [{ ...base, photoId: node.content?.assetId ?? null, placeholder: node.placeholder }];
     if (node.type === "shape") return [{ ...base, shape: node.geometry.kind, fill: node.fill?.type === "solid" ? node.fill.color : null }];
     if (node.type === "sticker") return [{ ...base, assetId: node.assetId }];
+    if (node.type === "chart") return [{ ...base, chart: node.chart, data: node.data }];
+    if (node.type === "table") return [{ ...base, rows: node.rows.length, cols: node.rows[0]?.length ?? 0 }];
     if (node.type === "group") return [{ ...base, children: depth < 4 ? describeLayers(doc, node.children, depth + 1) : [] }];
     return [base];
   });

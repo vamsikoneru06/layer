@@ -1,7 +1,8 @@
 import type { Doc } from "@vash/schema";
 import type { FilterFn } from "./filters";
 import { fontRequests } from "./fonts";
-import { renderDoc, type Ctx, type ImageState } from "./render";
+import { drawLayerAlone, renderDoc, type Ctx, type ImageState } from "./render";
+import { buildSvg, type Raster } from "./svg";
 import { drawOrder } from "./scene";
 import type { Measure } from "./text";
 
@@ -125,14 +126,14 @@ export function referencedImages(doc: Doc): string[] {
 
 export const PHOTOS_NOT_READY = "Some photos haven't loaded, so the image would have empty spaces. Check your connection and try again.";
 
-export type ImageFormat = "png" | "jpeg";
+export type ImageFormat = "png" | "jpeg" | "webp";
 
 const DEFAULT_QUALITY = 0.92;
 
-/** The encoder MIME type and a quality clamped to 0..1 (only JPEG uses it; the canvas ignores it for PNG). */
-export function encodeOptions(format: ImageFormat, quality = DEFAULT_QUALITY): { type: "image/png" | "image/jpeg"; quality: number } {
+/** The encoder MIME type and a quality clamped to 0..1 (JPEG and WebP use quality; PNG ignores it). */
+export function encodeOptions(format: ImageFormat, quality = DEFAULT_QUALITY): { type: "image/png" | "image/jpeg" | "image/webp"; quality: number } {
   const q = Number.isFinite(quality) ? Math.min(1, Math.max(0, quality)) : DEFAULT_QUALITY;
-  return { type: format === "jpeg" ? "image/jpeg" : "image/png", quality: q };
+  return { type: format === "jpeg" ? "image/jpeg" : format === "webp" ? "image/webp" : "image/png", quality: q };
 }
 
 /** JPEG has no transparency, so a JPEG always gets the background fill. */
@@ -205,4 +206,61 @@ export async function exportImage(doc: Doc, o: ExportOptions & { format: ImageFo
 /** Renders the artboard at `scale` to a PNG. See exportImage. */
 export function exportPng(doc: Doc, o: ExportOptions): Promise<Blob> {
   return exportImage(doc, { ...o, format: "png" });
+}
+
+/** Longest side, in px, of a photo embedded in an SVG export. */
+const SVG_PHOTO_MAX = 4096;
+/** Pictures of layers that SVG can't express are drawn at this many px per design px. */
+const SVG_RASTER_SCALE = 2;
+
+function canvasOf(width: number, height: number): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } | null {
+  if (typeof document === "undefined") return null;
+  const canvas = Object.assign(document.createElement("canvas"), { width: Math.max(1, Math.round(width)), height: Math.max(1, Math.round(height)) });
+  const ctx = canvas.getContext("2d");
+  return ctx ? { canvas, ctx } : null;
+}
+
+/**
+ * The design as an SVG file. Shapes, text, gradients, patterns and photos stay vectors and images; layers SVG can't
+ * express exactly (charts, stickers, curved text, filtered or erased photos, die-cuts, angle gradients, textures) are
+ * embedded as pictures at twice their size. Photos are embedded in the file, so it works on its own.
+ */
+export async function exportSvg(doc: Doc, o: Omit<ExportOptions, "scale" | "transparent">): Promise<Blob> {
+  const photos = referencedImages(doc);
+  await o.imagesReady?.(photos);
+  if (photos.some((id) => typeof o.image(id) !== "object")) throw new Error(PHOTOS_NOT_READY);
+  if (typeof document !== "undefined" && document.fonts) {
+    await Promise.all(fontRequests(doc).map((f) => document.fonts.load(f).catch(() => [])));
+  }
+  const hrefs = new Map<string, string | null>();
+  const href = (assetId: string): string | null => {
+    if (hrefs.has(assetId)) return hrefs.get(assetId)!;
+    const state = o.image(assetId);
+    const asset = doc.assets[assetId];
+    let out: string | null = null;
+    if (typeof state === "object" && asset) {
+      const fit = Math.min(1, SVG_PHOTO_MAX / Math.max(state.width, state.height));
+      const c = canvasOf(state.width * fit, state.height * fit);
+      if (c) {
+        c.ctx.drawImage(state.source, 0, 0, c.canvas.width, c.canvas.height);
+        out = asset.mime === "image/jpeg" ? c.canvas.toDataURL("image/jpeg", 0.9) : c.canvas.toDataURL("image/png");
+      }
+    }
+    hrefs.set(assetId, out);
+    return out;
+  };
+  const renderOptions = { measure: o.measure, image: o.image, filter: o.filter, dpr: SVG_RASTER_SCALE };
+  const raster = (id: string): Raster | null => {
+    const node = doc.nodes[id];
+    if (!node) return null;
+    const pad = (node.type === "frame" || node.type === "sticker") && node.dieCut ? node.dieCut.width : node.type === "text" && node.curve ? Math.max(node.width, node.height) / 2 : 0;
+    const c = canvasOf((node.width + pad * 2) * SVG_RASTER_SCALE, (node.height + pad * 2) * SVG_RASTER_SCALE);
+    if (!c) return null;
+    c.ctx.scale(SVG_RASTER_SCALE, SVG_RASTER_SCALE);
+    c.ctx.translate(node.width / 2 + pad, node.height / 2 + pad);
+    drawLayerAlone(c.ctx, doc, id, renderOptions);
+    return { href: c.canvas.toDataURL("image/png"), pad };
+  };
+  const svg = buildSvg(doc, { measure: o.measure, href, raster });
+  return new Blob([svg], { type: "image/svg+xml" });
 }

@@ -73,3 +73,12 @@ export function parseDraggedIds(raw: string, max = 500): string[] {
   }
   return [];
 }
+
+/** Matches the server's cleanup (backend/cron/cleanup.ts). */
+const TRASH_DAYS = 30;
+
+/** Whole days until a design in Trash is deleted for good, rounded up; 0 once its time is over. */
+export function trashDaysLeft(deletedAt: string, now: Date = new Date()): number {
+  const left = Date.parse(deletedAt) + TRASH_DAYS * 86_400_000 - now.getTime();
+  return Math.max(0, Math.ceil(left / 86_400_000));
+}

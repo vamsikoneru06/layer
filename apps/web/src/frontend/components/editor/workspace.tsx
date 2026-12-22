@@ -1,6 +1,7 @@
 "use client";
 
-import { copiedStyleOf, createEditor, hitTest, resizeDesign, toWorld, topLevelOf, ZOOM_MAX, ZOOM_MIN, type Editor, type EditorState, type Measure, type Viewport } from "@vash/engine";
+import { applyOccasionTemplateToDoc, copiedStyleOf, createEditor, hitTest, renderDoc, resizeDesign, safeAreaGuides, toWorld, topLevelOf, ZOOM_MAX, ZOOM_MIN, type Editor, type EditorState, type Measure, type SafeAreaPreset, type Viewport } from "@vash/engine";
+import { pushRecent } from "@/frontend/lib/design-colors";
 import { parseDoc, type Doc } from "@vash/schema";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
@@ -21,9 +22,7 @@ import { createThumbnailer, THUMBNAIL_SIDE, toThumbnail } from "@/frontend/lib/t
 import { ArtboardGlow } from "./artboard-glow";
 import { BottomBar } from "./bottom-bar";
 import { CanvasOverlay } from "./canvas-overlay";
-import { DesignInfoDialog } from "./design-info-dialog";
 import { ContextMenu } from "./context-menu";
-import { ResizeDialog } from "./resize-dialog";
 import { buildActions, CONTEXT_LAYOUTS, toMenuItems, type ActionHost } from "./editor-actions";
 import { EditorHeader } from "./editor-header";
 import { FloatingToolbar } from "./floating-toolbar";
@@ -34,27 +33,49 @@ import { SaveToAccount } from "./save-to-account";
 import { TimelineBar, type PlayerHandle } from "./timeline-bar";
 import { VideoExportPopover } from "./video-export-popover";
 import { usePhotoDrop } from "./use-photo-drop";
+import { lazyDialog, lazyPanel } from "./lazy";
 import { LayersPanel } from "./layers-panel";
 import { MobileDock, MobileSheetPanel, type MobileSheet } from "./mobile-dock";
 import { MoveDialog } from "./move-dialog";
 import { PageStrip } from "./page-strip";
 import { canAddPage, MAIN_PAGE_ID, previousPageId } from "./page-strip-helpers";
-import { PreferencesDialog } from "./preferences-dialog";
-import { PresentView } from "./present-view";
 import { FILTERS_SECTION_ID } from "./filters-section";
 import { PropertiesPanel } from "./properties-panel";
-import { ShortcutsDialog } from "./shortcuts-dialog";
 import { TextEditor } from "./text-editor";
+import { DrawPanel, PenPanel } from "./draw-panel";
 import { ToolSwitch } from "./tool-switch";
 import { useClipboard } from "./use-clipboard";
 import { useCompact } from "./use-compact";
 import { useElementSize } from "./use-element-size";
 import { useFullscreen } from "./use-fullscreen";
-import { VersionHistoryPanel } from "./version-history-panel";
-import { ShareDialog } from "./share-dialog";
 import { AlsoHere } from "./also-here";
 // Self-hosted allowlisted fonts, loaded only on the editor route.
 import "./fonts.css";
+
+// Opened now and then, so their code is fetched when they first open instead of with the editor.
+const AuditDialog = lazyDialog(() => import("./tool-dialogs").then((m) => m.AuditDialog));
+const BarcodeDialog = lazyDialog(() => import("./tool-dialogs").then((m) => m.BarcodeDialog));
+const BeginnerGuideDialog = lazyDialog(() => import("./tool-dialogs").then((m) => m.BeginnerGuideDialog));
+const BlobDialog = lazyDialog(() => import("./tool-dialogs").then((m) => m.BlobDialog));
+const FindReplaceDialog = lazyDialog(() => import("./tool-dialogs").then((m) => m.FindReplaceDialog));
+const OffsetPathDialog = lazyDialog(() => import("./tool-dialogs").then((m) => m.OffsetPathDialog));
+const QrDialog = lazyDialog(() => import("./tool-dialogs").then((m) => m.QrDialog));
+const RepeatDialog = lazyDialog(() => import("./tool-dialogs").then((m) => m.RepeatDialog));
+const ReplaceColorDialog = lazyDialog(() => import("./tool-dialogs").then((m) => m.ReplaceColorDialog));
+const ReplaceFontDialog = lazyDialog(() => import("./tool-dialogs").then((m) => m.ReplaceFontDialog));
+const RoundCornersDialog = lazyDialog(() => import("./tool-dialogs").then((m) => m.RoundCornersDialog));
+const StudioHubDialog = lazyDialog(() => import("./tool-dialogs").then((m) => m.StudioHubDialog));
+const SvgImportDialog = lazyDialog(() => import("./tool-dialogs").then((m) => m.SvgImportDialog));
+const VectorGeneratorDialog = lazyDialog(() => import("./tool-dialogs").then((m) => m.VectorGeneratorDialog));
+const WordAndMergeDialog = lazyDialog(() => import("./tool-dialogs").then((m) => m.WordAndMergeDialog));
+const ShareDialog = lazyDialog(() => import("./share-dialog").then((m) => m.ShareDialog));
+const ShortcutsDialog = lazyDialog(() => import("./shortcuts-dialog").then((m) => m.ShortcutsDialog));
+const PreferencesDialog = lazyDialog(() => import("./preferences-dialog").then((m) => m.PreferencesDialog));
+const CommandPalette = lazyDialog(() => import("./command-palette").then((m) => m.CommandPalette));
+const DesignInfoDialog = lazyDialog(() => import("./design-info-dialog").then((m) => m.DesignInfoDialog));
+const ResizeDialog = lazyDialog(() => import("./resize-dialog").then((m) => m.ResizeDialog));
+const PresentView = lazyPanel(() => import("./present-view").then((m) => m.PresentView));
+const VersionHistoryPanel = lazyPanel(() => import("./version-history-panel").then((m) => m.VersionHistoryPanel));
 
 const NO_EDITOR = { subscribe: () => () => {}, get: () => null };
 
@@ -147,10 +168,30 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
   const [resizeOpen, setResizeOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [prefsOpen, setPrefsOpen] = useState(false);
+  const [repeatOpen, setRepeatOpen] = useState(false);
+  const [findOpen, setFindOpen] = useState(false);
+  const [replaceColorOpen, setReplaceColorOpen] = useState(false);
+  const [replaceFontOpen, setReplaceFontOpen] = useState(false);
+  const [auditOpen, setAuditOpen] = useState(false);
+  const jsonInputRef = useRef<HTMLInputElement>(null);
+  const [offsetOpen, setOffsetOpen] = useState(false);
+  const [roundCornersOpen, setRoundCornersOpen] = useState(false);
+  const [blobOpen, setBlobOpen] = useState(false);
+  const [vectorOpen, setVectorOpen] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
+  const [barcodeOpen, setBarcodeOpen] = useState(false);
+  const [svgImportOpen, setSvgImportOpen] = useState(false);
+  const [wordMergeMode, setWordMergeMode] = useState<"wordcloud" | "merge" | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [studioHubOpen, setStudioHubOpen] = useState(false);
+  const [beginnerGuideOpen, setBeginnerGuideOpen] = useState(false);
   const [presenting, setPresenting] = useState(false);
   const prefs = useEditorPrefs();
   const [menuAt, setMenuAt] = useState<{ x: number; y: number; onLayer: boolean } | null>(null);
   const [panelsHidden, setPanelsHidden] = useState(false);
+  const [splitCompare, setSplitCompare] = useState(false);
+  const [splitPct, setSplitPct] = useState(50);
+  const beforeCanvas = useRef<HTMLCanvasElement>(null);
   const [savedAt, setSavedAt] = useState(design.updatedAt);
   const [folderId, setFolderId] = useState(design.folderId);
   const role = design.role ?? "owner";
@@ -305,6 +346,12 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
         if (!reloading) s.change(doc);
       }
     });
+    if (typeof window !== "undefined" && e.core.doc.root.length === 0) {
+      const sp = new URLSearchParams(window.location.search);
+      const occ = sp.get("occasion");
+      const thm = sp.get("theme") ?? undefined;
+      if (occ) applyOccasionTemplateToDoc(e.core, occ, thm, true);
+    }
     const warn = (ev: BeforeUnloadEvent) => {
       if (s.dirty) ev.preventDefault();
     };
@@ -728,7 +775,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
 
   // The latest host. The actions below are memoised, so their host methods go through this ref and never run a stale closure.
   const toggleView = (key: keyof ViewSettings) => setView((v) => ({ ...v, [key]: !v[key] }));
-  const latestHost: Omit<ActionHost, "panelsHidden" | "canFullscreen" | "local" | "editor" | "view" | "guideCount"> = {
+  const latestHost: Omit<ActionHost, "panelsHidden" | "splitCompare" | "canFullscreen" | "local" | "editor" | "view" | "guideCount"> = {
     copy: () => void clipboard.copy(),
     cut: () => void clipboard.cut(),
     paste: () => void clipboard.paste(),
@@ -744,9 +791,35 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       setHistoryOpen(true);
     },
     resizeDesign: () => setResizeOpen(true),
+    measure: (text, font, px) => (editor ? editor.measure(text, font, px) : measure(text, font, px)),
+    stepRepeat: () => setRepeatOpen(true),
+    findReplace: () => setFindOpen(true),
+    replaceColor: () => setReplaceColorOpen(true),
+    replaceFont: () => setReplaceFontOpen(true),
+    auditDesign: () => setAuditOpen(true),
+    offsetPath: () => setOffsetOpen(true),
+    roundCorners: () => setRoundCornersOpen(true),
+    insertBlob: () => setBlobOpen(true),
+    insertVector: () => setVectorOpen(true),
+    insertQr: () => setQrOpen(true),
+    insertBarcode: () => setBarcodeOpen(true),
+    commandPalette: () => setPaletteOpen(true),
+    openStudioHub: () => setStudioHubOpen(true),
+    openBeginnerGuide: () => setBeginnerGuideOpen(true),
     share: () => setShareOpen(true),
     save: () => void saveNow(),
     download: () => setExportOpen(true),
+    exportJson: () => {
+      if (!editor) return;
+      const slug = (editor.core.doc.meta.title || "design").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "design";
+      const blob = new Blob([JSON.stringify(editor.core.doc, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = Object.assign(document.createElement("a"), { href: url, download: `${slug}.vash.json` });
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      toast({ message: "Downloaded JSON backup." });
+    },
+    importJson: () => jsonInputRef.current?.click(),
     zoomIn: () => editor?.zoomTo(editor.getState().viewport.zoom * 1.25),
     zoomOut: () => editor?.zoomTo(editor.getState().viewport.zoom / 1.25),
     fit: () => editor?.fit(),
@@ -767,13 +840,30 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
     toggleSafeArea: () => toggleView("safeArea"),
     toggleMargins: () => toggleView("margins"),
     clearGuides: () => setGuides(() => ({ x: [], y: [] })),
+    applyGuidePreset: (preset: SafeAreaPreset) => {
+      const ab = editor?.core.doc.artboard ?? artboard;
+      const g = safeAreaGuides(ab.width, ab.height, preset);
+      setGuides(() => g);
+      setView((v) => ({ ...v, guides: true }));
+      toast({ message: `Applied ${preset} guides.`, duration: 3000 });
+    },
+    addGuides: (lines: { axis: "x" | "y"; at: number }[]) => {
+      const add = (now: number[], axis: "x" | "y") => [...new Set([...now, ...lines.filter((l) => l.axis === axis).map((l) => l.at)])];
+      setGuides((g) => ({ ...g, x: add(g.x, "x"), y: add(g.y, "y") }));
+      setView((v) => ({ ...v, guides: true }));
+    },
+    importSvg: () => setSvgImportOpen(true),
+    wordCloud: () => setWordMergeMode("wordcloud"),
+    dataMerge: () => setWordMergeMode("merge"),
+    toggleSplitCompare: () => setSplitCompare((on) => !on),
   };
   const hostRef = useRef(latestHost);
   hostRef.current = latestHost;
   const host = useMemo<ActionHost>(() => {
-    const call = (name: keyof typeof latestHost) => () => hostRef.current[name]();
+    const call = (name: Exclude<keyof typeof latestHost, "measure" | "applyGuidePreset" | "addGuides" | "importSvg" | "wordCloud" | "dataMerge" | "toggleSplitCompare" | "openStudioHub" | "openBeginnerGuide">) => () => hostRef.current[name]();
     return {
       panelsHidden,
+      splitCompare,
       canFullscreen: fullscreen.supported,
       local,
       editor: role === "editor",
@@ -789,8 +879,25 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       versionHistory: call("versionHistory"),
       share: call("share"),
       resizeDesign: call("resizeDesign"),
+      measure: (text, font, px) => hostRef.current.measure(text, font, px),
+      stepRepeat: call("stepRepeat"),
+      findReplace: call("findReplace"),
+      replaceColor: call("replaceColor"),
+      replaceFont: call("replaceFont"),
+      auditDesign: call("auditDesign"),
+      offsetPath: call("offsetPath"),
+      roundCorners: call("roundCorners"),
+      insertBlob: call("insertBlob"),
+      insertVector: call("insertVector"),
+      insertQr: call("insertQr"),
+      insertBarcode: call("insertBarcode"),
+      commandPalette: call("commandPalette"),
+      openStudioHub: () => hostRef.current.openStudioHub?.(),
+      openBeginnerGuide: () => hostRef.current.openBeginnerGuide?.(),
       save: call("save"),
       download: call("download"),
+      exportJson: call("exportJson"),
+      importJson: call("importJson"),
       zoomIn: call("zoomIn"),
       zoomOut: call("zoomOut"),
       fit: call("fit"),
@@ -811,8 +918,14 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       toggleSafeArea: call("toggleSafeArea"),
       toggleMargins: call("toggleMargins"),
       clearGuides: call("clearGuides"),
+      applyGuidePreset: (preset: SafeAreaPreset) => hostRef.current.applyGuidePreset?.(preset),
+      addGuides: (lines) => hostRef.current.addGuides?.(lines),
+      importSvg: () => hostRef.current.importSvg?.(),
+      wordCloud: () => hostRef.current.wordCloud?.(),
+      dataMerge: () => hostRef.current.dataMerge?.(),
+      toggleSplitCompare: () => hostRef.current.toggleSplitCompare?.(),
     };
-  }, [panelsHidden, fullscreen.supported, local, role, view, guideCount]);
+  }, [panelsHidden, splitCompare, fullscreen.supported, local, role, view, guideCount]);
 
   /** Opens Properties and brings the Filters section into view, with focus on its first control. */
   function showFilters() {
@@ -829,6 +942,21 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
     });
   }
 
+
+  // Ctrl+K searches the actions and Ctrl+Shift+F finds text, even from a field (but not from inside a dialog).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(mac ? e.metaKey : e.ctrlKey) || e.altKey) return;
+      if (e.target instanceof Element && e.target.closest("dialog")) return;
+      const key = e.key.toLowerCase();
+      if (key === "k" && !e.shiftKey) hostRef.current.commandPalette();
+      else if (key === "f" && e.shiftKey) hostRef.current.findReplace();
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mac]);
 
   // Ctrl or Cmd with = + - 0 1 zooms the canvas instead of the page. Keys typed into a field or a dialog are left alone.
   useEffect(() => {
@@ -866,13 +994,40 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
   const canUndo = state?.canUndo;
   const canRedo = state?.canRedo;
   const zoomLevel = state?.viewport.zoom;
+  const wireframe = state?.wireframe;
+  const pixelGrid = state?.pixelGrid;
+  const transparencyGrid = state?.transparencyGrid;
+  const guideOverlay = state?.guideOverlay;
+  const rulerUnit = state?.rulerUnit;
+  const colorVision = state?.colorVision;
+  const pickedColor = state?.pickedColor;
+  useEffect(() => {
+    if (pickedColor) pushRecent(pickedColor);
+  }, [pickedColor]);
   const copiedStyle = editor ? copiedStyleOf(editor.core) : null;
   const actions = useMemo(
     () =>
       editor && doc && selection && mode && zoomLevel !== undefined
-        ? buildActions({ doc, selection, mode, canUndo: !!canUndo, canRedo: !!canRedo, viewport: { zoom: zoomLevel } }, editor.core, host)
+        ? buildActions(
+            {
+              doc,
+              selection,
+              mode,
+              canUndo: !!canUndo,
+              canRedo: !!canRedo,
+              viewport: { zoom: zoomLevel },
+              wireframe: !!wireframe,
+              pixelGrid: !!pixelGrid,
+              transparencyGrid: !!transparencyGrid,
+              guideOverlay: guideOverlay ?? "none",
+              rulerUnit: rulerUnit ?? "px",
+              colorVision: colorVision ?? "none",
+            },
+            editor.core,
+            host,
+          )
         : null,
-    [editor, doc, selection, mode, canUndo, canRedo, zoomLevel, copiedStyle, host],
+    [editor, doc, selection, mode, canUndo, canRedo, zoomLevel, wireframe, pixelGrid, transparencyGrid, guideOverlay, rulerUnit, colorVision, copiedStyle, host],
   );
 
   const zoom = zoomLevel ?? 1;
@@ -895,6 +1050,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
         onRenamingChange={setRenaming}
         actions={actions}
         mac={mac}
+        onBeginnerGuide={() => setBeginnerGuideOpen(true)}
         saveToAccount={local ? <SaveToAccount id={design.id} saver={saver} compact={compact} /> : null}
         exportControl={
           (state?.doc ?? design.doc).video ? (
@@ -912,24 +1068,90 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       />
 
       <div className="flex min-h-0 flex-1 gap-2">
-        {!panelsHidden && !compact && <InsertRail editor={editor} local={local} video={!!state?.doc.video} getPlayheadMs={() => playerHandle.current?.timeMs() ?? 0} media={media} player={playerHandle} open={rail} onOpenChange={setRail} />}
+        {!panelsHidden && !compact && <InsertRail editor={editor} local={local} video={!!state?.doc.video} getPlayheadMs={() => playerHandle.current?.timeMs() ?? 0} media={media} player={playerHandle} open={rail} onOpenChange={setRail} onQr={() => setQrOpen(true)} onBlob={() => setBlobOpen(true)} onVector={() => setVectorOpen(true)} onBarcode={() => setBarcodeOpen(true)} />}
         <div className="relative flex min-w-0 flex-1 flex-col">
           {view.rulers && !compact && state && (
             <div className="flex flex-none">
-              <div aria-hidden className="flex-none bg-bg2" style={{ width: RULER_THICKNESS, height: RULER_THICKNESS }} />
-              <Ruler axis="x" viewport={state.viewport} length={size.width} page={{ start: 0, end: artboard.width }} onGuideStart={(e) => startGuide("y", e)} />
+              <button
+                type="button"
+                title="Cycle ruler units (px, in, cm, mm)"
+                aria-label={`Ruler unit ${state.rulerUnit}, click to switch`}
+                onClick={() => actions?.cycleRulerUnit.run()}
+                className="flex flex-none items-center justify-center bg-bg2 text-[9px] font-semibold text-muted hover:bg-field hover:text-text"
+                style={{ width: RULER_THICKNESS, height: RULER_THICKNESS }}
+              >
+                {state.rulerUnit}
+              </button>
+              <Ruler axis="x" viewport={state.viewport} length={size.width} page={{ start: 0, end: artboard.width }} unit={state.rulerUnit} onGuideStart={(e) => startGuide("y", e)} />
             </div>
           )}
           <div className="flex min-h-0 flex-1">
             {view.rulers && !compact && state && (
-              <Ruler axis="y" viewport={state.viewport} length={size.height} page={{ start: 0, end: artboard.height }} onGuideStart={(e) => startGuide("x", e)} />
+              <Ruler axis="y" viewport={state.viewport} length={size.height} page={{ start: 0, end: artboard.height }} unit={state.rulerUnit} onGuideStart={(e) => startGuide("x", e)} />
             )}
-            <div ref={container} {...photoDrop} className="relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-[20px]">
+            <div
+              ref={container}
+              {...photoDrop}
+              className="relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-[20px]"
+              style={colorVision && colorVision !== "none" ? { filter: `url(#vash-cvd-${colorVision})` } : undefined}
+            >
+              <svg aria-hidden width="0" height="0" className="pointer-events-none absolute">
+                <defs>
+                  <filter id="vash-cvd-protanopia"><feColorMatrix type="matrix" values="0.567 0.433 0 0 0 0.558 0.442 0 0 0 0 0.242 0.758 0 0 0 0 0 1 0" /></filter>
+                  <filter id="vash-cvd-deuteranopia"><feColorMatrix type="matrix" values="0.625 0.375 0 0 0 0.7 0.3 0 0 0 0 0.3 0.7 0 0 0 0 0 1 0" /></filter>
+                  <filter id="vash-cvd-tritanopia"><feColorMatrix type="matrix" values="0.95 0.05 0 0 0 0 0.433 0.567 0 0 0 0.475 0.525 0 0 0 0 0 1 0" /></filter>
+                  <filter id="vash-cvd-achromatopsia"><feColorMatrix type="matrix" values="0.299 0.587 0.114 0 0 0.299 0.587 0.114 0 0 0.299 0.587 0.114 0 0 0 0 0 1 0" /></filter>
+                </defs>
+              </svg>
               {state && <ArtboardGlow scene={scene} viewport={state.viewport} size={artboard} version={state.doc} />}
               <canvas ref={scene} className="absolute inset-0" aria-hidden />
               <canvas ref={overlay} tabIndex={-1} className="absolute inset-0 touch-none outline-none" aria-label="Design canvas. Use the Layers panel to select layers with the keyboard." />
               {/* The video as it plays, with transitions; shown only while playing or scrubbing. */}
               <canvas ref={player} className="pointer-events-none invisible absolute inset-0 size-full" aria-hidden />
+              {splitCompare && state && (
+                <>
+                  <canvas
+                    ref={(el) => {
+                      beforeCanvas.current = el;
+                      if (!el) return;
+                      const cx = el.getContext("2d");
+                      if (!cx) return;
+                      const dpr = window.devicePixelRatio || 1;
+                      el.width = Math.max(1, Math.round(size.width * dpr));
+                      el.height = Math.max(1, Math.round(size.height * dpr));
+                      cx.setTransform(1, 0, 0, 1, 0, 0);
+                      cx.clearRect(0, 0, el.width, el.height);
+                      const baseline = current.doc;
+                      const v = state.viewport;
+                      renderDoc(cx, baseline, [v.zoom * dpr, 0, 0, v.zoom * dpr, v.panX * dpr, v.panY * dpr], { measure, image: previewImage, dpr }, { background: true });
+                    }}
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 size-full"
+                    style={{ clipPath: `inset(0 ${100 - splitPct}% 0 0)` }}
+                  />
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-y-0 z-10 w-[1.5px] bg-text/80 shadow-[0_0_6px_rgba(0,0,0,.35)]"
+                    style={{ left: `${splitPct}%` }}
+                  />
+                  <div className="glass-panel absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2.5 rounded-xl px-3 py-1.5 text-[11px] font-medium">
+                    <span className="text-muted">Saved</span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={splitPct}
+                      onChange={(e) => setSplitPct(Number(e.target.value))}
+                      aria-label="Split compare position"
+                      className="h-1.5 w-28 accent-text"
+                    />
+                    <span className="text-text">Current</span>
+                    <button type="button" onClick={() => setSplitCompare(false)} className="rounded bg-field px-1.5 py-0.5 text-[11px] hover:bg-line">
+                      Close
+                    </button>
+                  </div>
+                </>
+              )}
               {state && state.doc.root.length === 0 && !state.dragging && !(compact && sheet) && state.doc.artboard.background.type !== "image" && (
                 // A blank page says how to start, with buttons for the two usual first steps. Clicks elsewhere pass through.
                 <div
@@ -975,17 +1197,38 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
                   onFilters={showFilters}
                 />
               )}
-              {/* Bottom-left of the canvas, just above the zoom bar. V and H switch the tool from the keyboard too. */}
+              {/* Bottom-left of the canvas, just above the zoom bar. V, H, B and P switch the tool from the keyboard too. */}
               {state && editor && (
-                <div className="absolute bottom-3 left-3 z-10">
+                <div className="absolute bottom-3 left-3 z-10 flex flex-col items-start gap-2">
+                  {editor.tool() === "draw" && <DrawPanel editor={editor} />}
+                  {editor.tool() === "pen" && <PenPanel editor={editor} />}
                   <ToolSwitch tool={editor.tool()} onChange={(tool) => editor.setTool(tool)} />
                 </div>
               )}
               {panelsHidden && !compact && (
-                <button type="button" onClick={() => setPanelsHidden(false)} className="glass-btn glass-secondary absolute top-3 right-3 h-8 rounded-lg px-3 text-[13px]">
-                  <GlassSurface variant="secondary" />
-                  <span className="glass-label">Show panels</span>
-                </button>
+                <div className="glass-panel absolute top-3 right-3 z-20 flex items-center gap-1.5 rounded-xl px-2 py-1 text-[12px]">
+                  <button
+                    type="button"
+                    disabled={Boolean(actions?.undo.disabled)}
+                    onClick={() => actions?.undo.run()}
+                    className="h-7 rounded-lg px-2 text-muted hover:bg-field hover:text-text disabled:opacity-40"
+                  >
+                    Undo
+                  </button>
+                  <button
+                    type="button"
+                    disabled={Boolean(actions?.redo.disabled)}
+                    onClick={() => actions?.redo.run()}
+                    className="h-7 rounded-lg px-2 text-muted hover:bg-field hover:text-text disabled:opacity-40"
+                  >
+                    Redo
+                  </button>
+                  <span className="px-1.5 tabular-nums text-muted">{Math.round(zoom * 100)}%</span>
+                  <button type="button" onClick={() => setPanelsHidden(false)} className="glass-btn glass-secondary h-7 rounded-lg px-2.5 text-[12px]">
+                    <GlassSurface variant="secondary" />
+                    <span className="glass-label">Show panels</span>
+                  </button>
+                </div>
               )}
             </div>
           </div>
@@ -1015,6 +1258,15 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
                   measure={measure}
                   image={previewImage}
                   onRestore={restore}
+                  currentDoc={state?.doc}
+                  onRestoreCheckpoint={(cpDoc) => {
+                    if (!editor) return;
+                    editor.core.endTextEdit(false);
+                    editor.core.history.reset(cpDoc);
+                    editor.core.dispatch({ type: "meta", patch: { ...cpDoc.meta } });
+                    setHistoryOpen(false);
+                    toast({ message: "Checkpoint restored.", duration: 2500 });
+                  }}
                   onClose={() => setHistoryOpen(false)}
                 />
                 {local && (
@@ -1049,13 +1301,13 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       </div>
       {compact && sheet === "add" && (
         <MobileSheetPanel onClose={() => setSheet(null)}>
-          <InsertRail layout="sheet" editor={editor} local={local} video={!!state?.doc.video} getPlayheadMs={() => playerHandle.current?.timeMs() ?? 0} media={media} player={playerHandle} open={rail} onOpenChange={setRail} />
+          <InsertRail layout="sheet" editor={editor} local={local} video={!!state?.doc.video} getPlayheadMs={() => playerHandle.current?.timeMs() ?? 0} media={media} player={playerHandle} open={rail} onOpenChange={setRail} onQr={() => setQrOpen(true)} onBlob={() => setBlobOpen(true)} onVector={() => setVectorOpen(true)} onBarcode={() => setBarcodeOpen(true)} />
         </MobileSheetPanel>
       )}
       {compact && sheet === "edit" && !historyOpen && (
         <MobileSheetPanel title="Edit" onClose={() => setSheet(null)}>
           {state && editor && actions && (
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">
               <PropertiesPanel state={state} core={editor.core} actions={actions} mac={mac} image={media?.image} />
             </div>
           )}
@@ -1090,6 +1342,15 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
               measure={measure}
               image={previewImage}
               onRestore={restore}
+              currentDoc={state?.doc}
+              onRestoreCheckpoint={(cpDoc) => {
+                if (!editor) return;
+                editor.core.endTextEdit(false);
+                editor.core.history.reset(cpDoc);
+                editor.core.dispatch({ type: "meta", patch: { ...cpDoc.meta } });
+                setHistoryOpen(false);
+                toast({ message: "Checkpoint restored.", duration: 2500 });
+              }}
               onClose={() => setHistoryOpen(false)}
             />
           </div>
@@ -1139,6 +1400,54 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       )}
       {actions && <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} actions={actions} mac={mac} />}
       <PreferencesDialog open={prefsOpen} onClose={() => setPrefsOpen(false)} />
+      <RepeatDialog open={repeatOpen} onClose={() => setRepeatOpen(false)} core={editor?.core ?? null} />
+      <FindReplaceDialog open={findOpen} onClose={() => setFindOpen(false)} core={editor?.core ?? null} />
+      <ReplaceColorDialog open={replaceColorOpen} onClose={() => setReplaceColorOpen(false)} core={editor?.core ?? null} />
+      <ReplaceFontDialog open={replaceFontOpen} onClose={() => setReplaceFontOpen(false)} core={editor?.core ?? null} />
+      <AuditDialog open={auditOpen} onClose={() => setAuditOpen(false)} core={editor?.core ?? null} />
+      <input
+        ref={jsonInputRef}
+        type="file"
+        accept=".json,application/json"
+        hidden
+        onChange={async (e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (!file || !editor) return;
+          try {
+            const raw = JSON.parse(await file.text()) as unknown;
+            const parsed = parseDoc(raw, { kind: design.doc.kind });
+            if (!parsed.ok) {
+              toast({ message: parsed.issues[0]?.message ?? "That file is not a valid VASH design." });
+              return;
+            }
+            const next = { ...parsed.doc, id: editor.core.doc.id };
+            editor.core.endTextEdit(false);
+            editor.core.select([]);
+            editor.core.history.reset(next);
+            saver.current?.change(next);
+            editor.fit();
+            toast({ message: "Imported design backup." });
+          } catch {
+            toast({ message: "Couldn't read that JSON file." });
+          }
+        }}
+      />
+      <OffsetPathDialog open={offsetOpen} onClose={() => setOffsetOpen(false)} core={editor?.core ?? null} />
+      <RoundCornersDialog open={roundCornersOpen} onClose={() => setRoundCornersOpen(false)} core={editor?.core ?? null} />
+      <BlobDialog open={blobOpen} onClose={() => setBlobOpen(false)} core={editor?.core ?? null} />
+      <VectorGeneratorDialog open={vectorOpen} onClose={() => setVectorOpen(false)} core={editor?.core ?? null} />
+      <QrDialog open={qrOpen} onClose={() => setQrOpen(false)} core={editor?.core ?? null} />
+      <BarcodeDialog open={barcodeOpen} onClose={() => setBarcodeOpen(false)} core={editor?.core ?? null} />
+      <SvgImportDialog open={svgImportOpen} onClose={() => setSvgImportOpen(false)} core={editor?.core ?? null} />
+      <WordAndMergeDialog open={wordMergeMode !== null} mode={wordMergeMode ?? "wordcloud"} onClose={() => setWordMergeMode(null)} core={editor?.core ?? null} />
+      <StudioHubDialog open={studioHubOpen} onClose={() => setStudioHubOpen(false)} core={editor?.core ?? null} />
+      <BeginnerGuideDialog
+        open={beginnerGuideOpen}
+        onClose={() => setBeginnerGuideOpen(false)}
+        onOpenOccasions={() => openRail("occasions")}
+      />
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} actions={actions} mac={mac} />
       {presenting && <PresentView doc={state?.doc ?? design.doc} designId={local ? undefined : design.id} pageId={current.pageId} editor={editor} onClose={() => setPresenting(false)} />}
       <DesignInfoDialog open={infoOpen} onClose={() => setInfoOpen(false)} doc={state?.doc ?? design.doc} savedAt={savedAt} />
       <ResizeDialog

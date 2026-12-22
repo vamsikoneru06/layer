@@ -47,7 +47,7 @@ export function PageStrip({
 
   return (
     <nav aria-label="Pages" className="flex h-10 flex-none items-center gap-1 border-t-[.5px] border-line px-3 text-[13px] text-muted">
-      <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+      <div data-scroll-x className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
         {pageIds.map((id, i) => (
           <button
             key={id}

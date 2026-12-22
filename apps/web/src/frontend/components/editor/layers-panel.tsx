@@ -1,20 +1,48 @@
 "use client";
 
-import { moveLayer, parentOf, renameLayer, toggleLockOfLayer, type EditorCore, type EditorState } from "@vash/engine";
+import {
+  layerTreeStats,
+  moveLayer,
+  parentOf,
+  planAutoNameLayers,
+  planBatchRenameLayers,
+  planIsolateSelection,
+  planPruneMicroSlivers,
+  planRevealAllLayers,
+  planSortRootLayers,
+  planUnlockAllLayers,
+  renameLayer,
+  runPlan,
+  toggleLockOfLayer,
+  type EditorCore,
+  type EditorState,
+} from "@vash/engine";
 import { LIMITS, type Node, type NodeId } from "@vash/schema";
-import { ChevronDown, ChevronRight, Eye, EyeOff, Group, Image as ImageIcon, Lock, LockOpen, Shapes, Sticker, Type } from "lucide-react";
+import { ChartColumn, ChevronDown, ChevronRight, Crosshair, Eye, EyeOff, FolderMinus, FolderPlus, Group, Image as ImageIcon, Lock, LockOpen, MessageSquare, Search, Shapes, Sticker, Table2, Tag, Type } from "lucide-react";
 import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent } from "react";
+import { Button } from "@/frontend/components/ui/button";
 import { useToast } from "@/frontend/components/ui/toast";
+import { readLayerNotes } from "@/frontend/lib/layer-notes";
 import { dropIndex, layerName } from "@/frontend/lib/layer-order";
 import { cn } from "@/frontend/lib/utils";
 
-const ICONS: Record<Node["type"], typeof ImageIcon> = { frame: ImageIcon, text: Type, shape: Shapes, sticker: Sticker, group: Group };
+const ICONS: Record<Node["type"], typeof ImageIcon> = { frame: ImageIcon, text: Type, shape: Shapes, sticker: Sticker, group: Group, chart: ChartColumn, table: Table2 };
 
 /** Carried by a layer being dragged, so a drop elsewhere (a text field, the canvas) does not take it as text. */
 const DRAG_TYPE = "application/x-vash-layer";
 
 /** Where a dragged layer would land: the line is drawn on this side of this row. */
 type Drop = { id: NodeId; edge: "above" | "below" };
+
+type LayerFilter = "all" | "text" | "photos" | "shapes" | "locked";
+
+const FILTERS: readonly { value: LayerFilter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "text", label: "Text" },
+  { value: "photos", label: "Photos" },
+  { value: "shapes", label: "Shapes" },
+  { value: "locked", label: "Locked" },
+];
 
 /** The accessible mirror of the canvas: every layer, top first, selectable by keyboard. Drag a row, or press Alt+Up or Alt+Down on it, to reorder among its siblings. */
 export function LayersPanel({ state, core }: { state: EditorState; core: EditorCore }) {
@@ -24,6 +52,12 @@ export function LayersPanel({ state, core }: { state: EditorState; core: EditorC
   const [collapsed, setCollapsed] = useState<ReadonlySet<NodeId>>(new Set());
   const [dragging, setDragging] = useState<NodeId | null>(null);
   const [drop, setDrop] = useState<Drop | null>(null);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<LayerFilter>("all");
+  const [batchOpen, setBatchOpen] = useState(false);
+  const [batchBase, setBatchBase] = useState("Layer");
+  const layerNotes = readLayerNotes(doc.id);
+  const stats = layerTreeStats(doc);
   const toast = useToast();
   // A row that was moved or renamed is drawn again as a new element in the list, so focus is put back on it afterwards.
   const focusAfter = useRef<NodeId | null>(null);
@@ -98,10 +132,24 @@ export function LayersPanel({ state, core }: { state: EditorState; core: EditorC
     setDrop(null);
   };
 
+  const matchesNode = (n: Node, q: string): boolean => {
+    const typeOk =
+      filter === "all" ||
+      (filter === "text" && n.type === "text") ||
+      (filter === "photos" && n.type === "frame") ||
+      (filter === "shapes" && n.type === "shape") ||
+      (filter === "locked" && n.lock !== "free");
+    const nameOk = !q || layerName(n).toLowerCase().includes(q) || (n.type === "text" && n.content.toLowerCase().includes(q));
+    if (typeOk && nameOk) return true;
+    if (n.type === "group") return n.children.some((cid) => doc.nodes[cid] && matchesNode(doc.nodes[cid]!, q));
+    return false;
+  };
+  const q = query.trim().toLowerCase();
+
   const rows = (ids: readonly NodeId[], depth: number): React.ReactNode[] =>
     [...ids].reverse().flatMap((id) => {
       const n = doc.nodes[id];
-      if (!n) return [];
+      if (!n || ((q || filter !== "all") && !matchesNode(n, q))) return [];
       const Icon = ICONS[n.type];
       const selected = selection.includes(id);
       const name = layerName(n);
@@ -163,6 +211,7 @@ export function LayersPanel({ state, core }: { state: EditorState; core: EditorC
               {name}
               {!n.visible && <span className="sr-only"> (hidden)</span>}
             </span>
+            {layerNotes[id] && <MessageSquare aria-label="Has review note" className="size-3 flex-none text-muted" />}
           </button>
           {n.alt && (
             <span id={`layer-alt-${id}`} className="sr-only">
@@ -207,9 +256,22 @@ export function LayersPanel({ state, core }: { state: EditorState; core: EditorC
           </button>
           <button
             type="button"
+            aria-label={state.soloLayerId === id ? `Exit solo on ${name}` : `Solo focus ${name}`}
+            aria-pressed={state.soloLayerId === id}
+            title={state.soloLayerId === id ? "Exit solo focus" : "Solo focus layer"}
+            onClick={() => core.setChrome({ soloLayerId: core.getState().soloLayerId === id ? null : id })}
+            className={cn(
+              "flex size-7 items-center justify-center rounded-xl text-muted hover:text-text",
+              state.soloLayerId === id ? "bg-field text-text opacity-100" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
+            )}
+          >
+            <Crosshair aria-hidden className="size-3.5" />
+          </button>
+          <button
+            type="button"
             aria-label={n.visible ? `Hide ${name}` : `Show ${name}`}
             onClick={() => core.dispatch({ type: "update", id, patch: { visible: !n.visible } })}
-            className={cn("flex size-7 items-center justify-center rounded-xl text-muted hover:text-text", n.visible &&"opacity-0 group-hover:opacity-100 focus-visible:opacity-100")}
+            className={cn("flex size-7 items-center justify-center rounded-xl text-muted hover:text-text", n.visible && "opacity-0 group-hover:opacity-100 focus-visible:opacity-100")}
           >
             {n.visible ? <Eye aria-hidden className="size-4" /> : <EyeOff aria-hidden className="size-4" />}
           </button>
@@ -222,16 +284,126 @@ export function LayersPanel({ state, core }: { state: EditorState; core: EditorC
     return <p className="px-4 text-[13px] text-muted">No layers yet. Text, shapes and photos you add will show up here.</p>;
   }
   return (
-    <ul
-      ref={list}
-      aria-label="Layers"
-      onDragLeave={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as globalThis.Node | null)) setDrop(null);
-      }}
-      className="flex flex-col gap-0.5 overflow-y-auto px-2 pt-1 pb-4"
-    >
-      {rows(doc.root, 0)}
-    </ul>
+    <div className="flex min-h-0 flex-1 flex-col gap-1.5">
+      <div className="flex flex-col gap-1.5 px-3 pt-1">
+        <label className="relative flex items-center">
+          <Search aria-hidden className="pointer-events-none absolute left-2.5 size-3.5 text-muted" />
+          <input
+            type="search"
+            aria-label="Search layers"
+            placeholder="Search layers…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="h-8 w-full rounded-lg bg-field pr-2.5 pl-8 text-[12px] outline-none placeholder:text-muted focus-visible:outline-2 focus-visible:outline-text"
+          />
+        </label>
+        <div role="group" aria-label="Filter layers" className="flex flex-wrap items-center gap-1">
+          {FILTERS.map((f) => (
+            <button
+              key={f.value}
+              type="button"
+              aria-pressed={filter === f.value}
+              onClick={() => setFilter(f.value)}
+              className={cn(
+                "h-6 rounded-md px-2 text-[11px] font-medium transition",
+                filter === f.value ? "bg-text text-bg" : "bg-field text-muted hover:text-text",
+              )}
+            >
+              {f.label}
+            </button>
+          ))}
+          {stats.groups > 0 && (
+            <button
+              type="button"
+              title="Expand or collapse all groups"
+              aria-label="Toggle collapse all groups"
+              onClick={() => {
+                const groupIds = Object.values(doc.nodes).filter((n) => n.type === "group").map((n) => n.id);
+                setCollapsed((prev) => (prev.size === 0 ? new Set(groupIds) : new Set()));
+              }}
+              className="ml-auto grid size-6 place-items-center rounded-md bg-field text-muted hover:text-text"
+            >
+              {collapsed.size > 0 ? <FolderPlus aria-hidden className="size-3.5" /> : <FolderMinus aria-hidden className="size-3.5" />}
+            </button>
+          )}
+          {selection.length >= 2 && (
+            <button
+              type="button"
+              title="Batch sequential rename"
+              aria-label="Batch rename selected layers"
+              onClick={() => setBatchOpen((v) => !v)}
+              className="grid size-6 place-items-center rounded-md bg-field text-muted hover:text-text"
+            >
+              <Tag aria-hidden className="size-3.5" />
+            </button>
+          )}
+        </div>
+        {batchOpen && selection.length >= 2 && (
+          <form
+            className="flex items-center gap-1.5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              runPlan(core, planBatchRenameLayers(core.doc, selection, { base: batchBase, numbered: true }, core.mode));
+              setBatchOpen(false);
+            }}
+          >
+            <input
+              value={batchBase}
+              onChange={(e) => setBatchBase(e.target.value)}
+              placeholder="Base name (01, 02...)"
+              aria-label="Batch layer name pattern"
+              className="h-7 min-w-0 flex-1 rounded-md border-[.5px] border-line bg-field px-2 text-[11px] outline-none"
+            />
+            <Button type="submit" size="sm" variant="secondary">
+              Rename {selection.length}
+            </Button>
+          </form>
+        )}
+        <div role="group" aria-label="Layer cleanup tools" className="flex flex-wrap gap-1 pt-0.5">
+          {(
+            [
+              ["Auto-name", () => runPlan(core, planAutoNameLayers(core.doc, core.mode))],
+              ["Sort Y", () => runPlan(core, planSortRootLayers(core.doc, "y", core.mode))],
+              ["Show all", () => runPlan(core, planRevealAllLayers(core.doc, core.mode))],
+              ["Unlock", () => runPlan(core, planUnlockAllLayers(core.doc, core.mode))],
+              ["Prune <4px", () => runPlan(core, planPruneMicroSlivers(core.doc, core.mode))],
+            ] as const
+          ).map(([lbl, fn]) => (
+            <button
+              key={lbl}
+              type="button"
+              onClick={fn}
+              className="h-6 rounded-md bg-field px-2 text-[10px] font-medium text-muted hover:bg-line hover:text-text"
+            >
+              {lbl}
+            </button>
+          ))}
+          {selection.length > 0 && (
+            <button
+              type="button"
+              onClick={() => runPlan(core, planIsolateSelection(core.doc, selection, core.mode))}
+              className="h-6 rounded-md bg-field px-2 text-[10px] font-medium text-muted hover:bg-line hover:text-text"
+            >
+              Isolate
+            </button>
+          )}
+        </div>
+      </div>
+      <ul
+        ref={list}
+        aria-label="Layers"
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as globalThis.Node | null)) setDrop(null);
+        }}
+        className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2 pt-0.5 pb-2"
+      >
+        {rows(doc.root, 0)}
+      </ul>
+      <div className="flex flex-none items-center justify-between border-t-[.5px] border-line px-3 py-1.5 text-[11px] text-muted tabular-nums">
+        <span>{stats.total} layers{stats.groups > 0 ? ` · ${stats.groups} groups` : ""}</span>
+        <span>{stats.hidden > 0 ? `${stats.hidden} hidden` : stats.locked > 0 ? `${stats.locked} locked` : `${Object.keys(layerNotes).length} notes`}</span>
+      </div>
+    </div>
   );
 }
 

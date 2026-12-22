@@ -1,7 +1,28 @@
 "use client";
 
-import { updateScene, type EditorCore, type ScenePatch } from "@vash/engine";
+import {
+  applyAutoAnimateMatch,
+  applyCinemaGrade,
+  applyTransitionAllScenes,
+  exportSceneScriptNotesMarkdown,
+  insertChapterTitleScene,
+  insertCountdownScenes,
+  insertLowerThird,
+  insertProgressBar,
+  insertSplitScreen,
+  planAutoExitFades,
+  planBatchTransitionSpeed,
+  planKenBurnsAllFrames,
+  planRippleDeleteScene,
+  retimeVideo,
+  runPlan,
+  updateScene,
+  type CinemaGradePreset,
+  type EditorCore,
+  type ScenePatch,
+} from "@vash/engine";
 import { LIMITS, type Doc, type Transition } from "@vash/schema";
+import { Button } from "@/frontend/components/ui/button";
 import { NumberField, Row, Section, SelectField } from "./fields";
 
 const KINDS = [
@@ -19,6 +40,9 @@ const KINDS = [
   "wipe-down",
   "zoom-in",
   "zoom-out",
+  "iris",
+  "flip-horizontal",
+  "flip-vertical",
 ] as const;
 type Kind = (typeof KINDS)[number];
 
@@ -37,18 +61,22 @@ const KIND_LABEL: Record<Kind, string> = {
   "wipe-down": "Wipe down",
   "zoom-in": "Zoom in",
   "zoom-out": "Zoom out",
+  iris: "Iris circle",
+  "flip-horizontal": "Flip horizontal",
+  "flip-vertical": "Flip vertical",
 };
 
 const DEFAULT_MS = 500;
 
 const kindOf = (t: Transition): Kind =>
-  t.kind === "slide" ? `slide-${t.direction}` : t.kind === "wipe" ? `wipe-${t.direction}` : t.kind === "zoom" ? `zoom-${t.direction}` : t.kind;
+  t.kind === "slide" ? `slide-${t.direction}` : t.kind === "wipe" ? `wipe-${t.direction}` : t.kind === "zoom" ? `zoom-${t.direction}` : t.kind === "flip" ? `flip-${t.direction}` : t.kind;
 
 function toTransition(kind: Kind, durationMs: number): Transition {
   if (kind === "none") return { kind: "none" };
-  if (kind === "fade" || kind === "dissolve" || kind === "blur") return { kind, durationMs };
+  if (kind === "fade" || kind === "dissolve" || kind === "blur" || kind === "iris") return { kind, durationMs };
   if (kind.startsWith("wipe-")) return { kind: "wipe", direction: kind.slice("wipe-".length) as "left" | "right" | "up" | "down", durationMs };
   if (kind.startsWith("zoom-")) return { kind: "zoom", direction: kind.slice("zoom-".length) as "in" | "out", durationMs };
+  if (kind.startsWith("flip-")) return { kind: "flip", direction: kind.slice("flip-".length) as "horizontal" | "vertical", durationMs };
   return { kind: "slide", direction: kind.slice("slide-".length) as "left" | "right" | "up" | "down", durationMs };
 }
 
@@ -144,7 +172,120 @@ export function SceneSection({ doc, core }: { doc: Doc; core: EditorCore }) {
       </Row>
       <TransitionRows label="Enter" value={scene.enter} onChange={(enter) => set({ enter })} />
       <TransitionRows label="Exit" value={scene.exit} onChange={(exit) => set({ exit })} />
-      <p className="text-[12px] text-muted">Transitions fade, dissolve, blur, wipe, zoom or slide. A video can be up to {LIMITS.videoMsMax / 1000} seconds long.</p>
+      <div className="flex flex-col gap-1.5 border-t border-line pt-2.5">
+        <span className="text-[12px] font-medium text-muted">Broadcast & layout helpers</span>
+        <div className="grid grid-cols-2 gap-1.5">
+          <Button variant="secondary" size="sm" onClick={() => void insertLowerThird(core)}>
+            Lower third
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => void insertProgressBar(core)}>
+            Progress bar
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => void insertSplitScreen(core, "split-50")}>
+            Split 50/50
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => void insertSplitScreen(core, "pip")}>
+            PiP frame
+          </Button>
+          <Button variant="secondary" size="sm" disabled={video.scenes.length + 3 > LIMITS.scenes} onClick={() => void insertCountdownScenes(core, 3)}>
+            3s Countdown
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={index === 0}
+            onClick={() => {
+              const cmd = applyAutoAnimateMatch(core.doc);
+              if (cmd) core.dispatch(cmd);
+              else core.setChrome({ notice: "Give matching layers the same name in adjacent scenes to auto-animate." });
+            }}
+          >
+            Morph prev scene
+          </Button>
+        </div>
+        <span className="pt-1 text-[12px] font-medium text-muted">Cinema grades</span>
+        <div className="grid grid-cols-2 gap-1.5">
+          {(
+            [
+              { id: "teal-orange", label: "Teal & Orange" },
+              { id: "kodak-warm", label: "Kodak Warm" },
+              { id: "bleach-bypass", label: "Bleach Bypass" },
+              { id: "fuji-soft", label: "Fuji Matte" },
+            ] as const satisfies readonly { id: CinemaGradePreset; label: string }[]
+          ).map((g) => (
+            <Button
+              key={g.id}
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                const cmd = applyCinemaGrade(core.doc, g.id);
+                if (cmd) core.dispatch(cmd);
+                else core.setChrome({ notice: "Add a photo or video frame to grade." });
+              }}
+            >
+              {g.label}
+            </Button>
+          ))}
+        </div>
+        <div className="grid grid-cols-3 gap-1.5 pt-1">
+          <Button variant="secondary" size="sm" onClick={() => { const cmd = retimeVideo(core.doc, 0.75); if (cmd) core.dispatch(cmd); }}>
+            0.75× pace
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => { const cmd = retimeVideo(core.doc, 1.25); if (cmd) core.dispatch(cmd); }}>
+            1.25× pace
+          </Button>
+          <Button variant="secondary" size="sm" disabled={video.scenes.length <= 1} onClick={() => { const cmd = planRippleDeleteScene(core.doc, index); if (cmd) core.dispatch(cmd); }}>
+            Ripple del
+          </Button>
+          <Button variant="secondary" size="sm" disabled={video.scenes.length >= LIMITS.scenes} onClick={() => void insertChapterTitleScene(core)}>
+            Chapter card
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => { const cmd = applyTransitionAllScenes(core.doc, scene.enter, scene.exit); if (cmd) core.dispatch(cmd); }}>
+            Sync trans all
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => runPlan(core, planKenBurnsAllFrames(core.doc, 0.14, core.mode))}>
+            Ken Burns all
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => runPlan(core, planAutoExitFades(core.doc, 300, core.mode))}>
+            Auto exit fades
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => runPlan(core, planBatchTransitionSpeed(core.doc, 450, core.mode))}>
+            0.45s cuts
+          </Button>
+        </div>
+        <div className="flex flex-col gap-1 pt-1">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-medium text-muted">Director script notes</span>
+            <button
+              type="button"
+              onClick={() => {
+                const md = exportSceneScriptNotesMarkdown(core.doc);
+                const blob = new Blob([md], { type: "text/markdown" });
+                const url = URL.createObjectURL(blob);
+                const a = Object.assign(document.createElement("a"), {
+                  href: url,
+                  download: `${(core.doc.meta.title || "script").replace(/\s+/g, "-")}-script.md`,
+                });
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(url), 5000);
+              }}
+              className="text-[10px] font-medium text-muted hover:text-text"
+            >
+              Export .md
+            </button>
+          </div>
+          <textarea
+            rows={2}
+            maxLength={1000}
+            aria-label="Scene script notes"
+            placeholder="Add voiceover cues or direction notes for this scene..."
+            value={scene.notes ?? ""}
+            onChange={(e) => set({ notes: e.target.value })}
+            className="w-full resize-none rounded-lg border-[.5px] border-line bg-field px-2 py-1.5 text-[12px] text-text outline-none focus:border-text/40"
+          />
+        </div>
+      </div>
+      <p className="text-[12px] text-muted">Transitions fade, dissolve, blur, wipe, zoom, flip, open as a circle or slide. A video can be up to {LIMITS.videoMsMax / 1000} seconds long.</p>
     </Section>
   );
 }

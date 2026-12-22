@@ -6,7 +6,7 @@ import { designInvites, designs, user } from "../../database/schema";
 import type { Db } from "../../database/types";
 import { outsideUserScope } from "../../database/user-scope";
 import { listPageRows } from "../designs/pages-repository";
-import { getDesign } from "../designs/repository";
+import { getDesign, liveDesign } from "../designs/repository";
 import { isUuid } from "../http/ids";
 import { HttpError, notFound, unprocessable } from "../http/problem";
 import { hashToken, newShareToken, SHARE_TOKEN } from "../shares/repository";
@@ -34,7 +34,7 @@ export async function createInvite(ctx: Ctx, ownerId: string, designId: string) 
     const [design] = await tx
       .select({ id: designs.id })
       .from(designs)
-      .where(and(eq(designs.id, designId), eq(designs.ownerId, ownerId)))
+      .where(liveDesign(ownerId, designId))
       .for("no key update");
     if (!design) throw notFound();
     const [active] = await tx.select({ n: count() }).from(designInvites).where(and(eq(designInvites.designId, designId), isNull(designInvites.revokedAt)));

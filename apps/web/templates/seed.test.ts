@@ -17,8 +17,8 @@ function parsed(file: string): Doc {
 }
 
 describe("seed templates", () => {
-  it("ships 280 templates, at least 5 per format", () => {
-    expect(files).toHaveLength(280);
+  it("ships 348 templates, at least 5 per format", () => {
+    expect(files).toHaveLength(348);
     const perFormat = new Map<string, number>();
     for (const file of files) {
       const format = parsed(file).meta.format;

@@ -1,4 +1,4 @@
-import type { BlendMode, FormatKey, StaticFormatKey, TextureKind, VideoFormatKey } from "./types";
+import type { BlendMode, ChartKind, FormatKey, PatternKind, SelectiveRange, StaticFormatKey, TextureKind, VideoFormatKey } from "./types";
 
 export const CURRENT_SCHEMA_VERSION = 3 as const;
 
@@ -18,8 +18,10 @@ export const LIMITS = {
   assets: 200,
   coordinate: 100_000,
   rotation: 3_600,
+  skewMax: 75,
   scaleMin: 0.01,
   scaleMax: 100,
+  layoutGridMax: 24,
   fontSizeMin: 1,
   fontSizeMax: 2_000,
   polygonSidesMin: 3,
@@ -50,7 +52,10 @@ export const LIMITS = {
   audioTracksMax: 4,
   /** The longest sound file that can be uploaded (10 minutes). */
   audioMsMax: 600_000,
-  keyframesMax: 20,
+  audioFadeMsMax: 30_000,
+  audioSpeedMin: 0.5,
+  audioSpeedMax: 2,
+  markersMax: 40,
   altChars: 250,
   shadowBlurMax: 200,
   shadowOffsetMax: 500,
@@ -59,7 +64,31 @@ export const LIMITS = {
   pixelateMax: 100,
   textureScaleMin: 0.5,
   textureScaleMax: 4,
+  patternScaleMin: 0.25,
+  patternScaleMax: 8,
+  glowBlurMax: 200,
+  extrudeDepthMax: 120,
+  highlightPaddingMax: 40,
+  highlightRadiusMax: 40,
+  paraGapMax: 120,
+  autoLayoutGapMax: 200,
+  autoLayoutPaddingMax: 200,
+  dieCutMax: 60,
+  eraseStrokes: 300,
+  erasePoints: 4_000,
+  chartValues: 24,
+  chartColors: 12,
+  chartLabelChars: 40,
+  chartValueMax: 1_000_000_000,
+  tableRowsMax: 20,
+  tableColsMax: 12,
+  tableCellChars: 200,
+  keyframesMax: 24,
+  motionPathPointsMax: 32,
 } as const;
+
+
+export const SELECTIVE_RANGES: readonly SelectiveRange[] = ["reds", "yellows", "greens", "cyans", "blues", "magentas"];
 
 export const FORMATS: Record<StaticFormatKey, { width: number; height: number; label: string }> = {
   "ig-post": { width: 1080, height: 1080, label: "Instagram post" },
@@ -79,8 +108,45 @@ export const FORMATS: Record<StaticFormatKey, { width: number; height: number; l
   document: { width: 794, height: 1123, label: "A4 document" },
 };
 
-export const BLEND_MODES: readonly BlendMode[] = ["normal", "multiply", "screen", "overlay", "darken", "lighten"];
-export const TEXTURE_KINDS: readonly TextureKind[] = ["grain", "halftone", "paper", "scanlines"];
+export const BLEND_MODES: readonly BlendMode[] = [
+  "normal",
+  "multiply",
+  "screen",
+  "overlay",
+  "darken",
+  "lighten",
+  "color-dodge",
+  "color-burn",
+  "hard-light",
+  "soft-light",
+  "difference",
+  "exclusion",
+  "hue",
+  "saturation",
+  "color",
+  "luminosity",
+];
+export const TEXTURE_KINDS: readonly TextureKind[] = ["grain", "halftone", "paper", "scanlines", "linen", "stipple", "contour", "wood", "terrazzo", "noise-heavy"];
+
+export const PATTERN_KINDS: readonly PatternKind[] = [
+  "stripes",
+  "dots",
+  "checks",
+  "grid",
+  "waves",
+  "chevron",
+  "crosshatch",
+  "polka",
+  "bricks",
+  "diagonal",
+];
+
+export const CHART_KINDS: readonly ChartKind[] = ["bar", "line", "pie", "donut"];
+
+export const TEXT_CASES: readonly ["none", "uppercase", "lowercase", "capitalize"] = ["none", "uppercase", "lowercase", "capitalize"];
+export const TEXT_DECORATIONS: readonly ["none", "underline", "strike"] = ["none", "underline", "strike"];
+export const AUTO_LAYOUT_DIRECTIONS: readonly ["row", "column"] = ["row", "column"];
+export const AUTO_LAYOUT_ALIGNS: readonly ["start", "center", "end"] = ["start", "center", "end"];
 
 /** Sizes for video designs. Kept apart from FORMATS, which lists still designs (and template sizes). */
 export const VIDEO_FORMATS: Record<VideoFormatKey, { width: number; height: number; label: string }> = {

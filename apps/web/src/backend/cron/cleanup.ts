@@ -2,6 +2,7 @@ import { and, eq, lt } from "drizzle-orm";
 import { assets, bugReports, rateLimits, session, storageDeletions, verification } from "../../database/schema";
 import type { Db } from "../../database/types";
 import { objectDeletion } from "../assets/repository";
+import { purgeTrash } from "../designs/thumbnails";
 import { drainStorageDeletions } from "../storage/outbox";
 import type { ObjectStorage } from "../storage/types";
 
@@ -11,8 +12,8 @@ const HOUR = 3_600_000;
 /** When Vercel Cron calls the cleanup (UTC); must match vercel.json. Hobby allows one run a day. */
 export const CLEANUP_SCHEDULE = "0 3 * * *";
 
-/** Bug reports are kept 180 days, as the Privacy page says. */
-export const CLEANUP = { pendingUploadMaxAgeMs: 24 * HOUR, rateLimitRetentionMs: 48 * HOUR, bugReportRetentionMs: 180 * 24 * HOUR } as const;
+/** Bug reports are kept 180 days and designs stay in Trash for 30, as the Privacy page says. */
+export const CLEANUP = { pendingUploadMaxAgeMs: 24 * HOUR, rateLimitRetentionMs: 48 * HOUR, bugReportRetentionMs: 180 * 24 * HOUR, trashRetentionMs: 30 * 24 * HOUR, trashPerRun: 200 } as const;
 
 export type CleanupResult = Awaited<ReturnType<typeof runCleanup>>;
 
@@ -40,6 +41,10 @@ export async function runCleanup(db: Db, storage: ObjectStorage | null, now: Dat
       .where(lt(bugReports.createdAt, new Date(now.getTime() - CLEANUP.bugReportRetentionMs)))
       .returning({ id: bugReports.id }),
   ]);
+  // Before the outbox, so their previews' files go in the same run.
+  const trash = storage
+    ? await purgeTrash({ db, storage, now: () => now }, { before: new Date(now.getTime() - CLEANUP.trashRetentionMs), limit: CLEANUP.trashPerRun })
+    : { deleted: 0 };
   const outbox = storage ? await drainStorageDeletions(db, storage, now) : { deleted: 0, failed: 0 };
   return {
     pendingUploadsPurged,
@@ -47,6 +52,7 @@ export async function runCleanup(db: Db, storage: ObjectStorage | null, now: Dat
     verificationsDeleted: verifications.length,
     sessionsDeleted: sessions.length,
     bugReportsDeleted: bugs.length,
+    trashedDesignsDeleted: trash.deleted,
     storageDeleted: outbox.deleted,
     storageFailed: outbox.failed,
   };

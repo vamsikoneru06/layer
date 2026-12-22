@@ -8,6 +8,7 @@ import { HttpError, notFound, unprocessable } from "../http/problem";
 import type { ObjectStorage } from "../storage/types";
 import { MAIN_PAGE } from "../designs/pages";
 import { listPageRows } from "../designs/pages-repository";
+import { liveDesign } from "../designs/repository";
 import { findShareByTokenHash, hashToken, insertShareLink, newShareToken, SHARE_TOKEN } from "./repository";
 
 /** Keeps every active link on one page of the owner's list, so each one can still be found and revoked. */
@@ -20,7 +21,7 @@ export async function createShare(ctx: { db: Db; now: () => Date }, ownerId: str
     const [design] = await tx
       .select({ id: designs.id })
       .from(designs)
-      .where(and(eq(designs.id, designId), eq(designs.ownerId, ownerId)))
+      .where(liveDesign(ownerId, designId))
       .for("no key update");
     if (!design) throw notFound();
     const [active] = await tx.select({ n: count() }).from(shareLinks).where(and(eq(shareLinks.designId, designId), isNull(shareLinks.revokedAt)));

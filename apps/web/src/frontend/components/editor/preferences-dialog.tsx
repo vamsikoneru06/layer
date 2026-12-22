@@ -2,8 +2,8 @@
 
 import { Button } from "@/frontend/components/ui/button";
 import { Dialog } from "@/frontend/components/ui/dialog";
-import { NUDGE_STEPS, setEditorPrefs, useEditorPrefs } from "@/frontend/lib/editor-prefs";
-import { Row, Segmented } from "./fields";
+import { GRID_SIZE_MAX, GRID_SIZE_MIN, NUDGE_STEPS, setEditorPrefs, useEditorPrefs } from "@/frontend/lib/editor-prefs";
+import { NumberField, Row, Segmented } from "./fields";
 
 /**
  * The editor preferences as controls. Changes are saved in this browser at once. Grid, safe area and
@@ -23,6 +23,19 @@ export function EditorPrefsControls() {
         />
       </Row>
       <p className="-mt-2 text-[12px] text-muted">Hold Shift to move ten times that far.</p>
+      <Row label="Canvas grid spacing">
+        <div className="w-28">
+          <NumberField
+            label="Step"
+            name="Canvas grid spacing"
+            value={prefs.gridSize}
+            min={GRID_SIZE_MIN}
+            max={GRID_SIZE_MAX}
+            suffix="px"
+            onCommit={(n) => setEditorPrefs({ gridSize: n })}
+          />
+        </div>
+      </Row>
     </div>
   );
 }

@@ -2,12 +2,13 @@
 
 import { fontRequests, referencedImages, renderDoc, type Measure, type RenderOptions } from "@vash/engine";
 import { parseDoc, type Doc } from "@vash/schema";
-import { X } from "lucide-react";
+import { BookmarkPlus, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/frontend/components/ui/button";
 import { Dialog } from "@/frontend/components/ui/dialog";
 import { getVersion, listVersions, type VersionListItem } from "@/frontend/lib/api";
 import { fitBox } from "@/frontend/lib/designs";
+import { listLocalCheckpoints, removeLocalCheckpoint, saveLocalCheckpoint, type LocalCheckpoint } from "@/frontend/lib/local-checkpoints";
 import { cn } from "@/frontend/lib/utils";
 import { versionTimeLabel } from "@/frontend/lib/version-time";
 
@@ -36,6 +37,8 @@ export function VersionHistoryPanel({
   measure,
   image,
   onRestore,
+  currentDoc,
+  onRestoreCheckpoint,
   onClose,
 }: {
   designId: string;
@@ -47,10 +50,16 @@ export function VersionHistoryPanel({
   image: RenderOptions["image"];
   /** Restores the version and resolves when the design has changed. Rejects with a message to show. */
   onRestore: (versionId: string) => Promise<void>;
+  /** Current document used for local quick checkpoints in this browser. */
+  currentDoc?: Doc;
+  /** Restores a local quick checkpoint into the open editor. */
+  onRestoreCheckpoint?: (doc: Doc) => void;
   onClose: () => void;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [now] = useState(() => new Date());
+  const [checkpoints, setCheckpoints] = useState<LocalCheckpoint[]>(() => listLocalCheckpoints(designId));
+  const [cpLabel, setCpLabel] = useState("");
   const [versions, setVersions] = useState<VersionListItem[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -123,8 +132,75 @@ export function VersionHistoryPanel({
 
   const chosen = versions?.find((v) => v.id === selected) ?? null;
 
+  function checkpointsBlock() {
+    if (!currentDoc && checkpoints.length === 0) return null;
+    return (
+      <section aria-label="Local checkpoints" className="flex flex-col gap-2 border-b-[.5px] border-line pb-4">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-muted">Quick checkpoints</span>
+          <span className="text-[11px] tabular-nums text-muted">{checkpoints.length}</span>
+        </div>
+        {currentDoc && (
+          <form
+            className="flex gap-1.5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setCheckpoints(saveLocalCheckpoint(designId, currentDoc, cpLabel));
+              setCpLabel("");
+            }}
+          >
+            <input
+              value={cpLabel}
+              onChange={(e) => setCpLabel(e.target.value)}
+              placeholder="Checkpoint label (optional)"
+              aria-label="Checkpoint label"
+              className="h-8 min-w-0 flex-1 rounded-lg border-[.5px] border-line bg-field px-2.5 text-[12px] text-text outline-none focus:border-text/40"
+            />
+            <Button type="submit" variant="secondary" size="sm" icon={<BookmarkPlus className="size-3.5" aria-hidden />} className="shrink-0 whitespace-nowrap">
+              Save
+            </Button>
+          </form>
+        )}
+        {checkpoints.length > 0 && (
+          <ul className="flex flex-col gap-1">
+            {checkpoints.map((cp) => (
+              <li key={cp.id} className="flex items-center justify-between gap-2 rounded-xl bg-field/60 px-2.5 py-2">
+                <div className="min-w-0">
+                  <div className="truncate font-medium text-text">{cp.label}</div>
+                  <div className="text-[11px] text-muted">{versionTimeLabel(new Date(cp.createdAt).toISOString(), now)}</div>
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  {onRestoreCheckpoint && (
+                    <Button variant="secondary" size="sm" onClick={() => onRestoreCheckpoint(cp.doc)}>
+                      Restore
+                    </Button>
+                  )}
+                  <button
+                    type="button"
+                    aria-label={`Delete checkpoint ${cp.label}`}
+                    onClick={() => setCheckpoints(removeLocalCheckpoint(designId, cp.id))}
+                    className="grid size-7 place-items-center rounded-lg text-muted hover:bg-field hover:text-text"
+                  >
+                    <Trash2 className="size-3.5" aria-hidden />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    );
+  }
+
   function body() {
-    if (local) return <p className="text-muted">Version history needs an account. Save to account to keep versions.</p>;
+    if (local) {
+      return (
+        <>
+          {checkpointsBlock()}
+          <p className="text-muted">Cloud version history needs an account. Quick checkpoints stay saved in this browser.</p>
+        </>
+      );
+    }
     if (loadError !== null) {
       return (
         <div className="flex flex-col items-start gap-3">
@@ -144,6 +220,7 @@ export function VersionHistoryPanel({
     const entry = selected ? previews[selected] : undefined;
     return (
       <>
+        {checkpointsBlock()}
         <ul aria-label="Earlier versions" className="flex flex-col gap-1">
           {versions.map((v) => {
             const current = v.id === selected;

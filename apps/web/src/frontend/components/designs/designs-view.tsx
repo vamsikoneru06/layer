@@ -11,7 +11,7 @@ import { Dialog } from "@/frontend/components/ui/dialog";
 import { EmptyState } from "@/frontend/components/ui/empty-state";
 import { Menu } from "@/frontend/components/ui/menu";
 import { Select } from "@/frontend/components/ui/select";
-import { useDismissToast, useToast } from "@/frontend/components/ui/toast";
+import { useToast } from "@/frontend/components/ui/toast";
 import * as api from "@/frontend/lib/api";
 import type { DesignItem, Folder } from "@/frontend/lib/api";
 import { parseDraggedIds, sortDesigns, type SortKey } from "@/frontend/lib/designs";
@@ -21,9 +21,10 @@ import { DesignCard, DesignRow, type CardActions } from "./design-card";
 import { LocalDesignsGrid, saveSetLocally, useLocalDesigns } from "./local-designs-grid";
 import { MakeSetDialog, type SetSource } from "./make-set-dialog";
 import { SharedWithYou } from "./shared-with-you";
+import { TrashView } from "./trash-view";
 
 const DRAG_TYPE = "application/x-vash-designs";
-const UNDO_MS = 5000;
+const UNDO_MS = 6000;
 const VIEW_KEY = "vash.designs.view";
 
 type View = "grid" | "list";
@@ -149,7 +150,8 @@ export function DesignsView() {
   const params = useSearchParams();
   const session = useSession();
   const toast = useToast();
-  const folderId = params.get("folder");
+  const inTrash = params.get("view") === "trash";
+  const folderId = inTrash ? null : params.get("folder");
 
   const [folders, setFolders] = useState<Folder[] | null>(null);
   const [designs, setDesigns] = useState<DesignItem[] | null>(null);
@@ -164,13 +166,12 @@ export function DesignsView() {
   const [renaming, setRenaming] = useState<string | null>(null);
   const [moving, setMoving] = useState<string[] | null>(null);
   const [setFrom, setSetFrom] = useState<{ design: DesignItem; source: SetSource } | null>(null);
-  const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [newFolder, setNewFolder] = useState<string | null>(null);
   const [renamingFolder, setRenamingFolder] = useState<string | null>(null);
   const [deletingFolder, setDeletingFolder] = useState<Folder | null>(null);
-  const pendingDeletes = useRef(new Map<string, ReturnType<typeof setTimeout>>());
-  const undoToasts = useRef(new Set<number>());
-  const dismissToast = useDismissToast();
+  /** The folder on screen now, for an Undo pressed after moving to another one. */
+  const folderNow = useRef(folderId);
+  folderNow.current = folderId;
 
   useEffect(() => setView(readView()), []);
 
@@ -182,7 +183,7 @@ export function DesignsView() {
   }, [signedIn]);
 
   useEffect(() => {
-    if (!signedIn) return;
+    if (!signedIn || inTrash) return;
     setDesigns(null);
     setSelected(new Set());
     api.listDesigns({ folderId }).then(
@@ -192,34 +193,13 @@ export function DesignsView() {
       },
       (err: Error) => setError(err.message),
     );
-  }, [signedIn, folderId]);
-
-  // Deletes wait out the undo window; leaving the page commits them.
-  useEffect(() => {
-    const pending = pendingDeletes.current;
-    const flush = () => {
-      for (const [id, timer] of pending) {
-        clearTimeout(timer);
-        void api.deleteDesign(id, true).catch(() => {});
-      }
-      pending.clear();
-    };
-    window.addEventListener("pagehide", flush);
-    const toasts = undoToasts.current;
-    return () => {
-      window.removeEventListener("pagehide", flush);
-      flush();
-      // The deletes are committed now, so their Undo toasts must not outlive the page.
-      for (const id of toasts) dismissToast(id);
-      toasts.clear();
-    };
-  }, [dismissToast]);
+  }, [signedIn, folderId, inTrash]);
 
   const visible = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    const list = (designs ?? []).filter((d) => !hidden.has(d.id) && (!needle || d.title.toLowerCase().includes(needle)));
+    const list = (designs ?? []).filter((d) => !needle || d.title.toLowerCase().includes(needle));
     return sortDesigns(list, sort);
-  }, [designs, hidden, q, sort]);
+  }, [designs, q, sort]);
 
   const folderName = useCallback((id: string | null) => folders?.find((f) => f.id === id)?.name, [folders]);
   const currentFolder = folderId ? folders?.find((f) => f.id === folderId) : undefined;
@@ -280,43 +260,42 @@ export function DesignsView() {
     return failed;
   }
 
-  function remove(ids: string[]) {
-    const titles = byId(ids).map((d) => d.title);
-    setHidden((h) => new Set([...h, ...ids]));
+  const putBack = (items: DesignItem[]) =>
+    setDesigns((prev) => {
+      if (!prev) return prev;
+      const back = items.filter((d) => !prev.some((x) => x.id === d.id) && (!folderNow.current || d.folderId === folderNow.current));
+      return [...prev, ...back];
+    });
+
+  async function remove(ids: string[]) {
+    const items = byId(ids);
+    setDesigns((prev) => (prev ?? []).filter((d) => !ids.includes(d.id)));
     setSelected(new Set());
-    for (const id of ids) {
-      pendingDeletes.current.set(
-        id,
-        setTimeout(() => {
-          pendingDeletes.current.delete(id);
-          api.deleteDesign(id).then(
-            () => setDesigns((prev) => (prev ?? []).filter((d) => d.id !== id)),
-            () => {
-              setHidden((h) => new Set([...h].filter((x) => x !== id)));
-              toast({ message: "Couldn’t delete a design. It’s back in the list." });
-            },
-          );
-        }, UNDO_MS),
-      );
+    const results = await Promise.allSettled(items.map((d) => api.trashDesign(d.id)));
+    const failed = items.filter((_, i) => results[i]!.status === "rejected");
+    const moved = items.filter((d) => !failed.includes(d));
+    if (failed.length > 0) {
+      putBack(failed);
+      toast({ message: `${failed.length === 1 ? `“${failed[0]!.title}”` : `${failed.length} designs`} couldn’t be moved to Trash. Try again.` });
     }
-    const toastId = toast({
+    if (moved.length === 0) return;
+    toast({
       icon: <Trash2 aria-hidden className="size-4 flex-none" />,
-      message: ids.length === 1 ? `“${titles[0]}” deleted` : `${ids.length} designs deleted`,
+      message: `${moved.length === 1 ? `“${moved[0]!.title}”` : `${moved.length} designs`} moved to Trash`,
       duration: UNDO_MS,
       action: {
         label: "Undo",
-        onClick: () => {
-          for (const id of ids) {
-            clearTimeout(pendingDeletes.current.get(id));
-            pendingDeletes.current.delete(id);
-          }
-          setHidden((h) => new Set([...h].filter((x) => !ids.includes(x))));
-          undoToasts.current.delete(toastId);
-          toast({ message: "Design restored.", duration: 2500 });
+        onClick: async () => {
+          const restored: DesignItem[] = [];
+          const stuck = await each(moved, async (d) => {
+            await api.restoreDesign(d.id);
+            restored.push(d);
+          });
+          putBack(restored);
+          toast({ message: stuck ? `${stuck} couldn’t be restored. Look in Trash.` : moved.length === 1 ? "Design restored." : "Designs restored.", duration: 2500 });
         },
       },
     });
-    undoToasts.current.add(toastId);
   }
 
   async function rename(d: DesignItem, title: string) {
@@ -412,36 +391,40 @@ export function DesignsView() {
     <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
       <h1 className="text-[clamp(30px,5vw,40px)] leading-[1.02] font-bold tracking-[-0.035em]">Designs</h1>
       <div className="flex flex-wrap items-center gap-3">
-        <label className="glass-secondary flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-xl px-4 text-sm text-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-text sm:w-60 sm:flex-none">
-          <Search aria-hidden className="size-4 flex-none" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search designs" placeholder="Search" className="min-w-0 flex-1 bg-transparent text-text outline-none placeholder:text-muted" />
-        </label>
-        <Select
-          plain
-          label="Sort by"
-          value={sort}
-          onChange={(v) => setSort(v as SortKey)}
-          options={[
-            { value: "edited", label: "Last edited" },
-            { value: "name", label: "Name" },
-            { value: "created", label: "Created" },
-          ]}
-        />
-        <div role="radiogroup" aria-label="View" className="flex rounded-[10px] bg-field p-[3px]">
-          {(["grid", "list"] as const).map((v) => (
-            <button
-              key={v}
-              type="button"
-              role="radio"
-              aria-checked={view === v}
-              aria-label={v === "grid" ? "Grid view" : "List view"}
-              onClick={() => changeView(v)}
-              className={cn("flex h-[30px] items-center justify-center rounded-[7px] px-3.5 text-muted hover:text-text", view === v && "bg-(--seg) text-text shadow-(--segsh)")}
-            >
-              {v === "grid" ? <LayoutGrid aria-hidden className="size-4" /> : <List aria-hidden className="size-4" />}
-            </button>
-          ))}
-        </div>
+        {!inTrash && (
+          <>
+            <label className="glass-secondary flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-xl px-4 text-sm text-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-text sm:w-60 sm:flex-none">
+              <Search aria-hidden className="size-4 flex-none" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search designs" placeholder="Search" className="min-w-0 flex-1 bg-transparent text-text outline-none placeholder:text-muted" />
+            </label>
+            <Select
+              plain
+              label="Sort by"
+              value={sort}
+              onChange={(v) => setSort(v as SortKey)}
+              options={[
+                { value: "edited", label: "Last edited" },
+                { value: "name", label: "Name" },
+                { value: "created", label: "Created" },
+              ]}
+            />
+            <div role="radiogroup" aria-label="View" className="flex rounded-[10px] bg-field p-[3px]">
+              {(["grid", "list"] as const).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  role="radio"
+                  aria-checked={view === v}
+                  aria-label={v === "grid" ? "Grid view" : "List view"}
+                  onClick={() => changeView(v)}
+                  className={cn("flex h-[30px] items-center justify-center rounded-[7px] px-3.5 text-muted hover:text-text", view === v && "bg-(--seg) text-text shadow-(--segsh)")}
+                >
+                  {v === "grid" ? <LayoutGrid aria-hidden className="size-4" /> : <List aria-hidden className="size-4" />}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
         {/* Phones already have "New" in the top bar. */}
         <ButtonLink href="/home#create" className="hidden md:inline-flex" icon={<Plus aria-hidden className="size-4" />}>
           New design
@@ -570,7 +553,7 @@ export function DesignsView() {
       {header}
       <div className="grid gap-6 md:grid-cols-[200px_minmax(0,1fr)] md:gap-8">
         <nav aria-label="Folders" className="-mx-4 flex gap-1 overflow-x-auto px-4 text-sm [scrollbar-width:none] md:mx-0 md:flex-col md:gap-0.5 md:overflow-visible md:px-0">
-          <FolderRow icon={<Layers />} name="All designs" active={!folderId} onOpen={() => openFolder(null)} onDropDesigns={(ids) => moveTo(ids, null)} />
+          <FolderRow icon={<Layers />} name="All designs" active={!folderId && !inTrash} onOpen={() => openFolder(null)} onDropDesigns={(ids) => moveTo(ids, null)} />
           {(folders ?? []).map((f) =>
             renamingFolder === f.id ? (
               <div key={f.id}>{folderInput(f.name, (v) => submitFolderRename(f, v))}</div>
@@ -594,14 +577,15 @@ export function DesignsView() {
               New folder
             </button>
           )}
+          <FolderRow icon={<Trash2 />} name="Trash" active={inTrash} onOpen={() => router.push("/designs?view=trash")} onDropDesigns={remove} />
         </nav>
         <div className="flex min-w-0 flex-col gap-10">
-          {body}
-          {!folderId && <SharedWithYou />}
+          {inTrash ? <TrashView /> : body}
+          {!folderId && !inTrash && <SharedWithYou />}
         </div>
       </div>
 
-      {selecting && (
+      {selecting && !inTrash && (
         <BulkBar
           count={selected.size}
           onMove={() => setMoving([...selected])}

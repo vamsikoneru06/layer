@@ -14,7 +14,6 @@ type Toast = {
 type Show = (t: Omit<Toast, "id" | "expiresAt"> & { duration?: number }) => number;
 
 const ToastContext = createContext<Show>(() => 0);
-const DismissContext = createContext<(id: number) => void>(() => {});
 
 /**
  * Toasts show one at a time, bottom-centre, black glass (handoff turn 5 "Toasts"). Later ones queue
@@ -54,44 +53,39 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   return (
     <ToastContext value={show}>
-      <DismissContext value={dismiss}>
-        {children}
-        <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-20 z-50 flex justify-center px-4 md:bottom-7">
-          {current && (
-            <div
-              key={current.id}
-              className="glass-primary pointer-events-auto relative flex h-[52px] max-w-full items-center gap-3 overflow-hidden rounded-2xl pr-2 pl-[18px] text-sm text-white motion-safe:animate-[toast-in_.32s_var(--ease)]"
-            >
-              {current.icon}
-              <span className="truncate">{current.message}</span>
-              {current.action ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    current.action!.onClick();
-                    dismiss(current.id);
-                  }}
-                  className="h-9 flex-none rounded-[10px] bg-white/12 px-4 font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,.2)] transition hover:bg-white/20 active:scale-[.96]"
-                >
-                  {current.action.label}
-                </button>
-              ) : (
-                <span className="w-2.5" />
-              )}
-              <span
-                aria-hidden
-                className="absolute bottom-0 left-0 h-0.5 bg-white/55"
-                style={{ width: draining ? "0%" : "100%", transition: draining ? `width ${remaining}ms linear` : "none" }}
-              />
-            </div>
-          )}
-        </div>
-      </DismissContext>
+      {children}
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-20 z-50 flex justify-center px-4 md:bottom-7">
+        {current && (
+          <div
+            key={current.id}
+            className="glass-primary pointer-events-auto relative flex h-[52px] max-w-full items-center gap-3 overflow-hidden rounded-2xl pr-2 pl-[18px] text-sm text-white motion-safe:animate-[toast-in_.32s_var(--ease)]"
+          >
+            {current.icon}
+            <span className="truncate">{current.message}</span>
+            {current.action ? (
+              <button
+                type="button"
+                onClick={() => {
+                  current.action!.onClick();
+                  dismiss(current.id);
+                }}
+                className="h-9 flex-none rounded-[10px] bg-white/12 px-4 font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,.2)] transition hover:bg-white/20 active:scale-[.96]"
+              >
+                {current.action.label}
+              </button>
+            ) : (
+              <span className="w-2.5" />
+            )}
+            <span
+              aria-hidden
+              className="absolute bottom-0 left-0 h-0.5 bg-white/55"
+              style={{ width: draining ? "0%" : "100%", transition: draining ? `width ${remaining}ms linear` : "none" }}
+            />
+          </div>
+        )}
+      </div>
     </ToastContext>
   );
 }
 
 export const useToast = () => useContext(ToastContext);
-
-/** Removes a toast by the id `useToast()` returned, e.g. an Undo toast whose action no longer applies. */
-export const useDismissToast = () => useContext(DismissContext);

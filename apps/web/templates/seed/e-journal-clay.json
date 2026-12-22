@@ -1,0 +1,263 @@
+{
+  "schemaVersion": 3,
+  "id": "e-journal-clay",
+  "kind": "template",
+  "meta": {
+    "title": "Journal cover, clay",
+    "category": "covers",
+    "tags": [
+      "magazine",
+      "journal",
+      "cover",
+      "independent"
+    ],
+    "format": "ig-story"
+  },
+  "artboard": {
+    "width": 1080,
+    "height": 1920,
+    "background": {
+      "type": "solid",
+      "color": "#C9694A"
+    }
+  },
+  "root": [
+    "name",
+    "rule",
+    "issue",
+    "theme",
+    "photo",
+    "list",
+    "price"
+  ],
+  "nodes": {
+    "name": {
+      "id": "name",
+      "name": "Name",
+      "transform": {
+        "x": 540,
+        "y": 117.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 968,
+      "height": 179,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Second Helping",
+      "font": {
+        "family": "Instrument Serif",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 155,
+      "color": "#1E0F09",
+      "align": "left",
+      "lineHeight": 0.95,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 28
+    },
+    "rule": {
+      "id": "rule",
+      "name": "Rule",
+      "transform": {
+        "x": 540,
+        "y": 218,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 968,
+      "height": 2,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#1E0F09"
+      },
+      "stroke": null
+    },
+    "issue": {
+      "id": "issue",
+      "name": "Issue",
+      "transform": {
+        "x": 218,
+        "y": 248,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 324,
+      "height": 38,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Issue 11",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 25,
+      "color": "#1E0F09",
+      "align": "left",
+      "lineHeight": 1.3,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "theme": {
+      "id": "theme",
+      "name": "Theme",
+      "transform": {
+        "x": 728,
+        "y": 248,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 592,
+      "height": 38,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "The table issue",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 25,
+      "color": "#1E0F09",
+      "align": "right",
+      "lineHeight": 1.3,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 30
+    },
+    "photo": {
+      "id": "photo",
+      "name": "Photo",
+      "transform": {
+        "x": 540,
+        "y": 993.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 968,
+      "height": 1441,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "0fb8e675-8239-8cf9-b056-bb91a68f4c8a",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.08,
+        "saturation": -0.12,
+        "warmth": 0.1,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "list": {
+      "id": "list",
+      "name": "Contents",
+      "transform": {
+        "x": 380,
+        "y": 1799,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 648,
+      "height": 122,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Cooking for one\nBorrowed recipes\nA defence of leftovers",
+      "font": {
+        "family": "Instrument Serif",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 34,
+      "color": "#1E0F09",
+      "align": "left",
+      "lineHeight": 1.12,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 110
+    },
+    "price": {
+      "id": "price",
+      "name": "Small print",
+      "transform": {
+        "x": 857.5,
+        "y": 1851,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 333,
+      "height": 38,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Printed twice a year",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 25,
+      "color": "#3E1D12",
+      "align": "right",
+      "lineHeight": 1.3,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 40
+    }
+  },
+  "assets": {
+    "0fb8e675-8239-8cf9-b056-bb91a68f4c8a": {
+      "id": "0fb8e675-8239-8cf9-b056-bb91a68f4c8a",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 933,
+      "height": 1400
+    }
+  },
+  "video": null
+}

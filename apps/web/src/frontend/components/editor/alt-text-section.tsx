@@ -29,7 +29,7 @@ export function AltTextSection({ node, disabled, update }: { node: Node; disable
   };
 
   return (
-    <Section title="Accessibility">
+    <Section title="Accessibility" collapsible defaultOpen={false}>
       <div className={cn("flex flex-col gap-1.5", disabled && "opacity-45")}>
         <label htmlFor={inputId} className="text-[13px] text-muted">
           Alt text

@@ -1,0 +1,263 @@
+{
+  "schemaVersion": 3,
+  "id": "e-programme-moss",
+  "kind": "template",
+  "meta": {
+    "title": "Exhibition programme, moss",
+    "category": "events",
+    "tags": [
+      "exhibition",
+      "programme",
+      "schedule",
+      "swiss"
+    ],
+    "format": "document"
+  },
+  "artboard": {
+    "width": 794,
+    "height": 1123,
+    "background": {
+      "type": "solid",
+      "color": "#2B3327"
+    }
+  },
+  "root": [
+    "day",
+    "month",
+    "photo",
+    "title",
+    "rule",
+    "rows",
+    "place"
+  ],
+  "nodes": {
+    "day": {
+      "id": "day",
+      "name": "Day",
+      "transform": {
+        "x": 218.5,
+        "y": 207,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 349,
+      "height": 362,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "08",
+      "font": {
+        "family": "Anton",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 323,
+      "color": "#EEF0E4",
+      "align": "left",
+      "lineHeight": 0.92,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "month": {
+      "id": "month",
+      "name": "Month",
+      "transform": {
+        "x": 203,
+        "y": 414.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 318,
+      "height": 45,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "June",
+      "font": {
+        "family": "Inter",
+        "weight": 700,
+        "style": "normal"
+      },
+      "size": 32,
+      "color": "#EEF0E4",
+      "align": "left",
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "photo": {
+      "id": "photo",
+      "name": "Photo",
+      "transform": {
+        "x": 581.5,
+        "y": 416.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 337,
+      "height": 745,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "2fcc2778-23e0-8737-9538-43ebd27551a8",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.08,
+        "saturation": -0.12,
+        "warmth": 0.1,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "title": {
+      "id": "title",
+      "name": "Title",
+      "transform": {
+        "x": 397,
+        "y": 868,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 706,
+      "height": 109,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "The growers’ day",
+      "font": {
+        "family": "Instrument Serif",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 94,
+      "color": "#EEF0E4",
+      "align": "left",
+      "lineHeight": 0.95,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 32
+    },
+    "rule": {
+      "id": "rule",
+      "name": "Rule",
+      "transform": {
+        "x": 397,
+        "y": 935.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 706,
+      "height": 1,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#EEF0E4"
+      },
+      "stroke": null
+    },
+    "rows": {
+      "id": "rows",
+      "name": "Schedule",
+      "transform": {
+        "x": 282,
+        "y": 1012,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 476,
+      "height": 128,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "08:00  Market opens\n10:30  Seed swap\n12:00  Shared lunch\n15:00  Soil questions answered",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 20,
+      "color": "#EEF0E4",
+      "align": "left",
+      "lineHeight": 1.55,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 174
+    },
+    "place": {
+      "id": "place",
+      "name": "Place",
+      "transform": {
+        "x": 629,
+        "y": 1069,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 242,
+      "height": 28,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Town green, by the well",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 18,
+      "color": "#B0B79F",
+      "align": "right",
+      "lineHeight": 1.3,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 46
+    }
+  },
+  "assets": {
+    "2fcc2778-23e0-8737-9538-43ebd27551a8": {
+      "id": "2fcc2778-23e0-8737-9538-43ebd27551a8",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1400
+    }
+  },
+  "video": null
+}

@@ -35,12 +35,17 @@ export function designColors(doc: Doc, max = 16): string[] {
   const useFill = (fill: Fill | null | undefined) => {
     if (!fill) return;
     if (fill.type === "solid") use(fill.color);
-    else if (fill.type === "linear") for (const stop of fill.stops) use(stop.color);
+    else if (fill.type === "pattern") {
+      use(fill.color);
+      use(fill.background);
+    } else if (fill.type !== "image") for (const stop of fill.stops) use(stop.color);
   };
 
   useFill(doc.artboard.background);
   for (const node of Object.values(doc.nodes)) {
     use(node.shadow?.color);
+    use(node.glow?.color);
+    use(node.innerShadow?.color);
     useNode(node, use, useFill);
   }
 
@@ -57,13 +62,30 @@ function useNode(node: DocNode, use: (color: unknown) => void, useFill: (fill: F
       use(node.color);
       use(node.outline?.color);
       use(node.highlight?.color);
+      useFill(node.fill);
+      break;
+    case "chart":
+      node.colors.forEach(use);
+      use(node.textColor);
+      break;
+    case "table":
+      use(node.headerFill);
+      use(node.headerTextColor);
+      use(node.cellFill);
+      use(node.altRowFill);
+      use(node.textColor);
+      use(node.borderColor);
       break;
     case "shape":
       useFill(node.fill);
       use(node.stroke?.color);
       use(node.texture?.color);
       break;
+    case "sticker":
+      use(node.dieCut?.color);
+      break;
     case "frame":
+      use(node.dieCut?.color);
       use(node.filters.duotone?.light);
       use(node.filters.duotone?.dark);
       break;

@@ -1,5 +1,6 @@
 "use client";
 
+import { createOccasionDoc } from "@vash/engine";
 import type { FormatKey } from "@vash/schema";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -26,7 +27,7 @@ export function useCreateDesign() {
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
 
-  async function create(key: string, format: FormatKey, size?: { width: number; height: number }) {
+  async function create(key: string, format: FormatKey, size?: { width: number; height: number }, occasion?: { occasionId: string; themeId?: string }) {
     if (busy) return;
     const target = createDesignTarget(session.status);
     if (target === "wait") return;
@@ -41,13 +42,17 @@ export function useCreateDesign() {
     setBusy(key);
     try {
       let id: string;
+      let needsQuery = Boolean(occasion);
       if (target === "account") ({ id } = await createDesign(format, size));
       else {
-        const design = newLocalDesign(blankDoc(format, size));
+        const initialDoc = occasion ? createOccasionDoc(occasion.occasionId, occasion.themeId, format) : blankDoc(format, size);
+        const design = newLocalDesign(initialDoc);
         await localDesigns.put(design);
         id = design.id;
+        needsQuery = false;
       }
-      router.push(`/edit/${id}`);
+      const params = needsQuery && occasion ? `?occasion=${encodeURIComponent(occasion.occasionId)}${occasion.themeId ? `&theme=${encodeURIComponent(occasion.themeId)}` : ""}` : "";
+      router.push(`/edit/${id}${params}`);
     } catch (err) {
       toast({ message: (err as Error).message });
       setBusy(null);

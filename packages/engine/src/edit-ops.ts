@@ -1,6 +1,7 @@
 import { LIMITS, validateDoc, type NodeId } from "@vash/schema";
 import { applyCommand, type Command } from "./commands";
 import { planAlign, planDistribute, planFlip, planMoveLayer, planReorder, planToggleLock, type AlignEdge, type Axis, type ReorderTarget } from "./arrange";
+import { planBoolean, type BooleanOp } from "./boolean";
 import { planCopy, planDuplicate, planPaste } from "./clipboard";
 import type { EditorCore } from "./editor-core";
 import { checked, refuse, topLevelSelection, type Plan } from "./selection-utils";
@@ -32,10 +33,16 @@ export function runPlan(core: EditorCore, plan: Plan): boolean {
 export const duplicateSelection = (core: EditorCore): boolean => runPlan(core, planDuplicate(core.doc, core.getState().selection, core.mode));
 export const groupSelection = (core: EditorCore): boolean => runPlan(core, planGroup(core.doc, core.getState().selection, core.mode));
 export const ungroupSelection = (core: EditorCore): boolean => runPlan(core, planUngroup(core.doc, core.getState().selection, core.mode));
+
+/** Union, subtract, intersect or exclude the selected shapes into one shape (see boolean.ts). */
+export function combineSelection(core: EditorCore, op: BooleanOp): boolean {
+  const plan = planBoolean(core.doc, core.getState().selection, op);
+  return runPlan(core, "error" in plan ? refuse(plan.error) : checked(core.doc, plan.command, core.mode, [plan.id]));
+}
 export const pasteText = (core: EditorCore, text: string): boolean => runPlan(core, planPaste(core.doc, text, core.mode));
 
 export const reorderSelection = (core: EditorCore, where: ReorderTarget): boolean => runPlan(core, planReorder(core.doc, core.getState().selection, core.mode, where));
-export const alignSelection = (core: EditorCore, edge: AlignEdge, to: "selection" | "artboard" = "selection"): boolean =>
+export const alignSelection = (core: EditorCore, edge: AlignEdge, to: "selection" | "artboard" | "key" = "selection"): boolean =>
   runPlan(core, planAlign(core.doc, core.getState().selection, core.mode, edge, to));
 export const distributeSelection = (core: EditorCore, axis: Axis): boolean => runPlan(core, planDistribute(core.doc, core.getState().selection, core.mode, axis));
 export const flipSelection = (core: EditorCore, axis: Axis): boolean => runPlan(core, planFlip(core.doc, core.getState().selection, core.mode, axis));

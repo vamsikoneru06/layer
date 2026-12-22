@@ -300,11 +300,11 @@ export function addCaptionCue(doc: Doc, cue: CaptionCue): Command | null {
   return withCaptions(doc, { ...captions, cues: sorted([...captions.cues, { ...cue, endMs }]) });
 }
 
-/** `HH:MM:SS,mmm` (a dot also works) to milliseconds, or null if it isn't a SubRip time. */
+/** `HH:MM:SS,mmm`, or WebVTT's `HH:MM:SS.mmm` and `MM:SS.mmm`, to milliseconds. Null if it's none of them. */
 function srtTime(stamp: string): number | null {
-  const m = stamp.trim().match(/^(\d{1,3}):(\d{2}):(\d{2})[,.](\d{1,3})$/);
+  const m = stamp.trim().match(/^(?:(\d{1,3}):)?(\d{2}):(\d{2})[,.](\d{1,3})$/);
   if (!m || Number(m[2]) > 59 || Number(m[3]) > 59) return null;
-  return ((Number(m[1]) * 60 + Number(m[2])) * 60 + Number(m[3])) * 1000 + Number(m[4]!.padEnd(3, "0"));
+  return ((Number(m[1] ?? 0) * 60 + Number(m[2])) * 60 + Number(m[3])) * 1000 + Number(m[4]!.padEnd(3, "0"));
 }
 
 const pad = (n: number, width: number) => String(n).padStart(width, "0");
@@ -327,7 +327,7 @@ function stripTags(text: string): string {
 }
 
 /**
- * Reads a SubRip (.srt) file into captions. Blocks without a valid time line or text are skipped, styling
+ * Reads a SubRip (.srt) or WebVTT (.vtt) file into captions. Blocks without a valid time line or text are skipped, styling
  * tags such as <i> are dropped, and times and lengths are kept within the document's limits.
  */
 export function parseSrt(srt: string, newId: () => string): CaptionCue[] {

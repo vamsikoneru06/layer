@@ -1,8 +1,25 @@
 "use client";
 
-import { checkExport, type Editor } from "@vash/engine";
+import {
+  APP_ICON_SIZES,
+  buildDevJsonManifest,
+  buildTailwindTokensSnippet,
+  buildZip,
+  checkExport,
+  computePrintDimensions,
+  createFilterRenderer,
+  exportCssDesignTokens,
+  exportDocHtmlCss,
+  exportPng,
+  optimizeSvgMarkup,
+  reduceAspectRatio,
+  resizeDoc,
+  type Editor,
+  type FilterFn,
+} from "@vash/engine";
+import { designColors } from "@/frontend/lib/design-colors";
 import type { Doc } from "@vash/schema";
-import { Check, ChevronDown, Download, LockKeyhole } from "lucide-react";
+import { Check, ChevronDown, Code2, Download, LockKeyhole } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button, ButtonLink, buttonClass } from "@/frontend/components/ui/button";
 import { GlassSurface } from "@/frontend/components/ui/glass-surface";
@@ -19,7 +36,16 @@ const SCALES = [1, 2, 3] as const;
 const FILE_TYPES: { value: ExportFormat; label: string }[] = [
   { value: "png", label: "PNG" },
   { value: "jpg", label: "JPG" },
+  { value: "webp", label: "WebP" },
   { value: "pdf", label: "PDF" },
+  { value: "svg", label: "SVG" },
+  { value: "zip", label: "ZIP" },
+];
+const SOCIAL_PACK_TARGETS = [
+  { name: "square-1080x1080", format: "ig-post" as const, width: 1080, height: 1080 },
+  { name: "portrait-1080x1350", format: "ig-portrait" as const, width: 1080, height: 1350 },
+  { name: "story-1080x1920", format: "ig-story" as const, width: 1080, height: 1920 },
+  { name: "landscape-1280x720", format: "yt-thumbnail" as const, width: 1280, height: 720 },
 ];
 /** The id the API gives a design's first page (its own document). */
 const MAIN_PAGE = "main";
@@ -66,6 +92,12 @@ export function ExportPopover({
   const [error, setError] = useState<string | null>(null);
   const [pagesLoad, setPagesLoad] = useState<PagesLoad | null>(null);
   const [scopeChoice, setScopeChoice] = useState<PageScope | null>(null);
+  const [zipMode, setZipMode] = useState<"pages" | "social" | "icons">("pages");
+  const [optimizeSvg, setOptimizeSvg] = useState(true);
+  const [htmlCopied, setHtmlCopied] = useState(false);
+  const [tokensCopied, setTokensCopied] = useState(false);
+  const [tailwindCopied, setTailwindCopied] = useState(false);
+  const [manifestCopied, setManifestCopied] = useState(false);
   const [account, setAccount] = useState<Account>("checking");
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
@@ -128,7 +160,9 @@ export function ExportPopover({
   }, [open, account]);
 
   const print = { bleed, cropMarks };
-  const check = checkExport(doc, scale, print);
+  const sized = checkExport(doc, scale, print);
+  // An SVG has no pixel size, so the size limit doesn't apply to it.
+  const check = fileType === "svg" ? ({ ok: true, width: doc.artboard.width, height: doc.artboard.height } as const) : sized;
 
   // A result for another design is ignored.
   const loaded = pagesLoad && pagesLoad.designId === designId ? pagesLoad : null;
@@ -147,10 +181,56 @@ export function ExportPopover({
     setError(null);
     try {
       let file: Blob;
-      if (fileType === "png") {
+      if (fileType === "svg") {
+        const rawSvg = await editor.exportSvg();
+        file = optimizeSvg ? new Blob([optimizeSvgMarkup(await rawSvg.text())], { type: "image/svg+xml" }) : rawSvg;
+      } else if (fileType === "zip") {
+        const docsToZip: Array<{ name: string; d: Doc }> =
+          zipMode === "social"
+            ? SOCIAL_PACK_TARGETS.map((t) => ({ name: `${t.name}.png`, d: resizeDoc(doc, t).doc }))
+            : zipMode === "icons"
+              ? APP_ICON_SIZES.map((sz) => ({ name: `icon-${sz}x${sz}.png`, d: resizeDoc(doc, { format: "custom", width: sz, height: sz }).doc }))
+              : (pageCount > 1 && pages ? pages.map((p) => (p.id === pageId ? doc : p.doc)) : [doc]).map((d, i) => ({
+                  name: `page-${i + 1}.png`,
+                  d,
+                }));
+        const loader = (await import("@/frontend/lib/images")).createImageLoader(() => {}, undefined, designId ? designPhotoLookup(designId) : undefined);
+        const measureCtx = document.createElement("canvas").getContext("2d")!;
+        const measure = (text: string, font: { family: string; weight: number; style: "normal" | "italic" }, sz: number) => {
+          measureCtx.font = `${font.style === "italic" ? "italic " : ""}${font.weight} ${sz}px "${font.family}", system-ui, sans-serif`;
+          return measureCtx.measureText(text).width;
+        };
+        let filters: ReturnType<typeof createFilterRenderer> | null = null;
+        const filter: FilterFn = (src, w, h, f, vis) => {
+          filters ??= createFilterRenderer();
+          return filters.apply(src, w, h, f, vis);
+        };
+        const entries = [];
+        for (let i = 0; i < docsToZip.length; i++) {
+          const item = docsToZip[i]!;
+          const blob =
+            zipMode === "pages" && i === 0 && docsToZip.length === 1
+              ? await editor.exportPng({ scale, transparent, ...print })
+              : await exportPng(item.d, {
+                  scale: zipMode === "pages" ? scale : 1,
+                  transparent,
+                  ...print,
+                  measure,
+                  image: loader.image,
+                  imagesReady: loader.ready,
+                  filter,
+                });
+          entries.push({ name: item.name, data: new Uint8Array(await blob.arrayBuffer()) });
+        }
+        (filters as ReturnType<typeof createFilterRenderer> | null)?.destroy();
+        loader.dispose();
+        file = new Blob([buildZip(entries).buffer as ArrayBuffer], { type: "application/zip" });
+      } else if (fileType === "png") {
         file = await editor.exportPng({ scale, transparent, ...print });
       } else if (fileType === "jpg") {
         file = await editor.exportImage({ scale, transparent: false, format: "jpeg", quality, ...print });
+      } else if (fileType === "webp") {
+        file = await editor.exportImage({ scale, transparent, format: "webp", quality, ...print });
       } else if (allPages) {
         // One PDF page per design page, in order, each at its own size. The open page uses the live document.
         const pageDocs = (pages ?? []).map((p) => (p.id === pageId ? doc : p.doc));
@@ -224,6 +304,19 @@ export function ExportPopover({
                 </div>
               )}
 
+              {fileType === "svg" && (
+                <>
+                  <p className="text-[13px] text-muted">
+                    Shapes and text stay sharp at any size. Charts, stickers, curved text and filtered photos are included as pictures.
+                  </p>
+                  <div className="flex items-center justify-between text-[13px] font-medium">
+                    Optimize SVG decimals
+                    <Switch label="Optimize SVG" checked={optimizeSvg} onChange={setOptimizeSvg} />
+                  </div>
+                </>
+              )}
+
+              {fileType !== "svg" && (
               <div className="flex flex-col gap-2">
                 <span id={`${id}-size`} className="text-[13px] font-medium">
                   Size
@@ -250,27 +343,48 @@ export function ExportPopover({
                   })}
                 </div>
               </div>
+              )}
 
-              {fileType === "png" && (
+              {(fileType === "png" || fileType === "webp" || fileType === "zip") && (
                 <div className="flex items-center justify-between text-[13px] font-medium">
                   Transparent background
                   <Switch label="Transparent background" checked={transparent} onChange={setTransparent} />
                 </div>
               )}
 
+              {fileType === "zip" && (
+                <div className="flex flex-col gap-2">
+                  <span className="text-[13px] font-medium">ZIP contents</span>
+                  <Segmented
+                    name="ZIP contents"
+                    value={zipMode}
+                    options={[
+                      { value: "pages", label: "Pages" },
+                      { value: "social", label: "Social (4)" },
+                      { value: "icons", label: "Icons (6)" },
+                    ]}
+                    onChange={setZipMode}
+                  />
+                </div>
+              )}
+
               {fileType === "jpg" && <p className="text-[13px] text-muted">JPG has no transparency, so the background is always included.</p>}
 
-              <div className="flex flex-col gap-2">
-                <span className="text-[13px] font-medium">Bleed</span>
-                <NumberField label="±" name="Bleed in design pixels" value={bleed} min={0} max={30} suffix="px" onCommit={setBleed} />
-              </div>
+              {fileType !== "svg" && (
+                <>
+                  <div className="flex flex-col gap-2">
+                    <span className="text-[13px] font-medium">Bleed</span>
+                    <NumberField label="±" name="Bleed in design pixels" value={bleed} min={0} max={30} suffix="px" onCommit={setBleed} />
+                  </div>
 
-              <div className="flex items-center justify-between text-[13px] font-medium">
-                Crop marks
-                <Switch label="Crop marks" checked={cropMarks} onChange={setCropMarks} />
-              </div>
+                  <div className="flex items-center justify-between text-[13px] font-medium">
+                    Crop marks
+                    <Switch label="Crop marks" checked={cropMarks} onChange={setCropMarks} />
+                  </div>
+                </>
+              )}
 
-              {fileType !== "png" && <Slider label="Quality" value={quality} min={0.5} max={1} onChange={(v) => setQuality(v)} />}
+              {(fileType === "jpg" || fileType === "webp" || fileType === "pdf") && <Slider label="Quality" value={quality} min={0.5} max={1} onChange={(v) => setQuality(v)} />}
 
               {(error ?? (!check.ok && check.reason)) && (
                 <p role="alert" className="text-[13px] text-danger">
@@ -286,6 +400,66 @@ export function ExportPopover({
               >
                 {phase === "rendering" ? "Rendering…" : phase === "done" ? `Downloaded${savedBytes === null ? "" : `, ${formatFileSize(savedBytes)}`}` : "Download"}
               </Button>
+              <div className="rounded-lg bg-field px-2.5 py-1.5 text-[11px] text-muted">
+                {(() => {
+                  const p = computePrintDimensions(doc.artboard.width, doc.artboard.height, 300);
+                  return `${reduceAspectRatio(doc.artboard.width, doc.artboard.height)} ratio | ${p.widthIn} x ${p.heightIn} in at 300 DPI`;
+                })()}
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={htmlCopied ? <Check aria-hidden className="size-3.5" /> : <Code2 aria-hidden className="size-3.5" />}
+                  onClick={() => {
+                    const html = exportDocHtmlCss(doc);
+                    void navigator.clipboard?.writeText(html).catch(() => {});
+                    setHtmlCopied(true);
+                    setTimeout(() => setHtmlCopied(false), 1800);
+                  }}
+                >
+                  {htmlCopied ? "Copied HTML" : "Copy HTML"}
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={tokensCopied ? <Check aria-hidden className="size-3.5" /> : <Code2 aria-hidden className="size-3.5" />}
+                  onClick={() => {
+                    const colors = designColors(doc, 10);
+                    const fonts = [...new Set(Object.values(doc.nodes).map((n) => ("font" in n && n.font?.family ? n.font.family : "")).filter(Boolean))];
+                    const css = exportCssDesignTokens(colors, fonts);
+                    void navigator.clipboard?.writeText(css).catch(() => {});
+                    setTokensCopied(true);
+                    setTimeout(() => setTokensCopied(false), 1800);
+                  }}
+                >
+                  {tokensCopied ? "Copied CSS" : "CSS tokens"}
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={tailwindCopied ? <Check aria-hidden className="size-3.5" /> : <Code2 aria-hidden className="size-3.5" />}
+                  onClick={() => {
+                    void navigator.clipboard?.writeText(buildTailwindTokensSnippet(doc)).catch(() => {});
+                    setTailwindCopied(true);
+                    setTimeout(() => setTailwindCopied(false), 1800);
+                  }}
+                >
+                  {tailwindCopied ? "Copied @theme" : "Tailwind v4"}
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={manifestCopied ? <Check aria-hidden className="size-3.5" /> : <Code2 aria-hidden className="size-3.5" />}
+                  onClick={() => {
+                    void navigator.clipboard?.writeText(buildDevJsonManifest(doc)).catch(() => {});
+                    setManifestCopied(true);
+                    setTimeout(() => setManifestCopied(false), 1800);
+                  }}
+                >
+                  {manifestCopied ? "Copied JSON" : "Dev manifest"}
+                </Button>
+              </div>
             </>
           )}
         </div>
@@ -317,7 +491,7 @@ function SignInToDownload({ account }: { account: Exclude<Account, "user"> }) {
         <h2 className="text-sm font-semibold">Sign in to download</h2>
       </div>
       <p className="text-[13px] leading-[1.45] text-muted">
-        Downloading a design as PNG, JPG or PDF needs a free account. Your design stays in this browser, and it moves to your account
+        Downloading a design as PNG, JPG, PDF or SVG needs a free account. Your design stays in this browser, and it moves to your account
         when you sign in.
       </p>
       <ButtonLink href="/signin">Sign in</ButtonLink>

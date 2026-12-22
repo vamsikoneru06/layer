@@ -243,8 +243,13 @@ export const designs = pgTable(
     thumbnailAssetId: uuid("thumbnail_asset_id").references(() => assets.id, { onDelete: "set null" }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
+    /** Set while the design is in its owner's Trash; the daily cleanup deletes it for good 30 days later. */
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
-  (t) => [index("designs_owner_idx").on(t.ownerId, t.updatedAt, t.id)],
+  (t) => [
+    index("designs_owner_idx").on(t.ownerId, t.updatedAt, t.id),
+    index("designs_trash_idx").on(t.ownerId, t.deletedAt, t.id).where(sql`${t.deletedAt} is not null`),
+  ],
 );
 
 /** Earlier versions of a design, kept on save (see designs/service.ts). Deleted with the design or the owner. */

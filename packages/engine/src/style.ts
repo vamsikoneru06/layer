@@ -10,19 +10,22 @@ type NodeOf<T extends NodeType> = Extract<Node, { type: T }>;
  * and visible (state, not look), geometry (transform, width, height), which belong to the layer
  * rather than its look, and `alt` (screen-reader text is content, not style). Also left out, per type:
  * - frame: `content` (the photo and its crop), `shape` (the mask is the frame's form, like its size)
- *   and `placeholder` (a marker for an empty slot, not a look).
+ *   and `placeholder` (a marker for an empty slot, not a look), and `erase` (it removes parts of that photo).
  * - text: `content`, and `maxChars`, which limits what can be typed: pasting a limit below the
  *   existing text would make the layer invalid.
  * - shape: `geometry` (rect, ellipse, polygon or path is what the shape is).
  * - sticker: `assetId` (which picture it is).
- * - group: `children`.
+ * - group: `children` and `mask` (what the group does to its layers, not how it looks).
+ * - chart: `chart` and `data` (what it shows).
  */
 export const STYLE_FIELDS: { readonly [T in NodeType]: readonly (keyof NodeOf<T>)[] } = {
-  frame: ["opacity", "shadow", "filters"],
-  text: ["opacity", "shadow", "font", "size", "color", "align", "lineHeight", "letterSpacing", "fit", "outline", "highlight", "list"],
-  shape: ["opacity", "shadow", "fill", "stroke"],
-  sticker: ["opacity", "shadow"],
-  group: ["opacity", "shadow"],
+  frame: ["opacity", "shadow", "glow", "innerShadow", "filters", "border", "dieCut"],
+  text: ["opacity", "shadow", "glow", "innerShadow", "font", "size", "color", "fill", "align", "lineHeight", "letterSpacing", "fit", "outline", "highlight", "list", "transformCase", "decoration", "extrude", "paraGap", "smallCaps"],
+  shape: ["opacity", "shadow", "glow", "innerShadow", "fill", "stroke", "extrude"],
+  sticker: ["opacity", "shadow", "glow", "innerShadow", "dieCut"],
+  group: ["opacity", "shadow", "glow", "innerShadow"],
+  chart: ["opacity", "shadow", "glow", "innerShadow", "colors", "textColor", "font", "labels", "values"],
+  table: ["opacity", "shadow", "glow", "innerShadow", "headerRow", "headerFill", "headerTextColor", "cellFill", "altRowFill", "textColor", "borderColor", "borderWidth", "font", "fontSize", "align"],
 };
 
 /** A copied style: the node type it came from and a snapshot of its style fields. */
@@ -35,8 +38,18 @@ export interface Style {
 export function styleOf(node: Node): Style {
   const source = node as unknown as Record<string, unknown>;
   const fields: Record<string, unknown> = {};
-  // An absent optional field copies as null, except a list: its schema type has no null, so it copies as "none".
-  for (const key of STYLE_FIELDS[node.type] as readonly string[]) fields[key] = structuredClone(source[key] ?? (key === "list" ? "none" : null));
+  // An absent optional field copies as null, except enum fields whose schema type has no null.
+  for (const key of STYLE_FIELDS[node.type] as readonly string[]) {
+    const fallback =
+      key === "list" || key === "transformCase" || key === "decoration"
+        ? "none"
+        : key === "paraGap"
+          ? 0
+          : key === "smallCaps"
+            ? false
+            : null;
+    fields[key] = structuredClone(source[key] ?? fallback);
+  }
   return { type: node.type, fields };
 }
 

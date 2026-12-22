@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { getBrandKit } from "../brand-kit/service";
 import { assets, auditLog, bugReports, designComments, designMembers, designPages, designs, designVersions, folders, storageDeletions, templates, user } from "../../database/schema";
 import { isUniqueViolation } from "../../database/errors";
@@ -108,7 +108,7 @@ export async function* exportAccount(db: Db, userId: string, now: Date): AsyncGe
     db
       .select({ designId: designMembers.designId, title: designs.title, role: designMembers.role, addedAt: designMembers.addedAt })
       .from(designMembers)
-      .innerJoin(designs, eq(designs.id, designMembers.designId))
+      .innerJoin(designs, and(eq(designs.id, designMembers.designId), isNull(designs.deletedAt)))
       .where(eq(designMembers.userId, userId))
       .orderBy(asc(designMembers.addedAt)),
     db
@@ -133,7 +133,7 @@ export async function* exportAccount(db: Db, userId: string, now: Date): AsyncGe
   let first = true;
   for (;;) {
     const page = await db
-      .select({ id: designs.id, title: designs.title, folderId: designs.folderId, doc: designs.doc, version: designs.version, createdAt: designs.createdAt, updatedAt: designs.updatedAt })
+      .select({ id: designs.id, title: designs.title, folderId: designs.folderId, doc: designs.doc, version: designs.version, createdAt: designs.createdAt, updatedAt: designs.updatedAt, deletedAt: designs.deletedAt })
       .from(designs)
       .where(
         and(

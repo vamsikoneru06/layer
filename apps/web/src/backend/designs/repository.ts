@@ -1,11 +1,11 @@
-import { and, desc, eq, getTableColumns, notInArray, sql } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, isNotNull, isNull, lt, notInArray, sql } from "drizzle-orm";
 import type { Doc } from "@vash/schema";
 import { designs, designVersions } from "../../database/schema";
 import type { Db } from "../../database/types";
 import type { Cursor } from "../http/cursor";
 
 export type DesignRow = typeof designs.$inferSelect;
-export type DesignSummary = Omit<DesignRow, "doc" | "ownerId" | "sourceTemplateId" | "sourceTemplateVersion"> & {
+export type DesignSummary = Omit<DesignRow, "doc" | "ownerId" | "sourceTemplateId" | "sourceTemplateVersion" | "deletedAt"> & {
   format: string;
   width: number;
   height: number;
@@ -26,7 +26,10 @@ const summaryColumns = {
   height: sql<number>`${designs.height}`,
 };
 
-const owned = (ownerId: string, id: string) => and(eq(designs.id, id), eq(designs.ownerId, ownerId));
+/** A design of this owner that isn't in Trash. Everything but the Trash itself reads and writes through this. */
+export const liveDesign = (ownerId: string, id: string) => and(eq(designs.id, id), eq(designs.ownerId, ownerId), isNull(designs.deletedAt));
+/** A design in this owner's Trash. */
+export const trashedDesign = (ownerId: string, id: string) => and(eq(designs.id, id), eq(designs.ownerId, ownerId), isNotNull(designs.deletedAt));
 
 export function listDesigns(db: Db, ownerId: string, q: { folderId?: string; cursor?: Cursor; limit: number }): Promise<DesignSummary[]> {
   return db
@@ -35,6 +38,7 @@ export function listDesigns(db: Db, ownerId: string, q: { folderId?: string; cur
     .where(
       and(
         eq(designs.ownerId, ownerId),
+        isNull(designs.deletedAt),
         q.folderId ? eq(designs.folderId, q.folderId) : undefined,
         q.cursor ? sql`(${designs.updatedAt}, ${designs.id}) < (${q.cursor.at}::timestamptz, ${q.cursor.id}::uuid)` : undefined,
       ),
@@ -44,24 +48,24 @@ export function listDesigns(db: Db, ownerId: string, q: { folderId?: string; cur
 }
 
 export async function getDesign(db: Db, ownerId: string, id: string): Promise<DesignRow | undefined> {
-  const [row] = await db.select().from(designs).where(owned(ownerId, id));
+  const [row] = await db.select().from(designs).where(liveDesign(ownerId, id));
   return row;
 }
 
 /** Reads a design and holds a shared row lock until the transaction ends, so a thumbnail change or delete waits for it. */
 export async function getDesignForShare(db: Db, ownerId: string, id: string): Promise<DesignRow | undefined> {
-  const [row] = await db.select().from(designs).where(owned(ownerId, id)).for("share");
+  const [row] = await db.select().from(designs).where(liveDesign(ownerId, id)).for("share");
   return row;
 }
 
 export async function getDesignVersion(db: Db, ownerId: string, id: string): Promise<number | undefined> {
-  const [row] = await db.select({ version: designs.version }).from(designs).where(owned(ownerId, id));
+  const [row] = await db.select({ version: designs.version }).from(designs).where(liveDesign(ownerId, id));
   return row?.version;
 }
 
 /** Reads the design and locks its row until the transaction ends, so concurrent saves and restores queue up. */
 export async function getDesignForUpdate(db: Db, ownerId: string, id: string): Promise<DesignRow | undefined> {
-  const [row] = await db.select().from(designs).where(owned(ownerId, id)).for("update");
+  const [row] = await db.select().from(designs).where(liveDesign(ownerId, id)).for("update");
   return row;
 }
 
@@ -81,7 +85,7 @@ export async function updateDesignDoc(db: Db, ownerId: string, id: string, expec
   const [row] = await db
     .update(designs)
     .set({ doc, title: doc.meta.title, version: sql`${designs.version} + 1`, updatedAt: now })
-    .where(and(owned(ownerId, id), eq(designs.version, expectedVersion)))
+    .where(and(liveDesign(ownerId, id), eq(designs.version, expectedVersion)))
     .returning(withoutDoc);
   return row;
 }
@@ -107,13 +111,44 @@ export async function updateDesignMeta(
           }
         : {}),
     })
-    .where(owned(ownerId, id))
+    .where(liveDesign(ownerId, id))
     .returning(opts.withDoc ? getTableColumns(designs) : withoutDoc);
   return row;
 }
 
-export async function deleteDesign(db: Db, ownerId: string, id: string): Promise<boolean> {
-  return (await db.delete(designs).where(owned(ownerId, id)).returning({ id: designs.id })).length > 0;
+export async function trashDesign(db: Db, ownerId: string, id: string, now: Date): Promise<boolean> {
+  return (await db.update(designs).set({ deletedAt: now }).where(liveDesign(ownerId, id)).returning({ id: designs.id })).length > 0;
+}
+
+export async function untrashDesign(db: Db, ownerId: string, id: string): Promise<boolean> {
+  return (await db.update(designs).set({ deletedAt: null }).where(trashedDesign(ownerId, id)).returning({ id: designs.id })).length > 0;
+}
+
+/** Newest in Trash first. */
+export async function listTrash(db: Db, ownerId: string, q: { cursor?: Cursor; limit: number }): Promise<(DesignSummary & { deletedAt: Date })[]> {
+  const rows = await db
+    .select({ ...summaryColumns, deletedAt: designs.deletedAt })
+    .from(designs)
+    .where(
+      and(
+        eq(designs.ownerId, ownerId),
+        isNotNull(designs.deletedAt),
+        q.cursor ? sql`(${designs.deletedAt}, ${designs.id}) < (${q.cursor.at}::timestamptz, ${q.cursor.id}::uuid)` : undefined,
+      ),
+    )
+    .orderBy(desc(designs.deletedAt), desc(designs.id))
+    .limit(q.limit + 1);
+  return rows.map((r) => ({ ...r, deletedAt: r.deletedAt! }));
+}
+
+/** Up to `limit` designs put in Trash before `before`, of one owner or (the daily cleanup) of everyone. */
+export function trashedBefore(db: Db, q: { ownerId?: string; before: Date; limit: number }): Promise<{ id: string; ownerId: string }[]> {
+  return db
+    .select({ id: designs.id, ownerId: designs.ownerId })
+    .from(designs)
+    .where(and(isNotNull(designs.deletedAt), lt(designs.deletedAt, q.before), q.ownerId ? eq(designs.ownerId, q.ownerId) : undefined))
+    .orderBy(designs.deletedAt)
+    .limit(q.limit);
 }
 
 export type VersionRow = typeof designVersions.$inferSelect;

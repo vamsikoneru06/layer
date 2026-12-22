@@ -1,0 +1,263 @@
+{
+  "schemaVersion": 3,
+  "id": "e-journal-moss",
+  "kind": "template",
+  "meta": {
+    "title": "Journal cover, moss",
+    "category": "covers",
+    "tags": [
+      "magazine",
+      "journal",
+      "cover",
+      "independent"
+    ],
+    "format": "document"
+  },
+  "artboard": {
+    "width": 794,
+    "height": 1123,
+    "background": {
+      "type": "solid",
+      "color": "#2B3327"
+    }
+  },
+  "root": [
+    "name",
+    "rule",
+    "issue",
+    "theme",
+    "photo",
+    "list",
+    "price"
+  ],
+  "nodes": {
+    "name": {
+      "id": "name",
+      "name": "Name",
+      "transform": {
+        "x": 397,
+        "y": 113,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 712,
+      "height": 184,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Understory",
+      "font": {
+        "family": "Instrument Serif",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 160,
+      "color": "#EEF0E4",
+      "align": "left",
+      "lineHeight": 0.95,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "rule": {
+      "id": "rule",
+      "name": "Rule",
+      "transform": {
+        "x": 397,
+        "y": 212.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 712,
+      "height": 1,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#EEF0E4"
+      },
+      "stroke": null
+    },
+    "issue": {
+      "id": "issue",
+      "name": "Issue",
+      "transform": {
+        "x": 160,
+        "y": 235,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 238,
+      "height": 28,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Issue 5",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 18,
+      "color": "#EEF0E4",
+      "align": "left",
+      "lineHeight": 1.3,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "theme": {
+      "id": "theme",
+      "name": "Theme",
+      "transform": {
+        "x": 535.5,
+        "y": 235,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 435,
+      "height": 28,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "The long walk issue",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 18,
+      "color": "#EEF0E4",
+      "align": "right",
+      "lineHeight": 1.3,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 38
+    },
+    "photo": {
+      "id": "photo",
+      "name": "Photo",
+      "transform": {
+        "x": 397,
+        "y": 613,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 712,
+      "height": 718,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "766d9713-f9fc-85c2-bd09-a2f8688af6e8",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.08,
+        "saturation": -0.12,
+        "warmth": 0.1,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "list": {
+      "id": "list",
+      "name": "Contents",
+      "transform": {
+        "x": 279,
+        "y": 1034,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 476,
+      "height": 90,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Four days without signal\nMaps drawn by hand\nThe sound of a frozen lake",
+      "font": {
+        "family": "Instrument Serif",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 25,
+      "color": "#EEF0E4",
+      "align": "left",
+      "lineHeight": 1.12,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 140
+    },
+    "price": {
+      "id": "price",
+      "name": "Small print",
+      "transform": {
+        "x": 630.5,
+        "y": 1072,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 245,
+      "height": 28,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Printed twice a year",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 18,
+      "color": "#B0B79F",
+      "align": "right",
+      "lineHeight": 1.3,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 40
+    }
+  },
+  "assets": {
+    "766d9713-f9fc-85c2-bd09-a2f8688af6e8": {
+      "id": "766d9713-f9fc-85c2-bd09-a2f8688af6e8",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1400
+    }
+  },
+  "video": null
+}

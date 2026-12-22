@@ -1,5 +1,5 @@
 import type { PointerEvent } from "react";
-import type { Viewport } from "@vash/engine";
+import type { RulerUnit, Viewport } from "@vash/engine";
 import { rulerTicks } from "@/frontend/lib/ruler-ticks";
 
 export const RULER_THICKNESS = 20;
@@ -13,14 +13,16 @@ interface RulerProps {
   page: { start: number; end: number };
   /** Starts dragging a guide out of the ruler. */
   onGuideStart?: (e: PointerEvent) => void;
+  /** Measurement unit for tick labels (`px`, `in`, `cm`, `mm`). */
+  unit?: RulerUnit;
 }
 
 const T = RULER_THICKNESS;
 
-export function Ruler({ axis, viewport, length, page, onGuideStart }: RulerProps) {
+export function Ruler({ axis, viewport, length, page, onGuideStart, unit = "px" }: RulerProps) {
   const horizontal = axis === "x";
   const pan = horizontal ? viewport.panX : viewport.panY;
-  const { major, minor } = rulerTicks({ start: 0, length, zoom: viewport.zoom, pan });
+  const { major, minor } = rulerTicks({ start: 0, length, zoom: viewport.zoom, pan, unit });
 
   const pageStart = Math.min(length, Math.max(0, page.start * viewport.zoom + pan));
   const pageEnd = Math.min(length, Math.max(0, page.end * viewport.zoom + pan));

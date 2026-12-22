@@ -93,8 +93,30 @@ export const MARK_PIECES: readonly CollagePiece[] = [
 ];
 
 /** Default opacity of each full-bleed texture layer: strong enough to read, light enough to sit behind type. */
-const TEXTURE_OPACITY: Record<TextureKind, number> = { grain: 0.16, halftone: 0.12, paper: 0.18, scanlines: 0.1 };
-const TEXTURE_NAMES: Record<TextureKind, string> = { grain: "Film grain", halftone: "Halftone", paper: "Paper fibre", scanlines: "Scan lines" };
+const TEXTURE_OPACITY: Record<TextureKind, number> = {
+  grain: 0.16,
+  halftone: 0.12,
+  paper: 0.18,
+  scanlines: 0.1,
+  linen: 0.14,
+  stipple: 0.15,
+  contour: 0.14,
+  wood: 0.16,
+  terrazzo: 0.14,
+  "noise-heavy": 0.2,
+};
+const TEXTURE_NAMES: Record<TextureKind, string> = {
+  grain: "Film grain",
+  halftone: "Halftone",
+  paper: "Paper fibre",
+  scanlines: "Scan lines",
+  linen: "Linen weave",
+  stipple: "Stipple ink",
+  contour: "Contour waves",
+  wood: "Woodgrain",
+  terrazzo: "Terrazzo chips",
+  "noise-heavy": "Heavy noise",
+};
 
 /** Textures and washes cover the whole page, on top, and multiply into what is under them. */
 export const TEXTURE_PIECES: readonly CollagePiece[] = [

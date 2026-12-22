@@ -1,0 +1,2 @@
+ALTER TABLE "designs" ADD COLUMN "deleted_at" timestamp with time zone;--> statement-breakpoint
+CREATE INDEX "designs_trash_idx" ON "designs" USING btree ("owner_id","deleted_at","id") WHERE "designs"."deleted_at" is not null;

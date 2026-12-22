@@ -12,11 +12,14 @@ import {
   type LayerTiming,
   type LoopKind,
   type MotionKind,
+  type MotionPath,
+  type Node,
   type NodeId,
   type Transform,
   type VideoTimeline,
 } from "@vash/schema";
 import type { Command } from "./commands";
+import { newNodeId } from "./insert";
 
 /**
  * Layer animations for video scenes. Each top-level layer can have an "in" motion (starts `delayMs`
@@ -84,6 +87,35 @@ export function easeCurve(easing: EasingKind | undefined, p: number): number {
   }
 }
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
+
+/** Evaluates a smooth Catmull-Rom motion path at `local` ms into the scene. */
+export function motionPathAt(mp: MotionPath, local: number): { dx: number; dy: number; rotation: number } {
+  const pts = mp.points;
+  if (pts.length < 2) return { dx: pts[0]?.x ?? 0, dy: pts[0]?.y ?? 0, rotation: 0 };
+  const raw = mp.durationMs > 0 ? clamp01((finite(local) - finite(mp.delayMs)) / mp.durationMs) : local >= mp.delayMs ? 1 : 0;
+  const u = easeCurve(mp.ease, raw) * (pts.length - 1);
+  const i = Math.min(pts.length - 2, Math.floor(u));
+  const t = u - i;
+  const p0 = pts[Math.max(0, i - 1)]!;
+  const p1 = pts[i]!;
+  const p2 = pts[i + 1]!;
+  const p3 = pts[Math.min(pts.length - 1, i + 2)]!;
+  const t2 = t * t;
+  const t3 = t2 * t;
+  const evalAxis = (a: number, b: number, c: number, d: number) =>
+    0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+  const derivAxis = (a: number, b: number, c: number, d: number) =>
+    0.5 * ((-a + c) + 2 * (2 * a - 5 * b + 4 * c - d) * t + 3 * (-a + 3 * b - 3 * c + d) * t2);
+  const dx = clean(evalAxis(p0.x, p1.x, p2.x, p3.x));
+  const dy = clean(evalAxis(p0.y, p1.y, p2.y, p3.y));
+  let rotation = 0;
+  if (mp.orient) {
+    const vx = derivAxis(p0.x, p1.x, p2.x, p3.x);
+    const vy = derivAxis(p0.y, p1.y, p2.y, p3.y);
+    if (Math.hypot(vx, vy) > 1e-4) rotation = clean((Math.atan2(vy, vx) * 180) / Math.PI);
+  }
+  return { dx, dy, rotation };
+}
 /** Lands and bounces twice, like a dropped ball. */
 function bounceOut(p: number): number {
   if (p < 0.55) return (p / 0.55) ** 2;
@@ -280,16 +312,17 @@ export function animateView(view: Doc, layers: VideoTimeline["layers"], local: n
     const baseTransform = kf ? kf.transform : node.transform;
     const baseOpacity = kf ? kf.opacity : node.opacity;
     const m = settings.animation ? motionAt(settings.animation, local, sceneMs, settings.timing) : REST;
-    if (!kf && !moves(m)) continue;
+    const path = settings.motionPath ? motionPathAt(settings.motionPath, local) : null;
+    if (!kf && !path && !moves(m)) continue;
     nodes ??= { ...view.nodes };
     nodes[id] = {
       ...node,
       opacity: clean(clamp01(baseOpacity * m.alpha)),
       transform: {
         ...baseTransform,
-        x: baseTransform.x + m.dx * view.artboard.width,
-        y: baseTransform.y + m.dy * view.artboard.height,
-        rotation: baseTransform.rotation + m.rotation,
+        x: baseTransform.x + m.dx * view.artboard.width + (path?.dx ?? 0),
+        y: baseTransform.y + m.dy * view.artboard.height + (path?.dy ?? 0),
+        rotation: baseTransform.rotation + m.rotation + (path?.rotation ?? 0),
         scaleX: baseTransform.scaleX * m.scale,
         scaleY: baseTransform.scaleY * m.scale * m.flip,
       },
@@ -426,9 +459,11 @@ export function setAnimation(doc: Doc, id: NodeId, animation: LayerAnimation | n
   const next: LayerSettings = {
     ...video.layers[id],
     animation: animation
-      ? animation.loop && LOOP_KINDS.includes(animation.loop)
-        ? { in: clampMotion(animation.in), out: clampMotion(animation.out), loop: animation.loop }
-        : { in: clampMotion(animation.in), out: clampMotion(animation.out) }
+      ? {
+          in: clampMotion(animation.in),
+          out: clampMotion(animation.out),
+          ...(animation.loop && LOOP_KINDS.includes(animation.loop) ? { loop: animation.loop } : {}),
+        }
       : null,
     clip: video.layers[id]?.clip ?? null,
   };
@@ -439,7 +474,7 @@ export function setAnimation(doc: Doc, id: NodeId, animation: LayerAnimation | n
 }
 
 /** True when a layer has no video settings left, so its entry can go. */
-export const isEmpty = (s: LayerSettings): boolean => s.animation === null && s.clip === null && !s.camera && !s.timing && !(s.keyframes?.length);
+export const isEmpty = (s: LayerSettings): boolean => s.animation === null && s.clip === null && !s.camera && !s.timing && !(s.keyframes?.length) && !s.motionPath;
 
 /** Sets (or with null, clears) the scene-local start/end timing window for layer `id`. */
 export function setLayerTiming(doc: Doc, id: NodeId, timing: LayerTiming | null): Command | null {
@@ -518,6 +553,97 @@ export function clearKeyframes(doc: Doc, id: NodeId): Command | null {
   return { type: "timeline", video: { ...video, layers }, root: doc.root, background: doc.artboard.background };
 }
 
+/** Staggers entrance delays across `ids` by `stepMs` per layer (gives sequential cascades). */
+export function planStaggerAnimation(doc: Doc, ids: readonly NodeId[], stepMs = 150, fallbackIn: MotionKind = "fade"): Command | null {
+  const video = doc.video;
+  const ordered = doc.root.filter((id) => ids.includes(id));
+  if (!video || ordered.length < 2) return null;
+  const layers: Record<NodeId, LayerSettings> = { ...video.layers };
+  const step = Math.max(0, Math.round(stepMs));
+  ordered.forEach((id, idx) => {
+    const prev = layers[id] ?? { animation: null, clip: null };
+    const anim = prev.animation ?? { in: { kind: fallbackIn, durationMs: 500, delayMs: 0 }, out: { kind: "fade", durationMs: 400, delayMs: 0 } };
+    layers[id] = {
+      ...prev,
+      animation: {
+        ...anim,
+        in: { ...anim.in, kind: anim.in.kind === "none" ? fallbackIn : anim.in.kind, durationMs: anim.in.durationMs || 500, delayMs: bounded(idx * step, LIMITS.sceneMsMax) },
+      },
+    };
+  });
+  return { type: "timeline", video: { ...video, layers }, root: doc.root, background: doc.artboard.background };
+}
+
+/** A keyframe written relative to a layer's resting place, size and opacity. Presets use these; documents store `LayerKeyframe`. */
+export interface RelativeKeyframe {
+  timeMs: number;
+  dx?: number;
+  dy?: number;
+  scale?: number;
+  rotation?: number;
+  opacity?: number;
+  easing?: EasingKind;
+}
+
+/** `keyframes` as they are stored for `node`: absolute values, each with an id. */
+export function toLayerKeyframes(node: Pick<Node, "transform" | "opacity">, keyframes: readonly RelativeKeyframe[]): LayerKeyframe[] {
+  const { x, y, scaleX, scaleY, rotation } = node.transform;
+  return keyframes
+    .slice(0, LIMITS.keyframesMax)
+    .map((k) => ({
+      id: newNodeId(),
+      timeMs: bounded(k.timeMs, LIMITS.sceneMsMax),
+      ...(k.dx !== undefined ? { x: x + k.dx } : {}),
+      ...(k.dy !== undefined ? { y: y + k.dy } : {}),
+      ...(k.scale !== undefined ? { scaleX: scaleX * k.scale, scaleY: scaleY * k.scale } : {}),
+      ...(k.rotation !== undefined ? { rotation: rotation + k.rotation } : {}),
+      ...(k.opacity !== undefined ? { opacity: clamp01(node.opacity * k.opacity) } : {}),
+      ...(k.easing ? { easing: k.easing } : {}),
+    }))
+    .sort((a, b) => a.timeMs - b.timeMs);
+}
+
+/** Replaces a layer's keyframes with ones written relative to where it rests now, or clears them with null. */
+export function setKeyframes(doc: Doc, id: NodeId, keyframes: readonly RelativeKeyframe[] | null): Command | null {
+  const video = doc.video;
+  const node = doc.nodes[id];
+  if (!video || !node) return null;
+  if (!keyframes?.length) return clearKeyframes(doc, id);
+  const prev = video.layers[id];
+  const next: LayerSettings = { animation: prev?.animation ?? null, clip: prev?.clip ?? null, ...prev, keyframes: toLayerKeyframes(node, keyframes) };
+  return { type: "timeline", video: { ...video, layers: { ...video.layers, [id]: next } }, root: doc.root, background: doc.artboard.background };
+}
+
+/** Sets or clears a smooth motion path for top-level layer `id`. */
+export function setMotionPath(doc: Doc, id: NodeId, motionPath: MotionPath | null): Command | null {
+  const video = doc.video;
+  if (!video) return null;
+  const layers: Record<NodeId, LayerSettings> = { ...video.layers };
+  const prev = video.layers[id] ?? { animation: null, clip: null };
+  const next: LayerSettings = { ...prev };
+  if (motionPath && motionPath.points.length >= 2) {
+    next.motionPath = {
+      ...motionPath,
+      points: motionPath.points.slice(0, LIMITS.motionPathPointsMax),
+      durationMs: Math.max(LIMITS.transitionMsMin, bounded(motionPath.durationMs, LIMITS.sceneMsMax)),
+      delayMs: bounded(motionPath.delayMs, LIMITS.sceneMsMax),
+    };
+  } else {
+    delete next.motionPath;
+  }
+  if (isEmpty(next)) delete layers[id];
+  else layers[id] = next;
+  if (JSON.stringify(layers) === JSON.stringify(video.layers)) return null;
+  return { type: "timeline", video: { ...video, layers }, root: doc.root, background: doc.artboard.background };
+}
+
+export const MOTION_PATH_PRESETS: Array<{ name: string; points: Array<{ x: number; y: number }> }> = [
+  { name: "Arc up", points: [{ x: 0, y: 0 }, { x: 140, y: -120 }, { x: 280, y: 0 }] },
+  { name: "Arc down", points: [{ x: 0, y: 0 }, { x: 140, y: 120 }, { x: 280, y: 0 }] },
+  { name: "Wave", points: [{ x: 0, y: 0 }, { x: 100, y: -70 }, { x: 200, y: 70 }, { x: 300, y: 0 }] },
+  { name: "Loop", points: [{ x: 0, y: 0 }, { x: 90, y: -90 }, { x: 0, y: -180 }, { x: -90, y: -90 }, { x: 0, y: 0 }] },
+];
+
 /**
  * Sets (or with null, removes) the camera move of frame `id`, which must hold a photo or clip.
  * Keeps the frame's animation and clip settings. Null when there's nothing to do.
@@ -557,4 +683,7 @@ export const ANIMATION_PRESETS: { name: string; animation: LayerAnimation }[] = 
   { name: "Bounce", animation: { in: { kind: "bounce", durationMs: 900, delayMs: 0 }, out: { kind: "fade", durationMs: 400, delayMs: 0 } } },
   { name: "Flip", animation: { in: { kind: "flip", durationMs: 600, delayMs: 0 }, out: { kind: "flip", durationMs: 500, delayMs: 0 } } },
   { name: "Wipe", animation: { in: { kind: "wipe", durationMs: 700, delayMs: 0 }, out: { kind: "fade", durationMs: 400, delayMs: 0 } } },
+  { name: "Punch", animation: { in: { kind: "pop", durationMs: 420, delayMs: 0 }, out: { kind: "zoom-out", durationMs: 320, delayMs: 0 } } },
+  { name: "Drift", animation: { in: { kind: "slide-left", durationMs: 850, delayMs: 0, easing: "ease-in-out" }, out: { kind: "fade", durationMs: 500, delayMs: 0 }, loop: "float" } },
+  { name: "Snap", animation: { in: { kind: "slide-up", durationMs: 360, delayMs: 0 }, out: { kind: "slide-down", durationMs: 300, delayMs: 0 } } },
 ];

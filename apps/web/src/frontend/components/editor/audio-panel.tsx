@@ -1,14 +1,34 @@
 "use client";
 
-import { addAudioTrack, removeAudioTrack, timelineDuration, updateAudioTrack, type AudioTrackPatch, type Editor } from "@vash/engine";
-import { type AudioAssetRef, LIMITS } from "@vash/schema";
-import { Music, Trash2, Upload } from "lucide-react";
+import {
+  addAudioTrack,
+  addBeatMarkers,
+  AUDIO_EQ_PROFILES,
+  estimateAudioLoudnessHealth,
+  planCrossfadeAudioTracks,
+  planGenerateBeatMarkers,
+  planMasterOutroAudioFade,
+  planMixBalance,
+  planSequenceAudioEndToEnd,
+  planSfxAtSceneCuts,
+  planTrimAudioAtPlayhead,
+  removeAudioTrack,
+  runPlan,
+  splitAudioTrack,
+  timelineDuration,
+  updateAudioTrack,
+  type AudioTrackPatch,
+  type Editor,
+} from "@vash/engine";
+import { type AudioAssetRef, type AudioTrack, LIMITS } from "@vash/schema";
+import { Music, Scissors, Trash2, Upload } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { GlassSurface } from "@/frontend/components/ui/glass-surface";
 import { ApiError, AUDIO_ACCEPT, getMe, listSounds, uploadAudio, type Photo } from "@/frontend/lib/api";
+import { useWaveformPeaks } from "@/frontend/lib/audio-waveform";
 import { formatTime } from "@/frontend/lib/video-playback";
-import { NumberField, Row, Section, Slider, Switch } from "./fields";
+import { NumberField, Row, Section, SelectField, Slider, Switch } from "./fields";
 
 const SOUND_MIMES = ["audio/mpeg", "audio/mp4", "audio/wav", "audio/ogg"] as const;
 
@@ -197,18 +217,36 @@ export function AudioPanel({ editor, getPlayheadMs }: { editor: Editor | null; g
               <div key={track.id} className="flex flex-col gap-2 rounded-xl bg-field p-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate text-[12px] font-medium">{track.name || "Sound"}</span>
-                  <button
-                    type="button"
-                    aria-label={`Remove ${track.name || "sound"} from this video`}
-                    onClick={() => {
-                      const cmd = removeAudioTrack(editor.core.doc, track.id);
-                      if (cmd) editor.core.dispatch(cmd);
-                    }}
-                    className="flex size-6 items-center justify-center rounded-md text-muted hover:bg-line hover:text-text"
-                  >
-                    <Trash2 aria-hidden className="size-3.5" />
-                  </button>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      aria-label={`Split ${track.name || "sound"} at playhead`}
+                      title="Split track at playhead"
+                      disabled={tracks.length >= LIMITS.audioTracksMax}
+                      onClick={() => {
+                        const at = Math.max(0, Math.round(getPlayheadMs ? getPlayheadMs() : track.startMs + 1000));
+                        const cmd = splitAudioTrack(editor.core.doc, track.id, at);
+                        if (cmd) editor.core.dispatch(cmd);
+                        else editor.core.setChrome({ notice: "Move the playhead inside the track to split it." });
+                      }}
+                      className="flex size-6 items-center justify-center rounded-md text-muted hover:bg-line hover:text-text disabled:opacity-40"
+                    >
+                      <Scissors aria-hidden className="size-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Remove ${track.name || "sound"} from this video`}
+                      onClick={() => {
+                        const cmd = removeAudioTrack(editor.core.doc, track.id);
+                        if (cmd) editor.core.dispatch(cmd);
+                      }}
+                      className="flex size-6 items-center justify-center rounded-md text-muted hover:bg-line hover:text-text"
+                    >
+                      <Trash2 aria-hidden className="size-3.5" />
+                    </button>
+                  </div>
                 </div>
+                <WaveformStrip assetId={track.assetId} />
                 <Row label="Starts at">
                   <div className="w-[132px]">
                     <NumberField
@@ -255,6 +293,82 @@ export function AudioPanel({ editor, getPlayheadMs }: { editor: Editor | null; g
                   </div>
                 </Row>
                 <Slider label="Volume" value={track.volume} min={0} max={1} step={0.05} onChange={(volume) => set({ volume })} />
+                <div className="grid grid-cols-2 gap-2">
+                  <NumberField
+                    label="In"
+                    suffix="s"
+                    name={`Fade in of ${track.name || "sound"} in seconds`}
+                    value={(track.fadeInMs ?? 0) / 1000}
+                    min={0}
+                    max={LIMITS.audioFadeMsMax / 1000}
+                    step={0.5}
+                    digits={1}
+                    onCommit={(s) => set({ fadeInMs: Math.round(s * 1000) })}
+                  />
+                  <NumberField
+                    label="Out"
+                    suffix="s"
+                    name={`Fade out of ${track.name || "sound"} in seconds`}
+                    value={(track.fadeOutMs ?? 0) / 1000}
+                    min={0}
+                    max={LIMITS.audioFadeMsMax / 1000}
+                    step={0.5}
+                    digits={1}
+                    onCommit={(s) => set({ fadeOutMs: Math.round(s * 1000) })}
+                  />
+                </div>
+                <Slider
+                  label="Speed"
+                  value={track.speed ?? 1}
+                  min={LIMITS.audioSpeedMin}
+                  max={LIMITS.audioSpeedMax}
+                  step={0.05}
+                  readout={(v) => `${v.toFixed(2)}×`}
+                  onChange={(speed) => set({ speed })}
+                />
+                <Row label="EQ profile">
+                  <div className="w-[144px]">
+                    <SelectField
+                      name={`EQ for ${track.name || "sound"}`}
+                      value={track.eqPreset ?? "flat"}
+                      onChange={(eqPreset) => set({ eqPreset: eqPreset as AudioTrack["eqPreset"] })}
+                    >
+                      {AUDIO_EQ_PROFILES.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.label}
+                        </option>
+                      ))}
+                    </SelectField>
+                  </div>
+                </Row>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const cmd = planTrimAudioAtPlayhead(editor.core.doc, track.id, Math.max(0, Math.round(getPlayheadMs ? getPlayheadMs() : 0)), "start");
+                      if (cmd) editor.core.dispatch(cmd);
+                    }}
+                    className="h-7 rounded-lg bg-bg px-2 text-[11px] font-medium hover:bg-line"
+                  >
+                    Trim in here
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const cmd = planTrimAudioAtPlayhead(editor.core.doc, track.id, Math.max(0, Math.round(getPlayheadMs ? getPlayheadMs() : 0)), "end");
+                      if (cmd) editor.core.dispatch(cmd);
+                    }}
+                    className="h-7 rounded-lg bg-bg px-2 text-[11px] font-medium hover:bg-line"
+                  >
+                    Trim out here
+                  </button>
+                </div>
+                <Row label="Mute">
+                  <Switch checked={Boolean(track.muted)} label="Mute this track" onChange={(muted) => set({ muted })} />
+                </Row>
+                <Row label="Duck under speech">
+                  <Switch checked={Boolean(track.duck)} label="Duck volume under speech and clips" onChange={(duck) => set({ duck })} />
+                </Row>
                 <Row label="Loop">
                   <Switch checked={track.loop} label="Loop this sound" onChange={(loop) => set({ loop })} />
                 </Row>
@@ -263,6 +377,101 @@ export function AudioPanel({ editor, getPlayheadMs }: { editor: Editor | null; g
           })}
         </Section>
       )}
+      {editor && video && (
+        <Section title="Beat markers & mix" collapsible defaultOpen>
+          {tracks.length > 0 && (() => {
+            const health = estimateAudioLoudnessHealth(editor.core.doc);
+            return (
+              <div className="flex flex-col gap-1 rounded-lg bg-field px-2.5 py-2 text-[11px]">
+                <span className="font-medium text-text">Active tracks: {health.unmutedTracks} (peak sum {health.peakSum})</span>
+                {health.warning && <span className="text-muted">{health.warning}</span>}
+              </div>
+            );
+          })()}
+          <div className="grid grid-cols-3 gap-1.5">
+            {[90, 120, 140].map((bpm) => (
+              <button
+                key={bpm}
+                type="button"
+                onClick={() => {
+                  const cmd = addBeatMarkers(editor.core.doc, bpm, Math.max(0, Math.round(getPlayheadMs ? getPlayheadMs() : 0)));
+                  if (cmd) editor.core.dispatch(cmd);
+                }}
+                className="h-8 rounded-lg bg-field px-2 text-[12px] font-medium hover:bg-line"
+              >
+                {bpm} BPM
+              </button>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={() => runPlan(editor.core, planGenerateBeatMarkers(editor.core.doc, 120, true, editor.core.mode))}
+              className="h-7 rounded-lg bg-field px-2 text-[11px] font-medium hover:bg-line"
+            >
+              120 BPM bars
+            </button>
+            <button
+              type="button"
+              onClick={() => runPlan(editor.core, planSfxAtSceneCuts(editor.core.doc, "whoosh", 0.6, editor.core.mode))}
+              className="h-7 rounded-lg bg-field px-2 text-[11px] font-medium hover:bg-line"
+            >
+              SFX at scene cuts
+            </button>
+          </div>
+          {tracks.length > 0 && (
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  const cmd = planMixBalance(editor.core.doc);
+                  if (cmd) editor.core.dispatch(cmd);
+                }}
+                className="h-7 rounded-lg bg-field px-2 text-[11px] font-medium hover:bg-line"
+              >
+                Auto balance mix
+              </button>
+              <button
+                type="button"
+                disabled={tracks.length < 2}
+                onClick={() => {
+                  const cmd = planCrossfadeAudioTracks(editor.core.doc, 800);
+                  if (cmd) editor.core.dispatch(cmd);
+                }}
+                className="h-7 rounded-lg bg-field px-2 text-[11px] font-medium hover:bg-line disabled:opacity-40"
+              >
+                Crossfade tracks
+              </button>
+              <button
+                type="button"
+                disabled={tracks.length < 2}
+                onClick={() => runPlan(editor.core, planSequenceAudioEndToEnd(editor.core.doc, 0, editor.core.mode))}
+                className="h-7 rounded-lg bg-field px-2 text-[11px] font-medium hover:bg-line disabled:opacity-40"
+              >
+                Sequence end-to-end
+              </button>
+              <button
+                type="button"
+                onClick={() => runPlan(editor.core, planMasterOutroAudioFade(editor.core.doc, 1500, editor.core.mode))}
+                className="h-7 rounded-lg bg-field px-2 text-[11px] font-medium hover:bg-line"
+              >
+                1.5s outro fade
+              </button>
+            </div>
+          )}
+        </Section>
+      )}
     </>
+  );
+}
+
+function WaveformStrip({ assetId }: { assetId: string }) {
+  const peaks = useWaveformPeaks(assetId);
+  return (
+    <div aria-hidden className="flex h-7 items-center gap-[2px] rounded-lg bg-bg2 px-1.5">
+      {peaks.map((p, i) => (
+        <span key={i} className="min-w-[2px] flex-1 rounded-sm bg-text/55" style={{ height: `${Math.round(p * 100)}%` }} />
+      ))}
+    </div>
   );
 }

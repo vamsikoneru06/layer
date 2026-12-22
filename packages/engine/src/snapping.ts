@@ -1,4 +1,4 @@
-import type { Doc, NodeId } from "@vash/schema";
+import type { Doc, LayoutGrid, NodeId } from "@vash/schema";
 import { worldBounds } from "./hit-test";
 import type { Box } from "./math";
 import { drawOrder, parentOf } from "./scene";
@@ -61,6 +61,29 @@ function isOrInside(doc: Doc, id: NodeId, exclude: ReadonlySet<NodeId>): boolean
   return false;
 }
 
+/** Strips for a visible layout grid: columns along X and optional rows along Y, in artboard pixels. */
+export function layoutGridBands(artboardWidth: number, artboardHeight: number, grid: LayoutGrid | null | undefined): {
+  columns: Array<{ from: number; size: number }>;
+  rows: Array<{ from: number; size: number }>;
+} {
+  if (!grid || !grid.visible) return { columns: [], rows: [] };
+  const columns: Array<{ from: number; size: number }> = [];
+  const availW = artboardWidth - 2 * grid.margin - Math.max(0, grid.columns - 1) * grid.gutter;
+  if (grid.columns >= 1 && availW > 0) {
+    const cw = availW / grid.columns;
+    for (let i = 0; i < grid.columns; i++) columns.push({ from: grid.margin + i * (cw + grid.gutter), size: cw });
+  }
+  const rows: Array<{ from: number; size: number }> = [];
+  const rowCount = grid.rows ?? 0;
+  const rowGutter = grid.rowGutter ?? 0;
+  const availH = artboardHeight - 2 * grid.margin - Math.max(0, rowCount - 1) * rowGutter;
+  if (rowCount >= 1 && availH > 0) {
+    const rh = availH / rowCount;
+    for (let i = 0; i < rowCount; i++) rows.push({ from: grid.margin + i * (rh + rowGutter), size: rh });
+  }
+  return { columns, rows };
+}
+
 export function createSnapper(doc: Doc, exclude: ReadonlySet<NodeId>, options: SnapOptions = DEFAULT_SNAP): Snapper {
   const { width, height } = doc.artboard;
   const xs: Target[] = options.objects ? [0, width / 2, width].map((at) => ({ at, from: 0, to: height })) : [];
@@ -68,6 +91,13 @@ export function createSnapper(doc: Doc, exclude: ReadonlySet<NodeId>, options: S
   for (const at of options.guides.x) xs.push({ at, from: 0, to: height });
   for (const at of options.guides.y) ys.push({ at, from: 0, to: width });
   if (options.objects) {
+    const bands = layoutGridBands(width, height, doc.artboard.layoutGrid);
+    for (const c of bands.columns) {
+      xs.push({ at: c.from, from: 0, to: height }, { at: c.from + c.size, from: 0, to: height });
+    }
+    for (const r of bands.rows) {
+      ys.push({ at: r.from, from: 0, to: width }, { at: r.from + r.size, from: 0, to: width });
+    }
     for (const id of drawOrder(doc)) {
       if (isOrInside(doc, id, exclude)) continue;
       const b = worldBounds(doc, id);
@@ -241,4 +271,78 @@ export function spacingSnap(box: Box, others: Box[], threshold: number): Spacing
     ...(matchAxis("y", moved, others, gaps.y, EXACT)?.indicators ?? []),
   ];
   return { dx, dy, indicators };
+}
+
+/** A distance measurement line shown while holding Alt over another layer or the artboard. */
+export interface MeasureLine {
+  axis: Axis;
+  from: number;
+  to: number;
+  at: number;
+  distance: number;
+}
+
+function selectionWorldBox(doc: Doc, selection: readonly NodeId[]): Box | null {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  let found = false;
+  for (const id of selection) {
+    const b = worldBounds(doc, id);
+    if (!b) continue;
+    found = true;
+    minX = Math.min(minX, b.minX);
+    minY = Math.min(minY, b.minY);
+    maxX = Math.max(maxX, b.maxX);
+    maxY = Math.max(maxY, b.maxY);
+  }
+  return found ? { minX, minY, maxX, maxY } : null;
+}
+
+const pushMeasure = (out: MeasureLine[], axis: Axis, a: number, b: number, at: number) => {
+  const d = Math.abs(b - a);
+  if (d >= 0.5) out.push({ axis, from: Math.min(a, b), to: Math.max(a, b), at, distance: d });
+};
+
+/** Computes distance lines between the current selection and `hoverId` (or the artboard edges when null). */
+export function measureDistanceLines(doc: Doc, selection: readonly NodeId[], hoverId: NodeId | null): MeasureLine[] {
+  if (selection.length === 0) return [];
+  const sel = selectionWorldBox(doc, selection);
+  if (!sel) return [];
+  const out: MeasureLine[] = [];
+  const cx = (sel.minX + sel.maxX) / 2;
+  const cy = (sel.minY + sel.maxY) / 2;
+
+  if (!hoverId || selection.includes(hoverId)) {
+    const { width, height } = doc.artboard;
+    if (sel.minX > 0) pushMeasure(out, "x", 0, sel.minX, cy);
+    if (sel.maxX < width) pushMeasure(out, "x", sel.maxX, width, cy);
+    if (sel.minY > 0) pushMeasure(out, "y", 0, sel.minY, cx);
+    if (sel.maxY < height) pushMeasure(out, "y", sel.maxY, height, cx);
+    return out;
+  }
+
+  const target = worldBounds(doc, hoverId);
+  if (!target) return [];
+
+  const yOverlap = overlap({ lo: sel.minY, hi: sel.maxY }, { lo: target.minY, hi: target.maxY });
+  const xOverlap = overlap({ lo: sel.minX, hi: sel.maxX }, { lo: target.minX, hi: target.maxX });
+  const xAt = yOverlap ? (yOverlap.lo + yOverlap.hi) / 2 : cy;
+  const yAt = xOverlap ? (xOverlap.lo + xOverlap.hi) / 2 : cx;
+
+  if (sel.maxX < target.minX) pushMeasure(out, "x", sel.maxX, target.minX, xAt);
+  else if (target.maxX < sel.minX) pushMeasure(out, "x", target.maxX, sel.minX, xAt);
+  else {
+    pushMeasure(out, "x", sel.minX, target.minX, cy);
+    pushMeasure(out, "x", sel.maxX, target.maxX, cy);
+  }
+
+  if (sel.maxY < target.minY) pushMeasure(out, "y", sel.maxY, target.minY, yAt);
+  else if (target.maxY < sel.minY) pushMeasure(out, "y", target.maxY, sel.minY, yAt);
+  else {
+    pushMeasure(out, "y", sel.minY, target.minY, cx);
+    pushMeasure(out, "y", sel.maxY, target.maxY, cx);
+  }
+  return out;
 }

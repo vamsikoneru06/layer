@@ -1,12 +1,31 @@
 import { LIMITS, type Doc, type NodeId } from "@vash/schema";
 import type { Command } from "./commands";
 import { History } from "./history";
-import type { Box } from "./math";
+import type { Box, Point } from "./math";
+import type { AnchorPath } from "./pen";
 import { checkPolicy, LOCKED, type EditMode } from "./policy";
 import { isPlaced } from "./scene";
-import { DEFAULT_SNAP, type Guide, type SnapOptions, type SpacingIndicator } from "./snapping";
+import { DEFAULT_SNAP, type Guide, type MeasureLine, type SnapOptions, type SpacingIndicator } from "./snapping";
 import { limitText } from "./text";
 import type { Viewport } from "./viewport";
+
+/** Guide overlays drawn lightly over the canvas (view-only, not part of the document). */
+export type GuideOverlayMode = "none" | "thirds" | "golden" | "diagonal" | "crosshair" | "spiral" | "polar" | "isometric" | "print-trim";
+
+/** Ruler measurement unit (rendered via 96 DPI conversion). */
+export type RulerUnit = "px" | "in" | "cm" | "mm";
+
+/** Simulated colorblind vision modes for live accessibility checks. */
+export type ColorVisionMode = "none" | "protanopia" | "deuteranopia" | "tritanopia" | "achromatopsia";
+
+/** Live distance/angle HUD shown while measuring or dragging with Alt. */
+export interface MeasureHud {
+  dx: number;
+  dy: number;
+  dist: number;
+  angle: number;
+  at: Point;
+}
 
 /** Everything the UI reads. A new object is published on every change (for useSyncExternalStore). */
 export interface EditorState {
@@ -18,6 +37,8 @@ export interface EditorState {
   guides: readonly Guide[];
   /** Equal-spacing markers shown while a move snaps to an equal gap. Empty outside a move. */
   spacing: SpacingIndicator[];
+  /** Distance lines shown while holding Alt over another layer or the artboard. */
+  measureLines: readonly MeasureLine[];
   marquee: Box | null;
   dragging: boolean;
   /** Any selected layer is content-only (and we're not in Author Mode): no move/resize. */
@@ -30,10 +51,70 @@ export interface EditorState {
   editing: NodeId | null;
   /** The frame whose photo is being moved and zoomed (after a double-click), if any. */
   cropping: NodeId | null;
+  /** The eraser's outline under the pointer (artboard units) while the draw tool erases; null otherwise. */
+  brush: { at: Point; radius: number } | null;
+  /** The path the pen tool is drawing, in artboard units, or null. */
+  penPath: AnchorPath | null;
+  /** The path shape whose points are being edited (after a double-click), or null. */
+  pointEditing: NodeId | null;
+  /** View-only wireframe outline mode (renders hairlines without fills or images). */
+  wireframe: boolean;
+  /** Most recently sampled `#RRGGBB` hex from the eyedropper tool, if any. */
+  pickedColor: string | null;
+  /** View-only before/after filter compare toggle: temporarily shows photos unfiltered. */
+  compareOriginal: boolean;
+  /** Freehand/polygon lasso points while selecting in Lasso tool, or null. */
+  lassoPoints: Point[] | null;
+  /** Live cut segment while dragging in Knife tool, or null. */
+  knifeSegment: [Point, Point] | null;
+  /** Alt measurement distance & angle HUD badge, or null. */
+  measureHud: MeasureHud | null;
+  /** View-only 1px pixel grid overlay at >= 4x zoom. */
+  pixelGrid: boolean;
+  /** View-only composition overlay (thirds, golden ratio, diagonals, center crosshair). */
+  guideOverlay: GuideOverlayMode;
+  /** View-only transparency checkerboard drawn under the artboard. */
+  transparencyGrid: boolean;
+  /** View-only isolated solo layer id (dims siblings to 12% opacity). */
+  soloLayerId: NodeId | null;
+  /** View-only canvas colour vision simulation mode. */
+  colorVision: ColorVisionMode;
+  /** View-only split-view before/wireframe compare divider (null = off). */
+  splitCompare: number | null;
+  /** Ruler unit display mode. */
+  rulerUnit: RulerUnit;
   prefs: EditorPrefs;
 }
 
-type Chrome = Pick<EditorState, "hover" | "guides" | "spacing" | "marquee" | "dragging" | "viewport" | "notice" | "editing" | "cropping">;
+type Chrome = Pick<
+  EditorState,
+  | "hover"
+  | "guides"
+  | "spacing"
+  | "measureLines"
+  | "marquee"
+  | "dragging"
+  | "viewport"
+  | "notice"
+  | "editing"
+  | "cropping"
+  | "brush"
+  | "penPath"
+  | "pointEditing"
+  | "wireframe"
+  | "pickedColor"
+  | "compareOriginal"
+  | "lassoPoints"
+  | "knifeSegment"
+  | "measureHud"
+  | "pixelGrid"
+  | "guideOverlay"
+  | "transparencyGrid"
+  | "soloLayerId"
+  | "colorVision"
+  | "splitCompare"
+  | "rulerUnit"
+>;
 
 /** Editor display and editing options the app sets (from its preferences). Not part of the document. */
 export interface EditorPrefs {
@@ -56,7 +137,7 @@ export class EditorCore {
   readonly history: History;
   readonly mode: EditMode;
   #selection: readonly NodeId[] = [];
-  #chrome: Chrome = { hover: null, guides: [], spacing: [], marquee: null, dragging: false, viewport: { zoom: 1, panX: 0, panY: 0 }, notice: null, editing: null, cropping: null };
+  #chrome: Chrome = { hover: null, guides: [], spacing: [], measureLines: [], marquee: null, dragging: false, viewport: { zoom: 1, panX: 0, panY: 0 }, notice: null, editing: null, cropping: null, brush: null, penPath: null, pointEditing: null, wireframe: false, pickedColor: null, compareOriginal: false, lassoPoints: null, knifeSegment: null, measureHud: null, pixelGrid: false, guideOverlay: "none", transparencyGrid: false, soloLayerId: null, colorVision: "none", splitCompare: null, rulerUnit: "px" };
   #prefs: EditorPrefs;
   #state: EditorState;
   #listeners = new Set<() => void>();

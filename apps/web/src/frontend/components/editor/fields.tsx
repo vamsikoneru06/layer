@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { Children, Fragment, isValidElement, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/frontend/lib/utils";
@@ -58,7 +59,7 @@ export function NumberField({
 
   return (
     <label className={cn(FIELD, disabled && "opacity-45")}>
-      <span aria-hidden className="w-3.5 flex-none text-center text-[12px] text-muted">
+      <span aria-hidden className="min-w-3.5 flex-none whitespace-nowrap text-center text-[12px] text-muted">
         {label}
       </span>
       <input
@@ -409,11 +410,48 @@ export function Row({ label, children }: { label: string; children: ReactNode })
   );
 }
 
-export function Section({ title, id, children }: { title: string; id?: string; children: ReactNode }) {
+export function Section({
+  title,
+  id,
+  children,
+  collapsible,
+  defaultOpen = true,
+  badge,
+}: {
+  title: string;
+  id?: string;
+  children: ReactNode;
+  collapsible?: boolean;
+  defaultOpen?: boolean;
+  badge?: string;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  if (!collapsible) {
+    return (
+      <section id={id} className="scroll-mt-3 flex flex-col gap-2.5 border-t-[.5px] border-line pt-3.5 first:border-t-0 first:pt-0">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="font-semibold">{title}</h3>
+          {badge && <span className="rounded-md bg-field px-1.5 py-0.5 text-[10px] font-medium text-muted">{badge}</span>}
+        </div>
+        {children}
+      </section>
+    );
+  }
   return (
     <section id={id} className="scroll-mt-3 flex flex-col gap-2.5 border-t-[.5px] border-line pt-3.5 first:border-t-0 first:pt-0">
-      <h3 className="font-semibold">{title}</h3>
-      {children}
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="flex w-full items-center justify-between gap-2 text-left text-text hover:opacity-80"
+      >
+        <span className="flex items-center gap-1.5 font-semibold">
+          {open ? <ChevronDown aria-hidden className="size-3.5 text-muted" /> : <ChevronRight aria-hidden className="size-3.5 text-muted" />}
+          {title}
+        </span>
+        {badge && <span className="rounded-md bg-field px-1.5 py-0.5 text-[10px] font-medium text-muted">{badge}</span>}
+      </button>
+      {open && children}
     </section>
   );
 }

@@ -5,8 +5,9 @@ import { twoFactorStatus } from "../auth/two-factor";
 import type { Deps } from "../deps";
 import { readJson } from "../http/body";
 import { endpoint } from "../http/endpoint";
-import { unprocessable } from "../http/problem";
+import { notFound, unprocessable } from "../http/problem";
 import { RATE_LIMITS } from "../rate-limit/rules";
+import { endOtherSessions, endSession, listSessions } from "./sessions";
 import { deleteAccount, exportAccount, getProfile, toProfile, updateProfile } from "./service";
 
 const RESERVED_HANDLES = new Set([
@@ -55,6 +56,23 @@ export function meHandlers(deps: Deps) {
       const headers = new Headers();
       for (const cookie of expiredSessionCookies(deps.config)) headers.append("set-cookie", cookie);
       return new Response(null, { status: 204, headers });
+    }),
+
+    sessions: endpoint(deps, { auth: "user", rateLimit: readLimit }, async ({ user }) => {
+      const rows = await listSessions(deps.db, user.id, deps.now());
+      return Response.json(rows.map((s) => ({ ...s, createdAt: s.createdAt.toISOString(), lastUsedAt: s.lastUsedAt.toISOString(), current: s.id === user.sessionId })));
+    }),
+
+    // This device signs out through Better Auth, which also clears its cookie.
+    endSession: endpoint(deps, { auth: "user", rateLimit: writeLimit }, async ({ user, params }) => {
+      if (params.id === user.sessionId) throw unprocessable("This is the device you're using. Use Sign out instead.");
+      if (!(await endSession(deps.db, user.id, params.id ?? ""))) throw notFound();
+      return new Response(null, { status: 204 });
+    }),
+
+    endOtherSessions: endpoint(deps, { auth: "user", rateLimit: writeLimit }, async ({ user }) => {
+      if (!user.sessionId) throw unprocessable("Sign in on this device first.");
+      return Response.json({ ended: await endOtherSessions(deps.db, user.id, user.sessionId) });
     }),
 
     export: endpoint(deps, { auth: "user", rateLimit: { name: "accountExport", rule: RATE_LIMITS.accountExport, by: "user" } }, async ({ user }) => {

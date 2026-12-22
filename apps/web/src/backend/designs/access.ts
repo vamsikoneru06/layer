@@ -1,4 +1,4 @@
-import { and, eq, or, sql } from "drizzle-orm";
+import { and, eq, isNull, or, sql } from "drizzle-orm";
 import { designMembers, designs } from "../../database/schema";
 import type { Db } from "../../database/types";
 import { forbidden, notFound } from "../http/problem";
@@ -12,7 +12,7 @@ export interface Access {
 }
 
 /**
- * The caller's access to a design they own or edit, or 404 for anyone else (never 403, so ids don't leak). Services
+ * The caller's access to a design they own or edit, or 404 for anyone else (never 403, so ids don't leak) and for one in Trash. Services
  * then filter by `ownerId` as before; row-level security lets an editor's queries through (migration 0013).
  */
 export async function editAccess(db: Db, userId: string, designId: string): Promise<Access> {
@@ -20,7 +20,7 @@ export async function editAccess(db: Db, userId: string, designId: string): Prom
   const [row] = await db
     .select({ ownerId: designs.ownerId })
     .from(designs)
-    .where(and(eq(designs.id, designId), or(eq(designs.ownerId, userId), member)));
+    .where(and(eq(designs.id, designId), isNull(designs.deletedAt), or(eq(designs.ownerId, userId), member)));
   if (!row) throw notFound();
   return { ownerId: row.ownerId, role: row.ownerId === userId ? "owner" : "editor" };
 }

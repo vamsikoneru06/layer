@@ -1,4 +1,4 @@
-import { LIMITS, type Doc, type GroupNode, type Node, type NodeId } from "@vash/schema";
+import { LIMITS, type AutoLayout, type Doc, type GroupNode, type Node, type NodeId } from "@vash/schema";
 import type { Command } from "./commands";
 import { newNodeId } from "./insert";
 import { aabb, boxCorners, decompose, fromTransform, matricesClose, multiply } from "./math";
@@ -96,4 +96,68 @@ export function planUngroup(doc: Doc, ids: readonly NodeId[], mode: EditMode): P
     select.push(...lifted.map((nodes) => nodes[0]!.id));
   }
   return allowed(doc, { type: "batch", commands }, mode, select);
+}
+
+/** Builds commands to flow a group's children into a clean row or column auto-layout stack and fit the group box. */
+export function relayoutGroupCommands(doc: Doc, groupId: NodeId, layoutOverride?: AutoLayout | null): Command[] {
+  const g = doc.nodes[groupId];
+  if (g?.type !== "group") return [];
+  const layout = layoutOverride === undefined ? g.layout : layoutOverride;
+  if (!layout) return [{ type: "update", id: groupId, patch: { layout: null } }];
+
+  const items = g.children.map((id) => doc.nodes[id]).filter((n): n is Node => n !== undefined && n.visible);
+  if (items.length === 0) return [{ type: "update", id: groupId, patch: { layout } }];
+
+  const isRow = layout.direction === "row";
+  const sizes = items.map((n) => ({
+    id: n.id,
+    transform: n.transform,
+    w: Math.max(1, n.width * Math.abs(n.transform.scaleX)),
+    h: Math.max(1, n.height * Math.abs(n.transform.scaleY)),
+  }));
+  const mainSum = sizes.reduce((sum, s) => sum + (isRow ? s.w : s.h), 0);
+  const crossMax = Math.max(...sizes.map((s) => (isRow ? s.h : s.w)));
+  const totalMain = mainSum + layout.gap * Math.max(0, sizes.length - 1) + layout.padding * 2;
+  const totalCross = crossMax + layout.padding * 2;
+
+  const commands: Command[] = [{
+    type: "update",
+    id: groupId,
+    patch: {
+      layout,
+      width: Math.max(1, Math.round(isRow ? totalMain : totalCross)),
+      height: Math.max(1, Math.round(isRow ? totalCross : totalMain)),
+    },
+  }];
+
+  let cursor = -totalMain / 2 + layout.padding;
+  for (const s of sizes) {
+    const mainSize = isRow ? s.w : s.h;
+    const crossSize = isRow ? s.h : s.w;
+    const mainPos = cursor + mainSize / 2;
+    const crossPos =
+      layout.align === "start"
+        ? -totalCross / 2 + layout.padding + crossSize / 2
+        : layout.align === "end"
+          ? totalCross / 2 - layout.padding - crossSize / 2
+          : 0;
+    commands.push({
+      type: "update",
+      id: s.id,
+      patch: { transform: { ...s.transform, x: isRow ? mainPos : crossPos, y: isRow ? crossPos : mainPos } },
+    });
+    cursor += mainSize + layout.gap;
+  }
+  return commands;
+}
+
+/** Enables, updates, or clears auto-layout stack positioning on the selected group. */
+export function planSetGroupLayout(doc: Doc, ids: readonly NodeId[], mode: EditMode, layout: AutoLayout | null): Plan {
+  const roots = topLevelSelection(doc, ids);
+  const g = roots.length === 1 ? doc.nodes[roots[0]!] : undefined;
+  if (g?.type !== "group") return refuse("Select a group to configure auto-layout.");
+  if (g.mask) return refuse("Release the mask before enabling auto-layout.");
+  const commands = relayoutGroupCommands(doc, g.id, layout);
+  if (commands.length === 0) return refuse("Nothing to lay out.");
+  return allowed(doc, { type: "batch", commands }, mode, [g.id]);
 }
