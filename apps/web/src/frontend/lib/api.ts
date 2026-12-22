@@ -143,7 +143,15 @@ export const createDesignCopy = async (doc: Doc, folderId: string | null) =>
   toItem(await request<FullDesign>("/api/designs", { method: "POST", json: folderId ? { id: doc.id, doc, folderId } : { id: doc.id, doc } }));
 
 export const duplicateDesign = async (id: string) => toItem(await request<FullDesign>(`/api/designs/${id}/duplicate`, { method: "POST" }));
-export const deleteDesign = (id: string, keepalive = false) => request<void>(`/api/designs/${id}`, { method: "DELETE", keepalive });
+/** Moves a design to Trash, where it can be restored for 30 days. */
+export const trashDesign = (id: string) => request<void>(`/api/designs/${id}`, { method: "DELETE" });
+
+export type TrashedDesign = DesignItem & { deletedAt: string };
+export const listTrash = (cursor?: string | null) => request<Page<TrashedDesign>>(`/api/designs/trash${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`);
+export const restoreDesign = (id: string) => request<void>(`/api/designs/trash/${id}/restore`, { method: "POST" });
+export const deleteDesignForGood = (id: string) => request<void>(`/api/designs/trash/${id}`, { method: "DELETE" });
+/** Deletes a batch at a time; `more` says whether to call again. */
+export const emptyTrash = () => request<{ deleted: number; more: boolean }>("/api/designs/trash", { method: "DELETE" });
 
 /** A page of a design. The first page has the id "main" (its document is saved with the design); others have their own ids. */
 export type PageItem = { id: string; position: number; version: number; doc: Doc };
@@ -203,6 +211,12 @@ export const twoFactor = {
   newBackupCodes: () => twoFactorPost<{ backupCodes: string[] }>("generate-backup-codes"),
   disable: () => twoFactorPost<unknown>("disable"),
 };
+
+/** A device the account is signed in on. `ipAddress` is missing where the server can't trust it. */
+export type SignedInDevice = { id: string; createdAt: string; lastUsedAt: string; ipAddress: string | null; userAgent: string | null; current: boolean };
+export const listDevices = () => request<SignedInDevice[]>("/api/me/sessions");
+export const signOutDevice = (id: string) => request<void>(`/api/me/sessions/${encodeURIComponent(id)}`, { method: "DELETE" });
+export const signOutOtherDevices = () => request<{ ended: number }>("/api/me/sessions", { method: "DELETE" });
 
 export const signOut = () => request<unknown>("/api/auth/sign-out", { method: "POST", json: {} });
 

@@ -7,6 +7,8 @@ export interface CurrentUser {
   email: string;
   role: "user" | "admin";
   handle: string | null;
+  /** The session this request came in on. Null when it isn't a browser session (an assistant's token). */
+  sessionId?: string | null;
   /** Whether two-factor is set up, and when the current session last passed a code. */
   twoFactor: { enabled: boolean; verifiedAt: Date | null };
 }

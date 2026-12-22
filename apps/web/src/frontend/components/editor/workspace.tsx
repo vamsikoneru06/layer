@@ -22,9 +22,7 @@ import { createThumbnailer, THUMBNAIL_SIDE, toThumbnail } from "@/frontend/lib/t
 import { ArtboardGlow } from "./artboard-glow";
 import { BottomBar } from "./bottom-bar";
 import { CanvasOverlay } from "./canvas-overlay";
-import { DesignInfoDialog } from "./design-info-dialog";
 import { ContextMenu } from "./context-menu";
-import { ResizeDialog } from "./resize-dialog";
 import { buildActions, CONTEXT_LAYOUTS, toMenuItems, type ActionHost } from "./editor-actions";
 import { EditorHeader } from "./editor-header";
 import { FloatingToolbar } from "./floating-toolbar";
@@ -35,34 +33,14 @@ import { SaveToAccount } from "./save-to-account";
 import { TimelineBar, type PlayerHandle } from "./timeline-bar";
 import { VideoExportPopover } from "./video-export-popover";
 import { usePhotoDrop } from "./use-photo-drop";
+import { lazyDialog, lazyPanel } from "./lazy";
 import { LayersPanel } from "./layers-panel";
 import { MobileDock, MobileSheetPanel, type MobileSheet } from "./mobile-dock";
 import { MoveDialog } from "./move-dialog";
 import { PageStrip } from "./page-strip";
 import { canAddPage, MAIN_PAGE_ID, previousPageId } from "./page-strip-helpers";
-import { PreferencesDialog } from "./preferences-dialog";
-import { PresentView } from "./present-view";
 import { FILTERS_SECTION_ID } from "./filters-section";
 import { PropertiesPanel } from "./properties-panel";
-import { ShortcutsDialog } from "./shortcuts-dialog";
-import { CommandPalette } from "./command-palette";
-import {
-  AuditDialog,
-  BarcodeDialog,
-  BeginnerGuideDialog,
-  BlobDialog,
-  FindReplaceDialog,
-  OffsetPathDialog,
-  QrDialog,
-  RepeatDialog,
-  ReplaceColorDialog,
-  ReplaceFontDialog,
-  RoundCornersDialog,
-  StudioHubDialog,
-  SvgImportDialog,
-  VectorGeneratorDialog,
-  WordAndMergeDialog,
-} from "./tool-dialogs";
 import { TextEditor } from "./text-editor";
 import { DrawPanel, PenPanel } from "./draw-panel";
 import { ToolSwitch } from "./tool-switch";
@@ -70,11 +48,34 @@ import { useClipboard } from "./use-clipboard";
 import { useCompact } from "./use-compact";
 import { useElementSize } from "./use-element-size";
 import { useFullscreen } from "./use-fullscreen";
-import { VersionHistoryPanel } from "./version-history-panel";
-import { ShareDialog } from "./share-dialog";
 import { AlsoHere } from "./also-here";
 // Self-hosted allowlisted fonts, loaded only on the editor route.
 import "./fonts.css";
+
+// Opened now and then, so their code is fetched when they first open instead of with the editor.
+const AuditDialog = lazyDialog(() => import("./tool-dialogs").then((m) => m.AuditDialog));
+const BarcodeDialog = lazyDialog(() => import("./tool-dialogs").then((m) => m.BarcodeDialog));
+const BeginnerGuideDialog = lazyDialog(() => import("./tool-dialogs").then((m) => m.BeginnerGuideDialog));
+const BlobDialog = lazyDialog(() => import("./tool-dialogs").then((m) => m.BlobDialog));
+const FindReplaceDialog = lazyDialog(() => import("./tool-dialogs").then((m) => m.FindReplaceDialog));
+const OffsetPathDialog = lazyDialog(() => import("./tool-dialogs").then((m) => m.OffsetPathDialog));
+const QrDialog = lazyDialog(() => import("./tool-dialogs").then((m) => m.QrDialog));
+const RepeatDialog = lazyDialog(() => import("./tool-dialogs").then((m) => m.RepeatDialog));
+const ReplaceColorDialog = lazyDialog(() => import("./tool-dialogs").then((m) => m.ReplaceColorDialog));
+const ReplaceFontDialog = lazyDialog(() => import("./tool-dialogs").then((m) => m.ReplaceFontDialog));
+const RoundCornersDialog = lazyDialog(() => import("./tool-dialogs").then((m) => m.RoundCornersDialog));
+const StudioHubDialog = lazyDialog(() => import("./tool-dialogs").then((m) => m.StudioHubDialog));
+const SvgImportDialog = lazyDialog(() => import("./tool-dialogs").then((m) => m.SvgImportDialog));
+const VectorGeneratorDialog = lazyDialog(() => import("./tool-dialogs").then((m) => m.VectorGeneratorDialog));
+const WordAndMergeDialog = lazyDialog(() => import("./tool-dialogs").then((m) => m.WordAndMergeDialog));
+const ShareDialog = lazyDialog(() => import("./share-dialog").then((m) => m.ShareDialog));
+const ShortcutsDialog = lazyDialog(() => import("./shortcuts-dialog").then((m) => m.ShortcutsDialog));
+const PreferencesDialog = lazyDialog(() => import("./preferences-dialog").then((m) => m.PreferencesDialog));
+const CommandPalette = lazyDialog(() => import("./command-palette").then((m) => m.CommandPalette));
+const DesignInfoDialog = lazyDialog(() => import("./design-info-dialog").then((m) => m.DesignInfoDialog));
+const ResizeDialog = lazyDialog(() => import("./resize-dialog").then((m) => m.ResizeDialog));
+const PresentView = lazyPanel(() => import("./present-view").then((m) => m.PresentView));
+const VersionHistoryPanel = lazyPanel(() => import("./version-history-panel").then((m) => m.VersionHistoryPanel));
 
 const NO_EDITOR = { subscribe: () => () => {}, get: () => null };
 
@@ -846,6 +847,11 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       setView((v) => ({ ...v, guides: true }));
       toast({ message: `Applied ${preset} guides.`, duration: 3000 });
     },
+    addGuides: (lines: { axis: "x" | "y"; at: number }[]) => {
+      const add = (now: number[], axis: "x" | "y") => [...new Set([...now, ...lines.filter((l) => l.axis === axis).map((l) => l.at)])];
+      setGuides((g) => ({ ...g, x: add(g.x, "x"), y: add(g.y, "y") }));
+      setView((v) => ({ ...v, guides: true }));
+    },
     importSvg: () => setSvgImportOpen(true),
     wordCloud: () => setWordMergeMode("wordcloud"),
     dataMerge: () => setWordMergeMode("merge"),
@@ -854,7 +860,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
   const hostRef = useRef(latestHost);
   hostRef.current = latestHost;
   const host = useMemo<ActionHost>(() => {
-    const call = (name: Exclude<keyof typeof latestHost, "measure" | "applyGuidePreset" | "importSvg" | "wordCloud" | "dataMerge" | "toggleSplitCompare" | "openStudioHub" | "openBeginnerGuide">) => () => hostRef.current[name]();
+    const call = (name: Exclude<keyof typeof latestHost, "measure" | "applyGuidePreset" | "addGuides" | "importSvg" | "wordCloud" | "dataMerge" | "toggleSplitCompare" | "openStudioHub" | "openBeginnerGuide">) => () => hostRef.current[name]();
     return {
       panelsHidden,
       splitCompare,
@@ -913,6 +919,7 @@ export function Workspace({ design, local = false }: { design: Design; local?: b
       toggleMargins: call("toggleMargins"),
       clearGuides: call("clearGuides"),
       applyGuidePreset: (preset: SafeAreaPreset) => hostRef.current.applyGuidePreset?.(preset),
+      addGuides: (lines) => hostRef.current.addGuides?.(lines),
       importSvg: () => hostRef.current.importSvg?.(),
       wordCloud: () => hostRef.current.wordCloud?.(),
       dataMerge: () => hostRef.current.dataMerge?.(),

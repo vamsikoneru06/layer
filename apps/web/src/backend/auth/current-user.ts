@@ -41,6 +41,6 @@ export function createAuthenticator(auth: Pick<Auth, "api">, db: Db) {
       const [row] = await db.select({ at: session.twoFactorVerifiedAt }).from(session).where(eq(session.id, found.session.id));
       verifiedAt = row?.at ?? null;
     }
-    return { id: u.id, email: u.email, role: u.role === "admin" ? "admin" : "user", handle: u.handle ?? null, twoFactor: { enabled, verifiedAt } };
+    return { id: u.id, email: u.email, role: u.role === "admin" ? "admin" : "user", handle: u.handle ?? null, sessionId: found.session.id, twoFactor: { enabled, verifiedAt } };
   };
 }

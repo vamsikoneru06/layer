@@ -1,0 +1,618 @@
+{
+  "schemaVersion": 3,
+  "id": "e-saved-list-graphite",
+  "kind": "template",
+  "meta": {
+    "title": "Saved list, graphite",
+    "category": "newsletters",
+    "tags": [
+      "recommendations",
+      "list",
+      "favourites",
+      "digest"
+    ],
+    "format": "poster"
+  },
+  "artboard": {
+    "width": 1240,
+    "height": 1754,
+    "background": {
+      "type": "solid",
+      "color": "#161616"
+    }
+  },
+  "root": [
+    "title",
+    "rule1",
+    "photo1",
+    "name1",
+    "note1",
+    "rule2",
+    "photo2",
+    "name2",
+    "note2",
+    "rule3",
+    "photo3",
+    "name3",
+    "note3",
+    "rule4",
+    "photo4",
+    "name4",
+    "note4"
+  ],
+  "nodes": {
+    "title": {
+      "id": "title",
+      "name": "Title",
+      "transform": {
+        "x": 619.5,
+        "y": 137,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1093,
+      "height": 172,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Heard this week",
+      "font": {
+        "family": "Instrument Serif",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 149,
+      "color": "#EDEBE7",
+      "align": "left",
+      "lineHeight": 0.95,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 30
+    },
+    "rule1": {
+      "id": "rule1",
+      "name": "Rule",
+      "transform": {
+        "x": 619.5,
+        "y": 252,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1093,
+      "height": 2,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#EDEBE7"
+      },
+      "stroke": null
+    },
+    "photo1": {
+      "id": "photo1",
+      "name": "Photo",
+      "transform": {
+        "x": 231,
+        "y": 429,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 316,
+      "height": 316,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 5
+      },
+      "content": {
+        "assetId": "41aee311-73a1-8cfb-bb6c-a25b3f3c6ac9",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.12,
+        "saturation": -1,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "name1": {
+      "id": "name1",
+      "name": "Name",
+      "transform": {
+        "x": 801.5,
+        "y": 318,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 731,
+      "height": 80,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "A loud second set",
+      "font": {
+        "family": "Instrument Serif",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 69,
+      "color": "#EDEBE7",
+      "align": "left",
+      "lineHeight": 0.95,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 34
+    },
+    "note1": {
+      "id": "note1",
+      "name": "Note",
+      "transform": {
+        "x": 801.5,
+        "y": 387,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 731,
+      "height": 44,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Better than the first",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 29,
+      "color": "#9C9993",
+      "align": "left",
+      "lineHeight": 1.3,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 42
+    },
+    "rule2": {
+      "id": "rule2",
+      "name": "Rule",
+      "transform": {
+        "x": 619.5,
+        "y": 609,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1093,
+      "height": 2,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#EDEBE7"
+      },
+      "stroke": null
+    },
+    "photo2": {
+      "id": "photo2",
+      "name": "Photo",
+      "transform": {
+        "x": 231,
+        "y": 787,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 316,
+      "height": 316,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 5
+      },
+      "content": {
+        "assetId": "72df35cf-94f5-88eb-a7c7-03435c77062e",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.12,
+        "saturation": -1,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "name2": {
+      "id": "name2",
+      "name": "Name",
+      "transform": {
+        "x": 801.5,
+        "y": 676,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 731,
+      "height": 80,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "A two hour interview",
+      "font": {
+        "family": "Instrument Serif",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 69,
+      "color": "#EDEBE7",
+      "align": "left",
+      "lineHeight": 0.95,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 40
+    },
+    "note2": {
+      "id": "note2",
+      "name": "Note",
+      "transform": {
+        "x": 801.5,
+        "y": 745,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 731,
+      "height": 44,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Worth both hours",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 29,
+      "color": "#9C9993",
+      "align": "left",
+      "lineHeight": 1.3,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 32
+    },
+    "rule3": {
+      "id": "rule3",
+      "name": "Rule",
+      "transform": {
+        "x": 619.5,
+        "y": 967,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1093,
+      "height": 2,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#EDEBE7"
+      },
+      "stroke": null
+    },
+    "photo3": {
+      "id": "photo3",
+      "name": "Photo",
+      "transform": {
+        "x": 231,
+        "y": 1144,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 316,
+      "height": 316,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 5
+      },
+      "content": {
+        "assetId": "f435f08f-034c-81cf-9612-e1bc59fc2f38",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.12,
+        "saturation": -1,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "name3": {
+      "id": "name3",
+      "name": "Name",
+      "transform": {
+        "x": 801.5,
+        "y": 1033,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 731,
+      "height": 80,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "The street at six",
+      "font": {
+        "family": "Instrument Serif",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 69,
+      "color": "#EDEBE7",
+      "align": "left",
+      "lineHeight": 0.95,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 34
+    },
+    "note3": {
+      "id": "note3",
+      "name": "Note",
+      "transform": {
+        "x": 801.5,
+        "y": 1102,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 731,
+      "height": 44,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Record it, play it later",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 29,
+      "color": "#9C9993",
+      "align": "left",
+      "lineHeight": 1.3,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 48
+    },
+    "rule4": {
+      "id": "rule4",
+      "name": "Rule",
+      "transform": {
+        "x": 619.5,
+        "y": 1324,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1093,
+      "height": 2,
+      "opacity": 1,
+      "visible": true,
+      "lock": "locked",
+      "type": "shape",
+      "geometry": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "fill": {
+        "type": "solid",
+        "color": "#EDEBE7"
+      },
+      "stroke": null
+    },
+    "photo4": {
+      "id": "photo4",
+      "name": "Photo",
+      "transform": {
+        "x": 231,
+        "y": 1502,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 316,
+      "height": 316,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 5
+      },
+      "content": {
+        "assetId": "efd42f98-3e89-8ca9-aa2b-6ba23e4978ae",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.12,
+        "saturation": -1,
+        "warmth": 0,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "name4": {
+      "id": "name4",
+      "name": "Name",
+      "transform": {
+        "x": 801.5,
+        "y": 1391,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 731,
+      "height": 80,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "A voice, no band",
+      "font": {
+        "family": "Instrument Serif",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 69,
+      "color": "#EDEBE7",
+      "align": "left",
+      "lineHeight": 0.95,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 32
+    },
+    "note4": {
+      "id": "note4",
+      "name": "Note",
+      "transform": {
+        "x": 801.5,
+        "y": 1460,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 731,
+      "height": 44,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Track four, on repeat",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 29,
+      "color": "#9C9993",
+      "align": "left",
+      "lineHeight": 1.3,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 42
+    }
+  },
+  "assets": {
+    "41aee311-73a1-8cfb-bb6c-a25b3f3c6ac9": {
+      "id": "41aee311-73a1-8cfb-bb6c-a25b3f3c6ac9",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1400
+    },
+    "72df35cf-94f5-88eb-a7c7-03435c77062e": {
+      "id": "72df35cf-94f5-88eb-a7c7-03435c77062e",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 933,
+      "height": 1400
+    },
+    "f435f08f-034c-81cf-9612-e1bc59fc2f38": {
+      "id": "f435f08f-034c-81cf-9612-e1bc59fc2f38",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1000
+    },
+    "efd42f98-3e89-8ca9-aa2b-6ba23e4978ae": {
+      "id": "efd42f98-3e89-8ca9-aa2b-6ba23e4978ae",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 937,
+      "height": 1400
+    }
+  },
+  "video": null
+}

@@ -102,14 +102,14 @@ export type IsometricSide = "left" | "right" | "top";
 export function planIsometricTransform(doc: Doc, ids: readonly NodeId[], side: IsometricSide, mode: EditMode): Plan {
   const roots = topLevelSelection(doc, ids);
   if (roots.length === 0) return refuse("Select a layer to project isometrically.");
-  const patchFor = (n: Node): Partial<Node["transform"]> => {
+  const patchFor = (): Partial<Node["transform"]> => {
     if (side === "left") return { rotation: -30, skewX: 30, skewY: 0 };
     if (side === "right") return { rotation: 30, skewX: -30, skewY: 0 };
     return { rotation: -30, skewX: -30, skewY: 0 };
   };
   const commands: Command[] = roots.map((id) => {
     const n = doc.nodes[id]!;
-    return { type: "update", id, patch: { transform: { ...n.transform, ...patchFor(n) } } };
+    return { type: "update", id, patch: { transform: { ...n.transform, ...patchFor() } } };
   });
   return checked(doc, { type: "batch", commands }, mode, roots, `Projected isometric ${side} plane.`);
 }
@@ -120,7 +120,7 @@ export type CollageLayout = "2-split" | "3-asym" | "4-grid" | "5-mosaic";
 export function insertSplitCollage(core: EditorCore, layout: CollageLayout, gap = 16, margin = 36): boolean {
   const { width: W, height: H } = core.doc.artboard;
   const x0 = margin, y0 = margin, cw = Math.max(80, W - margin * 2), ch = Math.max(80, H - margin * 2);
-  let rects: Array<[number, number, number, number]> = [];
+  let rects: Array<[number, number, number, number]>;
   if (layout === "2-split") {
     const w2 = (cw - gap) / 2;
     rects = [[x0, y0, w2, ch], [x0 + w2 + gap, y0, w2, ch]];

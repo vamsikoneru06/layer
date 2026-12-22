@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, gt, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { assets, designInvites, designMembers, designPages, designPresence, designs, user } from "../../database/schema";
 import type { Db } from "../../database/types";
+import { liveDesign } from "../designs/repository";
 
 export type InviteRow = typeof designInvites.$inferSelect;
 
@@ -40,7 +41,7 @@ export async function findInviteByTokenHash(db: Db, tokenHash: string) {
   const [row] = await db
     .select({ invite: designInvites, designId: designs.id, title: designs.title, ownerId: designs.ownerId, ownerName: user.name })
     .from(designInvites)
-    .innerJoin(designs, eq(designs.id, designInvites.designId))
+    .innerJoin(designs, and(eq(designs.id, designInvites.designId), isNull(designs.deletedAt)))
     .innerJoin(user, eq(user.id, designs.ownerId))
     .where(eq(designInvites.tokenHash, tokenHash));
   return row;
@@ -107,7 +108,7 @@ export async function pageVersions(db: Db, ownerId: string, designId: string) {
   const [design] = await db
     .select({ version: designs.version })
     .from(designs)
-    .where(and(eq(designs.id, designId), eq(designs.ownerId, ownerId)));
+    .where(liveDesign(ownerId, designId));
   const pages = await db
     .select({ id: designPages.id, version: designPages.version })
     .from(designPages)
@@ -130,7 +131,7 @@ export function listSharedWithUser(db: Db, userId: string, limit: number) {
       ownerName: user.name,
     })
     .from(designMembers)
-    .innerJoin(designs, eq(designs.id, designMembers.designId))
+    .innerJoin(designs, and(eq(designs.id, designMembers.designId), isNull(designs.deletedAt)))
     .innerJoin(user, eq(user.id, designs.ownerId))
     .where(eq(designMembers.userId, userId))
     .orderBy(desc(designs.updatedAt), desc(designs.id))

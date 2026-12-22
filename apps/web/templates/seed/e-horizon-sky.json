@@ -1,0 +1,174 @@
+{
+  "schemaVersion": 3,
+  "id": "e-horizon-sky",
+  "kind": "template",
+  "meta": {
+    "title": "Wide horizon, pale sky",
+    "category": "hospitality",
+    "tags": [
+      "travel",
+      "panorama",
+      "landscape",
+      "calm"
+    ],
+    "format": "ig-portrait"
+  },
+  "artboard": {
+    "width": 1080,
+    "height": 1350,
+    "background": {
+      "type": "solid",
+      "color": "#CBD9E4"
+    }
+  },
+  "root": [
+    "meta",
+    "photo",
+    "title",
+    "text"
+  ],
+  "nodes": {
+    "meta": {
+      "id": "meta",
+      "name": "Heading",
+      "transform": {
+        "x": 334,
+        "y": 70,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 540,
+      "height": 38,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Trip notes",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 25,
+      "color": "#13202B",
+      "align": "left",
+      "lineHeight": 1.3,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 24
+    },
+    "photo": {
+      "id": "photo",
+      "name": "Photo",
+      "transform": {
+        "x": 540,
+        "y": 459.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 1080,
+      "height": 567,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "766d9713-f9fc-85c2-bd09-a2f8688af6e8",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.08,
+        "saturation": -0.12,
+        "warmth": 0.1,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "title": {
+      "id": "title",
+      "name": "Title",
+      "transform": {
+        "x": 540,
+        "y": 881.5,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 952,
+      "height": 189,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "The far shore",
+      "font": {
+        "family": "Instrument Serif",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 164,
+      "color": "#13202B",
+      "align": "left",
+      "lineHeight": 0.95,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 26
+    },
+    "text": {
+      "id": "text",
+      "name": "Text",
+      "transform": {
+        "x": 399,
+        "y": 1221,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 670,
+      "height": 130,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Rent the small boat. Take bread, a jumper and more time than you think.",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 28,
+      "color": "#13202B",
+      "align": "left",
+      "lineHeight": 1.4,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 142
+    }
+  },
+  "assets": {
+    "766d9713-f9fc-85c2-bd09-a2f8688af6e8": {
+      "id": "766d9713-f9fc-85c2-bd09-a2f8688af6e8",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1400
+    }
+  },
+  "video": null
+}

@@ -90,12 +90,14 @@ describe("PUT /api/designs/:id/thumbnail", () => {
   });
 });
 
-describe("DELETE /api/designs/:id", () => {
+describe("DELETE /api/designs/trash/:id", () => {
   it("removes the design's thumbnail too", async () => {
     const alice = await createUser(t.db);
     const own = await thumb(alice.id);
     const design = await createDesign(t.db, alice.id, doc(), { thumbnailAssetId: own.id });
     expect((await call(h.remove, { method: "DELETE", as: alice, params: { id: design.id } })).status).toBe(204);
+    expect(await exists(own.id)).toBe(true);
+    expect((await call(h.deleteForGood, { method: "DELETE", as: alice, params: { id: design.id } })).status).toBe(204);
     expect(await exists(own.id)).toBe(false);
   });
 });

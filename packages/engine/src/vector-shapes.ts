@@ -128,7 +128,7 @@ export type BackdropKind = "isometric" | "radar" | "bauhaus-stripes" | "confetti
  */
 export function createPatternBackdrop(doc: Doc, kind: BackdropKind, color: Color = "#1D1D1F", id = newNodeId()): ShapeNode {
   const { width: W, height: H } = doc.artboard;
-  let d = "";
+  let d: string;
   const parts: string[] = [];
   if (kind === "isometric") {
     const cols = 8;

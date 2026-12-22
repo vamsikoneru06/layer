@@ -15,7 +15,7 @@ export function insertWithinQuota<T>(db: Db, ownerId: string, resource: keyof ty
     const table = tables[resource];
     const [row] = await tx.select({ n: count() }).from(table).where(eq(table.ownerId, ownerId));
     const max = QUOTAS[resource];
-    if ((row?.n ?? 0) >= max) throw unprocessable(`You can have at most ${max} ${resource}. Delete some to make room.`, { limit: max });
+    if ((row?.n ?? 0) >= max) throw unprocessable(`You can have at most ${max} ${resource}${resource === "designs" ? ", counting the ones in Trash. Delete some for good" : ". Delete some"} to make room.`, { limit: max });
     return insert(tx);
   });
 }

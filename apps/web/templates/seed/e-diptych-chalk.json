@@ -1,0 +1,224 @@
+{
+  "schemaVersion": 3,
+  "id": "e-diptych-chalk",
+  "kind": "template",
+  "meta": {
+    "title": "Two pictures, chalk",
+    "category": "photo-posts",
+    "tags": [
+      "diptych",
+      "pair",
+      "minimal",
+      "photo"
+    ],
+    "format": "ig-portrait"
+  },
+  "artboard": {
+    "width": 1080,
+    "height": 1350,
+    "background": {
+      "type": "solid",
+      "color": "#FAFAF8"
+    }
+  },
+  "root": [
+    "photo1",
+    "photo2",
+    "left",
+    "right",
+    "title"
+  ],
+  "nodes": {
+    "photo1": {
+      "id": "photo1",
+      "name": "Photo",
+      "transform": {
+        "x": 293,
+        "y": 520,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 474,
+      "height": 928,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "eefd0050-2f81-82aa-add1-cc33d5b146ca",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.08,
+        "saturation": -0.12,
+        "warmth": 0.1,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "photo2": {
+      "id": "photo2",
+      "name": "Photo",
+      "transform": {
+        "x": 787,
+        "y": 520,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 474,
+      "height": 928,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "frame",
+      "shape": {
+        "kind": "rect",
+        "cornerRadius": 0
+      },
+      "content": {
+        "assetId": "06bfee90-4b07-89d3-865b-5313cfcb7edf",
+        "offsetX": 0,
+        "offsetY": 0,
+        "scale": 1
+      },
+      "filters": {
+        "preset": null,
+        "brightness": 0,
+        "contrast": 0.08,
+        "saturation": -0.12,
+        "warmth": 0.1,
+        "tint": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "vignette": 0,
+        "grain": 0,
+        "blur": 0,
+        "sharpen": 0
+      },
+      "placeholder": true
+    },
+    "left": {
+      "id": "left",
+      "name": "Left caption",
+      "transform": {
+        "x": 293,
+        "y": 1021,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 474,
+      "height": 38,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Left: the wave",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 25,
+      "color": "#666663",
+      "align": "left",
+      "lineHeight": 1.3,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 28
+    },
+    "right": {
+      "id": "right",
+      "name": "Right caption",
+      "transform": {
+        "x": 787,
+        "y": 1021,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 474,
+      "height": 38,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Right: the dune",
+      "font": {
+        "family": "Inter",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 25,
+      "color": "#666663",
+      "align": "left",
+      "lineHeight": 1.3,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 30
+    },
+    "title": {
+      "id": "title",
+      "name": "Title",
+      "transform": {
+        "x": 434,
+        "y": 1189,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1
+      },
+      "width": 756,
+      "height": 210,
+      "opacity": 1,
+      "visible": true,
+      "lock": "content-only",
+      "type": "text",
+      "content": "Same shape,\ndifferent weather",
+      "font": {
+        "family": "Instrument Serif",
+        "weight": 400,
+        "style": "normal"
+      },
+      "size": 100,
+      "color": "#111111",
+      "align": "left",
+      "lineHeight": 0.95,
+      "letterSpacing": 0,
+      "fit": "shrink",
+      "maxChars": 58
+    }
+  },
+  "assets": {
+    "eefd0050-2f81-82aa-add1-cc33d5b146ca": {
+      "id": "eefd0050-2f81-82aa-add1-cc33d5b146ca",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1400
+    },
+    "06bfee90-4b07-89d3-865b-5313cfcb7edf": {
+      "id": "06bfee90-4b07-89d3-865b-5313cfcb7edf",
+      "kind": "photo",
+      "mime": "image/jpeg",
+      "width": 1400,
+      "height": 1400
+    }
+  },
+  "video": null
+}

@@ -11,7 +11,7 @@ import type { ObjectStorage } from "../storage/types";
 import { editAccess } from "./access";
 import * as repo from "./repository";
 import * as service from "./service";
-import { deleteDesignAndThumbnail, setDesignThumbnail } from "./thumbnails";
+import { deleteTrashedDesign, purgeTrash, setDesignThumbnail } from "./thumbnails";
 
 const Title = z.string().trim().min(1).max(LIMITS.titleChars);
 const FolderId = z.uuid().nullable();
@@ -42,6 +42,8 @@ const summary = (d: Omit<repo.DesignSummary, "format" | "width" | "height">) => 
 const listItem = (d: repo.DesignSummary) => ({ ...summary(d), format: d.format, width: d.width, height: d.height });
 export const toDesignJson = (d: repo.DesignRow) => ({ ...summary(d), doc: d.doc, sourceTemplateId: d.sourceTemplateId, sourceTemplateVersion: d.sourceTemplateVersion });
 const versionMeta = (v: Pick<repo.VersionRow, "id" | "version" | "title" | "createdAt">) => ({ id: v.id, version: v.version, title: v.title, createdAt: v.createdAt.toISOString() });
+
+const EMPTY_TRASH_BATCH = 50;
 
 const prefersMinimal = (req: Request) => /(^|[,;\s])return=minimal($|[,;\s])/i.test(req.headers.get("prefer") ?? "");
 
@@ -119,11 +121,34 @@ export function designHandlers(deps: Deps, storage?: ObjectStorage) {
       return Response.json(toDesignJson((await service.updateDesignMeta(a.ctx, a.ownerId, id, body)) as repo.DesignRow));
     }),
 
+    // Deleting a design puts it in the owner's Trash; the daily cleanup deletes it for good (cron/cleanup.ts).
     remove: endpoint(deps, { auth: "user", rateLimit: writeLimit }, async ({ user, params }) => {
-      const id = parseId(params.id);
-      const deleted = storage ? await deleteDesignAndThumbnail({ ...ctx, storage }, user.id, id) : await repo.deleteDesign(deps.db, user.id, id);
-      if (!deleted) throw notFound();
+      if (!(await repo.trashDesign(deps.db, user.id, parseId(params.id), deps.now()))) throw notFound();
       return new Response(null, { status: 204 });
+    }),
+
+    listTrash: endpoint(deps, { auth: "user", rateLimit: readLimit }, async ({ req, user }) => {
+      const q = readQuery(req, pageQuery);
+      const rows = await repo.listTrash(deps.db, user.id, { cursor: q.cursor ? decodeCursor(q.cursor) : undefined, limit: q.limit });
+      return Response.json(toPage(rows, q.limit, (r) => ({ at: r.deletedAt.toISOString(), id: r.id }), (r) => ({ ...listItem(r), deletedAt: r.deletedAt.toISOString() })));
+    }),
+
+    restoreFromTrash: endpoint(deps, { auth: "user", rateLimit: writeLimit }, async ({ user, params }) => {
+      if (!(await repo.untrashDesign(deps.db, user.id, parseId(params.id)))) throw notFound();
+      return new Response(null, { status: 204 });
+    }),
+
+    deleteForGood: endpoint(deps, { auth: "user", rateLimit: writeLimit }, async ({ user, params }) => {
+      if (!storage) throw notFound();
+      if (!(await deleteTrashedDesign({ ...ctx, storage }, user.id, parseId(params.id)))) throw notFound();
+      return new Response(null, { status: 204 });
+    }),
+
+    /** Deletes a batch and says whether more are left, so one request stays short however full Trash is. */
+    emptyTrash: endpoint(deps, { auth: "user", rateLimit: writeLimit }, async ({ user }) => {
+      if (!storage) throw notFound();
+      // `before` is exclusive; a design put in Trash this very millisecond still counts.
+      return Response.json(await purgeTrash({ ...ctx, storage }, { ownerId: user.id, before: new Date(deps.now().getTime() + 1), limit: EMPTY_TRASH_BATCH }));
     }),
 
     // The editor renders a small preview after saving and points the design at it, for design lists.

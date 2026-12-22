@@ -5,7 +5,7 @@ export const metadata = { title: "Privacy · VASH" };
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="15 December 2026">
+    <LegalPage title="Privacy Policy" updated="22 December 2026">
       <p>
         VASH is a free photo design editor run by an individual based in India, who is responsible for your personal data here (the
         &ldquo;Data Fiduciary&rdquo; under India&apos;s Digital Personal Data Protection Act, 2023). This page explains what we collect,
@@ -22,7 +22,7 @@ export default function PrivacyPage() {
         <li>
           <strong>Your work:</strong> the designs, folders, photos, graphics, video clips, sound files and fonts you create or upload, and your brand kit (saved colours, fonts and
           logo), to save them and show them only to you. For
-          each design we keep up to 30 earlier versions so you can restore them. They are deleted when you delete the design or your
+          each design we keep up to 30 earlier versions so you can restore them. They are deleted when the design is deleted for good, or with your
           account, and they are included when you download your data. Videos you export, with their sound, are recorded in your browser and never sent to us. Sound effects are made in your browser, and stickers are files that come with VASH. Removing a photo&apos;s background also runs in your browser; the cutout is saved to your account as a new photo. Auto captions run in your browser too: the first time, your browser downloads a speech recognition model from VASH, and your clips&apos; sound is never sent to us or anyone else. The captions it writes are saved with the design, like its text. A sound file or font you upload keeps its file name, which the editor shows and your data download includes.
           Your browser also makes a small preview image of each design you save, so your design list can show it.
         </li>
@@ -149,13 +149,17 @@ export default function PrivacyPage() {
       <h2>How long we keep it</h2>
       <ul>
         <li>Your account, designs, photos, graphics, video clips, sound files and fonts: until you delete them or your account.</li>
+        <li>
+          A design you delete stays in your Trash for 30 days so you can restore it, then the next daily cleanup deletes it for good. You can delete it
+          for good sooner. While it&apos;s in Trash, its share links and the editors you invited can&apos;t open it.
+        </li>
         <li>Comments on shared designs: until the owner deletes them, or the design or the account is deleted.</li>
         <li>
           Who can edit a design: until the editor leaves, the owner removes them, or the design or either account is deleted. Invite
           links: until the design is deleted (a turned-off link stops working at once).
         </li>
         <li>Which page someone has open: overwritten every few seconds while they edit, and ignored after 30 seconds.</li>
-        <li>Sign-in sessions: until you sign out, or 30 days without use.</li>
+        <li>Sign-in sessions: until you sign out (Settings lists your devices and can sign any of them out), or 30 days without use.</li>
         <li>Two-step verification key and backup codes: until you turn it off or delete your account.</li>
         <li>
           Security records of administrator actions (two-step verification changes and unlocks, moderation decisions): kept

@@ -5,3 +5,8 @@ d82463b7a33d40b7aa32316d44ccd4bfc2302119:apps/web/scripts/fetch-models.ts:generi
 d82463b7a33d40b7aa32316d44ccd4bfc2302119:apps/web/scripts/fetch-models.ts:generic-api-key:26
 d82463b7a33d40b7aa32316d44ccd4bfc2302119:apps/web/scripts/fetch-models.ts:generic-api-key:27
 d82463b7a33d40b7aa32316d44ccd4bfc2302119:apps/web/scripts/fetch-models.ts:generic-api-key:28
+# The same lines, as squashed onto main.
+8eb1a5f8b49b2e76a777c3664b2977011127d062:apps/web/scripts/fetch-models.ts:generic-api-key:20
+8eb1a5f8b49b2e76a777c3664b2977011127d062:apps/web/scripts/fetch-models.ts:generic-api-key:26
+8eb1a5f8b49b2e76a777c3664b2977011127d062:apps/web/scripts/fetch-models.ts:generic-api-key:27
+8eb1a5f8b49b2e76a777c3664b2977011127d062:apps/web/scripts/fetch-models.ts:generic-api-key:28

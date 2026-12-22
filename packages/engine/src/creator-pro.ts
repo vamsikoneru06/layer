@@ -3,11 +3,10 @@ import { auditDesign } from "./audit";
 import type { Command } from "./commands";
 import type { EditorCore } from "./editor-core";
 import { newNodeId } from "./insert";
+import { planMask } from "./layer-ops";
 import type { EditMode } from "./policy";
 import { encodeQr, qrPath } from "./qr";
-import { checked, refuse, topLevelSelection, type Plan } from "./selection-utils";
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
+import { checked, refuse, type Plan } from "./selection-utils";
 
 /** Batch renames selected layers with prefix, suffix, or sequential numbering (`01, 02...`). */
 export function planBatchRenameLayers(
@@ -89,49 +88,8 @@ export function planFlipLightDarkTheme(doc: Doc, mode: EditMode): Plan {
   return checked(doc, { type: "batch", commands: cmds }, mode, [], "Flipped light / dark page palette.");
 }
 
-/** Wraps two selected layers into a clip-mask Group directly (`bottom` masks `top`). */
-export function planAutoClipFrame(doc: Doc, selection: readonly NodeId[], mode: EditMode): Plan {
-  const roots = topLevelSelection(doc, selection);
-  if (roots.length < 2) return refuse("Select bottom mask layer + at least 1 content layer.");
-  const items = roots.map((id) => doc.nodes[id]).filter((n): n is Node => Boolean(n));
-  if (items.length < 2) return refuse("Select valid layers.");
-  const minX = Math.min(...items.map((n) => n.transform.x - n.width / 2));
-  const minY = Math.min(...items.map((n) => n.transform.y - n.height / 2));
-  const maxX = Math.max(...items.map((n) => n.transform.x + n.width / 2));
-  const maxY = Math.max(...items.map((n) => n.transform.y + n.height / 2));
-  const gx = round2((minX + maxX) / 2);
-  const gy = round2((minY + maxY) / 2);
-  const groupId = newNodeId();
-  const children = items.map((n) => ({
-    ...structuredClone(n),
-    transform: { ...n.transform, x: round2(n.transform.x - gx), y: round2(n.transform.y - gy) },
-  }));
-  const cmds: Command[] = [
-    ...items.map((n) => ({ type: "delete", id: n.id }) as Command),
-    {
-      type: "insert",
-      nodes: [
-        {
-          id: groupId,
-          type: "group",
-          name: "Clip mask",
-          transform: { x: gx, y: gy, rotation: 0, scaleX: 1, scaleY: 1 },
-          width: Math.max(10, Math.round(maxX - minX)),
-          height: Math.max(10, Math.round(maxY - minY)),
-          opacity: 1,
-          visible: true,
-          lock: "free",
-          children: children.map((c) => c.id),
-          mask: true,
-        },
-        ...children,
-      ],
-      parent: null,
-      index: Math.max(0, doc.root.length - items.length),
-    },
-  ];
-  return checked(doc, { type: "batch", commands: cmds }, mode, [groupId], "Created clip mask group.");
-}
+/** Clips the selected layers to the bottom one, as the Mask command does. */
+export const planAutoClipFrame = planMask;
 
 /** Replaces `{{token}}` placeholders in-memory without mutating the underlying document (for preview). */
 export function previewDocWithTokens(doc: Doc, values: Record<string, string>): Doc {

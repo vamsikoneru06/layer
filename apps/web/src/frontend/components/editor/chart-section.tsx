@@ -1,7 +1,7 @@
 "use client";
 
 import { CHART_KINDS, LIMITS, type ChartKind, type ChartNode, type NodeId } from "@vash/schema";
-import { CHART_PALETTES, csvToChartData, exportChartAsCsv, planNormalizeChartPercent, planReleaseMask, runPlan, type EditorCore } from "@vash/engine";
+import { CHART_PALETTES, csvToChartData, exportChartAsCsv, planReleaseMask, runPlan, type EditorCore } from "@vash/engine";
 import { Plus, Upload, X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/frontend/components/ui/button";
@@ -166,7 +166,7 @@ export function ChartSection({ node, core, disabled, update }: { node: ChartNode
             if (sum > 0) update({ data: node.data.map((d) => ({ ...d, value: Math.round((Math.max(0, d.value) / sum) * 1000) / 10 })) });
           }}
         >
-          Normalize %
+          Show as %
         </Button>
       </div>
       <div className="grid grid-cols-2 gap-1">
@@ -227,21 +227,6 @@ export function ChartSection({ node, core, disabled, update }: { node: ChartNode
         <Switch label="Show values" checked={node.values} disabled={disabled} onChange={(values) => update({ values })} />
       </Row>
       <div className="flex flex-wrap gap-1.5 pt-1">
-        <Button
-          variant="secondary"
-          size="sm"
-          disabled={disabled}
-          onClick={() => {
-            if (core) {
-              runPlan(core, planNormalizeChartPercent(core.doc, node.id, core.mode));
-            } else {
-              const sum = node.data.reduce((s, d) => s + Math.max(0, d.value), 0);
-              if (sum > 0) update({ data: node.data.map((d) => ({ ...d, value: Math.round((Math.max(0, d.value) / sum) * 1000) / 10 })) });
-            }
-          }}
-        >
-          Normalize %
-        </Button>
         <Button
           variant="secondary"
           size="sm"

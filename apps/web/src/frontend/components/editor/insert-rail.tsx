@@ -58,16 +58,19 @@ import type { createImageLoader } from "@/frontend/lib/images";
 import { filterByName } from "@/frontend/lib/element-helpers";
 import { LINES, SHAPES, type CatalogShape } from "@/frontend/lib/shape-catalog";
 import { cn } from "@/frontend/lib/utils";
-import { AudioPanel } from "./audio-panel";
-import { CaptionsPanel } from "./captions-panel";
-import { ClipsPanel } from "./clips-panel";
-import { CollagePanel } from "./collage-panel";
-import { FxPanel } from "./fx-panel";
 import { GeometryPreview } from "./geometry-preview";
+import { lazyPanel } from "./lazy";
 import { PhotosPanel } from "./photos-panel";
-import { SfxPanel } from "./sfx-panel";
-import { StickersPanel } from "./stickers-panel";
 import type { PlayerHandle } from "./timeline-bar";
+
+// Each tab's code is fetched when it first opens.
+const AudioPanel = lazyPanel(() => import("./audio-panel").then((m) => m.AudioPanel));
+const CaptionsPanel = lazyPanel(() => import("./captions-panel").then((m) => m.CaptionsPanel));
+const ClipsPanel = lazyPanel(() => import("./clips-panel").then((m) => m.ClipsPanel));
+const CollagePanel = lazyPanel(() => import("./collage-panel").then((m) => m.CollagePanel));
+const FxPanel = lazyPanel(() => import("./fx-panel").then((m) => m.FxPanel));
+const SfxPanel = lazyPanel(() => import("./sfx-panel").then((m) => m.SfxPanel));
+const StickersPanel = lazyPanel(() => import("./stickers-panel").then((m) => m.StickersPanel));
 
 type Media = ReturnType<typeof createImageLoader>;
 

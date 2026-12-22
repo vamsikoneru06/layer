@@ -45,8 +45,8 @@ export function cleanTypographyPunctuation(text: string): string {
     .replace(/\(c\)/gi, "©")
     .replace(/\(tm\)/gi, "™")
     .replace(/\(r\)/gi, "®")
-    .replace(/(^|[\s(\[])"([^"]*)"/g, "$1“$2”")
-    .replace(/(^|[\s(\[])'([^']*)'/g, "$1‘$2’");
+    .replace(/(^|[\s([])"([^"]*)"/g, "$1“$2”")
+    .replace(/(^|[\s([])'([^']*)'/g, "$1‘$2’");
 }
 
 /** Word/char/reading-time diagnostics for any text block. */

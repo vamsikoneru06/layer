@@ -1,5 +1,4 @@
 import type { ChartNode, Color, Doc, Node, NodeId, ShapeNode, TableNode, TextNode } from "@vash/schema";
-import type { Command } from "./commands";
 import type { EditorCore } from "./editor-core";
 import { newNodeId } from "./insert";
 import type { EditMode } from "./policy";

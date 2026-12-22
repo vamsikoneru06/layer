@@ -1,4 +1,4 @@
-import type { Color, Doc, NodeId, ShapeNode, TextNode } from "@vash/schema";
+import type { Doc, NodeId, ShapeNode, TextNode } from "@vash/schema";
 import type { Command } from "./commands";
 import type { EditorCore } from "./editor-core";
 import { newNodeId } from "./insert";
@@ -39,7 +39,7 @@ export function textReadabilityReport(text: string): { grade: "Easy" | "Standard
 
 /** Suggests safe typographic line-height for Latin vs Devanagari/Telugu/CJK copy. */
 export function recommendLineHeightForScript(text: string): number {
-  if (/[\u0900-\u097F\u0C00-\u0C7F\u4E00-\u9FFF]/.test(text)) return 1.55;
+  if (/\p{Script=Devanagari}|\p{Script=Telugu}|\p{Script=Han}/u.test(text)) return 1.55;
   return text.length > 80 ? 1.45 : 1.15;
 }
 

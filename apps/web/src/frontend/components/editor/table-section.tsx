@@ -247,9 +247,6 @@ export function TableSection({ node, core, disabled, update }: { node: TableNode
             <Button variant="secondary" size="sm" disabled={disabled} onClick={() => runPlan(core, planTableOperation(core.doc, node.id, { kind: "zebra" }, core.mode))}>
               Zebra theme
             </Button>
-            <Button variant="secondary" size="sm" disabled={disabled} onClick={() => runPlan(core, planTableOperation(core.doc, node.id, { kind: "sort", colIdx: 0 }, core.mode))}>
-              Sort col 1
-            </Button>
             <Button variant="secondary" size="sm" disabled={disabled} onClick={() => runPlan(core, planTableOperation(core.doc, node.id, { kind: "strip-empty" }, core.mode))}>
               Clean empty
             </Button>

@@ -9,7 +9,7 @@ import { ARCH, ellipse, linear, path, photo, piece, rect, round, solid, template
 
 type Format = Definition["format"];
 
-interface Theme {
+export interface Theme {
   id: string;
   label: string;
   bg: string;
@@ -40,7 +40,7 @@ interface Face {
   em: number;
   lh: number;
 }
-const F = {
+export const F = {
   abril: { family: "Abril Fatface", em: 0.7, lh: 0.95 },
   anton: { family: "Anton", em: 0.5, lh: 0.92 },
   bebas: { family: "Bebas Neue", em: 0.42, lh: 0.9 },
@@ -60,7 +60,7 @@ const F = {
   mono: { family: "JetBrains Mono", weight: 500, em: 0.6, lh: 1.45 },
 } satisfies Record<string, Face>;
 
-const px = Math.round;
+export const px = Math.round;
 const box = (b: Box): Box => ({ ...b, x: px(b.x), y: px(b.y), w: px(b.w), h: px(b.h) });
 
 /** The largest size (capped at `max`) at which the longest line fits `width`. */
@@ -76,7 +76,7 @@ function tall(face: Face, content: string, size: number): number {
 type TextOpts = { color: string; align?: TextNode["align"]; tracking?: number; lh?: number; maxChars?: number };
 
 /** A text layer whose box is sized to its content. Pass `size` to fix it, or omit it to fill `w` (capped at `max`). */
-function type(id: string, name: string, face: Face, content: string, at: { x: number; y: number; w: number; size?: number; max?: number; rotation?: number }, o: TextOpts): TextNode {
+export function type(id: string, name: string, face: Face, content: string, at: { x: number; y: number; w: number; size?: number; max?: number; rotation?: number }, o: TextOpts): TextNode {
   const size = at.size ?? fit(face, content, at.w, at.max ?? 400);
   const lh = o.lh ?? face.lh;
   const h = Math.ceil(content.split("\n").length * size * lh + size * 0.2);
@@ -94,7 +94,7 @@ function type(id: string, name: string, face: Face, content: string, at: { x: nu
 }
 
 /** A paragraph in a fixed box; the engine shrinks the type if the user writes more. */
-function para(id: string, name: string, face: Face, content: string, b: Box, size: number, o: TextOpts): TextNode {
+export function para(id: string, name: string, face: Face, content: string, b: Box, size: number, o: TextOpts): TextNode {
   return text(id, name, content, box(b), {
     family: face.family,
     weight: face.weight,
@@ -108,12 +108,12 @@ function para(id: string, name: string, face: Face, content: string, b: Box, siz
   });
 }
 
-const pic = (id: string, b: Box, shape: "rect" | "ellipse" | "arch" = "rect", radius = 0, filters = {}): FrameNode => treated(photo(id, "Photo", box(b), shape, px(radius)), filters);
-const block = (id: string, name: string, b: Box, color: string, radius = 0) => rect(id, name, box(b), solid(color), { radius: px(radius) });
-const line = (id: string, b: Box, color: string) => rect(id, "Rule", box(b), solid(color));
+export const pic = (id: string, b: Box, shape: "rect" | "ellipse" | "arch" = "rect", radius = 0, filters = {}): FrameNode => treated(photo(id, "Photo", box(b), shape, px(radius)), filters);
+export const block = (id: string, name: string, b: Box, color: string, radius = 0) => rect(id, name, box(b), solid(color), { radius: px(radius) });
+export const line = (id: string, b: Box, color: string) => rect(id, "Rule", box(b), solid(color));
 const dot = (id: string, b: Box, color: string) => ellipse(id, "Dot", box(b), solid(color));
-const BW = { saturation: -1, contrast: 0.12 };
-const FILM = { contrast: 0.08, saturation: -0.12, warmth: 0.1 };
+export const BW = { saturation: -1, contrast: 0.12 };
+export const FILM = { contrast: 0.08, saturation: -0.12, warmth: 0.1 };
 
 /** Thin vertical bars standing in for a cover's barcode block. */
 function barcode(id: string, x: number, y: number, w: number, h: number, ink: string, paper: string): Node[] {
@@ -128,8 +128,8 @@ function barcode(id: string, x: number, y: number, w: number, h: number, ink: st
   return nodes;
 }
 
-const grain = (W: number, H: number, t: Theme, opacity = 0.12) => textureLayer("texture", "grain", t.ink, round(t.dark ? opacity * 0.6 : opacity), { w: W, h: H }, t.dark ? "screen" : "multiply");
-const paperTexture = (W: number, H: number, t: Theme) => textureLayer("texture", "paper", t.ink, t.dark ? 0.08 : 0.14, { w: W, h: H }, t.dark ? "screen" : "multiply");
+export const grain = (W: number, H: number, t: Theme, opacity = 0.12) => textureLayer("texture", "grain", t.ink, round(t.dark ? opacity * 0.6 : opacity), { w: W, h: H }, t.dark ? "screen" : "multiply");
+export const paperTexture = (W: number, H: number, t: Theme) => textureLayer("texture", "paper", t.ink, t.dark ? 0.08 : 0.14, { w: W, h: H }, t.dark ? "screen" : "multiply");
 
 const size = (format: Format) => ({ W: FORMATS[format].width, H: FORMATS[format].height });
 
@@ -141,7 +141,7 @@ interface Variant {
   copy?: Record<string, string>;
 }
 
-interface Layout {
+export interface Layout {
   id: string;
   title: string;
   category: string;
@@ -1069,14 +1069,17 @@ function assertOnPage(doc: Doc): void {
   }
 }
 
-export function studioLibrary(): Doc[] {
-  return LAYOUTS.flatMap((layout) =>
+export const studioLibrary = (): Doc[] => renderLayouts("s", LAYOUTS);
+
+/** One template per layout and variant, with ids "<prefix>-<layout>-<theme>". */
+export function renderLayouts(prefix: string, layouts: readonly Layout[]): Doc[] {
+  return layouts.flatMap((layout) =>
     layout.variants.map((v) => {
       const { W, H } = size(v.format);
       const copy = { ...layout.copy, ...v.copy };
       const built = layout.build(W, H, v.theme, copy);
       const doc = template({
-        id: `s-${layout.id}-${v.theme.id}`,
+        id: `${prefix}-${layout.id}-${v.theme.id}`,
         title: `${layout.title}, ${v.theme.label.toLowerCase()}`,
         format: v.format,
         category: layout.category,

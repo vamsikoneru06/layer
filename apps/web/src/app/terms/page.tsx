@@ -5,7 +5,7 @@ export const metadata = { title: "Terms · VASH" };
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms and Conditions" updated="15 December 2026">
+    <LegalPage title="Terms and Conditions" updated="22 December 2026">
       <p>
         These terms are an agreement between you and the operator of VASH (&ldquo;we&rdquo;, &ldquo;us&rdquo;), an individual based in
         India. They cover your use of VASH, a free photo and video design editor. By creating an account or using VASH, you agree to them and to
@@ -131,7 +131,7 @@ export default function TermsPage() {
 
       <h2>Ending your use</h2>
       <p>
-        You can stop using VASH and delete your account at any time in Settings. Deleting it removes your designs, photos, graphics, video clips, sound files and fonts as
+        A single design you delete goes to your Trash and is deleted for good after 30 days, or sooner if you empty it. You can stop using VASH and delete your account at any time in Settings. Deleting it removes your designs, photos, graphics, video clips, sound files and fonts as
         described in our <Link href="/privacy">Privacy Policy</Link>. We may suspend or close accounts that break these terms.
       </p>
 

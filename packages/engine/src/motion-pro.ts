@@ -1,10 +1,12 @@
 import type { RelativeKeyframe } from "./animation";
 import { LIMITS, type Doc, type LayerSettings, type LoopKind, type NodeId, type Scene, type TextNode, type Transition, type VideoTimeline } from "@vash/schema";
+import { cloneSubtree } from "./clipboard";
 import type { Command } from "./commands";
 import type { EditorCore } from "./editor-core";
 import { newNodeId } from "./insert";
 import type { EditMode } from "./policy";
-import { checked, refuse, type Plan } from "./selection-utils";
+import { parentOf } from "./scene";
+import { checked, layerLimit, nodeCap, refuse, siblingsOf, type Plan } from "./selection-utils";
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -127,17 +129,13 @@ export function planMotionGhostTrail(doc: Doc, selection: readonly NodeId[], mod
   const src = doc.nodes[selection[0]!];
   if (!src) return refuse("Layer not found.");
   const cmds: Command[] = [];
-  const baseIdx = Math.max(0, doc.root.indexOf(src.id));
+  const parent = parentOf(doc, src.id);
+  const index = siblingsOf(doc, parent).indexOf(src.id);
   for (let i = 3; i >= 1; i--) {
-    const ghost = {
-      ...structuredClone(src),
-      id: newNodeId(),
-      name: `${src.name} trail ${i}`,
-      transform: { ...src.transform, x: round2(src.transform.x - i * 18), y: round2(src.transform.y - i * 8) },
-      opacity: round2(src.opacity * (0.45 - i * 0.1)),
-    };
-    cmds.push({ type: "insert", nodes: [ghost], parent: null, index: baseIdx });
+    const [ghost, ...inside] = cloneSubtree((id) => doc.nodes[id], src.id, { dx: -i * 18, dy: -i * 8, freeLocks: mode === "design" });
+    cmds.push({ type: "insert", nodes: [{ ...ghost!, name: `${src.name} trail ${i}`, opacity: round2(src.opacity * (0.45 - i * 0.1)) }, ...inside], parent, index });
   }
+  if (Object.keys(doc.nodes).length + cmds.reduce((sum, c) => sum + (c.type === "insert" ? c.nodes.length : 0), 0) > nodeCap(doc)) return refuse(layerLimit(doc));
   return checked(doc, { type: "batch", commands: cmds }, mode, [src.id], "Inserted motion ghost trail.");
 }
 

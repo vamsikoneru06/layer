@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { editedLabel, firstName, fitBox, formatLabel, greeting, parseDraggedIds, sortDesigns } from "./designs";
+import { editedLabel, firstName, fitBox, formatLabel, greeting, parseDraggedIds, sortDesigns, trashDaysLeft } from "./designs";
 
 const now = new Date("2026-09-25T18:30:00");
 const ago = (ms: number) => new Date(now.getTime() - ms).toISOString();
@@ -67,5 +67,13 @@ describe("parseDraggedIds", () => {
   });
   it.each(["", "not json", "{}", JSON.stringify([id, "../../etc"]), JSON.stringify([1]), JSON.stringify(Array(501).fill(id))])("ignores %j", (raw) => {
     expect(parseDraggedIds(raw)).toEqual([]);
+  });
+});
+
+describe("trashDaysLeft", () => {
+  it("counts whole days down from 30, rounded up, and stops at 0", () => {
+    const now = new Date("2026-12-22T09:00:00.000Z");
+    const left = (hoursAgo: number) => trashDaysLeft(new Date(now.getTime() - hoursAgo * 3_600_000).toISOString(), now);
+    expect([left(0), left(1), left(24), left(29 * 24 + 1), left(30 * 24), left(40 * 24)]).toEqual([30, 30, 29, 1, 0, 0]);
   });
 });

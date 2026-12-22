@@ -100,6 +100,20 @@ import {
   tidyGridSelection,
   toggleLockSelection,
   ungroupSelection,
+  guidesFromSelection,
+  insertDraftWatermark,
+  planCascadeTextLayers,
+  planCloneLayerMotion,
+  planDiagonalLineUp,
+  planGoldenFocalSnap,
+  planMatchProperty,
+  planMotionGhostTrail,
+  planParallaxDepthStagger,
+  planResetAllFrameFilters,
+  planScaleHierarchy,
+  rotateFramePhotos,
+  selectByLayerKind,
+  setAnimationEaseAll,
   ZOOM_MAX,
   ZOOM_MIN,
   type AlignEdge,
@@ -117,6 +131,7 @@ import {
   type SafeAreaPreset,
   type SplitBy,
 } from "@vash/engine";
+import type { Doc, Node, NodeId } from "@vash/schema";
 import type { MenuItem } from "@/frontend/components/ui/menu";
 import type { ViewSettings } from "@/frontend/lib/guides";
 
@@ -291,6 +306,29 @@ export const ACTION_IDS = [
   "swapFillStroke",
   "flipLightDark",
   "openBeginnerGuide",
+  "selectAllText",
+  "selectAllPhotos",
+  "selectAllShapes",
+  "selectAllCharts",
+  "selectAllTables",
+  "matchRotation",
+  "matchOpacity",
+  "diagonalLineUp",
+  "goldenTopLeft",
+  "goldenTopRight",
+  "goldenBottomLeft",
+  "goldenBottomRight",
+  "cascadeLines",
+  "textHierarchy",
+  "cyclePhotos",
+  "resetPhotoFilters",
+  "copyMotion",
+  "depthStagger",
+  "motionTrail",
+  "easeAllSmooth",
+  "easeAllSpring",
+  "guidesAroundSelection",
+  "insertWatermark",
 ] as const;
 
 export type ActionId = (typeof ACTION_IDS)[number];
@@ -299,6 +337,8 @@ export type ActionCategory = "All" | "Edit" | "Insert" | "Vector" | "Type" | "Co
 
 export function categoryOfAction(id: ActionId): Exclude<ActionCategory, "All"> {
   if (/^(newDesign|open|makeCopy|rename|moveToFolder|designInfo|versionHistory|share|resizeDesign|save|download|exportJson|importJson|auditDesign|purgeUnusedAssets|openStudioHub|openBeginnerGuide)$/.test(id)) return "File";
+  if (/^(cascadeLines|textHierarchy)$/.test(id)) return "Type";
+  if (/^(diagonalLineUp|golden|guidesAroundSelection)/.test(id)) return "Layout";
   if (/^(insert|importSvg)/.test(id)) return "Insert";
   if (/^(union|subtract|intersect|exclude|outlineStroke|offsetPath|roundCorners|simplifyPath|reversePath|roughenPath|subdividePath|calligraphyRibbon|punchOut|recognizeShape|smoothCorner|blob)$/.test(id)) return "Vector";
   if (/^(split|dropCap|fitText|syncText|snapType|dataMerge|findReplace|replaceFont|text)/.test(id)) return "Type";
@@ -320,6 +360,21 @@ export interface Action {
   /** For a setting that is on or off. Shown as a check mark in menus. */
   checked?: boolean;
   run: () => void;
+}
+
+/** An action whose `disabled` may be worked out only when something asks for it. */
+type DraftAction = Omit<Action, "disabled"> & { disabled?: string | (() => string | undefined) };
+
+/** Working out why an action can't run often means planning the whole edit, so it waits until a menu or button shows the action. */
+function lazily({ disabled, ...rest }: DraftAction): Action {
+  if (typeof disabled !== "function") return { ...rest, disabled };
+  let reason: { value: string | undefined } | null = null;
+  return {
+    ...rest,
+    get disabled() {
+      return (reason ??= { value: disabled() }).value;
+    },
+  };
 }
 
 /** What the editor screen provides: the actions that need the router, dialogs, the clipboard or the browser. */
@@ -388,6 +443,7 @@ export interface ActionHost {
   toggleMargins(): void;
   clearGuides(): void;
   applyGuidePreset?: (preset: SafeAreaPreset) => void;
+  addGuides?: (lines: { axis: "x" | "y"; at: number }[]) => void;
   importSvg?: () => void;
   wordCloud?: () => void;
   dataMerge?: () => void;
@@ -434,6 +490,33 @@ const FLIP = [
   ["flipVertical", "Flip vertical", "vertical"],
 ] as const satisfies readonly (readonly [ActionId, string, Axis])[];
 
+const SELECT_KIND = [
+  ["selectAllText", "Select all text layers", "text"],
+  ["selectAllPhotos", "Select all photo frames", "frame"],
+  ["selectAllShapes", "Select all shapes", "shape"],
+  ["selectAllCharts", "Select all charts", "chart"],
+  ["selectAllTables", "Select all tables", "table"],
+] as const satisfies readonly (readonly [ActionId, string, Node["type"]])[];
+/** Edits that need nothing but the document and the selection: the same plan decides whether they can run and runs them. */
+const PLANS = [
+  ["matchRotation", "Match rotation to first selected", (d, s, m) => planMatchProperty(d, s, "rotation", m)],
+  ["matchOpacity", "Match opacity to first selected", (d, s, m) => planMatchProperty(d, s, "opacity", m)],
+  ["diagonalLineUp", "Line up along a diagonal", (d, s, m) => planDiagonalLineUp(d, s, 96, m)],
+  ["goldenTopLeft", "Move to golden point, top left", (d, s, m) => planGoldenFocalSnap(d, s, "tl", m)],
+  ["goldenTopRight", "Move to golden point, top right", (d, s, m) => planGoldenFocalSnap(d, s, "tr", m)],
+  ["goldenBottomLeft", "Move to golden point, bottom left", (d, s, m) => planGoldenFocalSnap(d, s, "bl", m)],
+  ["goldenBottomRight", "Move to golden point, bottom right", (d, s, m) => planGoldenFocalSnap(d, s, "br", m)],
+  ["cascadeLines", "Split lines into a diagonal cascade", (d, s, m) => planCascadeTextLayers(d, s, 48, 72, m)],
+  ["textHierarchy", "Scale text layers into a hierarchy", (d, s, m) => planScaleHierarchy(d, s, 18, m)],
+  ["cyclePhotos", "Move photos to the next frame", (d, s, m) => rotateFramePhotos(d, s, m)],
+  ["resetPhotoFilters", "Reset every photo filter on this page", (d, s, m) => planResetAllFrameFilters(d, m)],
+  ["copyMotion", "Copy motion from first selected layer", (d, s, m) => planCloneLayerMotion(d, s, m)],
+  ["depthStagger", "Stagger entrances by layer size", (d, s, m) => planParallaxDepthStagger(d, s, 110, m)],
+  ["motionTrail", "Add a motion trail behind layer", (d, s, m) => planMotionGhostTrail(d, s, m)],
+  ["easeAllSmooth", "Use smooth easing on every animation", (d, s, m) => setAnimationEaseAll(d, "ease-in-out", m)],
+  ["easeAllSpring", "Use spring easing on every animation", (d, s, m) => setAnimationEaseAll(d, "spring", m)],
+] as const satisfies readonly (readonly [ActionId, string, (doc: Doc, selection: readonly NodeId[], mode: EditorState["mode"]) => Plan])[];
+
 /** The parts of the editor state that decide what the actions offer. */
 export type ActionState = Pick<EditorState, "doc" | "selection" | "mode" | "canUndo" | "canRedo"> & {
   viewport: Pick<EditorState["viewport"], "zoom">;
@@ -456,60 +539,60 @@ export function buildActions(state: ActionState, core: EditorCore, host: ActionH
     return verdict.ok ? undefined : verdict.reason;
   };
 
-  const list: Action[] = [
+  const list: DraftAction[] = [
     { id: "undo", label: "Undo", shortcut: "mod+z", disabled: state.canUndo ? undefined : "Nothing to undo.", run: () => core.undo() },
     { id: "redo", label: "Redo", shortcut: "mod+shift+z", disabled: state.canRedo ? undefined : "Nothing to redo.", run: () => core.redo() },
-    { id: "cut", label: "Cut", shortcut: "mod+x", disabled: deleteRefusal(), run: host.cut },
+    { id: "cut", label: "Cut", shortcut: "mod+x", disabled: deleteRefusal, run: host.cut },
     { id: "copy", label: "Copy", shortcut: "mod+c", disabled: needsSelection, run: host.copy },
     { id: "paste", label: "Paste", shortcut: "mod+v", run: host.paste },
-    { id: "duplicate", label: "Duplicate", shortcut: "mod+d", disabled: reasonOf(planDuplicate(doc, selection, state.mode)), run: () => void duplicateSelection(core) },
-    { id: "delete", label: "Delete", shortcut: "delete", disabled: deleteRefusal(), run: () => void handleKey(core, DELETE_KEY) },
+    { id: "duplicate", label: "Duplicate", shortcut: "mod+d", disabled: () => reasonOf(planDuplicate(doc, selection, state.mode)), run: () => void duplicateSelection(core) },
+    { id: "delete", label: "Delete", shortcut: "delete", disabled: deleteRefusal, run: () => void handleKey(core, DELETE_KEY) },
     { id: "selectAll", label: "Select all", shortcut: "mod+a", disabled: doc.root.length === 0 ? "Nothing to select." : undefined, run: () => core.select(core.doc.root) },
     { id: "selectInvert", label: "Invert selection", shortcut: "mod+shift+i", disabled: doc.root.length === 0 ? "Nothing on this page." : undefined, run: () => selectInvert(core) },
     { id: "selectLocked", label: "Select locked layers", disabled: doc.root.length === 0 ? "Nothing on this page." : undefined, run: () => selectByCondition(core, "locked") },
     { id: "selectHidden", label: "Select hidden layers", disabled: doc.root.length === 0 ? "Nothing on this page." : undefined, run: () => selectByCondition(core, "hidden") },
     { id: "selectOverlapping", label: "Select overlapping layers", disabled: selection.length > 0 ? undefined : "Select a layer first.", run: () => selectByCondition(core, "overlapping") },
-    { id: "group", label: "Group", shortcut: "mod+g", disabled: reasonOf(planGroup(doc, selection, state.mode)), run: () => void groupSelection(core) },
-    { id: "ungroup", label: "Ungroup", shortcut: "mod+shift+g", disabled: reasonOf(planUngroup(doc, selection, state.mode)), run: () => void ungroupSelection(core) },
+    { id: "group", label: "Group", shortcut: "mod+g", disabled: () => reasonOf(planGroup(doc, selection, state.mode)), run: () => void groupSelection(core) },
+    { id: "ungroup", label: "Ungroup", shortcut: "mod+shift+g", disabled: () => reasonOf(planUngroup(doc, selection, state.mode)), run: () => void ungroupSelection(core) },
     { id: "copyStyle", label: "Copy style", shortcut: "mod+alt+c", disabled: selection.length === 1 ? undefined : "Select one layer to copy its style.", run: () => void copyStyleOfSelection(core) },
-    { id: "pasteStyle", label: "Paste style", shortcut: "mod+alt+v", disabled: reasonOf(planPasteStyle(doc, selection, state.mode, copiedStyleOf(core))), run: () => void pasteStyleToSelection(core) },
-    ...ORDER.map(([id, label, where, shortcut]): Action => ({ id, label, shortcut, disabled: reasonOf(planReorder(doc, selection, state.mode, where)), run: () => void reorderSelection(core, where) })),
-    ...ALIGN.map(([id, label, edge]): Action => ({ id, label, disabled: reasonOf(planAlign(doc, selection, state.mode, edge)), run: () => void alignSelection(core, edge) })),
-    ...DISTRIBUTE.map(([id, label, axis]): Action => ({ id, label, disabled: reasonOf(planDistribute(doc, selection, state.mode, axis)), run: () => void distributeSelection(core, axis) })),
-    ...FLIP.map(([id, label, axis]): Action => ({ id, label, disabled: reasonOf(planFlip(doc, selection, state.mode, axis)), run: () => void flipSelection(core, axis) })),
-    ...COMBINE.map(([id, label, op, shortcut]): Action => ({ id, label, shortcut, disabled: booleanBlocker(doc, selection) ?? undefined, run: () => void combineSelection(core, op) })),
-    { id: "toggleLock", label: lockLabel(doc, selection), shortcut: "alt+shift+l", disabled: reasonOf(planToggleLock(doc, selection, state.mode)), run: () => void toggleLockSelection(core) },
-    { id: "mask", label: "Mask with bottom layer", shortcut: "mod+alt+m", disabled: reasonOf(planMask(doc, selection, state.mode)), run: () => void maskSelection(core) },
-    { id: "releaseMask", label: "Release mask", disabled: reasonOf(planReleaseMask(doc, selection, state.mode)), run: () => void releaseMaskSelection(core) },
-    ...SPLIT.map(([id, label, by]): Action => ({ id, label, disabled: reasonOf(planSplitText(doc, selection, state.mode, by, host.measure)), run: () => void splitTextSelection(core, by, host.measure) })),
+    { id: "pasteStyle", label: "Paste style", shortcut: "mod+alt+v", disabled: () => reasonOf(planPasteStyle(doc, selection, state.mode, copiedStyleOf(core))), run: () => void pasteStyleToSelection(core) },
+    ...ORDER.map(([id, label, where, shortcut]): DraftAction => ({ id, label, shortcut, disabled: () => reasonOf(planReorder(doc, selection, state.mode, where)), run: () => void reorderSelection(core, where) })),
+    ...ALIGN.map(([id, label, edge]): DraftAction => ({ id, label, disabled: () => reasonOf(planAlign(doc, selection, state.mode, edge)), run: () => void alignSelection(core, edge) })),
+    ...DISTRIBUTE.map(([id, label, axis]): DraftAction => ({ id, label, disabled: () => reasonOf(planDistribute(doc, selection, state.mode, axis)), run: () => void distributeSelection(core, axis) })),
+    ...FLIP.map(([id, label, axis]): DraftAction => ({ id, label, disabled: () => reasonOf(planFlip(doc, selection, state.mode, axis)), run: () => void flipSelection(core, axis) })),
+    ...COMBINE.map(([id, label, op, shortcut]): DraftAction => ({ id, label, shortcut, disabled: () => booleanBlocker(doc, selection) ?? undefined, run: () => void combineSelection(core, op) })),
+    { id: "toggleLock", label: lockLabel(doc, selection), shortcut: "alt+shift+l", disabled: () => reasonOf(planToggleLock(doc, selection, state.mode)), run: () => void toggleLockSelection(core) },
+    { id: "mask", label: "Mask with bottom layer", shortcut: "mod+alt+m", disabled: () => reasonOf(planMask(doc, selection, state.mode)), run: () => void maskSelection(core) },
+    { id: "releaseMask", label: "Release mask", disabled: () => reasonOf(planReleaseMask(doc, selection, state.mode)), run: () => void releaseMaskSelection(core) },
+    ...SPLIT.map(([id, label, by]): DraftAction => ({ id, label, disabled: () => reasonOf(planSplitText(doc, selection, state.mode, by, host.measure)), run: () => void splitTextSelection(core, by, host.measure) })),
     { id: "stepRepeat", label: "Step and repeat…", disabled: selection.length === 1 ? undefined : "Select one layer to repeat.", run: host.stepRepeat },
     { id: "findReplace", label: "Find and replace…", shortcut: "mod+shift+f", run: host.findReplace },
     { id: "replaceColor", label: "Replace colour…", run: host.replaceColor },
     { id: "replaceFont", label: "Replace font…", run: host.replaceFont },
     { id: "auditDesign", label: "Design audit…", run: host.auditDesign },
-    { id: "selectSameFill", label: "Select same fill", disabled: (() => { const r = selectSameIds(doc, selection, "fill"); return r.ok ? undefined : r.reason; })(), run: () => void selectSame(core, "fill") },
-    { id: "selectSameStroke", label: "Select same stroke", disabled: (() => { const r = selectSameIds(doc, selection, "stroke"); return r.ok ? undefined : r.reason; })(), run: () => void selectSame(core, "stroke") },
-    { id: "selectSameFont", label: "Select same font", disabled: (() => { const r = selectSameIds(doc, selection, "font"); return r.ok ? undefined : r.reason; })(), run: () => void selectSame(core, "font") },
-    { id: "selectSameType", label: "Select same layer type", disabled: (() => { const r = selectSameIds(doc, selection, "type"); return r.ok ? undefined : r.reason; })(), run: () => void selectSame(core, "type") },
-    { id: "arrangeCircle", label: "Arrange in a circle", disabled: reasonOf(planArrangeCircle(doc, selection, state.mode)), run: () => void arrangeCircleSelection(core) },
-    { id: "tidyGrid", label: "Tidy up into a grid", disabled: reasonOf(planTidyGrid(doc, selection, state.mode)), run: () => void tidyGridSelection(core) },
-    { id: "matchWidth", label: "Match width to key", disabled: reasonOf(planMatchSize(doc, selection, state.mode, "width")), run: () => void matchSizeSelection(core, "width") },
-    { id: "matchHeight", label: "Match height to key", disabled: reasonOf(planMatchSize(doc, selection, state.mode, "height")), run: () => void matchSizeSelection(core, "height") },
-    { id: "matchBoth", label: "Match size to key", disabled: reasonOf(planMatchSize(doc, selection, state.mode, "both")), run: () => void matchSizeSelection(core, "both") },
-    { id: "outlineStroke", label: "Outline stroke", disabled: outlineStrokeBlocker(doc, selection) ?? undefined, run: () => void runPlan(core, planOutlineStroke(doc, selection, state.mode)) },
-    { id: "offsetPath", label: "Offset path…", disabled: offsetPathBlocker(doc, selection) ?? undefined, run: host.offsetPath },
-    { id: "roundCorners", label: "Round path corners…", disabled: reasonOf(planRoundCorners(doc, selection, state.mode, 12)), run: host.roundCorners },
-    { id: "simplifyPath", label: "Simplify path", disabled: reasonOf(planSimplifyPath(doc, selection, state.mode)), run: () => void runPlan(core, planSimplifyPath(doc, selection, state.mode)) },
-    { id: "reversePath", label: "Reverse path direction", disabled: reasonOf(planReversePath(doc, selection, state.mode)), run: () => void runPlan(core, planReversePath(doc, selection, state.mode)) },
-    { id: "recognizeShape", label: "Recognise doodle shape", disabled: reasonOf(planRecognizeShape(doc, selection, state.mode)), run: () => void runPlan(core, planRecognizeShape(doc, selection, state.mode)) },
-    { id: "roughenPath", label: "Roughen shape edges", disabled: reasonOf(planRoughenPath(doc, selection, state.mode)), run: () => void runPlan(core, planRoughenPath(doc, selection, state.mode)) },
-    { id: "concentricRings", label: "Add concentric rings", disabled: reasonOf(planConcentricRings(doc, selection, state.mode)), run: () => void runPlan(core, planConcentricRings(doc, selection, state.mode)) },
-    { id: "smoothAnchors", label: "Smooth path curves", disabled: reasonOf(planSmoothAllAnchors(doc, selection.length === 1 ? selection[0] : null, state.mode)), run: () => void runPlan(core, planSmoothAllAnchors(doc, selection.length === 1 ? selection[0] : null, state.mode)) },
-    { id: "simplifyAnchors", label: "Simplify path anchors", disabled: reasonOf(planSimplifyAnchors(doc, selection.length === 1 ? selection[0] : null, state.mode)), run: () => void runPlan(core, planSimplifyAnchors(doc, selection.length === 1 ? selection[0] : null, state.mode)) },
-    { id: "swapPositions", label: "Swap positions", disabled: reasonOf(planSwapPositions(doc, selection, state.mode)), run: () => void runPlan(core, planSwapPositions(doc, selection, state.mode)) },
-    { id: "swapSizes", label: "Swap sizes", disabled: reasonOf(planSwapSizes(doc, selection, state.mode)), run: () => void runPlan(core, planSwapSizes(doc, selection, state.mode)) },
-    { id: "connectLayers", label: "Connect with curved arrow", disabled: reasonOf(planConnector(doc, selection, "curved", state.mode)), run: () => void runPlan(core, planConnector(doc, selection, "curved", state.mode)) },
-    { id: "resetTransform", label: "Reset rotation, scale and skew", disabled: reasonOf(planResetTransform(doc, selection, state.mode)), run: () => void runPlan(core, planResetTransform(doc, selection, state.mode)) },
+    { id: "selectSameFill", label: "Select same fill", disabled: (() => { const r = selectSameIds(doc, selection, "fill"); return r.ok ? undefined : r.reason; }), run: () => void selectSame(core, "fill") },
+    { id: "selectSameStroke", label: "Select same stroke", disabled: (() => { const r = selectSameIds(doc, selection, "stroke"); return r.ok ? undefined : r.reason; }), run: () => void selectSame(core, "stroke") },
+    { id: "selectSameFont", label: "Select same font", disabled: (() => { const r = selectSameIds(doc, selection, "font"); return r.ok ? undefined : r.reason; }), run: () => void selectSame(core, "font") },
+    { id: "selectSameType", label: "Select same layer type", disabled: (() => { const r = selectSameIds(doc, selection, "type"); return r.ok ? undefined : r.reason; }), run: () => void selectSame(core, "type") },
+    { id: "arrangeCircle", label: "Arrange in a circle", disabled: () => reasonOf(planArrangeCircle(doc, selection, state.mode)), run: () => void arrangeCircleSelection(core) },
+    { id: "tidyGrid", label: "Tidy up into a grid", disabled: () => reasonOf(planTidyGrid(doc, selection, state.mode)), run: () => void tidyGridSelection(core) },
+    { id: "matchWidth", label: "Match width to key", disabled: () => reasonOf(planMatchSize(doc, selection, state.mode, "width")), run: () => void matchSizeSelection(core, "width") },
+    { id: "matchHeight", label: "Match height to key", disabled: () => reasonOf(planMatchSize(doc, selection, state.mode, "height")), run: () => void matchSizeSelection(core, "height") },
+    { id: "matchBoth", label: "Match size to key", disabled: () => reasonOf(planMatchSize(doc, selection, state.mode, "both")), run: () => void matchSizeSelection(core, "both") },
+    { id: "outlineStroke", label: "Outline stroke", disabled: () => outlineStrokeBlocker(doc, selection) ?? undefined, run: () => void runPlan(core, planOutlineStroke(doc, selection, state.mode)) },
+    { id: "offsetPath", label: "Offset path…", disabled: () => offsetPathBlocker(doc, selection) ?? undefined, run: host.offsetPath },
+    { id: "roundCorners", label: "Round path corners…", disabled: () => reasonOf(planRoundCorners(doc, selection, state.mode, 12)), run: host.roundCorners },
+    { id: "simplifyPath", label: "Simplify path", disabled: () => reasonOf(planSimplifyPath(doc, selection, state.mode)), run: () => void runPlan(core, planSimplifyPath(doc, selection, state.mode)) },
+    { id: "reversePath", label: "Reverse path direction", disabled: () => reasonOf(planReversePath(doc, selection, state.mode)), run: () => void runPlan(core, planReversePath(doc, selection, state.mode)) },
+    { id: "recognizeShape", label: "Recognise doodle shape", disabled: () => reasonOf(planRecognizeShape(doc, selection, state.mode)), run: () => void runPlan(core, planRecognizeShape(doc, selection, state.mode)) },
+    { id: "roughenPath", label: "Roughen shape edges", disabled: () => reasonOf(planRoughenPath(doc, selection, state.mode)), run: () => void runPlan(core, planRoughenPath(doc, selection, state.mode)) },
+    { id: "concentricRings", label: "Add concentric rings", disabled: () => reasonOf(planConcentricRings(doc, selection, state.mode)), run: () => void runPlan(core, planConcentricRings(doc, selection, state.mode)) },
+    { id: "smoothAnchors", label: "Smooth path curves", disabled: () => reasonOf(planSmoothAllAnchors(doc, selection.length === 1 ? selection[0] : null, state.mode)), run: () => void runPlan(core, planSmoothAllAnchors(doc, selection.length === 1 ? selection[0] : null, state.mode)) },
+    { id: "simplifyAnchors", label: "Simplify path anchors", disabled: () => reasonOf(planSimplifyAnchors(doc, selection.length === 1 ? selection[0] : null, state.mode)), run: () => void runPlan(core, planSimplifyAnchors(doc, selection.length === 1 ? selection[0] : null, state.mode)) },
+    { id: "swapPositions", label: "Swap positions", disabled: () => reasonOf(planSwapPositions(doc, selection, state.mode)), run: () => void runPlan(core, planSwapPositions(doc, selection, state.mode)) },
+    { id: "swapSizes", label: "Swap sizes", disabled: () => reasonOf(planSwapSizes(doc, selection, state.mode)), run: () => void runPlan(core, planSwapSizes(doc, selection, state.mode)) },
+    { id: "connectLayers", label: "Connect with curved arrow", disabled: () => reasonOf(planConnector(doc, selection, "curved", state.mode)), run: () => void runPlan(core, planConnector(doc, selection, "curved", state.mode)) },
+    { id: "resetTransform", label: "Reset rotation, scale and skew", disabled: () => reasonOf(planResetTransform(doc, selection, state.mode)), run: () => void runPlan(core, planResetTransform(doc, selection, state.mode)) },
     {
       id: "copyShapeSvg",
       label: "Copy shape as SVG",
@@ -575,25 +658,25 @@ export function buildActions(state: ActionState, core: EditorCore, host: ActionH
     { id: "insertMeshBg", label: "Radial mesh backdrop", run: () => void insertMeshBackground(core) },
     { id: "insertMoodboard", label: "Moodboard swatch strip", run: () => void insertMoodboardSwatches(core, ["#1D1D1F", "#12A594", "#F59E0B", "#E5484D", "#0071E3"]) },
     { id: "insertPosterSwiss", label: "Insert Swiss poster starter", run: () => void insertPosterComposition(core, "swiss-grid") },
-    { id: "purgeUnusedAssets", label: "Purge unused assets", disabled: reasonOf(planPurgeUnusedAssets(doc, state.mode)), run: () => void runPlan(core, planPurgeUnusedAssets(core.doc, core.mode)) },
-    { id: "flipThemeLightDark", label: "Flip light / dark palette", disabled: reasonOf(planFlipLightDarkTheme(doc, state.mode)), run: () => void runPlan(core, planFlipLightDarkTheme(core.doc, core.mode)) },
-    { id: "fixAllContrast", label: "Fix all text contrast", disabled: reasonOf(planFixAllContrastIssues(doc, state.mode)), run: () => void runPlan(core, planFixAllContrastIssues(core.doc, core.mode)) },
-    { id: "fillMissingAltText", label: "Suggest missing alt text", disabled: reasonOf(planSuggestMissingAltText(doc, state.mode)), run: () => void runPlan(core, planSuggestMissingAltText(core.doc, core.mode)) },
-    { id: "distributeCentersX", label: "Distribute centers horizontally", disabled: reasonOf(planDistributeCenters(doc, selection, "x", state.mode)), run: () => void runPlan(core, planDistributeCenters(core.doc, core.getState().selection, "x", core.mode)) },
-    { id: "distributeCentersY", label: "Distribute centers vertically", disabled: reasonOf(planDistributeCenters(doc, selection, "y", state.mode)), run: () => void runPlan(core, planDistributeCenters(core.doc, core.getState().selection, "y", core.mode)) },
-    { id: "swapLayerContents", label: "Swap layer contents", disabled: reasonOf(planSwapContents(doc, selection, state.mode)), run: () => void runPlan(core, planSwapContents(core.doc, core.getState().selection, core.mode)) },
-    { id: "masonryArrange", label: "Arrange into masonry columns", disabled: reasonOf(planMasonryArrange(doc, selection, 2, 16, state.mode)), run: () => void runPlan(core, planMasonryArrange(core.doc, core.getState().selection, 2, 16, core.mode)) },
-    { id: "fitToArtboardContain", label: "Fit selection to page", disabled: reasonOf(planFitToArtboard(doc, selection, "contain", state.mode)), run: () => void runPlan(core, planFitToArtboard(core.doc, core.getState().selection, "contain", core.mode)) },
-    { id: "mirrorAcrossX", label: "Mirror across canvas center", disabled: reasonOf(planMirrorAcrossCanvas(doc, selection, "x", state.mode)), run: () => void runPlan(core, planMirrorAcrossCanvas(core.doc, core.getState().selection, "x", core.mode)) },
-    { id: "subdividePath", label: "Subdivide vector path segments", disabled: reasonOf(planSubdividePath(doc, selection, state.mode)), run: () => void runPlan(core, planSubdividePath(core.doc, core.getState().selection, core.mode)) },
-    { id: "calligraphyRibbon", label: "Convert path to calligraphy ribbon", disabled: reasonOf(planPathToCalligraphyRibbon(doc, selection, state.mode, 12)), run: () => void runPlan(core, planPathToCalligraphyRibbon(core.doc, core.getState().selection, core.mode, 12)) },
+    { id: "purgeUnusedAssets", label: "Purge unused assets", disabled: () => reasonOf(planPurgeUnusedAssets(doc, state.mode)), run: () => void runPlan(core, planPurgeUnusedAssets(core.doc, core.mode)) },
+    { id: "flipThemeLightDark", label: "Flip light / dark palette", disabled: () => reasonOf(planFlipLightDarkTheme(doc, state.mode)), run: () => void runPlan(core, planFlipLightDarkTheme(core.doc, core.mode)) },
+    { id: "fixAllContrast", label: "Fix all text contrast", disabled: () => reasonOf(planFixAllContrastIssues(doc, state.mode)), run: () => void runPlan(core, planFixAllContrastIssues(core.doc, core.mode)) },
+    { id: "fillMissingAltText", label: "Suggest missing alt text", disabled: () => reasonOf(planSuggestMissingAltText(doc, state.mode)), run: () => void runPlan(core, planSuggestMissingAltText(core.doc, core.mode)) },
+    { id: "distributeCentersX", label: "Distribute centers horizontally", disabled: () => reasonOf(planDistributeCenters(doc, selection, "x", state.mode)), run: () => void runPlan(core, planDistributeCenters(core.doc, core.getState().selection, "x", core.mode)) },
+    { id: "distributeCentersY", label: "Distribute centers vertically", disabled: () => reasonOf(planDistributeCenters(doc, selection, "y", state.mode)), run: () => void runPlan(core, planDistributeCenters(core.doc, core.getState().selection, "y", core.mode)) },
+    { id: "swapLayerContents", label: "Swap layer contents", disabled: () => reasonOf(planSwapContents(doc, selection, state.mode)), run: () => void runPlan(core, planSwapContents(core.doc, core.getState().selection, core.mode)) },
+    { id: "masonryArrange", label: "Arrange into masonry columns", disabled: () => reasonOf(planMasonryArrange(doc, selection, 2, 16, state.mode)), run: () => void runPlan(core, planMasonryArrange(core.doc, core.getState().selection, 2, 16, core.mode)) },
+    { id: "fitToArtboardContain", label: "Fit selection to page", disabled: () => reasonOf(planFitToArtboard(doc, selection, "contain", state.mode)), run: () => void runPlan(core, planFitToArtboard(core.doc, core.getState().selection, "contain", core.mode)) },
+    { id: "mirrorAcrossX", label: "Mirror across canvas center", disabled: () => reasonOf(planMirrorAcrossCanvas(doc, selection, "x", state.mode)), run: () => void runPlan(core, planMirrorAcrossCanvas(core.doc, core.getState().selection, "x", core.mode)) },
+    { id: "subdividePath", label: "Subdivide vector path segments", disabled: () => reasonOf(planSubdividePath(doc, selection, state.mode)), run: () => void runPlan(core, planSubdividePath(core.doc, core.getState().selection, core.mode)) },
+    { id: "calligraphyRibbon", label: "Convert path to calligraphy ribbon", disabled: () => reasonOf(planPathToCalligraphyRibbon(doc, selection, state.mode, 12)), run: () => void runPlan(core, planPathToCalligraphyRibbon(core.doc, core.getState().selection, core.mode, 12)) },
     { id: "punchOut", label: "Punch shape out of stack", disabled: selection.length >= 2 ? undefined : "Select at least 2 shapes.", run: () => void punchSelectionOut(core) },
-    { id: "dropCap", label: "Create editorial drop cap", disabled: reasonOf(planDropCapStyle(doc, selection, state.mode)), run: () => void runPlan(core, planDropCapStyle(core.doc, core.getState().selection, core.mode)) },
-    { id: "splitText2Cols", label: "Split text into 2 columns", disabled: reasonOf(planSplitTextColumns(doc, selection, 2, 24, state.mode)), run: () => void runPlan(core, planSplitTextColumns(core.doc, core.getState().selection, 2, 24, core.mode)) },
+    { id: "dropCap", label: "Create editorial drop cap", disabled: () => reasonOf(planDropCapStyle(doc, selection, state.mode)), run: () => void runPlan(core, planDropCapStyle(core.doc, core.getState().selection, core.mode)) },
+    { id: "splitText2Cols", label: "Split text into 2 columns", disabled: () => reasonOf(planSplitTextColumns(doc, selection, 2, 24, state.mode)), run: () => void runPlan(core, planSplitTextColumns(core.doc, core.getState().selection, 2, 24, core.mode)) },
     { id: "toggleSplitCompare", label: "Split compare (Before / After)", checked: Boolean(host.splitCompare), run: () => host.toggleSplitCompare?.() },
-    { id: "fitTextBox", label: "Fit box to text", disabled: reasonOf(planFitTextBox(doc, selection.length === 1 ? selection[0] : undefined, host.measure, state.mode)), run: () => void runPlan(core, planFitTextBox(core.doc, core.getState().selection[0], host.measure, core.mode)) },
-    { id: "syncTextStyle", label: "Sync text role across page", disabled: reasonOf(planSyncTextStyle(doc, selection.length === 1 ? selection[0] : undefined, "role", state.mode)), run: () => void runPlan(core, planSyncTextStyle(core.doc, core.getState().selection[0], "role", core.mode)) },
-    { id: "snapTypeScale", label: "Snap fonts to modular scale", disabled: reasonOf(planSnapTypographyScale(doc, 16, 1.25, state.mode)), run: () => void runPlan(core, planSnapTypographyScale(core.doc, 16, 1.25, core.mode)) },
+    { id: "fitTextBox", label: "Fit box to text", disabled: () => reasonOf(planFitTextBox(doc, selection.length === 1 ? selection[0] : undefined, host.measure, state.mode)), run: () => void runPlan(core, planFitTextBox(core.doc, core.getState().selection[0], host.measure, core.mode)) },
+    { id: "syncTextStyle", label: "Sync text role across page", disabled: () => reasonOf(planSyncTextStyle(doc, selection.length === 1 ? selection[0] : undefined, "role", state.mode)), run: () => void runPlan(core, planSyncTextStyle(core.doc, core.getState().selection[0], "role", core.mode)) },
+    { id: "snapTypeScale", label: "Snap fonts to modular scale", disabled: () => reasonOf(planSnapTypographyScale(doc, 16, 1.25, state.mode)), run: () => void runPlan(core, planSnapTypographyScale(core.doc, 16, 1.25, core.mode)) },
     { id: "dataMerge", label: "Data merge ({{tokens}})…", run: () => host.dataMerge?.() },
     {
       id: "toggleLayoutGrid",
@@ -655,19 +738,33 @@ export function buildActions(state: ActionState, core: EditorCore, host: ActionH
     { id: "insertIsoCube", label: "Isometric vector cube", run: () => void insertIsometricCube(core) },
     { id: "insertEditorialStack", label: "Editorial headline stack", run: () => void insertEditorialStack(core) },
     { id: "insertSparklineCard", label: "KPI sparkline card", run: () => void insertSparklineCard(core) },
-    { id: "autoNameLayers", label: "Auto-name generic layers", disabled: reasonOf(planAutoNameLayers(doc, state.mode)), run: () => void runPlan(core, planAutoNameLayers(core.doc, core.mode)) },
-    { id: "sortLayersY", label: "Sort layers top to bottom", disabled: reasonOf(planSortRootLayers(doc, "y", state.mode)), run: () => void runPlan(core, planSortRootLayers(core.doc, "y", core.mode)) },
-    { id: "revealAllLayers", label: "Reveal all hidden layers", disabled: reasonOf(planRevealAllLayers(doc, state.mode)), run: () => void runPlan(core, planRevealAllLayers(core.doc, core.mode)) },
-    { id: "unlockAllLayers", label: "Unlock all layers", disabled: reasonOf(planUnlockAllLayers(doc, state.mode)), run: () => void runPlan(core, planUnlockAllLayers(core.doc, core.mode)) },
-    { id: "isolateSelection", label: "Isolate selected layers", disabled: reasonOf(planIsolateSelection(doc, selection, state.mode)), run: () => void runPlan(core, planIsolateSelection(core.doc, core.getState().selection, core.mode)) },
-    { id: "pixelPerfectSnap", label: "Snap selection to whole pixels", disabled: reasonOf(planPixelPerfectSnap(doc, selection, state.mode)), run: () => void runPlan(core, planPixelPerfectSnap(core.doc, core.getState().selection, core.mode)) },
-    { id: "pushOverlaps", label: "Push overlapping layers apart", disabled: reasonOf(planPushOverlaps(doc, selection, 16, state.mode)), run: () => void runPlan(core, planPushOverlaps(core.doc, core.getState().selection, 16, core.mode)) },
-    { id: "consolidateColors", label: "Consolidate near-identical colours", disabled: reasonOf(planConsolidateSimilarColors(doc, 10, state.mode)), run: () => void runPlan(core, planConsolidateSimilarColors(core.doc, 10, core.mode)) },
-    { id: "swapFillStroke", label: "Swap fill and stroke colours", disabled: reasonOf(planSwapFillStroke(doc, selection, state.mode)), run: () => void runPlan(core, planSwapFillStroke(core.doc, core.getState().selection, core.mode)) },
-    { id: "flipLightDark", label: "Flip canvas light / dark palette", disabled: reasonOf(planFlipLightDarkTheme(doc, state.mode)), run: () => void runPlan(core, planFlipLightDarkTheme(core.doc, core.mode)) },
+    { id: "autoNameLayers", label: "Auto-name generic layers", disabled: () => reasonOf(planAutoNameLayers(doc, state.mode)), run: () => void runPlan(core, planAutoNameLayers(core.doc, core.mode)) },
+    { id: "sortLayersY", label: "Sort layers top to bottom", disabled: () => reasonOf(planSortRootLayers(doc, "y", state.mode)), run: () => void runPlan(core, planSortRootLayers(core.doc, "y", core.mode)) },
+    { id: "revealAllLayers", label: "Reveal all hidden layers", disabled: () => reasonOf(planRevealAllLayers(doc, state.mode)), run: () => void runPlan(core, planRevealAllLayers(core.doc, core.mode)) },
+    { id: "unlockAllLayers", label: "Unlock all layers", disabled: () => reasonOf(planUnlockAllLayers(doc, state.mode)), run: () => void runPlan(core, planUnlockAllLayers(core.doc, core.mode)) },
+    { id: "isolateSelection", label: "Isolate selected layers", disabled: () => reasonOf(planIsolateSelection(doc, selection, state.mode)), run: () => void runPlan(core, planIsolateSelection(core.doc, core.getState().selection, core.mode)) },
+    { id: "pixelPerfectSnap", label: "Snap selection to whole pixels", disabled: () => reasonOf(planPixelPerfectSnap(doc, selection, state.mode)), run: () => void runPlan(core, planPixelPerfectSnap(core.doc, core.getState().selection, core.mode)) },
+    { id: "pushOverlaps", label: "Push overlapping layers apart", disabled: () => reasonOf(planPushOverlaps(doc, selection, 16, state.mode)), run: () => void runPlan(core, planPushOverlaps(core.doc, core.getState().selection, 16, core.mode)) },
+    { id: "consolidateColors", label: "Consolidate near-identical colours", disabled: () => reasonOf(planConsolidateSimilarColors(doc, 10, state.mode)), run: () => void runPlan(core, planConsolidateSimilarColors(core.doc, 10, core.mode)) },
+    { id: "swapFillStroke", label: "Swap fill and stroke colours", disabled: () => reasonOf(planSwapFillStroke(doc, selection, state.mode)), run: () => void runPlan(core, planSwapFillStroke(core.doc, core.getState().selection, core.mode)) },
+    { id: "flipLightDark", label: "Flip canvas light / dark palette", disabled: () => reasonOf(planFlipLightDarkTheme(doc, state.mode)), run: () => void runPlan(core, planFlipLightDarkTheme(core.doc, core.mode)) },
+    ...SELECT_KIND.map(([id, label, kind]): DraftAction => ({
+      id,
+      label,
+      disabled: () => (selectByLayerKind(doc, kind).length === 0 ? "This page has none." : undefined),
+      run: () => core.select(selectByLayerKind(core.doc, kind)),
+    })),
+    ...PLANS.map(([id, label, plan]): DraftAction => ({
+      id,
+      label,
+      disabled: () => reasonOf(plan(doc, selection, state.mode)),
+      run: () => void runPlan(core, plan(core.doc, core.getState().selection, core.mode)),
+    })),
+    { id: "guidesAroundSelection", label: "Add guides around selection", disabled: needsSelection, run: () => host.addGuides?.(guidesFromSelection(core.doc, core.getState().selection)) },
+    { id: "insertWatermark", label: "Draft watermark", run: () => void insertDraftWatermark(core) },
     { id: "openBeginnerGuide", label: "Beginner guide: What, why & how…", run: () => host.openBeginnerGuide?.() },
   ];
-  return Object.fromEntries(list.map((a) => [a.id, a])) as Record<ActionId, Action>;
+  return Object.fromEntries(list.map((a) => [a.id, lazily(a)])) as Record<ActionId, Action>;
 }
 
 type Layout = readonly (ActionId | "separator")[];

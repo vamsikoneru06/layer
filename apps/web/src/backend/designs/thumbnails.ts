@@ -4,8 +4,7 @@ import { flushAssetDeletion, queueAssetDeletion, type AssetContext } from "../as
 import { designs, templateVersions } from "../../database/schema";
 import type { Db } from "../../database/types";
 import { notFound, unprocessable } from "../http/problem";
-
-const owned = (ownerId: string, id: string) => and(eq(designs.id, id), eq(designs.ownerId, ownerId));
+import { liveDesign, trashedBefore, trashedDesign } from "./repository";
 
 /**
  * Inside the caller's transaction: queues a thumbnail's removal unless another design or a template still
@@ -31,20 +30,20 @@ export async function setDesignThumbnail(ctx: AssetContext, ownerId: string, des
   const now = ctx.now();
   const replaced = await ctx.db.transaction(async (tx) => {
     // Locks the design, so two replacements (or a duplicate, see service.ts) run one after the other.
-    const [before] = await tx.select({ thumbnailAssetId: designs.thumbnailAssetId }).from(designs).where(owned(ownerId, designId)).for("no key update");
+    const [before] = await tx.select({ thumbnailAssetId: designs.thumbnailAssetId }).from(designs).where(liveDesign(ownerId, designId)).for("no key update");
     if (!before) throw notFound();
-    await tx.update(designs).set({ thumbnailAssetId: assetId }).where(owned(ownerId, designId));
+    await tx.update(designs).set({ thumbnailAssetId: assetId }).where(liveDesign(ownerId, designId));
     if (!before.thumbnailAssetId || before.thumbnailAssetId === assetId) return undefined;
     return queueIfUnused(tx, ownerId, before.thumbnailAssetId, designId, now);
   });
   if (replaced) await flushAssetDeletion(ctx, replaced.id, now);
 }
 
-/** Deletes a design and, if nothing else shows it, its thumbnail. False if there was no such design. */
-export async function deleteDesignAndThumbnail(ctx: AssetContext, ownerId: string, designId: string): Promise<boolean> {
+/** Deletes a design in Trash for good and, if nothing else shows it, its thumbnail. False if there was no such design. */
+export async function deleteTrashedDesign(ctx: AssetContext, ownerId: string, designId: string): Promise<boolean> {
   const now = ctx.now();
   const removed = await ctx.db.transaction(async (tx) => {
-    const [gone] = await tx.delete(designs).where(owned(ownerId, designId)).returning({ thumbnailAssetId: designs.thumbnailAssetId });
+    const [gone] = await tx.delete(designs).where(trashedDesign(ownerId, designId)).returning({ thumbnailAssetId: designs.thumbnailAssetId });
     if (!gone) return null;
     const thumbnail = gone.thumbnailAssetId ? await queueIfUnused(tx, ownerId, gone.thumbnailAssetId, designId, now) : undefined;
     return { thumbnail };
@@ -52,4 +51,15 @@ export async function deleteDesignAndThumbnail(ctx: AssetContext, ownerId: strin
   if (!removed) return false;
   if (removed.thumbnail) await flushAssetDeletion(ctx, removed.thumbnail.id, now);
   return true;
+}
+
+/**
+ * Deletes designs in Trash since before `before`, oldest first, up to `limit`: one owner's (Empty trash) or everyone's
+ * (the daily cleanup). One transaction each, so a restore that wins the race keeps its design.
+ */
+export async function purgeTrash(ctx: AssetContext, q: { ownerId?: string; before: Date; limit: number }): Promise<{ deleted: number; more: boolean }> {
+  const rows = await trashedBefore(ctx.db, { ...q, limit: q.limit + 1 });
+  let deleted = 0;
+  for (const row of rows.slice(0, q.limit)) if (await deleteTrashedDesign(ctx, row.ownerId, row.id)) deleted++;
+  return { deleted, more: rows.length > q.limit };
 }

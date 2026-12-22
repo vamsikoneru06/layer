@@ -120,7 +120,7 @@ export function insertCountdownScenes(core: EditorCore, count = 3): boolean {
   const maxAdd = Math.max(1, Math.min(5, Math.round(count)));
   if (video.scenes.length + maxAdd > LIMITS.scenes) return false;
   const { width: W, height: H } = core.doc.artboard;
-  let doc = core.doc;
+  const doc = core.doc;
   const newNodes: Record<string, TextNode> = { ...(doc.nodes as Record<string, TextNode>) };
   const extraScenes = [];
   for (let i = maxAdd; i >= 1; i--) {
@@ -156,13 +156,6 @@ export function insertCountdownScenes(core: EditorCore, count = 3): boolean {
       exit: { kind: "fade" as const, durationMs: 200 },
     });
   }
-  const cmds: Command[] = [
-    ...Object.entries(newNodes)
-      .filter(([id]) => !(id in doc.nodes))
-      .map(([, node]): Command => ({ type: "insert", nodes: [node], parent: null, index: 0 })),
-  ];
-  // Safer: update timeline cleanly with scenes + insert text nodes via batch isn't enough if they go into root.
-  // So build full command cleanly via timeline update only when doc keeps root untouched:
   const scenes = [...video.scenes, ...extraScenes];
   const nextVideo: VideoTimeline = { ...video, scenes };
   const addedNodes = extraScenes.map((s) => newNodes[s.root[0]!]!);
@@ -174,7 +167,6 @@ export function insertCountdownScenes(core: EditorCore, count = 3): boolean {
       { type: "timeline", video: nextVideo, root: [...doc.root], background: doc.artboard.background },
     ],
   };
-  void cmds;
   return core.dispatch(finalCmd);
 }
 

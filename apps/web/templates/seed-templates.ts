@@ -43,6 +43,7 @@ import {
   WASHI_PATH,
 } from "../src/frontend/lib/collage-catalog";
 import { collageLibrary } from "./collage-library";
+import { editorialLibrary } from "./editorial-library";
 import { studioLibrary } from "./studio-library";
 import { ARCH, base, ellipse, linear, path, photo, piece, polygon, rect, solid, template, text, textureLayer, treated, type Box } from "./builders";
 
@@ -2055,6 +2056,7 @@ export function seedTemplates(): Doc[] {
     }),
     ...collageLibrary(),
     ...studioLibrary(),
+    ...editorialLibrary(),
 
     template({
       id: "domain-real-estate",

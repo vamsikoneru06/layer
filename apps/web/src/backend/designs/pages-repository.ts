@@ -2,7 +2,7 @@ import { and, asc, count, eq, sql } from "drizzle-orm";
 import type { Doc } from "@vash/schema";
 import { designPages, designs } from "../../database/schema";
 import type { Db } from "../../database/types";
-import type { DesignRow } from "./repository";
+import { liveDesign, type DesignRow } from "./repository";
 
 export type PageRow = typeof designPages.$inferSelect;
 
@@ -16,7 +16,7 @@ export async function lockDesign(db: Db, ownerId: string, id: string): Promise<D
   const [row] = await db
     .select()
     .from(designs)
-    .where(and(eq(designs.id, id), eq(designs.ownerId, ownerId)))
+    .where(liveDesign(ownerId, id))
     .for("no key update");
   return row;
 }
@@ -80,7 +80,7 @@ export async function touchDesign(db: Db, ownerId: string, designId: string, now
   await db
     .update(designs)
     .set({ updatedAt: now })
-    .where(and(eq(designs.id, designId), eq(designs.ownerId, ownerId)));
+    .where(liveDesign(ownerId, designId));
 }
 
 /** Deletes pages 2..n of a design and returns what they were, for a restore that puts others in their place. */
